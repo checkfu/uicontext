@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { changeOf, describeChange, emptyHistory, pushChange, redoChange, undoChange } from "../src/domain/EditHistory.ts"
+import { changeOf, describeChange, emptyHistory, pushChange, putBack, redoChange, undoChange } from "../src/domain/EditHistory.ts"
 import type { Item, Property } from "../src/domain/Record.ts"
 
 // Undo for record edits: a gesture's edits are one change, read before they land; undo asks for the old
@@ -41,5 +41,23 @@ describe("EditHistory", () => {
 		const both = changeOf([{ item: "a", key: "status", value: "done" }, { item: "b", key: "status", value: "done" }], records)
 		expect(describeChange(both, fields, records, { one: "issue", other: "issues" })).toBe("2 issues: Status Done")
 		expect(describeChange(changeOf([{ item: "a", key: "priority", value: null }], records), fields, records)).toBe("T-1: Priority cleared")
+	})
+})
+
+describe("putBack", () => {
+	it("puts back only the values nobody edited since", () => {
+		const change = [
+			{ item: "a", key: "status", before: "todo", after: "done" },
+			{ item: "b", key: "priority", before: "low", after: "high" },
+			{ item: "gone", key: "status", before: "todo", after: "done" },
+		]
+		// a's status is still what the change left; b's priority was edited back to low since
+		const now: ReadonlyArray<Item> = [
+			{ ...records[0]!, values: { ...records[0]!.values, status: "done" } },
+			records[1]!,
+		]
+		const { edits, kept } = putBack(change, now)
+		expect(edits).toEqual([{ item: "a", key: "status", value: "todo" }])
+		expect(kept.map((c) => c.item)).toEqual(["b", "gone"])
 	})
 })

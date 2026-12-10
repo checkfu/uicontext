@@ -20,7 +20,6 @@ import { color, corner, font, space, weight } from "../../../../tokens.stylex.ts
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { commandOf, navigationCommands } from "../../commands.ts"
 import { CapacityMeter, cycleDates, cycleWhen, CycleProgress } from "../../components/CycleProgress.ts"
-import { AiMenu } from "../../components/AiMenu.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { issueFieldsFor, IssuesTag, issueShortcuts, quietFields } from "../../domain/Issue.ts"
@@ -248,7 +247,6 @@ export const CyclePageNoDeps = Html.component({
 					),
 					h.div.attrs(sx(styles.meta)).children(CapacityMeter(h, cycle, all, workspace.states), h.span.children(cycleWhen(cycle, now))),
 					CycleProgress(h, { cycle, issues: all, states: workspace.states, now }),
-					AiMenu(h, { key: `ai:${cycle.id}`, props: { entity: "cycle", ref: cycle.id, label: cycleName(cycle) } }),
 					totals.unfinished.length > 0 && next !== undefined && state !== "upcoming" &&
 						h.div.attrs(sx(styles.rollover)).children(
 							h.p.attrs(sx(styles.rolloverText)).children(

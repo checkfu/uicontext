@@ -17,9 +17,6 @@ import { Kbd } from "../../../Kbd.ts"
 import { Menu, type MenuEntry } from "../../../Menu.ts"
 import { sx } from "../../../Sx.ts"
 import { Switch } from "../../../Switch.ts"
-import { SegmentedControl } from "../../../SegmentedControl.ts"
-import { formatCount } from "../../../domain/Format.ts"
-import { CreateWithAi } from "./CreateWithAi.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
 import { color, corner, space, stroke } from "../../../tokens.stylex.ts"
 import { issueFieldsFor, IssuesTag, members } from "../domain/Issue.ts"
@@ -65,8 +62,6 @@ export const NewIssueDialogMessage = UiSchema.TaggedEnum({
 	/** the reopened draft's trash: throw it away and close */
 	ClickedDiscardDraft: {},
 	DiscardedDraft: {},
-	PickedMode: { mode: Schema.Literals(["write", "ai"]) },
-	CreatedWithAi: { keys: Schema.Array(Schema.String) },
 })
 type NewIssueDialogMessage = typeof NewIssueDialogMessage.Type
 
@@ -122,8 +117,6 @@ const NewIssueDialogModel = Schema.Struct({
 	/** the template it started from */
 	template: Schema.NullOr(Schema.String),
 	createMore: Schema.Boolean,
-	/** writing it by hand, or handing the AI what you have */
-	mode: Schema.Literals(["write", "ai"]),
 	/** where the form stands: being edited, sent and waiting, refused with why, or closed and keeping a draft */
 	status: UiSchema.TaggedEnum({ Editing: {}, Sending: {}, Refused: { reason: Schema.String }, Closing: {} }),
 	/** the draft it was reopened from, which a save replaces and a create clears */
@@ -148,7 +141,7 @@ export const NewIssueDialogNoDeps = Html.component({
 		return {
 			title: draft?.title ?? "", description: draft?.body ?? "", body: null, fresh: 0,
 			values: draft === null ? $.props.initialValues : { ...$.props.initialValues, ...draft.values },
-			template: draft?.template ?? null, createMore: false, mode: "write" as const, status: { _tag: "Editing" as const }, draft: draft?.id ?? null,
+			template: draft?.template ?? null, createMore: false, status: { _tag: "Editing" as const }, draft: draft?.id ?? null,
 		}
 	},
 	update: {
@@ -167,7 +160,7 @@ export const NewIssueDialogNoDeps = Html.component({
 		} }),
 		ToggledCreateMore: ($, { on }) => $.evolve({ createMore: on }),
 		SubmittedIssue: ($) => {
-			if ($.model.status._tag === "Sending" || $.model.mode === "ai") return $.model
+			if ($.model.status._tag === "Sending") return $.model
 			if ($.model.title.trim() === "") return $.evolve({ status: { _tag: "Refused", reason: "Give the issue a title." } })
 			return $.evolve({ status: { _tag: "Sending" } }).run(CreateDraftIssue.make({ title: $.model.title, values: $.model.values, description: $.model.description }).pipe(Command.afterRefetch("3 seconds")))
 		},
@@ -185,7 +178,7 @@ export const NewIssueDialogNoDeps = Html.component({
 		ClickedCancel: ($) => {
 			if ($.model.status._tag === "Closing") return $.model
 			// nothing typed, or already on its way to being an issue: nothing to keep
-			if (isBlankDraft({ title: $.model.title, body: $.model.description }) || $.model.status._tag === "Sending" || $.model.mode === "ai") return $.emit(NewIssueDialogEvents.RequestedClose())
+			if (isBlankDraft({ title: $.model.title, body: $.model.description }) || $.model.status._tag === "Sending") return $.emit(NewIssueDialogEvents.RequestedClose())
 			return $.evolve({ status: { _tag: "Closing" } }).run(saveDraft($.model))
 		},
 		PressedSaveDraft: ($) => (isBlankDraft({ title: $.model.title, body: $.model.description }) || ($.model.status._tag !== "Editing" && $.model.status._tag !== "Refused") ? $.model : $.evolve({ status: { _tag: "Closing" } }).run(saveDraft($.model))),
@@ -194,8 +187,6 @@ export const NewIssueDialogNoDeps = Html.component({
 		ClickedDiscardDraft: ($) => $.model.draft === null ? $.emit(NewIssueDialogEvents.RequestedClose())
 			: $.evolve({ status: { _tag: "Closing" } }).run(DiscardIssueDrafts.make({ ids: [$.model.draft] }).pipe(Command.map(() => NewIssueDialogMessage.DiscardedDraft()))),
 		DiscardedDraft: ($) => $.send(ToastProvider, showToast({ id: "draft-discarded", title: "Draft discarded" })).emit(NewIssueDialogEvents.RequestedClose()),
-		PickedMode: ($, { mode }) => $.evolve({ mode }),
-		CreatedWithAi: ($, { keys }) => $.send(ToastProvider, showToast({ id: `created:${keys.join(",")}`, title: keys.length === 1 ? `Created ${keys[0]} in triage` : `Created ${formatCount(keys.length, "issue")} in triage`, variant: "success" })),
 	},
 	view: (h, model) => {
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
@@ -208,45 +199,41 @@ export const NewIssueDialogNoDeps = Html.component({
 				{ key: "s", mod: true, shift: true, whileTyping: true, message: NewIssueDialogMessage.PressedSaveDraft() },
 				{ key: "S", mod: true, shift: true, whileTyping: true, message: NewIssueDialogMessage.PressedSaveDraft() },
 			]), { preventDefault: true }).children(
-						SegmentedControl(h, { key: "mode", label: "How", size: "sm", value: model.mode, options: [{ value: "write", label: "Write it" }, { value: "ai", label: "Create with AI" }], onChange: (mode) => NewIssueDialogMessage.PickedMode({ mode: mode === "ai" ? "ai" : "write" }) }),
-						model.mode === "ai" && CreateWithAi(h, { key: "ai", props: { team: typeof model.values["team"] === "string" ? model.values["team"] : (workspace.teams[0]?.id ?? "web") }, onEmit: { Created: ({ keys }) => NewIssueDialogMessage.CreatedWithAi({ keys }), Opened: () => NewIssueDialogMessage.ClickedCancel() } }),
-						model.mode === "write" && [
-						FormField(h, { id: "new-issue-title", label: "Title", ...(model.status._tag === "Refused" ? { error: model.status.reason } : {}) }, (attrs) =>
-							Input(h).ref(Title).attrs({ ...attrs, autofocus: "", autocomplete: "off", placeholder: "Issue title" })
-								.value(model.title).on("input", ({ value }) => NewIssueDialogMessage.UpdatedTitle({ title: value }))),
-						FormField(h, { id: "new-issue-description-label", label: "Description" }, () => h.div.attrs(sx(styles.description)).children(RichEditor(h, {
-							key: `description:${model.fresh}`,
-							id: "new-issue-description",
-							label: "Description",
-							blocks: model.body ?? startingBlocks(model.description),
-							density: "compact",
-							people: members,
-							issues,
-							teamKeys: issueKeysOf(issues),
-							emptyPlaceholder: "Add a description…",
-							placeholder: "Type / for blocks, @ to mention",
-							onChange: (blocks) => NewIssueDialogMessage.UpdatedDescription({ blocks }),
-						}))),
-						// likely duplicates, from the words typed so far
-						SimilarList(h, { items: similarIssues(issues, workspace.states, settledText(model.title), model.description) }),
-						h.div.attrs({ role: "group", "aria-label": "Fields", ...sx(styles.chips) }).children(
-							TemplateChip(h, templatesFor(workspace.templates, model.values["team"]), model.template),
-							...chipFields.map((key) => Chip(h, fields, key, model.values, workspace.states)),
-							LabelsChip(h, fields, model.values),
-						),
-						],
-					)]),
+				FormField(h, { id: "new-issue-title", label: "Title", ...(model.status._tag === "Refused" ? { error: model.status.reason } : {}) }, (attrs) =>
+					Input(h).ref(Title).attrs({ ...attrs, autofocus: "", autocomplete: "off", placeholder: "Issue title" })
+						.value(model.title).on("input", ({ value }) => NewIssueDialogMessage.UpdatedTitle({ title: value }))),
+				FormField(h, { id: "new-issue-description-label", label: "Description" }, () => h.div.attrs(sx(styles.description)).children(RichEditor(h, {
+					key: `description:${model.fresh}`,
+					id: "new-issue-description",
+					label: "Description",
+					blocks: model.body ?? startingBlocks(model.description),
+					density: "compact",
+					people: members,
+					issues,
+					teamKeys: issueKeysOf(issues),
+					emptyPlaceholder: "Add a description…",
+					placeholder: "Type / for blocks, @ to mention",
+					onChange: (blocks) => NewIssueDialogMessage.UpdatedDescription({ blocks }),
+				}))),
+				// likely duplicates, from the words typed so far
+				SimilarList(h, { items: similarIssues(issues, workspace.states, settledText(model.title), model.description) }),
+				h.div.attrs({ role: "group", "aria-label": "Fields", ...sx(styles.chips) }).children(
+					TemplateChip(h, templatesFor(workspace.templates, model.values["team"]), model.template),
+					...chipFields.map((key) => Chip(h, fields, key, model.values, workspace.states)),
+					LabelsChip(h, fields, model.values),
+				),
+			)]),
 		],
-		footer: model.mode === "ai" ? [Button(h).attr("type", "button").on("click", NewIssueDialogMessage.ClickedCancel()).children("Done")] : [
-					h.div.attrs(sx(styles.more)).children(Switch(h, {
-						checked: model.createMore, size: "sm", label: "Create more",
-						onToggle: (on) => NewIssueDialogMessage.ToggledCreateMore({ on }),
-					})),
-					model.draft !== null && Button(h, { emphasis: "ghost" }).attr("type", "button").on("click", NewIssueDialogMessage.ClickedDiscardDraft()).children("Discard draft"),
-					Button(h).attrs({ type: "button", "aria-keyshortcuts": "Meta+Shift+S Control+Shift+S", title: isBlankDraft({ title: model.title, body: model.description }) ? undefined : "Keeps it in Drafts" }).on("click", NewIssueDialogMessage.ClickedCancel()).children(isBlankDraft({ title: model.title, body: model.description }) ? "Cancel" : "Save draft"),
-					Button(h, { tone: "primary" }).attrs({ type: "submit", "aria-keyshortcuts": "Meta+Enter Control+Enter" })
-						.children("Create issue", Kbd(h, "mod+enter", { size: "sm", tone: "inherit" })),
-				] })
+		footer: [
+			h.div.attrs(sx(styles.more)).children(Switch(h, {
+				checked: model.createMore, size: "sm", label: "Create more",
+				onToggle: (on) => NewIssueDialogMessage.ToggledCreateMore({ on }),
+			})),
+			model.draft !== null && Button(h, { emphasis: "ghost" }).attr("type", "button").on("click", NewIssueDialogMessage.ClickedDiscardDraft()).children("Discard draft"),
+			Button(h).attrs({ type: "button", "aria-keyshortcuts": "Meta+Shift+S Control+Shift+S", title: isBlankDraft({ title: model.title, body: model.description }) ? undefined : "Keeps it in Drafts" }).on("click", NewIssueDialogMessage.ClickedCancel()).children(isBlankDraft({ title: model.title, body: model.description }) ? "Cancel" : "Save draft"),
+			Button(h, { tone: "primary" }).attrs({ type: "submit", "aria-keyshortcuts": "Meta+Enter Control+Enter" })
+				.children("Create issue", Kbd(h, "mod+enter", { size: "sm", tone: "inherit" })),
+		] })
 	},
 })
 

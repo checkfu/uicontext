@@ -39,10 +39,6 @@ import { Issues, IssuesLive } from "../services/Issues.ts"
 import { pageKeys } from "../../../PageKeys.ts"
 import { only } from "../../../Emit.ts"
 import { localeOf, localeSource } from "../../../Locale.ts"
-import { AiMenu } from "../components/AiMenu.ts"
-import { writingOn } from "../ai-menu.ts"
-import { GetCredits } from "../queries/Credits.ts"
-import { CreditsLive } from "../services/Credits.ts"
 
 // `/`, `/views/:view`, `/teams/:team` and `/my-issues`: one saved view of the issues, as a list, a
 // board or a timeline. Keyboard triage (j/k to move, x to select, Space to peek, s/a/l/p/e to change
@@ -177,9 +173,6 @@ const styles = stylex.create({
 	},
 	hints: { display: { default: "flex", "@container (max-width: 534.98px)": "none" }, alignItems: "center", flexWrap: "wrap", gap: space.md, marginInlineStart: "auto", color: color.faint, fontSize: font.xs },
 	hint: { display: "inline-flex", alignItems: "center", gap: space.xs },
-	// the AI drawer stays on touch screens; a long draft scrolls inside it, under the list
-	ai: { flexShrink: 0, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, color: color.muted, fontSize: font.sm },
-	aiBody: { paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg }, paddingBottom: space.lg, maxHeight: "60dvh", overflowY: "auto", overscrollBehavior: "contain", color: color.fg },
 	legend: { paddingInline: space.xl, paddingBottom: space.lg, paddingTop: space.xs, maxWidth: 560 },
 	newLabel: { display: { default: "inline", "@container (max-width: 480px)": "none" } },
 	timeline: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, padding: space.md },
@@ -274,7 +267,6 @@ export const IssuesPageNoDeps = Html.component({
 		issues: { query: ListIssues, args: () => ({}) },
 		views: { query: ListViews, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
-		credits: { query: GetCredits, args: () => ({}) },
 	},
 	restore: (model) => ({ ...model, outcomes: [] }),
 }).make({
@@ -459,13 +451,6 @@ export const IssuesPageNoDeps = Html.component({
 				}),
 			})),
 			h.div.attrs(sx(styles.stage)).onMount(FocusIssues({ asked: model.focusAsked })).children(stage()),
-			// a team's issues, or the saved view in front of you: the AI reads the issues the view holds
-			writingOn(h.queries.credits) && (scope._tag === "Team" || (saved !== undefined && view !== undefined)) && h.details.attrs(sx(styles.ai)).children(
-				h.summary.attrs(sx(styles.summary)).children(h.span.children("AI")),
-				h.div.attrs(sx(styles.aiBody)).children(scope._tag === "Team"
-					? AiMenu(h, { key: `ai:team:${scope.team}`, props: { entity: "team", ref: scope.team, label: scopeName, heading: false } })
-					: AiMenu(h, { key: `ai:view:${saved?.id ?? ""}`, props: { entity: "view", ref: saved?.id ?? "", label, heading: false, issues: view === undefined ? [] : filterItems(records, view.filter, fields).slice(0, 200).map((i) => i.id) } })),
-			),
 			h.details.attrs(sx(styles.footer)).children(
 				h.summary.attrs(sx(styles.summary)).children(
 					h.span.children("Keyboard shortcuts"),
@@ -489,7 +474,6 @@ export const IssuesPageNoDeps = Html.component({
 })
 
 /** The page with its queries and Commands, over the root's `Issues`. */
-export const IssuesPage = IssuesPageNoDeps.pipe(Component.provide(Layer.mergeAll(
+export const IssuesPage = IssuesPageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, UpdateIssue.layer, ReorderIssue.layer, SaveView.layer, DeleteView.layer, ShareView.layer).pipe(Layer.provide(IssuesLive)),
-	GetCredits.layer.pipe(Layer.provide(CreditsLive)),
-)))
+))

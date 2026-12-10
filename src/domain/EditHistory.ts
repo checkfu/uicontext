@@ -10,6 +10,7 @@ import { formatValue, readValue, sameValue, TITLE } from "./RecordQuery.ts"
 //   const change = changeOf(edits, records)        // when the edits are asked for
 //   history = pushChange(history, change)
 //   const { edits, history } = undoChange(history)  // Mod+Z, or the toast's Undo
+//   const { edits, kept } = putBack(change, records) // later: what nobody edited since
 
 /** One value a person changed: what it was, and what they asked for. */
 export const ValueChange = /* @__PURE__ */ Schema.Struct({ item: Schema.String, key: Schema.String, before: Value, after: Value })
@@ -59,6 +60,18 @@ export const redoChange = (history: EditHistory) => {
 	const last = history.undone.at(-1)
 	if (last === undefined) return { edits: [], change: [] as Change, history }
 	return { edits: toEdits(last, false), change: last, history: { done: [...history.done, last], undone: history.undone.slice(0, -1) } }
+}
+
+/**
+ * The edits that put a change back, long after it was made (an assistant's run, say), and the values
+ * left alone because someone edited them since: a put-back never undoes a newer edit.
+ */
+export const putBack = (change: Change, records: ReadonlyArray<Item>): { readonly edits: ReadonlyArray<{ readonly item: string; readonly key: string; readonly value: Value }>; readonly kept: Change } => {
+	const still = (c: ValueChange) => {
+		const record = records.find((r) => r.id === c.item)
+		return record !== undefined && sameValue(readValue(record, c.key), c.after)
+	}
+	return { edits: toEdits(change.filter(still), true), kept: change.filter((c) => !still(c)) }
 }
 
 /**

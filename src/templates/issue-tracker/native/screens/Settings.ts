@@ -31,15 +31,12 @@ import { ChangeLabels, ChangeSettings, ChangeSla, ChangeTemplates, ChangeWorkflo
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { IssueTemplates, SlaRules } from "./TeamRules.ts"
-import { AiActivityLog } from "./AiActivity.ts"
-import { CreditsSection } from "./Credits.ts"
-import { sampleNow } from "../../../shared/clock.ts"
 import { WorkflowStates } from "./Workflow.ts"
 import { LabelSettings } from "./Labels.ts"
 
 // Settings on a phone: members and invitations, the team's workflow, labels, SLAs and templates, notifications, appearance and API keys, one tab at a time as in
 // the browser. A new key shows once in its sheet, with the system's share sheet to send it where it's
-// needed; revoking one asks first. The AI tab holds the AI credits and spend limits, then puts back what the AI changed, above the keys. Importing from a spreadsheet is on the web.
+// needed; revoking one asks first. Importing from a spreadsheet is on the web.
 
 // short labels: five fit across a phone
 const tabs = [
@@ -47,8 +44,7 @@ const tabs = [
 	{ value: "workflow", label: "Team" },
 	{ value: "notifications", label: "Alerts" },
 	{ value: "appearance", label: "Theme" },
-	// what the AI changed, and the keys outside tools use
-	{ value: "keys", label: "AI" },
+	{ value: "keys", label: "Keys" },
 ] as const
 
 const accessOptions = [
@@ -108,7 +104,7 @@ const changed = (request: string, change: SettingsChange) =>
 
 export const SettingsScreenNoDeps = Native.component({
 	name: "TrackerSettings",
-	props: Schema.Struct({ tab: Schema.String, now: Schema.optional(Schema.String), page: Schema.optional(PageProp) }),
+	props: Schema.Struct({ tab: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({
 		tab: Schema.NullOr(Schema.String),
 		outcome: Schema.NullOr(Outcome),
@@ -154,7 +150,7 @@ export const SettingsScreenNoDeps = Native.component({
 	view: (h, model) => {
 		const s = styles(themeOf(h))
 		const asked = model.tab ?? h.props.tab
-		const tab = tabs.find((t) => t.value === (asked === "ai" || asked === "credits" ? "keys" : asked))?.value ?? "members"
+		const tab = tabs.find((t) => t.value === asked)?.value ?? "members"
 		const result = h.queries.settings
 		const header = SegmentedControl(h, { value: tab, label: "Settings", fullWidth: true, options: tabs, onChange: (value) => SettingsMessage.PickedTab({ tab: value }), testID: "settings-tabs" })
 		// the team's rules read the workspace, not the settings
@@ -254,7 +250,7 @@ export const SettingsScreenNoDeps = Native.component({
 					})),
 			})
 		return h.view.style(s.screen).prop("testID", "settings").children(
-			SettingsBody(h, { title: "Settings", titleInBar: true, page: h.props.page, children: tab === "keys" ? [header, CreditsSection(h, { key: "credits", props: { now: h.props.now ?? sampleNow } }), AiActivityLog(h, { key: "ai" }), content] : [header, content] }),
+			SettingsBody(h, { title: "Settings", titleInBar: true, page: h.props.page, children: [header, content] }),
 			Sheet(h, {
 				key: "new-key",
 				open: draft !== null,

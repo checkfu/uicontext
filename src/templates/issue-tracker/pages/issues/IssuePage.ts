@@ -51,7 +51,6 @@ import { RecordLinks } from "../../../../RecordLinks.ts"
 import { PullRequestCard } from "../../../../PullRequest.ts"
 import { Summary } from "../../../../Summary.ts"
 import { TriageSuggestions } from "../../components/TriageSuggestions.ts"
-import { AiMenu } from "../../components/AiMenu.ts"
 import { DocumentList } from "../../components/DocumentList.ts"
 import { similarIssues } from "../../domain/Similar.ts"
 import { SimilarList } from "../../../../SimilarList.ts"
@@ -499,7 +498,6 @@ export const IssuePageNoDeps = Html.component({
 						model.saveError !== null && h.p.attrs({ role: "alert", ...sx(styles.saveError) }).children(model.saveError),
 					),
 					activity: [
-						AiMenu(h, { key: `ai:${issue.id}`, props: { entity: "issue", ref: issue.id, label: `${issue.id} ${issue.title}` } }),
 						TriageSuggestions(h, {
 							issue: issue.id,
 							suggestions: AsyncResult.getOrElse(h.queries.suggestions, () => []),

@@ -440,40 +440,6 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
-	it("offers the AI menu over a view's issues and a team's, at the end of the views", () =>
-		run(
-			Effect.gen(function* () {
-				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
-				yield* play.expect(Locator.testId("ai-menu-view").pipe(Locator.inside(Locator.testId("views-row")))).toExist()
-				yield* (yield* Router.Router).navigate("/teams/web")
-				yield* play.expect(Locator.testId("ai-menu-team")).toExist()
-			}),
-			{ routes: IssueTrackerRoute },
-		))
-
-	it("hides the AI menu once AI writing is switched off, and shows the spending by range", () =>
-		run(
-			Effect.gen(function* () {
-				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
-				yield* (yield* Router.Router).navigate("/inbox")
-				// at the end of the Inbox's views, not a row of its own
-				yield* play.expect(Locator.testId("ai-menu-inbox").pipe(Locator.inside(role("tablist", { name: "Inbox views" })))).toExist()
-				yield* (yield* Router.Router).navigate("/settings/ai")
-				yield* play.expect(Locator.testId("credits-spent")).toExist()
-				// a day back: in the last 30 days, not the last 24 hours
-				const triage = Locator.text("Triage suggestions").pipe(Locator.inside(Locator.testId("credits-spending")))
-				yield* play.expect(triage).toExist()
-				yield* play.fire(Locator.testId("credits-usage-range-day"), "press", press)
-				yield* play.expect(triage).toBeAbsent()
-				yield* play.fire(Locator.testId("feature-writer"), "change", { checked: false })
-				yield* (yield* Router.Router).navigate("/inbox")
-				const rows = Locator.make("inbox rows", (root) => Locator.elements(root).filter((n) => String(n.props?.["testID"] ?? "").startsWith("inbox-row-")))
-				yield* play.expect(rows).toExist()
-				yield* play.expect(Locator.testId("ai-menu-inbox")).toBeAbsent()
-			}),
-			{ routes: IssueTrackerRoute },
-		))
-
 	it("names an issue's team above its title, not the id the bar already shows", () =>
 		run(
 			Effect.gen(function* () {

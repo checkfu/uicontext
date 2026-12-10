@@ -27,8 +27,6 @@ export const IssueTrackerRoute = Route.union({
 	Favorites: Route.make("/favorites"),
 	/** new issues closed before they were created, kept to pick up again */
 	IssueDrafts: Route.make("/drafts"),
-	/** what the AI drafted for you from a page and you haven't settled */
-	Drafts: Route.make("/ai-drafts"),
 	Documents: Route.make("/documents", { search: { team: Schema.optional(Schema.String) } }),
 	Document: Route.make("/documents/:id", { params: { id: Schema.String } }),
 	/** questions about the workspace, or one issue, cycle or project (`scope` and `ref`); `chat` opens a past one */

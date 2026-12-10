@@ -1,7 +1,6 @@
 import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Router, RouterStack, Subscription, UiSchema } from "effect/ui"
 import { Layer, Option, Schema, Stream } from "effect"
-import { sampleAiFiles, sampleVoiceNotes } from "../../../AiInputs.core.ts"
 import { sampleFilePicker } from "../../../FilePicker.core.ts"
 import { AsyncResult } from "effect/reactivity"
 import { type Item, type SavedView, Value } from "../../../domain/Record.ts"
@@ -19,7 +18,6 @@ import { ThemeProvider, themeOf, themeSource } from "../../../native/Theme.ts"
 import { appearanceTheme } from "../../../native/Appearance.ts"
 import { resolveAppearance } from "../../../domain/Appearance.ts"
 import { GetSettings } from "../queries/Settings.ts"
-import { AnswerHeld, GetAiActivity, RateAi, RevertAi } from "../queries/AiActivity.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { pushTo, topOf, switchTab, SwitchTab } from "../../../layout/stack.ts"
@@ -43,7 +41,6 @@ import { NewIssue } from "./screens/NewIssue.ts"
 import { CycleScreen, CyclesScreen, ProjectScreen, ProjectsScreen } from "./screens/Plans.ts"
 import { DocumentScreen, DocumentsScreen } from "./screens/Documents.ts"
 import { InsightsScreen } from "./screens/Insights.ts"
-import { DraftsScreen } from "./screens/Drafts.ts"
 import { IssueDraftsScreen } from "./screens/IssueDrafts.ts"
 import { ListIssueDrafts } from "../queries/IssueDrafts.ts"
 import { FavoritesScreen } from "./screens/Favorites.ts"
@@ -57,9 +54,6 @@ import { SearchScreen } from "./screens/Search.ts"
 import { SignInScreen } from "./screens/SignIn.ts"
 import { SettingsScreen } from "./screens/Settings.ts"
 import { TriageScreen } from "./screens/Triage.ts"
-import { AssistLive } from "../services/Assist.ts"
-import { CreditsLive } from "../services/Credits.ts"
-import { ChangeCredits, GetCredits } from "../queries/Credits.ts"
 
 // The issue tracker on a phone: a stack of screens over the same routes, queries and service as the
 // browser's. A list is the bottom screen and an issue pushes over it; the tab bar holds the Inbox,
@@ -154,7 +148,6 @@ const currentLink = (route: IssueTrackerRoute): string | undefined => {
 		case "Projects": case "Project": return "projects"
 		case "Documents": case "Document": return "documents"
 		case "Insights": return "insights"
-		case "Drafts": return "drafts"
 		case "IssueDrafts": return "issue-drafts"
 		case "Favorites": return "favorites"
 		case "Search": return "search"
@@ -174,7 +167,6 @@ const titleOf = (route: IssueTrackerRoute, workspace: Workspace): string => {
 		case "Projects": case "Project": return "Projects"
 		case "Documents": case "Document": return "Documents"
 		case "Insights": return "Insights"
-		case "Drafts": return "AI drafts"
 		case "IssueDrafts": return "Drafts"
 		case "Favorites": return "Favorites"
 		case "Search": return "Search"
@@ -222,7 +214,7 @@ const favoriteOn = (route: IssueTrackerRoute, workspace: Workspace, issues: Read
 const scrollsTitle = (route: IssueTrackerRoute) => {
 	switch (route._tag) {
 		case "Issues": case "View": case "Team": case "TeamView": case "MyIssues": case "MyView":
-		case "Triage": case "Cycles": case "Projects": case "Documents": case "Insights": case "Drafts": case "IssueDrafts": case "Favorites": case "Settings": case "SettingsTab":
+		case "Triage": case "Cycles": case "Projects": case "Documents": case "Insights": case "IssueDrafts": case "Favorites": case "Settings": case "SettingsTab":
 			return true
 		default: return false
 	}
@@ -252,12 +244,11 @@ const screen = (s: Native.H<never>, route: IssueTrackerRoute, now: string, page?
 		Documents: ({ search }) => DocumentsScreen(s, { key: "documents", props: { team: search.team ?? null, now, ...withPage(page) } }),
 		Document: ({ params }) => DocumentScreen(s, { key: `document:${params.id}`, props: { id: params.id, now } }),
 		Insights: ({ search }) => InsightsScreen(s, { key: "insights", props: { team: search.team ?? null, now, ...withPage(page) } }),
-		Drafts: () => DraftsScreen(s, { key: "drafts", props: { now, ...withPage(page) } }),
 		IssueDrafts: () => IssueDraftsScreen(s, { key: "issue-drafts", props: { now, ...withPage(page) } }),
 		Favorites: () => FavoritesScreen(s, { key: "favorites", props: { ...withPage(page) } }),
 		Search: ({ search }) => SearchScreen(s, { key: "search", props: { query: search.q ?? "" } }),
-		Settings: () => SettingsScreen(s, { key: "settings", props: { tab: "members", now, ...withPage(page) } }),
-		SettingsTab: ({ params }) => SettingsScreen(s, { key: "settings", props: { tab: params.tab, now, ...withPage(page) } }),
+		Settings: () => SettingsScreen(s, { key: "settings", props: { tab: "members", ...withPage(page) } }),
+		SettingsTab: ({ params }) => SettingsScreen(s, { key: "settings", props: { tab: params.tab, ...withPage(page) } }),
 		SignIn: ({ search }) => SignInScreen(s, { key: "sign-in", props: search.out === undefined ? {} : { signedOut: true } }),
 		Join: ({ params }) => SignInScreen(s, { key: "join", props: { invitation: { workspace: "Northstar", inviter: "Kwame Asare", role: "Member", token: params.token } } }),
 		NotFound: () => NotFound(s, { key: "missing" }),
@@ -436,7 +427,6 @@ const TrackerShell = Native.component({
 				{ id: "triage", label: "Triage", href: link(IssueTrackerRoute.Triage()), icon: "funnel", ...(triage > 0 ? { count: triage } : {}) },
 				// shown while there are drafts, or on their screen
 				...(drafts.length > 0 || current === "issue-drafts" ? [{ id: "issue-drafts", label: "Drafts", href: link(IssueTrackerRoute.IssueDrafts()), icon: "pencil" as const, ...(drafts.length > 0 ? { count: drafts.length } : {}) }] : []),
-				{ id: "drafts", label: "AI drafts", href: link(IssueTrackerRoute.Drafts()), icon: "spark" },
 				{ id: "cycles", label: "Cycles", href: link(IssueTrackerRoute.Cycles()), icon: "clock" },
 				{ id: "projects", label: "Projects", href: link(IssueTrackerRoute.Projects()), icon: "target" },
 				{ id: "documents", label: "Documents", href: link(IssueTrackerRoute.Documents({ search: {} })), icon: "doc" },
@@ -538,13 +528,12 @@ const TrackerNoDeps = Native.component({
 const services = Layer.mergeAll(
 	SwitchTab.layer,
 	splitPush(isRecord),
-	ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, ChangeFavorites.layer, ListIssueDrafts.layer, SaveIssueDraft.layer, DiscardIssueDrafts.layer, ChangeView.layer, ListDocuments.layer, GetAiActivity.layer, RevertAi.layer, AnswerHeld.layer, RateAi.layer, GetCredits.layer, ChangeCredits.layer,
+	ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, ChangeFavorites.layer, ListIssueDrafts.layer, SaveIssueDraft.layer, DiscardIssueDrafts.layer, ChangeView.layer, ListDocuments.layer,
 	EditIssue.layer, CreateIssue.layer, TriageIssue.layer, ChangeNotifications.layer, ChangeComment.layer,
 	ChangeCycle.layer, TrashProject.layer, SetIssueValues.layer, SearchIssues.layer, ChangeLinks.layer, ChangeFiles.layer, DescribeIssue.layer, SetBlockers.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer,
-	// the sample's photos and a recorder of short silent notes, for Create with AI; an app gives its own
-	// pickers with `filePickerLayer` and its recorder with `voiceNotesLayer`
-	sampleFilePicker(sampleAiFiles), sampleVoiceNotes(),
+	// the sample's files to attach; an app gives its own picker with `filePickerLayer`
+	sampleFilePicker(),
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
-export const IssueTrackerNative = TrackerNoDeps.pipe(Component.provide(services.pipe(Layer.provideMerge(Layer.mergeAll(AssistLive, IssuesLive, CreditsLive)))))
+export const IssueTrackerNative = TrackerNoDeps.pipe(Component.provide(services.pipe(Layer.provideMerge(IssuesLive))))

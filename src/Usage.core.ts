@@ -209,3 +209,44 @@ export const UsageLimitLogic = /* @__PURE__ */ UsageLimitDefinition.logic({
 				: $.model,
 	},
 })
+
+// ---- prepaid credits ---------------------------------------------------------------------------------
+// Credits bought, given or granted in batches, each with its own end date. A run draws on the batch
+// that ends soonest, so nothing goes to waste. Limits cap what a scope may spend in a period: the app
+// says which limits count a run (the workspace's, the person's, the feature's).
+
+export const CreditGrant = /* @__PURE__ */ Schema.Struct({
+	id: Schema.String,
+	/** what's left of it */
+	left: Schema.Number,
+	/** when it ends, as an ISO timestamp */
+	expires: Schema.String,
+})
+export type CreditGrant = typeof CreditGrant.Type
+
+const round = (n: number) => Math.round(n * 100) / 100
+
+/** The grants a run may draw on at `now`, the one that ends soonest first. */
+export const liveGrants = <G extends CreditGrant>(grants: ReadonlyArray<G>, now: string): ReadonlyArray<G> =>
+	grants.filter((g) => g.expires > now && g.left > 0).toSorted((a, b) => a.expires.localeCompare(b.expires))
+
+/** What's left to spend at `now`, across the grants not yet ended. */
+export const creditBalance = (grants: ReadonlyArray<CreditGrant>, now: string) =>
+	round(liveGrants(grants, now).reduce((n, g) => n + g.left, 0))
+
+/** The grants after `cost` is drawn, soonest to end first, and what they couldn't cover. */
+export const drawCredits = <G extends CreditGrant>(grants: ReadonlyArray<G>, cost: number, now: string): { readonly grants: ReadonlyArray<G>; readonly short: number } => {
+	const take = new Map<string, number>()
+	let owed = round(cost)
+	for (const g of liveGrants(grants, now)) {
+		if (owed <= 0) break
+		const part = Math.min(g.left, owed)
+		take.set(g.id, part)
+		owed = round(owed - part)
+	}
+	return { grants: grants.map((g) => (take.has(g.id) ? { ...g, left: round(g.left - take.get(g.id)!) } : g)), short: owed }
+}
+
+/** The first limit that `cost` would take past its cap, of the limits that count it; undefined when it fits. */
+export const limitPassed = <L extends { readonly cap: number; readonly spent: number }>(limits: ReadonlyArray<L>, cost: number): L | undefined =>
+	limits.find((l) => round(l.spent + cost) > l.cap)
