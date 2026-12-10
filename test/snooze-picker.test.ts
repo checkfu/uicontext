@@ -76,7 +76,7 @@ const Host = Html.component({
 	update: { Typed: ($, { text }) => $.evolve({ text }), Snoozed: ($, { until }) => $.evolve({ until }) },
 	view: (h, model) =>
 		h.div.children(
-			SnoozePicker(h, { now, locale: "en-US", text: model.text, onText: (text) => Message.Typed({ text }), onPick: (until) => Message.Snoozed({ until }) }),
+			SnoozePicker(h, { now, locale: "en-US", text: model.text, onText: (text) => Message.Typed({ text }), onChange: (until) => Message.Snoozed({ until }) }),
 			h.output.children(model.until),
 		),
 })

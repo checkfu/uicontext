@@ -3,11 +3,14 @@ import { UiSchema } from "effect/ui"
 import { Locator, Play } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { SnoozePicker } from "../../src/native/SnoozePicker.ts"
+import { SnoozePicker, type SnoozePickerOptions } from "../../src/native/SnoozePicker.ts"
+import type { SnoozePickerOptions as WebSnoozePickerOptions } from "../../src/SnoozePicker.ts"
 import { themeSource } from "../../src/native/Theme.ts"
-import { run } from "./native.ts"
+import { type Accepts, parity, run } from "./native.ts"
 
 // Snooze on a phone: a pick's row hands back its moment.
+
+parity<Accepts<SnoozePickerOptions<never>, WebSnoozePickerOptions<never>>>(true)
 
 const Message = UiSchema.TaggedEnum({ Typed: { text: Schema.String }, Snoozed: { until: Schema.String } })
 
@@ -22,7 +25,7 @@ const Harness = Native.component({
 	view: (h, model) =>
 		h.view.children(
 			h.text.prop("testID", "until").children(model.until),
-			SnoozePicker(h, { now: "2026-12-09T22:10", locale: "en-US", text: model.text, onText: (text) => Message.Typed({ text }), onPick: (until) => Message.Snoozed({ until }) }),
+			SnoozePicker(h, { now: "2026-12-09T22:10", locale: "en-US", text: model.text, onText: (text) => Message.Typed({ text }), onChange: (until) => Message.Snoozed({ until }) }),
 		),
 })
 

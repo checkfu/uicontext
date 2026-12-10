@@ -19,7 +19,7 @@ const { t } = labels(snoozePickerLabels)
 // the `until` the app worked out.
 //
 //   SnoozePicker(h, { now: "2026-12-09T22:10", text: model.snoozeText, onText: (text) => Msg.Typed({ text }),
-//     onPick: (until) => Msg.Snoozed({ until }) })
+//     onChange: (until) => Msg.Snoozed({ until }) })
 
 const styles = stylex.create({
 	root: { display: "grid", gap: space.xs, minInlineSize: 0, inlineSize: "min(100%, 20rem)" },
@@ -76,7 +76,7 @@ export interface SnoozePickerOptions<M> {
 	readonly text: string
 	readonly onText: (text: string) => M
 	/** the moment picked, on the person's clock */
-	readonly onPick: (until: IsoDateTime) => M
+	readonly onChange: (until: IsoDateTime) => M
 	/** the quick picks; an hour, three hours, tomorrow, next week and a month by default */
 	readonly presets?: ReadonlyArray<SnoozePreset> | undefined
 	/** what's being snoozed, shown above the field: "LAB-151 · Export drops rows" */
@@ -99,14 +99,14 @@ export const SnoozePicker = <M>(h: Html.H<M>, options: SnoozePickerOptions<M>) =
 			.attrs({ type: "text", "aria-label": t(h, "snoozePicker.label"), placeholder: t(h, "snoozePicker.placeholder"), autocomplete: "off", spellcheck: "false", ...sx(styles.input) })
 			.value(options.text)
 			.on("input", ({ value }) => options.onText(value))
-			.on("keydown", ({ key, composing }) => (key === "Enter" && !composing && pick !== null ? options.onPick(pick) : undefined), { preventDefault: true }),
+			.on("keydown", ({ key, composing }) => (key === "Enter" && !composing && pick !== null ? options.onChange(pick) : undefined), { preventDefault: true }),
 		h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.unread) }).children(unread ? t(h, "snoozePicker.unread") : null),
 		h.ul.attrs({ "aria-label": t(h, "snoozePicker.choices"), ...sx(styles.list) }).children(
 			rows.map((row) =>
 				h.li.key(row.key).children(
 					h.button
 						.attrs({ type: "button", ...sx(styles.choice, row.key === "typed" && styles.typed) })
-						.on("click", options.onPick(row.until))
+						.on("click", options.onChange(row.until))
 						.children(h.span.attrs(sx(styles.label)).children(row.label), h.span.attrs(sx(styles.when)).children(row.when)),
 				),
 			),

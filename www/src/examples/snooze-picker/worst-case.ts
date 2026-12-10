@@ -23,7 +23,7 @@ export const SnoozePickerWorstCase = Html.component({
 			subject: "OPS-20418 · Billing export drops the last row when the account has more than ten thousand invoices in one month",
 			text,
 			onText: (next) => Message.Typed({ text: next }),
-			onPick: (until) => Message.Snoozed({ until }),
+			onChange: (until) => Message.Snoozed({ until }),
 		}),
 })
 
