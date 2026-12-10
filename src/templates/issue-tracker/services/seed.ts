@@ -12,6 +12,9 @@ import { type IssuePullRequest, members, quietFields, statusOptions } from "../d
 import { defaultNotify, noCycles, type WorkspaceSettings } from "../domain/Settings.ts"
 import { addDays, type Cycle, type Project, people, teams } from "../domain/Workspace.ts"
 
+/** A teammate as a comment names them. */
+const member = (id: string): Actor => members.find((m) => m.id === id)!
+
 // The sample workspace the in-memory service starts from: a product team of eight in three teams
 // (Web, Platform, Mobile), about 120 issues, the current and next cycle, and five projects (one finished). Dates
 // are written as of `sampleNow` (Monday 30 November 2026) and moved to when the service starts, so
@@ -314,9 +317,16 @@ export const seedProjects = (time: SampleTime): ReadonlyArray<Project> => [
 		],
 		updates: [
 			{ id: "u-checkout-1", health: "onTrack", author: "priya", at: time.instant("2026-11-16T15:00:00.000Z"),
-				body: "Design review is done. The one-page layout tested well: people finished 18% faster. Engineering starts on saved cards this week." },
+				body: "Design review is done. The one-page layout tested well: people finished 18% faster. Engineering starts on saved cards this week.",
+				snapshot: { done: 2, issues: 9, share: 0.18, target: time.day("2027-01-15"), status: "In progress" },
+				reactions: [{ emoji: "🎉", count: 2, mine: false, names: ["Leo Martins", "Sam Rivera"] }] },
 			{ id: "u-checkout-2", health: "atRisk", author: "priya", at: time.instant("2026-11-27T16:30:00.000Z"),
-				body: "Tax rounding in euros is a launch blocker, and the wallet buttons need a review from the payments provider. Beta may slip a week unless both land in Cycle 24." },
+				body: "Tax rounding in euros is a launch blocker, and the wallet buttons need a review from the payments provider. Beta may slip a week unless both land in Cycle 24.",
+				snapshot: { done: 4, issues: 12, share: 0.31, target: time.day("2027-01-29"), status: "In progress" },
+				reactions: [{ emoji: "👀", count: 1, mine: false, names: ["Jonas Keller"] }],
+				comments: [
+					{ id: "c-u-checkout-2-1", actor: member("sam"), at: time.instant("2026-11-27T17:05:00.000Z"), body: "I can take the rounding fix this cycle if Leo reviews it." },
+				] },
 		],
 	},
 	{

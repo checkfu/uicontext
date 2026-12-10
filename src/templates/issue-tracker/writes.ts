@@ -8,7 +8,7 @@ import { Draft, DraftSave } from "../../domain/Drafts.ts"
 import { Block, toMarkdown } from "../../Blocks.ts"
 import { RecordFile } from "../../RecordFiles.core.ts"
 import { SuggestionsTag } from "./domain/Suggestions.ts"
-import { Cycle, CycleChange, Project, ProjectDraft, ProjectStatus, ProjectStatusDef, WorkspaceTag } from "./domain/Workspace.ts"
+import { Cycle, CycleChange, Project, ProjectDraft, ProjectStatus, ProjectStatusDef, UpdateChange, WorkspaceTag } from "./domain/Workspace.ts"
 import { Issues } from "./services/Issues.ts"
 import { Item, Value, View } from "../../domain/Record.ts"
 import { IssueDraftsTag, IssueNotFound, IssueRefused, IssuesTag, NewIssue, TriageDecision, ViewsTag } from "./domain/Issue.ts"
@@ -344,6 +344,16 @@ export class ArchiveIssues extends Command.Service<ArchiveIssues>()("issue-track
 		const at = new Date(yield* Clock.currentTimeMillis).toISOString()
 		yield* Effect.forEach(ids, (id) => Effect.ignore(issues.update({ id, key: "archivedAt", value: at })), { discard: true })
 	})))
+}
+
+/** A reply to a project update, or a reaction to it or to a reply. */
+export class ChangeUpdate extends Command.Service<ChangeUpdate>()("issue-tracker/ChangeUpdate", {
+	args: { project: Schema.String, update: Schema.String, change: UpdateChange },
+	error: IssueRefused,
+	mode: "queue",
+	invalidates: () => [WorkspaceTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ project, update, change }) => issues.changeUpdate(project, update, change)))
 }
 
 /** A new issue like this one: its title marked as a copy, its words and its fields, but a fresh status and no relations. */

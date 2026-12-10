@@ -24,12 +24,14 @@ import { HealthBadge, shortDate, UpdateComposer } from "../../components/Project
 import { ProjectEditor } from "../../components/ProjectEditor.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
-import { issueFieldsFor, IssuesTag, issueShortcuts, priorityOptions, quietFields } from "../../domain/Issue.ts"
+import { issueFieldsFor, IssuesTag, issueShortcuts, meActor, priorityOptions, quietFields } from "../../domain/Issue.ts"
 import { projectBreakdowns } from "../../domain/CycleEntry.ts"
 import { Breakdown } from "../../../../Cycles.ts"
-import { blockerChoices, Health, latestUpdate, personName, projectLabelsOf, projectProgress, projectStatusName, targetLabel, WorkspaceTag, emptyWorkspace, teamIn } from "../../domain/Workspace.ts"
+import { type ProjectUpdate, type UpdateChange, blockerChoices, Health, latestUpdate, personName, projectLabelsOf, projectProgress, projectStatusName, targetLabel, WorkspaceTag, emptyWorkspace, teamIn } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
-import { SetBlockers } from "../../writes.ts"
+import { ChangeUpdate, SetBlockers } from "../../writes.ts"
+import { UpdateTalk } from "../../components/UpdateTalk.ts"
+import { Reacting, updateWithReacting } from "../../domain/Reacting.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
@@ -68,6 +70,14 @@ export const ProjectPageMessage = UiSchema.TaggedEnum({
 	/** a project checked or unchecked under Blocked by */
 	ToggledBlocker: { project: Schema.String, on: Schema.Boolean },
 	FailedBlockers: { reason: Schema.String },
+	/** the emoji grid opened on an update, or closed */
+	ToggledPicker: { update: Schema.NullOr(Schema.String) },
+	/** a reaction to an update (`comment` null) or to a reply */
+	RequestedUpdateReaction: { update: Schema.String, comment: Schema.NullOr(Schema.String), emoji: Schema.String, on: Schema.Boolean },
+	RequestedReply: { request: Schema.String, update: Schema.String, body: Schema.String },
+	RequestedEditReply: { request: Schema.String, update: Schema.String, comment: Schema.String, body: Schema.String },
+	RequestedDeleteReply: { request: Schema.String, update: Schema.String, comment: Schema.String },
+	AnsweredUpdate: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
 })
 type ProjectPageMessage = typeof ProjectPageMessage.Type
 
@@ -152,6 +162,11 @@ const ProjectPageModel = Schema.Struct({
 	writing: Schema.Boolean,
 	/** the progress split shown: assignees, labels or priority */
 	breakdown: Schema.NullOr(Schema.String),
+	/** the update whose emoji grid is open */
+	picker: Schema.NullOr(Schema.String),
+	/** reactions on their way, and the answers to replies */
+	reacting: Schema.Array(Reacting),
+	talkOutcomes: Schema.Array(Outcome),
 })
 
 const issueView = defaultView("list", { groupBy: "milestone", subGroupBy: null, sort: [{ key: "status", direction: "asc" }, { key: "priority", direction: "asc" }], hidden: [...quietFields, "project", "due"] })
@@ -176,9 +191,9 @@ export const ProjectPageNoDeps = Html.component({
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
-	restore: (model) => ({ ...model, posting: null, outcomes: [], editing: false, writing: model.body !== "" }),
+	restore: (model) => ({ ...model, posting: null, outcomes: [], editing: false, writing: model.body !== "", picker: null, reacting: [], talkOutcomes: [] }),
 }).make({
-	init: () => ({ health: "onTrack" as const, body: "", posting: null, error: null, outcomes: [], editing: false, writing: false, breakdown: null }),
+	init: () => ({ health: "onTrack" as const, body: "", posting: null, error: null, outcomes: [], editing: false, writing: false, breakdown: null, picker: null, reacting: [], talkOutcomes: [] }),
 	update: {
 		ClickedWriteUpdate: ($) => $.evolve({ writing: true }),
 		// what was written stays for next time
@@ -198,6 +213,23 @@ export const ProjectPageNoDeps = Html.component({
 		},
 		FailedBlockers: ($, { reason }) => $.send(ToastProvider, showToast({ id: `blockers:${$.props.id}`, title: reason, variant: "danger" })),
 		PickedHealth: ($, { health }) => $.evolve({ health }),
+		ToggledPicker: ($, { update }) => $.evolve({ picker: update }),
+		// a reaction shows at once and settles when the workspace comes back
+		RequestedUpdateReaction: ($, { update, comment, emoji, on }) => {
+			const request = `react:${update}:${comment ?? ""}:${emoji}:${$.model.reacting.length}:${on}`
+			return $.evolve({ picker: null, reacting: (all) => [...all, { request, comment: comment ?? update, emoji, on }] })
+				.run(talk(request, $.props.id, update, { _tag: "React", comment, emoji, on }))
+		},
+		RequestedReply: ($, { request, update, body }) => $.evolve({ talkOutcomes: (o) => [...o.slice(-40), pending(request)] })
+			.run(talk(request, $.props.id, update, { _tag: "Post", body })),
+		RequestedEditReply: ($, { request, update, comment, body }) => $.evolve({ talkOutcomes: (o) => [...o.slice(-40), pending(request)] })
+			.run(talk(request, $.props.id, update, { _tag: "Edit", comment, body })),
+		RequestedDeleteReply: ($, { request, update, comment }) => $.evolve({ talkOutcomes: (o) => [...o.slice(-40), pending(request)] })
+			.run(talk(request, $.props.id, update, { _tag: "Delete", comment })),
+		AnsweredUpdate: ($, { request, reason }) => $.evolve({
+			reacting: (all) => all.filter((r) => r.request !== request),
+			talkOutcomes: (o) => [...o.filter((x) => x.request !== request), reason === null ? accepted(request) : refused(request, reason)],
+		}),
 		UpdatedUpdateBody: ($, { body }) => $.evolve({ body, error: null }),
 		SubmittedUpdate: ($) => {
 			if ($.model.posting !== null) return $.model
@@ -248,6 +280,15 @@ export const ProjectPageNoDeps = Html.component({
 			const records = all.filter((i) => i.values["project"] === project.id).map((i) => ({ ...i, href: IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id: i.id } })) }))
 			const shownUpdate = model.posting === null ? latest : { ...model.posting, author: "kwame", at: now, id: "posting" }
 			const writing = model.writing || model.error !== null
+			const talkOf = (update: ProjectUpdate, previous: ProjectUpdate | undefined) => UpdateTalk(h, {
+				update: updateWithReacting(update, model.reacting, meActor.name), previous, now, locale: localeOf(h, undefined) ?? "en-US",
+				picking: model.picker === update.id, outcomes: model.talkOutcomes,
+				onPicker: (open) => ProjectPageMessage.ToggledPicker({ update: open ? update.id : null }),
+				onReact: (comment, emoji, on) => ProjectPageMessage.RequestedUpdateReaction({ update: update.id, comment, emoji, on }),
+				onReply: (request, body) => ProjectPageMessage.RequestedReply({ request, update: update.id, body }),
+				onEdit: (request, comment, body) => ProjectPageMessage.RequestedEditReply({ request, update: update.id, comment, body }),
+				onDelete: (request, comment) => ProjectPageMessage.RequestedDeleteReply({ request, update: update.id, comment }),
+			})
 			const prop = (label: string, value: unknown) => [h.dt.key(`${label}:l`).attrs(sx(styles.propLabel)).children(label), h.dd.key(`${label}:v`).attrs(sx(styles.propValue)).children(value as never)]
 			return h.div.attrs(sx(styles.body)).children(
 				model.editing && ProjectEditor(h, {
@@ -310,6 +351,7 @@ export const ProjectPageNoDeps = Html.component({
 							!writing && h.span.attrs(sx(styles.cardAction)).children(Button(h, { size: "sm", emphasis: "ghost" }).attr("type", "button").on("click", ProjectPageMessage.ClickedWriteUpdate()).children("Write an update")),
 						),
 						shownUpdate !== undefined && h.p.attrs(sx(styles.updateBody, model.posting !== null && styles.pendingUpdate)).children(shownUpdate.body),
+						...(latest !== undefined && model.posting === null ? talkOf(latest, project.updates.at(-2)) : []),
 						(model.posting === null ? earlier : project.updates.slice().reverse()).length > 0 &&
 							h.details.children(
 								h.summary.attrs(sx(styles.cardHead)).children(`Earlier updates (${(model.posting === null ? earlier : project.updates).length})`),
@@ -317,6 +359,7 @@ export const ProjectPageNoDeps = Html.component({
 									h.li.key(u.id).attrs(sx(styles.olderItem)).children(
 										h.div.attrs(sx(styles.cardHead)).children(HealthBadge(h, u.health), h.span.children(`${personName(u.author)} · ${ago(u.at, now)}`)),
 										h.p.attrs(sx(styles.updateBody)).children(u.body),
+										...talkOf(u, project.updates[project.updates.indexOf(u) - 1]),
 									))),
 							),
 						writing && UpdateComposer(h, {
@@ -387,6 +430,13 @@ export const ProjectPageNoDeps = Html.component({
 	},
 })
 
+/** A reply or a reaction on an update, answering its request. */
+const talk = (request: string, project: string, update: string, change: UpdateChange) =>
+	ChangeUpdate.make({ project, update, change }).pipe(
+		Command.match({ onSuccess: () => ProjectPageMessage.AnsweredUpdate({ request, reason: null }), onFailure: ({ reason }) => ProjectPageMessage.AnsweredUpdate({ request, reason }) }),
+		Command.afterRefetch("3 seconds"),
+	)
+
 export const ProjectPage = ProjectPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, PostUpdate.layer, EditProjectIssue.layer, SetBlockers.layer).pipe(Layer.provide(IssuesLive)),
+	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, PostUpdate.layer, EditProjectIssue.layer, SetBlockers.layer, ChangeUpdate.layer).pipe(Layer.provide(IssuesLive)),
 ))

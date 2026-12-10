@@ -7,7 +7,7 @@ import { sampleClock } from "../../src/templates/shared/clock.ts"
 import { scopeIssues, viewOrder } from "../../src/templates/issue-tracker/components/scope.ts"
 import { issueFieldsFor } from "../../src/templates/issue-tracker/domain/Issue.ts"
 import { issueValues } from "../../src/templates/issue-tracker/domain/IssueValues.ts"
-import { addDays, addMilestone, blankProject, changeMilestone, removeMilestone, withPriority, blockerChoices, burnUp, changeCycle, targetLabel, draftOf, projectProblem, projectStatusName, cycleName, cycleState, cycleTotals, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
+import { updateChanges, addDays, addMilestone, blankProject, changeMilestone, removeMilestone, withPriority, blockerChoices, burnUp, changeCycle, targetLabel, draftOf, projectProblem, projectStatusName, cycleName, cycleState, cycleTotals, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { IssueTrackerRoute, viewRoute } from "../../src/templates/issue-tracker/routes.ts"
 import { projectBreakdowns } from "../../src/templates/issue-tracker/domain/CycleEntry.ts"
 import { isOverdue, nextMilestone, projectCompletion, projectFields, projectRecords } from "../../src/templates/issue-tracker/domain/ProjectBoard.ts"
@@ -153,6 +153,29 @@ describe("issue tracker: sample workspace", () => {
 			yield* issues.remind(issue.id, "2026-12-14T09:00:00.000Z")
 			const reminders = (yield* issues.notifications).filter((n) => n.kind === "reminder")
 			expect(reminders).toEqual([expect.objectContaining({ issue: issue.id, snoozedUntil: "2026-12-14T09:00:00.000Z", read: false })])
+		})))
+
+	it("says what changed since the last update, and keeps replies and reactions on an update", () =>
+		run(Effect.gen(function* () {
+			expect(updateChanges(undefined, { done: 1, issues: 2, share: 0.5, target: null, status: "Planned" })).toEqual([])
+			expect(updateChanges(
+				{ done: 2, issues: 9, share: 0.18, target: "2027-01-15", status: "Planned" },
+				{ done: 4, issues: 12, share: 0.31, target: "2027-01-29", status: "In progress" },
+			)).toEqual(["Progress 18% → 31%", "2 more issues done", "3 issues added", "Target Jan 15 → Jan 29", "Status Planned → In progress"])
+			const issues = yield* Issues
+			const posted = yield* issues.postUpdate({ project: "checkout", health: "onTrack", body: "Rounding fixed." })
+			expect(posted.snapshot).toMatchObject({ status: "In progress" })
+			yield* issues.changeUpdate("checkout", posted.id, { _tag: "React", comment: null, emoji: "🎉", on: true })
+			yield* issues.changeUpdate("checkout", posted.id, { _tag: "Post", body: "Nice work." })
+			const update = (yield* issues.workspace).projects.find((p) => p.id === "checkout")!.updates.at(-1)!
+			expect(update.reactions).toEqual([expect.objectContaining({ emoji: "🎉", count: 1, mine: true })])
+			expect(update.comments?.map((c) => c.body)).toEqual(["Nice work."])
+			yield* issues.changeUpdate("checkout", posted.id, { _tag: "Edit", comment: update.comments![0]!.id, body: "Nice work, all." })
+			expect((yield* issues.workspace).projects.find((p) => p.id === "checkout")!.updates.at(-1)!.comments?.[0]).toMatchObject({ body: "Nice work, all.", edited: true })
+			yield* issues.changeUpdate("checkout", posted.id, { _tag: "Delete", comment: update.comments![0]!.id })
+			expect((yield* issues.workspace).projects.find((p) => p.id === "checkout")!.updates.at(-1)!.comments).toEqual([])
+			const refused = yield* Effect.flip(issues.changeUpdate("checkout", "nope", { _tag: "Post", body: "Hi" }))
+			expect(refused.reason).toBe("This update no longer exists.")
 		})))
 
 	it("finds issue keys in text, not inside words or addresses", () => {

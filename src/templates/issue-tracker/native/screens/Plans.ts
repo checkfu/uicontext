@@ -27,6 +27,7 @@ import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/
 import { QueryView } from "../../../../native/QueryView.ts"
 import { pushTo } from "../../../../layout/stack.ts"
 import { issueFieldsFor, priorityOptions } from "../../domain/Issue.ts"
+import { UpdateTalk } from "./UpdateTalk.ts"
 import { blockerChoices, burnUp, changeCycle, targetLabel, type CycleChange, cycleName, cycleState, draftOf, healthColor, healthLabel, latestUpdate, personName, type Project, ProjectDraft, projectLabelsOf, projectProgress, projectStatusName, shortDate, type Workspace, emptyWorkspace, withPriority, withStatus } from "../../domain/Workspace.ts"
 import { Pill } from "../../../../native/Fields.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
@@ -518,6 +519,7 @@ export const ProjectScreen = Native.component({
 							h.text.style(s.meta).children(`${personName(update.author)} · ${shortDate(update.at, now)}`),
 						),
 						h.text.style(s.summary).prop("numberOfLines", 6).children(update.body),
+						UpdateTalk(h, { key: `talk:${update.id}`, props: { project: project.id, update, previous: project.updates.at(-2) ?? null, now } }),
 					),
 					project.milestones.length > 0 && h.text.style(s.section).prop("role", "heading").children("Milestones"),
 					project.milestones.length > 0 && h.view.style(s.milestones).prop("role", "list").prop("accessibilityLabel", "Milestones").children(
