@@ -28,7 +28,7 @@ import { commandOf, navigationCommands } from "../commands.ts"
 import { changeToast, PageEvents, scopeIssues } from "../components/scope.ts"
 import { boardFields, issueCard as card } from "../components/board.ts"
 import { TrackerCommands } from "../components/TrackerCommands.ts"
-import { issueFieldsFor, IssuesTag, issueShortcuts, ViewsTag, withSla } from "../domain/Issue.ts"
+import { issueFieldsFor, IssuesTag, issueShortcuts, ViewsTag } from "../domain/Issue.ts"
 import { addDays, type Workspace, emptyWorkspace, teamIn } from "../domain/Workspace.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListIssues } from "../queries/ListIssues.ts"
@@ -184,7 +184,6 @@ const listColumns = [
 	{ key: "status", at: "start", iconOnly: true },
 	// the chips a compact list leaves out are also wide-only, so a phone's first paint already has
 	// the compact rows' height instead of shrinking once ObserveLayout reports
-	{ key: "sla" },
 	{ key: "labels", wide: true },
 	{ key: "project", wide: true },
 	{ key: "milestone", wide: true },
@@ -357,7 +356,7 @@ export const IssuesPageNoDeps = Html.component({
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const issues = scopeIssues(all, scope, workspace.states)
 		const saved = savedView(views, h.props.view)
-		const fields = withSla(issueFieldsFor(workspace, all), all, now, workspace.states)
+		const fields = issueFieldsFor(workspace, all)
 		const label = saved?.label ?? (AsyncResult.isSuccess(viewsResult) ? "View not found" : "Issues")
 		const view = draftOf(model, h.props) ?? saved?.view
 		const needle = query.trim().toLowerCase()

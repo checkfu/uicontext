@@ -1,50 +1,7 @@
 import { Schema } from "effect"
-import { SlaLength } from "../../../domain/Sla.ts"
 
-// A team's rules beside its workflow: how long each priority gives before an issue is late (its SLA),
-// and the templates a new issue can start from. Both are workspace data the backend serves, kept
-// per team: Platform can promise a day on urgent work while Mobile promises three.
-
-/** Priority to SLA length. A priority missing here has no SLA. */
-export const SlaRules = /* @__PURE__ */ Schema.Record(Schema.String, SlaLength)
-export type SlaRules = typeof SlaRules.Type
-
-/** Each team's SLA rules, by team id. A team missing here has none. */
-export const TeamSlaRules = /* @__PURE__ */ Schema.Record(Schema.String, SlaRules)
-export type TeamSlaRules = typeof TeamSlaRules.Type
-
-/** The rules an issue in `team` runs on. */
-export const slaRulesOf = (rules: TeamSlaRules, team: unknown): SlaRules => (typeof team === "string" ? rules[team] : undefined) ?? {}
-
-export const defaultSlaRules: TeamSlaRules = {
-	web: { urgent: { amount: 24, unit: "hours" }, high: { amount: 3, unit: "businessDays" } },
-	plat: { urgent: { amount: 24, unit: "hours" }, high: { amount: 2, unit: "days" } },
-	mob: { urgent: { amount: 24, unit: "hours" }, high: { amount: 5, unit: "businessDays" } },
-}
-
-/** The lengths a rule can take. */
-export const slaPresets: ReadonlyArray<{ readonly value: string; readonly label: string; readonly length: SlaLength }> = [
-	{ value: "4h", label: "4 hours", length: { amount: 4, unit: "hours" } },
-	{ value: "24h", label: "24 hours", length: { amount: 24, unit: "hours" } },
-	{ value: "2d", label: "2 days", length: { amount: 2, unit: "days" } },
-	{ value: "3bd", label: "3 business days", length: { amount: 3, unit: "businessDays" } },
-	{ value: "5bd", label: "5 business days", length: { amount: 5, unit: "businessDays" } },
-	{ value: "14d", label: "2 weeks", length: { amount: 14, unit: "days" } },
-	{ value: "30d", label: "30 days", length: { amount: 30, unit: "days" } },
-]
-
-const units = { hours: ["hour", "hours"], days: ["day", "days"], businessDays: ["business day", "business days"] } as const
-
-/** "24 hours", "3 business days"; "No SLA" for none. */
-export const slaLabel = (length: SlaLength | undefined) => {
-	if (length === undefined) return "No SLA"
-	const preset = slaPresets.find((p) => p.length.amount === length.amount && p.length.unit === length.unit)
-	return preset?.label ?? `${length.amount} ${units[length.unit][length.amount === 1 ? 0 : 1]}`
-}
-
-/** The preset a length matches, if any. */
-export const presetOf = (length: SlaLength | undefined) =>
-	length === undefined ? undefined : slaPresets.find((p) => p.length.amount === length.amount && p.length.unit === length.unit)?.value
+// The templates a new issue can start from: workspace data the backend serves, offered per team or
+// to everyone.
 
 // --- templates --------------------------------------------------------------------------------------
 

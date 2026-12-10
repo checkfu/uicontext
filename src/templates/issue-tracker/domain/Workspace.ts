@@ -8,7 +8,7 @@ import { formatTime } from "../../../domain/Time.ts"
 import { categoryOf, isClosedCategory, isStartedCategory, WorkflowState } from "../../../domain/Workflow.ts"
 import { labelChoices, LabelSet } from "../../../domain/Labels.ts"
 import { issueValues } from "./IssueValues.ts"
-import { IssueTemplate, TeamSlaRules } from "./Team.ts"
+import { IssueTemplate } from "./Team.ts"
 
 // The workspace around the issues: the teams that own them, the people who work them, the cycles
 // they're planned into and the projects they add up to. Cycles and projects are data the backend
@@ -249,11 +249,10 @@ export type LiveTeam = typeof LiveTeam.Type
 /** The teams as they started, before the workspace loads. */
 export const startingTeams: ReadonlyArray<LiveTeam> = teams.map((t) => ({ id: t.id, key: t.key, name: t.name, color: t.color }))
 
-/** What the backend serves about the workspace beside its issues: its teams, the workflow's states, SLA rules, templates, cycles and projects. */
+/** What the backend serves about the workspace beside its issues: its teams, the workflow's states, templates, cycles and projects. */
 export const Workspace = /* @__PURE__ */ Schema.Struct({
 	teams: Schema.Array(LiveTeam),
 	states: Schema.Array(WorkflowState),
-	slaRules: TeamSlaRules,
 	templates: Schema.Array(IssueTemplate),
 	cycles: Schema.Array(Cycle),
 	projects: Schema.Array(Project),
@@ -298,7 +297,7 @@ export const projectLabelsOf = (project: { readonly labels?: ReadonlyArray<strin
 	labelChoices(set).filter((o) => project.labels?.includes(o.value) === true)
 
 /** Before the workspace loads: nothing, not even a workflow. */
-export const emptyWorkspace: Workspace = { teams: startingTeams, states: [], slaRules: {}, templates: [], cycles: [], projects: [], labels: defaultLabels, projectStatuses: defaultProjectStatuses, projectLabels: { groups: [], labels: [] } }
+export const emptyWorkspace: Workspace = { teams: startingTeams, states: [], templates: [], cycles: [], projects: [], labels: defaultLabels, projectStatuses: defaultProjectStatuses, projectLabels: { groups: [], labels: [] } }
 
 /**
  * The teams as the settings keep them, with what issues need: a key for their numbers and a color.

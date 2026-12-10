@@ -78,3 +78,38 @@ export const slaSpan = (ms: number) => {
 
 /** The tone a stage takes in a select option or a chip. */
 export const slaTone = { low: "gray", medium: "yellow", high: "orange", breached: "red", met: "green", missed: "red" } as const satisfies Record<SlaStage, string>
+
+// --- rules: a length per kind of work ---------------------------------------------------------------
+
+/** A length per key (a priority, a plan, a queue). A key missing here has no target. */
+export const SlaRules = /* @__PURE__ */ Schema.Record(Schema.String, SlaLength)
+export type SlaRules = typeof SlaRules.Type
+
+/** The lengths a rule picker offers. */
+export const slaPresets: ReadonlyArray<{ readonly value: string; readonly label: string; readonly length: SlaLength }> = [
+	{ value: "4h", label: "4 hours", length: { amount: 4, unit: "hours" } },
+	{ value: "24h", label: "24 hours", length: { amount: 24, unit: "hours" } },
+	{ value: "2d", label: "2 days", length: { amount: 2, unit: "days" } },
+	{ value: "3bd", label: "3 business days", length: { amount: 3, unit: "businessDays" } },
+	{ value: "5bd", label: "5 business days", length: { amount: 5, unit: "businessDays" } },
+	{ value: "14d", label: "2 weeks", length: { amount: 14, unit: "days" } },
+	{ value: "30d", label: "30 days", length: { amount: 30, unit: "days" } },
+]
+
+/** The preset a length matches, if any. */
+export const slaPresetOf = (length: SlaLength | undefined) =>
+	length === undefined ? undefined : slaPresets.find((p) => p.length.amount === length.amount && p.length.unit === length.unit)?.value
+
+const units = { hours: ["hour", "hours"], days: ["day", "days"], businessDays: ["business day", "business days"] } as const
+
+/** "24 hours", "3 business days", "1 day"; "No SLA" for none. */
+export const slaLengthLabel = (length: SlaLength | undefined) => {
+	if (length === undefined) return "No SLA"
+	return slaPresets.find((p) => p.value === slaPresetOf(length))?.label ?? `${length.amount} ${units[length.unit][length.amount === 1 ? 0 : 1]}`
+}
+
+/** The clock `key`'s rule starts at `start`; null when the key has no rule. */
+export const slaClockFor = (rules: SlaRules, key: string | null | undefined, start: string): SlaClock | null => {
+	const rule = key == null ? undefined : rules[key]
+	return rule === undefined ? null : { start, due: slaDue(start, rule) }
+}

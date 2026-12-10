@@ -9,9 +9,8 @@ import type { CommentThread } from "../../../domain/Comment.ts"
 import type { SampleTime } from "../../shared/sample.ts"
 import type { DocumentDetail } from "../domain/Documents.ts"
 import type { Notification } from "../domain/Inbox.ts"
-import { type IssuePullRequest, members, quietFields, slaValues, statusOptions } from "../domain/Issue.ts"
+import { type IssuePullRequest, members, quietFields, statusOptions } from "../domain/Issue.ts"
 import { defaultNotify, type WorkspaceSettings } from "../domain/Settings.ts"
-import { defaultSlaRules, slaRulesOf } from "../domain/Team.ts"
 import { addDays, type Cycle, type Project, people, teams } from "../domain/Workspace.ts"
 
 // The sample workspace the in-memory service starts from: a product team of eight in three teams
@@ -174,18 +173,6 @@ const C25 = { start: "2026-12-07", end: "2026-12-20" }
 
 const statusMix = ["done", "done", "done", "started", "review", "todo", "todo", "backlog", "backlog", "started", "done", "todo", "canceled", "backlog", "done", "started"] as const
 
-// open work's SLA clocks start a whole number of hours before noon on the sample's today: under 30
-// distinct times across 10,000 issues, each worked out once
-const slaNoon = Date.parse("2026-11-30T12:00:00.000Z")
-const slaStarts = new Map<number, string>()
-const hoursBefore = (hours: number) => {
-	const known = slaStarts.get(hours)
-	if (known !== undefined) return known
-	const at = new Date(slaNoon - hours * 3_600_000).toISOString()
-	slaStarts.set(hours, at)
-	return at
-}
-
 const build = (team: string, key: string, rows: ReadonlyArray<Row>, time: SampleTime): ReadonlyArray<Item> =>
 	rows.map(([title, project, labels], index) => {
 		const n = rows.length - index + 10
@@ -229,12 +216,7 @@ const build = (team: string, key: string, rows: ReadonlyArray<Row>, time: Sample
 			related: [],
 		}
 		const id = `${key}-${n}`
-		// urgent and high work runs an SLA: open work started it in the last day or few, so the
-		// clocks stand at every stage; done work started it when it was created
-		const slaStart = status === "backlog" || status === "canceled" ? null
-			: status === "done" ? time.instant(`${created}T09:00:00.000Z`)
-			: time.instant(hoursBefore(values["priority"] === "urgent" ? seed % 30 : (seed % 5) * 24))
-		return { id, prefix: id, title, values: slaStart === null ? values : { ...values, ...slaValues(id, values["priority"] ?? null, slaStart, slaRulesOf(defaultSlaRules, values["team"])) } }
+		return { id, prefix: id, title, values }
 	})
 
 /** Sub-issues and relations, laid over the generated issues by key. */

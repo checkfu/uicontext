@@ -11,15 +11,11 @@ import { TextField } from "../../../../native/TextField.ts"
 import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf } from "../../../../native/Theme.ts"
 import { labelChoices } from "../../../../domain/Labels.ts"
-import { activeTeams, emptyWorkspace } from "../../domain/Workspace.ts"
-import { slaRulesOf } from "../../domain/Team.ts"
+import { emptyWorkspace } from "../../domain/Workspace.ts"
 import { fieldChoice, fieldChoices, priorityChoice, priorityChoices, templateMenu, TemplatesLogic, TemplatesMessage, templateSummary } from "../../issueTemplates.ts"
-import { SlaLogic, SlaMessage, slaRows } from "../../sla.ts"
-import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 
-// SLA rules and issue templates on a phone, under the workflow on the Team tab. A template is
-// written in a sheet with the keyboard up. What they do is in ../../sla.ts and ../../issueTemplates.ts,
-// shared with the browser.
+// Issue templates on a phone, under the workflow on the Team tab. A template is written in a sheet
+// with the keyboard up. What they do is in ../../issueTemplates.ts, shared with the browser.
 
 const styles = themed((t) => ({
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.md, paddingVertical: t.space.xs },
@@ -30,43 +26,11 @@ const styles = themed((t) => ({
 	problem: { ...t.type.body, color: t.color.danger },
 	label: { ...t.type.control, color: t.color.fg },
 	group: { gap: t.space.xs },
-	team: { padding: t.space.md, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	fields: { gap: t.space.sm },
 	field: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.md },
 } as const))
 
 const fieldNames = { team: "Team", status: "Status", assignee: "Assignee", estimate: "Estimate" } as const
-
-export const SlaRules = Native.component(SlaLogic).make({
-	view: (h, model) => {
-		const theme = themeOf(h)
-		const s = styles(theme)
-		const rules = slaRulesOf(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace).slaRules, model.team)
-		return h.view.prop("testID", "sla-rules").children(
-			model.problem !== null && h.text.key("problem").style(s.problem).prop("role", "alert").children(model.problem),
-			SettingsSection(h, {
-				title: "SLA by priority",
-				description: "How long each priority gives before an issue is late. Each team sets its own.",
-				card: "flush",
-				children: h.view.children(
-					h.view.key("team").style(s.team).children(
-						SegmentedControl(h, { key: "sla-team", label: "Team", value: model.team, fullWidth: true, options: activeTeams(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)).map((t) => ({ value: t.id, label: t.name })), onChange: (team) => SlaMessage.PickedTeam({ team }) }),
-					),
-					...slaRows(rules).map((row, i, all) =>
-					h.view.key(row.priority).style(s.row).prop("testID", `sla-${row.priority}`).children(
-						h.text.style(s.name).prop("numberOfLines", 1).children(row.label),
-						Menu(h, {
-							key: `sla:${row.priority}`,
-							props: { label: row.length, entries: row.entries, emphasis: "ghost", size: "sm" },
-							onEmit: only({ RequestedPickRadio: ({ group, value }) => SlaMessage.PickedLength({ priority: group, value }) }),
-						}),
-						i < all.length - 1 && RowSeparator(h, { inset: theme.space.md }),
-					)),
-				),
-			}),
-		)
-	},
-})
 
 export const IssueTemplates = Native.component(TemplatesLogic).make({
 	view: (h, model) => {

@@ -8,10 +8,8 @@ import { ActivityEntry } from "../../../domain/Activity.ts"
 import { Block } from "../../../Blocks.ts"
 import { CommentThread } from "../../../domain/Comment.ts"
 import { Citation } from "../../../domain/Citation.ts"
-import { type SlaClock, slaDue, slaLeft, slaSpan, slaStage, slaTone } from "../../../domain/Sla.ts"
 import { stateOf, stateOptions, type WorkflowState } from "../../../domain/Workflow.ts"
-import type { SlaRules } from "./Team.ts"
-import { cycleName, defaultLabels, defaultStates, isCanceled, people, teams, type Workspace } from "./Workspace.ts"
+import { cycleName, defaultLabels, defaultStates, people, teams, type Workspace } from "./Workspace.ts"
 import { labelChoices } from "../../../domain/Labels.ts"
 
 // The issue tracker's unit of work. An issue is a Record (`Item`): a title, its key (WEB-42) as both
@@ -309,47 +307,9 @@ const buildFields = (workspace: Workspace, issues: ReadonlyArray<Item>): Readonl
 	]
 }
 
-// --- SLA: the team's rules say how long each priority gives ---------------------------------------------
-
-/**
- * The SLA values an issue gets for its priority, its clock started at `start`: `sla` names the issue
- * for the SLA field's option, `slaStart` and `slaDue` are the clock. A priority without a rule clears them.
- */
-export const slaValues = (id: string, priority: Value, start: string, rules: SlaRules): Readonly<Record<string, Value>> => {
-	const rule = typeof priority === "string" ? rules[priority] : undefined
-	return rule === undefined ? { sla: null, slaStart: null, slaDue: null } : { sla: id, slaStart: start, slaDue: slaDue(start, rule) }
-}
-
-/** An issue's SLA clock, stopped when it's done; none when it has no rule, or was canceled. */
-export const slaOf = (issue: Item, states: ReadonlyArray<WorkflowState>): SlaClock | null => {
-	const { slaStart: start, slaDue: due, completedAt } = issue.values
-	if (typeof start !== "string" || typeof due !== "string" || isCanceled(states, issue)) return null
-	return { start, due, metAt: typeof completedAt === "string" ? completedAt : null }
-}
-
-/** The SLA's short text, as a list's chip shows it: "3h 05m", "−12m", "Met", "Missed". */
-export const slaChip = (clock: SlaClock, now: string) => {
-	const stage = slaStage(clock, now)
-	return stage === "met" ? "Met" : stage === "missed" ? "Missed" : `${stage === "breached" ? "−" : ""}${slaSpan(slaLeft(clock, now))}`
-}
-
-let slaCache: { readonly fields: ReadonlyArray<Property>; readonly now: string; readonly out: ReadonlyArray<Property> } | undefined
-
-/** The fields with the SLA as a read-only chip, toned by how close each issue's clock is at `now`. */
-export const withSla = (fields: ReadonlyArray<Property>, issues: ReadonlyArray<Item>, now: string, states: ReadonlyArray<WorkflowState>): ReadonlyArray<Property> => {
-	if (slaCache !== undefined && slaCache.fields === fields && slaCache.now === now) return slaCache.out
-	const options = issues.flatMap((issue): ReadonlyArray<PropertyOption> => {
-		const clock = slaOf(issue, states)
-		return clock === null ? [] : [{ value: issue.id, label: slaChip(clock, now), tone: slaTone[slaStage(clock, now)] }]
-	})
-	const out = [...fields, { key: "sla", label: "SLA", kind: "select" as const, options, empty: "No SLA", emptyAs: "blank" as const, readOnly: "Set by the SLA rule for its priority" }]
-	slaCache = { fields, now, out }
-	return out
-}
-
 /** The fields an issue's page shows, in order: the ones it always has, then the ones it uses. */
-export const issuePanel = (issue: Item, states: ReadonlyArray<WorkflowState>) => [
-	"status", "priority", "assignee", "estimate", "labels", "cycle", "project", ...(issue.values["project"] == null ? [] : ["milestone"]), "due", ...(slaOf(issue, states) === null ? [] : ["sla"]),
+export const issuePanel = (issue: Item) => [
+	"status", "priority", "assignee", "estimate", "labels", "cycle", "project", ...(issue.values["project"] == null ? [] : ["milestone"]), "due",
 	...relationKeys.filter((key) => { const v = issue.values[key]; return Array.isArray(v) ? v.length > 0 : v != null }),
 	"team", "created",
 ]

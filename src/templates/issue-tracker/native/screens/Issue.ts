@@ -20,8 +20,7 @@ import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
-import { branchName, commentCount, editSaid, unrelatedValue, type IssueDetail, issueFieldsFor, issuePanel, me, meActor, members, mergeProblem, pullRequestLine, slaOf, withSla } from "../../domain/Issue.ts"
-import { SlaBadge } from "../../../../native/SlaBadge.ts"
+import { branchName, commentCount, editSaid, unrelatedValue, type IssueDetail, issueFieldsFor, issuePanel, me, meActor, members, mergeProblem, pullRequestLine } from "../../domain/Issue.ts"
 import { canArchive, emptyWorkspace, isArchived, teamIn } from "../../domain/Workspace.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
 import { SaveOnLeave } from "../../../shared/native/leave.ts"
@@ -255,10 +254,9 @@ export const IssueScreen = Native.component({
 		const newSince = summary === null ? 0 : comments - summary.comments
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
-		const fields = withSla(issueFieldsFor(workspace, issues), issues, h.props.now, workspace.states)
+		const fields = issueFieldsFor(workspace, issues)
 		const text = toMarkdown(description).trim()
 		const team = teamIn(workspace, String(issue.values["team"] ?? ""))
-		const sla = slaOf(issue, workspace.states)
 		const duplicate = issue.values["duplicateOf"]
 		const banner = isArchived(issue)
 			? { tone: "neutral" as const, text: "Archived. It's out of every list until it's unarchived.", action: { id: "unarchive", label: "Unarchive" } }
@@ -277,7 +275,7 @@ export const IssueScreen = Native.component({
 				props: {
 					record: issue,
 					fields,
-					panel: issuePanel(issue, workspace.states),
+					panel: issuePanel(issue),
 					outcomes: model.outcomes,
 					titleEditable: true,
 					// the bar's title is already the issue's id: the trail names its team alone
@@ -289,7 +287,6 @@ export const IssueScreen = Native.component({
 				onEmit: { RequestedNewChoice: () => undefined, RequestedEdit: (e) => IssueMessage.RequestedEdit(e), RequestedAction: ({ action }) => acted(action), RequestedOpen: () => undefined },
 				slots: {
 					body: h.view.style(s.section).onMount(SaveDescriptionOnLeave({ id: issue.id, blocks: model.unsaved ? model.description : null })).children(
-						sla !== null && SlaBadge(h, { clock: sla, now: h.props.now, long: true, testID: `sla-${issue.id}` }),
 						h.text.style(s.heading).prop("role", "heading").children("Description"),
 						RichEditor(h, {
 							key: `description:${issue.id}`,
