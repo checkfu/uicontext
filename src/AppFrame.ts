@@ -154,6 +154,17 @@ export const FrameIcon = <M>(h: Html.H<M>, name: FrameIconName, size = 15) => h.
 
 export type { FrameAccount, FrameCreate, FrameLink, FrameSection }
 
+/** The sidebar's one create action, for a sidebar the app draws itself: what `AppFrame`'s `create` draws. */
+export const SidebarCreate = <M>(h: Html.H<M>, create: FrameCreate<M>) =>
+	Button(h, { emphasis: "outline", size: "sm", style: side.create })
+		.attrs({ "aria-keyshortcuts": create.key?.toUpperCase() })
+		.on("click", create.pressed)
+		.children(
+			FrameIcon(h, "plus"),
+			h.span.attrs(sx(side.linkLabel)).children(create.label),
+			create.key !== undefined && h.span.attrs(sx(side.createKey)).children(Kbd(h, create.key, { size: "sm" })),
+		)
+
 export interface AppFrameOptions<M, Main, Panel, Top, Rail = never, Tabs = never, Status = never, Head = never, Side = never> {
 	/** the brand at the top of the sidebar: its name, its mark and the link home */
 	readonly app: { readonly name: string; readonly mark: string; readonly href: string }
@@ -259,14 +270,7 @@ export const AppFrame = <
 			),
 			sidebar: bare ? undefined : h.div.attrs(sx(side.body)).children(
 				(options.create !== undefined || options.sidebarTop !== undefined) && h.div.attrs(sx(side.top)).children(
-					options.create !== undefined && Button(h, { emphasis: "outline", size: "sm", style: side.create })
-						.attrs({ "aria-keyshortcuts": options.create.key?.toUpperCase() })
-						.on("click", options.create.pressed)
-						.children(
-							FrameIcon(h, "plus"),
-							h.span.attrs(sx(side.linkLabel)).children(options.create.label),
-							options.create.key !== undefined && h.span.attrs(sx(side.createKey)).children(Kbd(h, options.create.key, { size: "sm" })),
-						),
+					options.create !== undefined && SidebarCreate(h, options.create),
 					options.sidebarTop,
 				),
 				options.sidebar !== undefined && options.sidebar !== false

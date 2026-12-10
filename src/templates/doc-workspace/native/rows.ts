@@ -23,7 +23,7 @@ export interface PageRowOptions<M> {
 }
 
 const styles = themed((t) => ({
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.listRow, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel },
 	pressed: { backgroundColor: t.color.hover },
 	icon: { fontSize: t.font.lg, width: 28, textAlign: "center" },
 	text: { flex: 1, minWidth: 0, gap: t.space.xxs },

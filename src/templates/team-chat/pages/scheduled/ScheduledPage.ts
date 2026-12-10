@@ -168,7 +168,7 @@ export const ScheduledPageNoDeps = Html.component({
 				fill: true,
 				loading: () => h.div.attrs(sx(styles.empty)).children(SkeletonList(h, { label: "Loading scheduled messages", shape: "rows", count: 3 })),
 				isEmpty: () => all.length === 0,
-				empty: () => h.div.attrs(sx(styles.empty)).children(EmptyState(h, { headingLevel: 2, title: "Nothing scheduled", hint: "Write a message, then use the arrow beside Send to pick a time." })),
+				empty: () => h.div.attrs(sx(styles.empty)).children(EmptyState(h, { headingLevel: 2, art: "drafts", title: "Nothing scheduled", hint: "Write a message, then use the arrow beside Send to pick a time." })),
 				copy: { Unreachable: "Couldn’t load your scheduled messages." },
 				retry: ScheduledPageMessage.ClickedRetry(),
 				ready: () => h.ul.attrs({ "aria-label": "Scheduled messages", ...sx(styles.list) }).children(...all.map((x) => {

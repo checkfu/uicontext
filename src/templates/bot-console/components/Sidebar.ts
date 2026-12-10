@@ -8,9 +8,9 @@ import { PersonaAvatar } from "../../../Persona.ts"
 import { Spoken } from "../../../Spoken.ts"
 import { sx, liveRegion } from "../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
-import { FrameIcon } from "../../../AppFrame.ts"
+import { type FrameCreate, FrameIcon, SidebarCreate } from "../../../AppFrame.ts"
 import { type Bot, type Group, me, type Routine, sectionOf, sections, timeZone } from "../domain/Bot.ts"
-import { botHref, connectionsHref, directoryHref, groupHref, newGroupHref, newHref, pagesHref, scheduleHref, searchHref, todayHref, usageHref, membersHref, activityHref, reviewHref, policyHref } from "../routes.ts"
+import { botHref, connectionsHref, directoryHref, groupHref, newGroupHref, pagesHref, scheduleHref, searchHref, todayHref, usageHref, membersHref, activityHref, reviewHref, policyHref } from "../routes.ts"
 import { localeOf } from "../../../Locale.ts"
 
 // The sidebar: Today, All bots and Routines at the top, then your bots grouped by how often they work
@@ -23,6 +23,7 @@ const coarse = "@media (pointer: coarse)"
 
 const styles = stylex.create({
 	body: { display: "flex", flexDirection: "column", gap: space.md, flexGrow: 1, minHeight: 0, paddingBlock: space.md },
+	create: { display: "flex", flexDirection: "column", paddingInline: space.sm },
 	nav: { display: "flex", flexDirection: "column", gap: 1, paddingInline: space.md },
 	link: {
 		display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: density.navRow, paddingInline: space.md, borderRadius: corner.control,
@@ -74,6 +75,8 @@ export const Sidebar = <M>(h: Html.H<M>, options: {
 	/** what's waiting on you, for Today's badge */
 	readonly waiting: number
 	readonly onQuery: (query: string) => M
+	/** the one create action, above the places */
+	readonly create: FrameCreate<M>
 }) => {
 	const query = options.query.trim().toLowerCase()
 	const shown = query === ""
@@ -88,13 +91,13 @@ export const Sidebar = <M>(h: Html.H<M>, options: {
 	const stamp = (iso: string) => formatStamp(iso, options.now, { timeZone, locale: localeOf(h, undefined) ?? "en-US" })
 	const groups = options.groups.filter((g) => query === "" || g.name.toLowerCase().includes(query))
 	return h.div.attrs(sx(styles.body)).children(
+		h.div.attrs(sx(styles.create)).children(SidebarCreate(h, options.create)),
 		h.nav.attrs({ "aria-label": "Bots", ...sx(styles.nav) }).children(
 			nav(todayHref(), "today", "sun", "Today", options.waiting),
 			nav(directoryHref(), "directory", "bot", "All bots"),
 			nav(scheduleHref(), "schedule", "clock", "Routines"),
 			nav(pagesHref(), "pages", "doc", "Pages"),
 			nav(searchHref(), "search", "search", "Search past work"),
-			nav(newHref(), "new", "plus", "New bot"),
 		),
 		h.label.attrs(sx(styles.search)).children(
 			h.span.attrs(sx(styles.searchIcon)).children(FrameIcon(h, "search", 15)),
