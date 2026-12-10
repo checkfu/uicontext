@@ -223,7 +223,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.xs,
 		boxSizing: "border-box",
-		minBlockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": `max(${density.control}, 44px)` },
+		minBlockSize: density.field,
 		paddingInlineStart: space.md,
 		paddingInlineEnd: space.sm,
 		borderWidth: stroke.control,

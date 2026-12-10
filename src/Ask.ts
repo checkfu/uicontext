@@ -150,7 +150,7 @@ const styles = stylex.create({
 	check: { flexShrink: 0, marginBlockStart: space.xxs, accentColor: color.accent, inlineSize: 16, blockSize: 16 },
 	form: { display: "flex", flexDirection: "column", gap: space.sm, minWidth: 0 },
 	inputRow: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
-	input: { flexGrow: 1, minWidth: 0, blockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 44 } },
+	input: { flexGrow: 1, minWidth: 0, blockSize: density.field },
 	long: { flexGrow: 1, minWidth: 0, blockSize: "auto", minBlockSize: 88, maxBlockSize: 280, paddingBlock: space.md, lineHeight: 1.5, resize: "vertical", fieldSizing: "content" },
 	invalid: { borderColor: color.danger },
 	unit: { flexShrink: 0, fontSize: font.sm, color: color.muted },

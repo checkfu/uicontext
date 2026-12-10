@@ -1550,7 +1550,7 @@ const styles = stylex.create({
 	menuInput: {
 		boxSizing: "border-box",
 		width: "100%",
-		height: `calc(${density.control} + 4px)`,
+		height: density.field,
 		paddingInline: space.lg,
 		borderWidth: 0,
 		borderBottomWidth: stroke.control,

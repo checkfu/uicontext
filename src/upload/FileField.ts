@@ -76,7 +76,7 @@ const styles = stylex.create({
 		inlineSize: "100%",
 		minWidth: 0,
 		// on a touch screen the input inside, which takes the press, is a whole target
-		minBlockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": `calc(${density.control} + ${stroke.control} * 2)` },
+		minBlockSize: density.field,
 		paddingBlock: space.xxs,
 		paddingInlineStart: space.xs,
 		paddingInlineEnd: space.xs,

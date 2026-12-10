@@ -35,7 +35,7 @@ const styles = stylex.create({
 		gap: space.md,
 		inlineSize: "100%",
 		minInlineSize: 0,
-		minBlockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 44 },
+		minBlockSize: density.field,
 		paddingInline: space.md,
 		borderWidth: stroke.control,
 		borderStyle: "solid",

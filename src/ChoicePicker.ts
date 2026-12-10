@@ -80,7 +80,7 @@ const styles = stylex.create({
 		boxSizing: "border-box",
 		flexGrow: 1,
 		minWidth: 0,
-		height: `calc(${density.control} + 4px)`,
+		height: density.field,
 		paddingInline: space.lg,
 		borderWidth: 0,
 		backgroundColor: "transparent",

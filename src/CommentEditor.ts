@@ -19,7 +19,7 @@ const styles = stylex.create({
 	field: {
 		boxSizing: "border-box",
 		width: "100%",
-		minHeight: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": density.control },
+		minHeight: density.field,
 		maxHeight: 320,
 		overflowY: "auto",
 		overscrollBehavior: "contain",

@@ -181,7 +181,7 @@ const styles = stylex.create({
 	input: {
 		flexGrow: 1,
 		minWidth: 0,
-		blockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 44 },
+		blockSize: density.field,
 		borderWidth: 0,
 		backgroundColor: "transparent",
 		color: color.fg,

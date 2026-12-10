@@ -56,7 +56,7 @@ const styles = stylex.create({
 		inlineSize: "100%",
 		minInlineSize: 0,
 		// a finger needs a taller target than a pointer
-		minBlockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": density.control, [stylex.when.ancestor("[data-control-frame]")]: 0 },
+		minBlockSize: { default: density.field, [stylex.when.ancestor("[data-control-frame]")]: 0 },
 		borderWidth: { default: stroke.control, [stylex.when.ancestor("[data-control-frame]")]: 0 },
 		borderStyle: "solid",
 		// hover darkens the hairline a step and focus takes the text color; an error stays red through
@@ -130,7 +130,7 @@ const styles = stylex.create({
 		inlineSize: "100%",
 		minInlineSize: 0,
 		// a field's height, which the input inside stretches to fill
-		minBlockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": density.control },
+		minBlockSize: density.field,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: {
