@@ -70,7 +70,7 @@ const styles = themed((t) => ({
 	card: { gap: t.space.sm, padding: t.space.lg, borderRadius: t.corner.card, borderCurve: "continuous", backgroundColor: t.color.panel, borderWidth: t.stroke.hairline, borderColor: t.color.line },
 	pressed: { backgroundColor: t.color.hover },
 	top: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
-	dot: { width: 10, height: 10, borderRadius: 5 },
+	dot: { width: 10, height: 10, borderRadius: t.corner.pill },
 	name: { ...t.type.cardTitle, color: t.color.fg, flex: 1, minWidth: 0 },
 	meta: { ...t.type.meta, color: t.color.muted },
 	summary: { ...t.type.body, color: t.color.fg },

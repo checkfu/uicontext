@@ -86,7 +86,7 @@ const styles = themed((t) => ({
 	barCount: { ...t.type.control, color: t.color.fg, flex: 1, fontVariant: ["tabular-nums"] },
 	barFields: { flexDirection: "row", gap: t.space.sm, paddingHorizontal: t.space.md },
 	picking: { paddingBottom: 132 },
-	optionDot: { width: 10, height: 10, borderRadius: 5 },
+	optionDot: { width: 10, height: 10, borderRadius: t.corner.pill },
 } as const))
 
 /** The scope's issues, kept until the issues or the scope change: a board takes them as they are. */

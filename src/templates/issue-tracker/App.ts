@@ -166,7 +166,7 @@ const styles = stylex.create({
 	signIn: { display: "grid", placeItems: "center", minBlockSize: "100dvh", padding: space.xl },
 	sheet: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: space.xl },
 	sheetGroup: { display: "grid", gap: space.sm, alignContent: "start", margin: 0 },
-	sheetHeading: { margin: 0, fontSize: font.xs, fontWeight: weight.semibold, color: color.faint, textTransform: "uppercase", letterSpacing: "0.04em" },
+	sheetHeading: { margin: 0, fontSize: font.meta, fontWeight: weight.medium, color: color.faint },
 	sheetRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, fontSize: font.sm, color: color.fg, margin: 0 },
 	sheetKeys: { display: "inline-flex", gap: space.xs, flexShrink: 0 },
 })

@@ -102,7 +102,7 @@ const styles = stylex.create({
 	props: { display: "grid", gridTemplateColumns: { default: "110px minmax(0, 1fr)", [narrow]: "minmax(0, 1fr)" }, gap: space.md, alignItems: "center", margin: 0 },
 	propLabel: { color: color.muted, fontSize: font.sm, margin: 0 },
 	propValue: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, margin: 0, fontSize: font.sm, minWidth: 0 },
-	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, height: `calc(${density.control} - 6px)`, paddingInline: space.sm, borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
+	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, height: density.chip, paddingInline: space.sm, borderRadius: corner.pill, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
 	chipLink: { color: color.fg, textDecoration: "none", outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } } },
 	faces: { display: "inline-flex", alignItems: "center" },
 	face: { marginInlineStart: -4 },

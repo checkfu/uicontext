@@ -47,7 +47,7 @@ const styles = themed((t) => ({
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.md, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm },
 	pressed: { backgroundColor: t.color.hover },
 	icon: { width: 22, textAlign: "center", ...t.type.body },
-	rowText: { flex: 1, minWidth: 0, gap: 2 },
+	rowText: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	name: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.medium },
 	meta: { ...t.type.meta, color: t.color.muted },
 	empty: { ...t.type.body, color: t.color.muted },

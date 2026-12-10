@@ -16,7 +16,7 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { FormField, Input } from "../../../../FormControls.ts"
 import { liveRegion, sx } from "../../../../Sx.ts"
 import { showToast, Toaster, ToastProvider } from "../../../../Toast.ts"
-import { color, corner, font, space, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, space, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { commandOf, navigationCommands } from "../../commands.ts"
 import { CapacityMeter, cycleDates, cycleWhen, CycleProgress } from "../../components/CycleProgress.ts"
@@ -98,7 +98,7 @@ const styles = stylex.create({
 		maxHeight: { default: "45dvh", [wide]: "none" },
 	},
 	head: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
-	tag: { display: "inline-flex", alignItems: "center", height: 22, paddingInline: space.sm, borderRadius: corner.tag, backgroundColor: color.selected, color: color.muted, fontSize: font.xs, fontWeight: weight.medium, whiteSpace: "nowrap" },
+	tag: { display: "inline-flex", alignItems: "center", height: density.chip, paddingInline: space.sm, borderRadius: corner.pill, backgroundColor: color.selected, color: color.muted, fontSize: font.xs, fontWeight: weight.medium, whiteSpace: "nowrap" },
 	title: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
 	meta: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, color: color.muted, fontSize: font.sm },
 	rollover: { display: "grid", gap: space.sm, padding: space.md, borderRadius: corner.control, backgroundColor: color.raised },

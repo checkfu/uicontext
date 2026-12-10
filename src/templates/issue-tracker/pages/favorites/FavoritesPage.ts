@@ -10,7 +10,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { EmptyState } from "../../../../States.ts"
 import { liveRegion, sx } from "../../../../Sx.ts"
-import { color, corner, density, font, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space } from "../../../../tokens.stylex.ts"
 import { favoriteHref, favoriteIcon, favoriteKindName } from "../../domain/Favorites.ts"
 import { favoritesChange } from "../../favorites.ts"
 import { ListFavorites } from "../../queries/Favorites.ts"
@@ -34,10 +34,12 @@ const narrow = "@container (max-width: 639px)"
 const styles = stylex.create({
 	body: { width: "100%", maxWidth: 720, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, [narrow]: space.lg }, boxSizing: "border-box", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start", gap: space.lg },
 	lede: { margin: 0, fontSize: font.sm, color: color.muted, maxWidth: "60ch" },
-	list: { listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card },
+	list: { listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)" },
 	row: {
-		display: "flex", alignItems: "center", gap: space.sm, minHeight: `calc(${density.row} + 8px)`, paddingBlock: space.xs, paddingInlineStart: space.md, paddingInlineEnd: space.xs,
-		borderTopWidth: { default: stroke.hairline, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line,
+		// no lines between rows: an inset band that arrives at once and lingers as it leaves
+		display: "flex", alignItems: "center", gap: space.sm, minHeight: density.listRow, paddingBlock: space.xs, paddingInlineStart: space.md, paddingInlineEnd: space.xs, borderRadius: corner.control,
+		backgroundColor: { default: "transparent", ":active": color.pressed, ["@media (hover: hover) and (pointer: fine)"]: { default: "transparent", ":hover": color.hover, ":active": color.pressed } },
+		transitionProperty: "background-color", transitionDuration: { default: motion.hover, ["@media (hover: hover) and (pointer: fine)"]: { default: motion.hover, ":hover": "0s" } }, transitionTimingFunction: motion.ease,
 	},
 	icon: { display: "grid", placeItems: "center", flexShrink: 0, color: color.muted },
 	link: { flexGrow: 1, minWidth: 0, color: color.fg, textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textUnderlineOffset: 3, ":hover": { textDecoration: { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
