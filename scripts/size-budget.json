@@ -354,7 +354,7 @@
 	"workspace-rail": 42060,
 	"workspace-setup": 56002,
 	"firstLoad": {
-		"agent-studio": 217586,
+		"agent-studio": 240363,
 		"ai-chat": 178925,
 		"analytics": 145052,
 		"automation-builder": 357912,
@@ -366,8 +366,8 @@
 		"saas-dashboard": 197408,
 		"scheduling": 168624,
 		"tables": 254134,
-		"team-chat": 341244,
-		"whiteboard": 170521,
+		"team-chat": 378816,
+		"whiteboard": 187754,
 		"work": 138353
 	}
 }
