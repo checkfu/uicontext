@@ -14,7 +14,7 @@ import { OtherDevicesLogic, OtherDevicesMessage } from "../push.ts"
 const styles = themed((t) => ({
 	list: { gap: t.space.xs },
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingVertical: t.space.sm, borderTopWidth: t.stroke.hairline, borderTopColor: t.color.line },
-	text: { flex: 1, gap: 2 },
+	text: { flex: 1, gap: t.space.xxs },
 	name: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.medium },
 	meta: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	hint: { ...t.type.meta, color: t.color.muted },

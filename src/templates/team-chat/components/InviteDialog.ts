@@ -13,7 +13,7 @@ import { callInviteState } from "../domain/Presence.ts"
 
 const styles = stylex.create({
 	list: { display: "grid", margin: 0, padding: 0, listStyle: "none" },
-	row: { display: "flex", alignItems: "center", gap: space.md, minBlockSize: `calc(${density.row} + 8px)` },
+	row: { display: "flex", alignItems: "center", gap: space.md, minBlockSize: density.listRow },
 	who: { display: "grid", flexGrow: 1, minWidth: 0 },
 	name: { fontSize: font.sm, fontWeight: weight.medium, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	note: { fontSize: font.xs, color: color.muted },

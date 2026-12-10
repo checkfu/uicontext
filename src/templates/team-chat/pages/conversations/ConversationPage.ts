@@ -480,8 +480,8 @@ const styles = stylex.create({
 	},
 	liveIcon: { display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 32, blockSize: 32, borderRadius: corner.control, backgroundColor: color.success, color: color.accentFg },
 	liveText: { display: "flex", flexDirection: "column", minWidth: 0, flexGrow: 1, fontSize: font.sm },
-	liveTitle: { display: "flex", alignItems: "center", gap: space.sm, fontWeight: `calc(${weight.semibold} + 50)` },
-	liveTag: { paddingInline: space.xs, borderRadius: corner.tag, backgroundColor: tint.successStrong, color: color.success, fontSize: font.xs, fontWeight: weight.bold, letterSpacing: "0.04em" },
+	liveTitle: { display: "flex", alignItems: "center", gap: space.sm, fontWeight: weight.semibold },
+	liveTag: { paddingInline: space.xs, borderRadius: corner.tag, backgroundColor: tint.successStrong, color: color.success, fontSize: font.xs, fontWeight: weight.semibold },
 	liveWho: { color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	// messages waiting to send from here: one line over the composer
 	waiting: {
@@ -1214,7 +1214,7 @@ export const ConversationPageNoDeps = Html.component({
 								call !== null && !call.joined && h.div.attrs({ role: "region", "aria-label": "Huddle", ...sx(styles.live) }).children(
 									h.span.attrs({ "aria-hidden": "true", ...sx(styles.liveIcon) }).children(HeadphonesIcon(h)),
 									h.span.attrs(sx(styles.liveText)).children(
-										h.span.attrs(sx(styles.liveTitle)).children("A huddle is happening", h.span.attrs(sx(styles.liveTag)).children("LIVE")),
+										h.span.attrs(sx(styles.liveTitle)).children("A huddle is happening", h.span.attrs(sx(styles.liveTag)).children("Live")),
 										h.span.attrs(sx(styles.liveWho)).children(peopleIn(call.names)),
 									),
 									Button(h, { size: "sm", tone: "success" }).on("click", ConversationPageMessage.ClickedJoinHuddle()).children("Join"),

@@ -9,7 +9,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
-import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { ScheduleDialog } from "../../components/ScheduleDialog.ts"
 import { Conversation, MessagesTag, ScheduledTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { fromLocalInput, timeProblem, toLocalInput, whenLabel } from "../../domain/Schedule.ts"
@@ -83,13 +83,13 @@ const ScheduledPageModel = Schema.Struct({
 
 const styles = stylex.create({
 	page: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", backgroundColor: color.panel },
-	head: { display: "flex", alignItems: "baseline", gap: space.sm, paddingInline: space.xl, paddingBlock: space.lg, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	title: { margin: 0, fontSize: font.lg, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.01em" },
-	count: { color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
-	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
+	head: { display: "flex", alignItems: "center", gap: space.sm, minHeight: density.header, boxSizing: "border-box", paddingInline: space.xl, paddingBlock: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
+	title: { margin: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
+	count: { color: color.faint, fontSize: font.meta, fontVariantNumeric: "tabular-nums" },
+	list: { display: "flex", flexDirection: "column", gap: 1, margin: 0, paddingInline: space.md, paddingBlock: space.sm, listStyle: "none" },
 	item: {
-		display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: space.sm, paddingInline: space.xl, paddingBlock: space.md,
-		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
+		display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: space.sm, paddingInline: space.md, paddingBlock: space.md,
+		borderRadius: corner.control, backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } }, transitionProperty: "background-color", transitionDuration: { default: motion.hover, "@media (hover: hover) and (pointer: fine)": { default: motion.hover, ":hover": "0s" } }, transitionTimingFunction: motion.ease,
 	},
 	meta: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, fontSize: font.xs, color: color.muted },
 	where: { color: color.fg, fontWeight: weight.semibold, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
@@ -101,7 +101,7 @@ const styles = stylex.create({
 		gridColumnStart: { default: null, "@container (max-width: 639px)": "1" }, gridColumnEnd: { default: null, "@container (max-width: 639px)": "-1" },
 		gridRowStart: { default: null, "@container (max-width: 639px)": "3" },
 	},
-	note: { display: "flex", alignItems: "center", gap: space.md, margin: space.lg, padding: space.md, borderRadius: `calc(${corner.card} - 4px)`, backgroundColor: color.raised, fontSize: font.sm },
+	note: { display: "flex", alignItems: "center", gap: space.md, margin: space.lg, padding: space.md, borderRadius: corner.control, backgroundColor: color.raised, fontSize: font.sm },
 	error: { margin: 0, paddingInline: space.xl, paddingBlock: space.sm, color: color.danger, fontSize: font.sm },
 	empty: { padding: space.xl },
 })

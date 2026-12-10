@@ -20,7 +20,7 @@ const styles = stylex.create({
 		display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto auto", alignItems: "center", gap: space.md, paddingBlock: space.sm,
 		borderBlockStartWidth: { default: 0, ":not(:first-child)": stroke.hairline }, borderBlockStartStyle: "solid", borderBlockStartColor: color.line,
 	},
-	text: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0 },
+	text: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0 },
 	name: { margin: 0, fontSize: font.base, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	meta: { margin: 0, fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	hint: { margin: 0, color: color.muted, fontSize: font.sm },

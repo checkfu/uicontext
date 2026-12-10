@@ -11,7 +11,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
 import { MessagesTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { GetUnreads } from "../../queries/GetUnreads.ts"
@@ -53,20 +53,21 @@ export class MarkAllRead extends Command.Service<MarkAllRead>()("team-chat/MarkA
 const styles = stylex.create({
 	page: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", backgroundColor: color.panel },
 	head: {
-		position: "sticky", insetBlockStart: 0, zIndex: 1, display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, paddingInline: space.xl, paddingBlock: space.md,
+		position: "sticky", insetBlockStart: 0, zIndex: 1, display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, minHeight: density.header, boxSizing: "border-box", paddingInline: space.xl, paddingBlock: space.sm,
 		backgroundColor: color.panel, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
 	},
-	title: { margin: 0, fontSize: font.lg, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.01em" },
-	count: { color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
+	title: { margin: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
+	count: { color: color.faint, fontSize: font.meta, fontVariantNumeric: "tabular-nums" },
 	actions: { display: "flex", gap: space.sm, marginInlineStart: "auto" },
 	keys: { display: { default: "flex", "@media (pointer: coarse)": "none", "@container (max-width: 560px)": "none" }, alignItems: "center", gap: space.xs, color: color.faint, fontSize: font.xs },
 	group: {
-		marginInline: space.lg, marginBlockStart: space.lg, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, overflow: "hidden",
+		// a conversation's unread messages under a filled band, as a list groups its rows
+		marginInline: space.md, marginBlockStart: space.md, borderRadius: corner.control,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap,
 	},
-	groupHead: { display: "flex", alignItems: "center", gap: space.sm, paddingInline: space.md, paddingBlock: space.sm, backgroundColor: color.raised, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	where: { fontWeight: `calc(${weight.semibold} + 50)`, fontSize: font.sm, color: color.fg, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	newCount: { flexShrink: 0, color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
+	groupHead: { display: "flex", alignItems: "center", gap: space.sm, minHeight: density.row, boxSizing: "border-box", paddingInline: space.md, paddingBlock: space.xs, borderRadius: corner.control, backgroundColor: color.raised },
+	where: { fontWeight: weight.medium, fontSize: font.sm, color: color.fg, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	newCount: { flexShrink: 0, color: color.faint, fontSize: font.meta, fontVariantNumeric: "tabular-nums" },
 	markRead: { marginInlineStart: "auto", flexShrink: 0 },
 	list: { margin: 0, padding: 0, listStyle: "none" },
 	row: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: space.sm, paddingInline: space.md, paddingBlock: space.sm },

@@ -65,11 +65,11 @@ type Pending = typeof Pending.Type
 const styles = stylex.create({
 	page: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", backgroundColor: color.panel },
 	head: {
-		position: "sticky", insetBlockStart: 0, zIndex: 1, display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, paddingInline: space.xl, paddingBlock: space.md,
+		position: "sticky", insetBlockStart: 0, zIndex: 1, display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, minHeight: density.header, boxSizing: "border-box", paddingInline: space.xl, paddingBlock: space.sm,
 		backgroundColor: color.panel, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
 	},
-	title: { margin: 0, fontSize: font.lg, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.01em" },
-	count: { color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
+	title: { margin: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
+	count: { color: color.faint, fontSize: font.meta, fontVariantNumeric: "tabular-nums" },
 	actions: { display: "flex", gap: space.sm, marginInlineStart: "auto" },
 	card: {
 		marginInline: { default: space.lg, "@container (max-width: 560px)": space.md }, marginBlockStart: space.lg,
@@ -77,7 +77,7 @@ const styles = stylex.create({
 	},
 	cardHead: { display: "flex", alignItems: "center", gap: space.sm, paddingInline: space.md, paddingBlock: space.sm, backgroundColor: color.raised, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	where: {
-		fontWeight: `calc(${weight.semibold} + 50)`, fontSize: font.sm, color: color.fg, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+		fontWeight: weight.semibold, fontSize: font.sm, color: color.fg, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 	},
 	newCount: { flexShrink: 0, color: color.accent, fontSize: font.xs, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums" },
