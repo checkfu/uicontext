@@ -11,7 +11,8 @@ import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { Label } from "../../../../domain/Labels.ts"
-import { blankProject, draftOf, people, Project, ProjectDraft, projectProblem, ProjectStatus, ProjectStatusDef, teams, activeTeams, emptyWorkspace } from "../../domain/Workspace.ts"
+import { blankProject, draftOf, people, Project, ProjectDraft, projectProblem, ProjectStatus, ProjectStatusDef, teams, activeTeams, emptyWorkspace, withPriority } from "../../domain/Workspace.ts"
+import { priorityOptions } from "../../domain/Issue.ts"
 import { Adding, addedLabel, addedStatus, kindOptions, NEW_STATUS, pickStatus } from "../../projectForm.ts"
 import { IssuesLive } from "../../services/Issues.ts"
 import { AddProjectLabel, DefineProjectStatus, SaveProject, TrashProject } from "../../writes.ts"
@@ -27,7 +28,7 @@ export const ProjectSheetEvents = UiSchema.TaggedEnum({
 	Closed: {},
 })
 
-const Field = Schema.Literals(["name", "summary", "status", "lead", "start", "target"])
+const Field = Schema.Literals(["name", "summary", "status", "priority", "lead", "start", "target"])
 
 export const ProjectSheetMessage = UiSchema.TaggedEnum({
 	Edited: { field: Field, value: Schema.String },
@@ -74,6 +75,7 @@ export const ProjectSheetNoDeps = Native.component({
 	init: ($) => ({ draft: $.props.project === null ? blankProject($.props.me, teams[0].id, $.props.now) : draftOf($.props.project), problem: null, busy: null, adding: null }),
 	update: {
 		Edited: ($, { field, value }) => {
+			if (field === "priority") return $.evolve({ draft: (d) => withPriority(d, value), problem: null })
 			if (field !== "status") return $.evolve({ draft: (d) => ({ ...d, [field]: value }), problem: null })
 			const picked = pickStatus($.model.draft, AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).projectStatuses, value)
 			return $.evolve({ draft: picked.draft, adding: picked.adding ?? $.model.adding, problem: null })
@@ -146,6 +148,11 @@ export const ProjectSheetNoDeps = Native.component({
 					key: "status",
 					props: { name: "Status", options: [...workspace.projectStatuses.map((st) => ({ value: st.id, label: st.name, glyph: noGlyph })), { value: NEW_STATUS, label: "New status…", glyph: noGlyph }], selected: draft.statusId ?? draft.status, empty: { value: "", label: "Status", glyph: noGlyph } },
 					onEmit: only({ RequestedChange: ({ value }) => ProjectSheetMessage.Edited({ field: "status", value }) }),
+				}),
+				Combobox(h, {
+					key: "priority",
+					props: { name: "Priority", options: [{ value: "", label: "No priority", glyph: noGlyph }, ...priorityOptions.map((o) => ({ value: o.value, label: o.label, glyph: o.glyph ?? noGlyph }))], selected: draft.priority ?? null, empty: { value: "", label: "Priority", glyph: noGlyph } },
+					onEmit: only({ RequestedChange: ({ value }) => ProjectSheetMessage.Edited({ field: "priority", value }) }),
 				}),
 				Combobox(h, {
 					key: "lead",

@@ -695,12 +695,17 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
-	it("lays projects on a board by status, and a move changes the status", () =>
+	it("lays projects on a board by status from Display, and a move changes the status", () =>
 		run(
 			Effect.gen(function* () {
 				yield* (yield* Router.Router).navigate("/projects")
 				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
-				yield* play.fire(Locator.testId("projects-layout-board"), "press", press)
+				// the screen swaps its body for the new layout, and the sheet goes with it
+				const layout = (name: string) => Effect.gen(function* () {
+					yield* play.fire(role("button", { name: "Display" }), "press", press)
+					yield* play.fire(role("radio", { name }).pipe(Locator.inside(role("radiogroup", { name: "Layout" }))), "press", press)
+				})
+				yield* layout("Board")
 				const card = Locator.testId("card-onboarding")
 				yield* play.expect(card.pipe(Locator.inside(Locator.testId("column-planned")))).toExist()
 				yield* play.expect(Locator.text("No issues yet").pipe(Locator.inside(card))).toExist()
@@ -708,10 +713,27 @@ describe("issue tracker on native", () => {
 				yield* play.fire(role("radio", { name: "In progress" }), "press", press)
 				yield* play.expect(card.pipe(Locator.inside(Locator.testId("column-started")))).toExist()
 				// drawn again from the saved projects, it stays where it was put
-				yield* play.fire(Locator.testId("projects-layout-list"), "press", press)
+				yield* layout("List")
 				yield* play.expect(Locator.testId("project-onboarding")).toExist()
-				yield* play.fire(Locator.testId("projects-layout-board"), "press", press)
+				yield* layout("Board")
 				yield* play.expect(card.pipe(Locator.inside(Locator.testId("column-started")))).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
+	it("leaves finished projects out and hides a property, from Display", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/projects")
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* play.expect(Locator.testId("project-magic-links")).toExist()
+				yield* play.expect(Locator.text("◇ Sync engine", { exact: false }).pipe(Locator.inside(Locator.testId("project-offline")))).toExist()
+				yield* play.fire(role("button", { name: "Display" }), "press", press)
+				yield* play.fire(role("radio", { name: "None" }).pipe(Locator.inside(role("radiogroup", { name: "Finished" }))), "press", press)
+				yield* play.fire(role("switch", { name: "Next milestone" }), "change", { checked: false })
+				yield* play.fire(role("button", { name: "Close" }), "press", press)
+				yield* play.expect(Locator.testId("project-magic-links")).toBeAbsent()
+				yield* play.expect(Locator.text("◇ Sync engine", { exact: false }).pipe(Locator.inside(Locator.testId("project-offline")))).toBeAbsent()
 			}),
 			{ routes: IssueTrackerRoute },
 		))

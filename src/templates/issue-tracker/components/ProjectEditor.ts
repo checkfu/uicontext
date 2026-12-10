@@ -12,7 +12,8 @@ import { only } from "../../../Emit.ts"
 import { liveRegion, sx } from "../../../Sx.ts"
 import { color, font, space } from "../../../tokens.stylex.ts"
 import { Label } from "../../../domain/Labels.ts"
-import { blankProject, draftOf, people, Project, ProjectDraft, projectProblem, ProjectStatus, ProjectStatusDef, projectStatusLabel, teams, activeTeams, emptyWorkspace } from "../domain/Workspace.ts"
+import { blankProject, draftOf, people, Project, ProjectDraft, projectProblem, ProjectStatus, ProjectStatusDef, projectStatusLabel, teams, activeTeams, emptyWorkspace, withPriority } from "../domain/Workspace.ts"
+import { priorityOptions } from "../domain/Issue.ts"
 import { Adding, addedLabel, addedStatus, kindOptions, NEW_STATUS, pickStatus, toggleLabel } from "../projectForm.ts"
 import { IssuesLive } from "../services/Issues.ts"
 import { AddProjectLabel, DefineProjectStatus, SaveProject, TrashProject } from "../writes.ts"
@@ -35,7 +36,7 @@ export const ProjectEditorEvents = UiSchema.TaggedEnum({
 /** a target can be a day, or the end of a month, quarter, half or year */
 const targetSpans = ["day", "month", "quarter", "half", "year"] as const
 
-const Field = Schema.Literals(["name", "summary", "status", "lead", "start", "target"])
+const Field = Schema.Literals(["name", "summary", "status", "priority", "lead", "start", "target"])
 
 export const ProjectEditorMessage = UiSchema.TaggedEnum({
 	Edited: { field: Field, value: Schema.String },
@@ -85,6 +86,7 @@ export const ProjectEditorNoDeps = Html.component({
 	init: ($) => ({ draft: $.props.project === null ? blankProject($.props.me, teams[0].id, $.props.now) : draftOf($.props.project), problem: null, busy: null, adding: null }),
 	update: {
 		Edited: ($, { field, value }) => {
+			if (field === "priority") return $.evolve({ draft: (d) => withPriority(d, value), problem: null })
 			if (field !== "status") return $.evolve({ draft: (d) => ({ ...d, [field]: value }), problem: null })
 			const picked = pickStatus($.model.draft, AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).projectStatuses, value)
 			return $.evolve({ draft: picked.draft, adding: picked.adding ?? $.model.adding, problem: null })
@@ -165,6 +167,10 @@ export const ProjectEditorNoDeps = Html.component({
 							...ProjectStatus.literals.map((kind) => h.optgroup.key(kind).attrs({ label: projectStatusLabel[kind] }).children(
 								...workspace.projectStatuses.filter((st) => st.category === kind).map((st) => h.option.key(st.id).attrs({ value: st.id }).children(st.name)))),
 							h.option.key(NEW_STATUS).attrs({ value: NEW_STATUS }).children("New status…"))),
+					FormField(h, { id: "project-priority", label: "Priority" }, (attrs) =>
+						Select(h).attrs(attrs).value(draft.priority ?? "").on("change", edit("priority")).children(
+							h.option.key("none").attrs({ value: "" }).children("No priority"),
+							...priorityOptions.map((o) => h.option.key(o.value).attrs({ value: o.value }).children(o.label)))),
 					FormField(h, { id: "project-lead", label: "Lead" }, (attrs) =>
 						Select(h).attrs(attrs).value(draft.lead).on("change", edit("lead")).children(
 							...people.map((p) => h.option.key(p.id).attrs({ value: p.id }).children(p.name)))),

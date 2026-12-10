@@ -13,7 +13,7 @@ import { defaultNotify, noCycles, type WorkspaceSettings } from "../domain/Setti
 import { addDays, type Cycle, type Project, people, teams } from "../domain/Workspace.ts"
 
 // The sample workspace the in-memory service starts from: a product team of eight in three teams
-// (Web, Platform, Mobile), about 120 issues, the current and next cycle, and three projects. Dates
+// (Web, Platform, Mobile), about 120 issues, the current and next cycle, and five projects (one finished). Dates
 // are written as of `sampleNow` (Monday 30 November 2026) and moved to when the service starts, so
 // the demo always reads fresh. Delete this file once your backend serves real issues.
 
@@ -286,7 +286,7 @@ export const seedCycles = (time: SampleTime): ReadonlyArray<Cycle> => [
 
 export const seedProjects = (time: SampleTime): ReadonlyArray<Project> => [
 	{
-		id: "checkout", name: "Checkout redesign", color: "#6366f1", status: "started", labels: ["pl-revenue", "pl-customer"],
+		id: "checkout", name: "Checkout redesign", color: "#6366f1", status: "started", priority: "high", labels: ["pl-revenue", "pl-customer"],
 		summary: "A faster, calmer checkout on web and phones: saved cards first, one page, fewer surprises at the total.",
 		lead: "priya", members: ["priya", "kwame", "leo", "sam", "jonas"], teams: ["web", "mob"],
 		start: time.day("2026-10-19"), target: time.day("2027-01-29"),
@@ -303,7 +303,7 @@ export const seedProjects = (time: SampleTime): ReadonlyArray<Project> => [
 		],
 	},
 	{
-		id: "offline", name: "Offline mode", color: "#f97316", status: "started", labels: ["pl-customer"],
+		id: "offline", name: "Offline mode", color: "#f97316", status: "started", priority: "medium", labels: ["pl-customer"],
 		summary: "Keep working without a connection: edits queue on the phone and sync when it's back, with conflicts shown side by side.",
 		lead: "jonas", members: ["jonas", "sam", "noor", "priya"], teams: ["mob", "plat"],
 		start: time.day("2026-11-02"), target: time.day("2027-02-26"),
@@ -318,7 +318,7 @@ export const seedProjects = (time: SampleTime): ReadonlyArray<Project> => [
 		],
 	},
 	{
-		id: "api", name: "Public API v2", color: "#0ea5e9", status: "started", statusId: "in-review", labels: ["pl-debt"],
+		id: "api", name: "Public API v2", color: "#0ea5e9", status: "started", statusId: "in-review", priority: "urgent", labels: ["pl-debt"],
 		summary: "A stable, documented API with scoped keys, signed webhooks and cursor pagination, so partners can build on us.",
 		lead: "elliot", members: ["elliot", "noor", "ada"], teams: ["plat"],
 		start: time.day("2026-10-05"), target: time.day("2027-01-15"),
@@ -333,12 +333,23 @@ export const seedProjects = (time: SampleTime): ReadonlyArray<Project> => [
 		],
 	},
 	{
-		id: "onboarding", name: "Self-serve signup", color: "#22c55e", status: "planned", labels: ["pl-revenue"],
+		id: "onboarding", name: "Self-serve signup", color: "#22c55e", status: "planned", priority: "low", labels: ["pl-revenue"],
 		summary: "A new team signs up, invites people and files a first issue without talking to us.",
 		lead: "ada", members: ["ada", "kwame", "leo"], teams: ["web"], blockedBy: ["checkout"],
 		start: time.day("2027-01-11"), target: time.day("2027-03-26"),
 		milestones: [{ id: "onboarding-beta", name: "Invite flow", target: time.day("2027-02-19") }],
 		updates: [],
+	},
+	{
+		id: "magic-links", name: "Sign in by email link", color: "#a855f7", status: "completed", priority: "medium", labels: ["pl-customer"],
+		summary: "No password to forget: a link in the inbox signs you in, and expires after fifteen minutes.",
+		lead: "noor", members: ["noor", "elliot"], teams: ["plat"],
+		start: time.day("2026-09-07"), target: time.day("2026-11-13"), completedAt: time.instant("2026-11-12T17:00:00.000Z"),
+		milestones: [{ id: "magic-links-beta", name: "Staff beta", target: time.day("2026-10-16") }],
+		updates: [
+			{ id: "u-magic-1", health: "onTrack", author: "noor", at: time.instant("2026-11-12T17:00:00.000Z"),
+				body: "Shipped to everyone. A third of sign-ins this week used a link." },
+		],
 	},
 ]
 

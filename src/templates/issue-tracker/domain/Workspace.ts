@@ -125,6 +125,10 @@ export const Milestone = /* @__PURE__ */ Schema.Struct({ id: Schema.String, name
 export type Milestone = typeof Milestone.Type
 
 export const ProjectStatus = /* @__PURE__ */ Schema.Literals(["planned", "started", "paused", "completed"])
+
+/** How much a project matters next to the others; the same words as an issue's priority. */
+export const ProjectPriority = /* @__PURE__ */ Schema.Literals(["urgent", "high", "medium", "low"])
+export type ProjectPriority = typeof ProjectPriority.Type
 export type ProjectStatus = typeof ProjectStatus.Type
 export const projectStatusLabel: Record<ProjectStatus, string> = { planned: "Planned", started: "In progress", paused: "Paused", completed: "Completed" }
 
@@ -173,6 +177,10 @@ export const Project = /* @__PURE__ */ Schema.Struct({
 	statusId: Schema.optional(Schema.String),
 	/** project labels' ids */
 	labels: Schema.optional(Schema.Array(Schema.String)),
+	/** unset: no priority */
+	priority: Schema.optional(ProjectPriority),
+	/** when it was last marked completed; unset while it isn't */
+	completedAt: Schema.optional(Schema.String),
 })
 export type Project = typeof Project.Type
 
@@ -190,10 +198,18 @@ export const ProjectDraft = /* @__PURE__ */ Schema.Struct({
 	/** a workspace status; the service sets `status` to its kind */
 	statusId: Schema.optional(Schema.String),
 	labels: Schema.optional(Schema.Array(Schema.String)),
+	priority: Schema.optional(ProjectPriority),
 })
 export type ProjectDraft = typeof ProjectDraft.Type
 
-export const draftOf = (p: Project): ProjectDraft => ({ name: p.name, summary: p.summary, status: p.status, statusId: p.statusId ?? p.status, labels: p.labels ?? [], lead: p.lead, teams: p.teams, start: p.start.slice(0, 10), target: p.target.slice(0, 10), ...(p.targetPeriod === undefined ? {} : { targetPeriod: p.targetPeriod }) })
+/** The draft with a priority picked from a menu: "" takes it away. */
+export const withPriority = (draft: ProjectDraft, value: string): ProjectDraft => {
+	const { priority: _, ...rest } = draft
+	const picked = ProjectPriority.literals.find((p) => p === value)
+	return picked === undefined ? rest : { ...rest, priority: picked }
+}
+
+export const draftOf = (p: Project): ProjectDraft => ({ name: p.name, summary: p.summary, status: p.status, statusId: p.statusId ?? p.status, labels: p.labels ?? [], lead: p.lead, teams: p.teams, start: p.start.slice(0, 10), target: p.target.slice(0, 10), ...(p.targetPeriod === undefined ? {} : { targetPeriod: p.targetPeriod }), ...(p.priority === undefined ? {} : { priority: p.priority }) })
 
 /** A new project: planned, led by the reader, from today for six weeks. */
 export const blankProject = (lead: string, team: string, today: string): ProjectDraft =>

@@ -88006,7 +88006,6 @@
         "checkfu/uicontext/search",
         "checkfu/uicontext/search-list",
         "checkfu/uicontext/secrets",
-        "checkfu/uicontext/segmented-control",
         "checkfu/uicontext/setting-list",
         "checkfu/uicontext/settings",
         "checkfu/uicontext/sidebar-customizer",
@@ -88262,6 +88261,11 @@
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
+        },
+        {
+          "path": "src/domain/Completion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Completion.ts"
         },
         {
           "path": "src/domain/DateWords.ts",
