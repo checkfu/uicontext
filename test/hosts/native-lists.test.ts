@@ -432,7 +432,7 @@ describe("native lists and records", () => {
 		{ key: "points", label: "Points", kind: "number" },
 		{ key: "urgent", label: "Urgent", kind: "checkbox" },
 		{ key: "size", label: "Size", kind: "select", options: [{ value: "s", label: "S" }], empty: "No size" },
-		{ key: "due", label: "Due date", kind: "date" },
+		{ key: "due", label: "Due date", kind: "date", presets: [{ label: "Tomorrow", words: "tomorrow" }] },
 	]
 	const task: Item = { id: "t1", title: "Fix the login loop", values: { status: "todo", labels: ["bug"], points: 3, urgent: false } }
 
@@ -449,7 +449,7 @@ describe("native lists and records", () => {
 			h.view.children(
 				h.text.prop("testID", "heard").children(model.heard.join(", ")),
 				Detail(h, {
-					props: { record: task, fields: h.props.create === undefined ? fields : fields.map((f) => (f.key === "labels" ? { ...f, create: h.props.create! } : f)), titleEditable: h.props.titleEditable, position: { index: 2, count: 40, previous: "t0", next: null } },
+					props: { record: task, fields: h.props.create === undefined ? fields : fields.map((f) => (f.key === "labels" ? { ...f, create: h.props.create! } : f)), titleEditable: h.props.titleEditable, position: { index: 2, count: 40, previous: "t0", next: null }, today: "2026-12-10" },
 					onEmit: (event) => ({ _tag: "Heard", event }) as const,
 					slots: { body: h.text.children("Users get sent back to sign in.") },
 				}),
@@ -469,6 +469,18 @@ describe("native lists and records", () => {
 				yield* play.fire(role("switch", { name: "Urgent" }), "change", { checked: true })
 				yield* play.fire(role("button", { name: "Previous record" }), "press", press)
 				yield* play.expect(Locator.testId("heard").pipe(Locator.and(Locator.text('status="done", urgent=true, open t0')))).toExist()
+			}),
+		))
+
+	it("Detail: a date opens the calendar, and a quick pick sets it and closes it", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DetailScreen, { titleEditable: false })
+				yield* play.fire(role("button", { name: "Due date: No due date" }), "press", press)
+				yield* play.fire(role("button", { name: "Tomorrow" }), "press", press)
+				yield* play.expect(Locator.testId("heard").pipe(Locator.and(Locator.text('due="2026-12-11"')))).toExist()
+				yield* play.expect(Locator.tag("modal")).toBeAbsent()
+				yield* play.expect(role("button", { name: /^Due date: Dec 11/u })).toExist()
 			}),
 		))
 

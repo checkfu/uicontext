@@ -308,7 +308,8 @@ const buildFields = (workspace: Workspace, issues: ReadonlyArray<Item>): Readonl
 			value: m.id, label: m.name, glyph: { _tag: "Text", text: "◇" },
 		}))) },
 		{ key: "team", label: "Team", kind: "select", options: liveTeamOptions(workspace) },
-		{ key: "due", label: "Due date", kind: "date" },
+		// the calendar's quick picks for a due date
+		{ key: "due", label: "Due date", kind: "date", presets: [{ label: "Tomorrow", words: "tomorrow" }, { label: "Next Monday", words: "next mon" }, { label: "In 2 weeks", words: "in 2 weeks" }] },
 		{ key: "start", label: "Start date", kind: "date" },
 		{ key: "created", label: "Created", kind: "date", readOnly: "Set when the issue is created" },
 		{ key: "creator", label: "Creator", kind: "person", options: personOptions, empty: "Intake", readOnly: "Set when the issue is created" },

@@ -480,7 +480,7 @@ export const IssuesPageNoDeps = Html.component({
 					hiddenColumns: view.groupBy == null ? [] : (model.hiddenColumns[view.groupBy] ?? []), noun: { one: "issue", other: "issues" }, locale: localeOf(h, undefined) ?? "en-US" },
 					onEmit: common })
 				// a narrow list gives its width to titles: no checkboxes (j/k and x still select) and no keys
-				: RecordList(h, { key, props: { label: "Issues", agentId: `issue-tracker-list:${key}`, records: compact ? records.map(({ prefix: _, ...item }) => item) : records, fields, selectable: !compact, reorderable: true, view: shown, shortcuts: issueShortcuts, outcomes, columns: listColumns, menu: rowMenu, fresh: h.props.fresh === null ? [] : [h.props.fresh],
+				: RecordList(h, { key, props: { label: "Issues", agentId: `issue-tracker-list:${key}`, records: compact ? records.map(({ prefix: _, ...item }) => item) : records, fields, selectable: !compact, reorderable: true, view: shown, shortcuts: issueShortcuts, outcomes, columns: listColumns, menu: rowMenu, fresh: h.props.fresh === null ? [] : [h.props.fresh], today: now.slice(0, 10),
 					create: "New issue", noun: { one: "issue", other: "issues" }, locale: localeOf(h, undefined) ?? "en-US",
 					empty: { title: needle === "" ? "No issues match this view" : `No issues match “${query.trim()}”`, hint: "Change the filter or clear the search.", create: "New issue", art: "views" } },
 				onEmit: common })

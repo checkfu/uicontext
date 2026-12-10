@@ -1,5 +1,6 @@
 export const datePickerLabels = {
 	"datePicker.chooseLabel": "Choose {label}",
+	"datePicker.clear": "Clear",
 	"datePicker.day": "Day",
 	"datePicker.done": "Done",
 	"datePicker.earlier": "Earlier",

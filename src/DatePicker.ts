@@ -60,6 +60,9 @@ export { DatePickerEvents, DatePickerProps } from "./DatePicker.core.ts"
 // change says which span it is; pass it back as `period`. `presets` adds quick picks such as
 // "End of this week".
 //
+// Opened from another control (`openedFrom`, a list's date cell or a property's button), it draws
+// only the calendar, open at once beside that control, and asks to close after a pick.
+//
 //   DatePicker(h, {
 //     props: { label: "Due date", value: model.due, today: model.today },
 //     onEmit: { RequestedChange: ({ value }) => Msg.PickedDue({ value }) },
@@ -113,6 +116,8 @@ const styles = stylex.create({
 	spanGrid: { display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: space.xxs },
 	spanYear: { fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	pill: { inlineSize: "100%", minInlineSize: 0, paddingInline: space.xs },
+	// Clear sits next to Today, after the value
+	clear: { marginInlineStart: "auto" },
 })
 
 /** How a value reads in its span: "May 20, 2027", "May 2027", "Q4 2026", "H1 2027", "2027". */
@@ -159,6 +164,8 @@ const DatePickerModel = /* @__PURE__ */ Schema.Struct({
 	text: Schema.String,
 	/** the span the calendar shows while open: null for the value's own */
 	view: Schema.NullOr(DatePeriod),
+	/** opened from another control, and shut since: it waits for the caller to stop drawing it */
+	shut: Schema.optional(Schema.Boolean),
 })
 
 const DatePickerMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
@@ -226,16 +233,19 @@ export const DatePicker = /* @__PURE__ */ Html.component({
 		const p = withLocale($, $.props)
 		const opened = () => $.evolve({ open: true, month: openingMonth(p), text: "", view: null }).run(focusInto(`${idOf(p)}-calendar`))
 		const spans = (p.periods ?? []).length > 0
+		const borrowed = p.openedFrom !== undefined
+		// opened from another control, a shut calendar asks that control to take over again
+		const shut = () => $.evolve({ open: false, text: "", shut: true }).emit(DatePickerEvents.RequestedClose())
 		const pick = (value: IsoDate | null, period: DatePeriod = "day") => {
-			const closed = $.evolve({ open: false, text: "" })
-			if (value === p.value && (!spans || period === (p.period ?? "day"))) return closed
-			return closed.emit(DatePickerEvents.RequestedChange(spans ? { value, period } : { value }))
+			const closed = $.evolve({ open: false, text: "", ...(borrowed ? { shut: true } : {}) })
+			const changed = value === p.value && (!spans || period === (p.period ?? "day")) ? closed : closed.emit(DatePickerEvents.RequestedChange(spans ? { value, period } : { value }))
+			return borrowed ? changed.emit(DatePickerEvents.RequestedClose()) : changed
 		}
 		const shown = $.model.month ?? openingMonth(p)
 		switch (message._tag) {
 			case "ToggledCalendar":
 				if (message.open === $.model.open) return $.model
-				return message.open ? opened() : $.evolve({ open: false })
+				return message.open ? opened() : borrowed ? shut() : $.evolve({ open: false })
 			case "RequestedOpenField":
 				return p.disabled === true || $.model.open ? $.model : $.run(showPopover(`${idOf(p)}-calendar`))
 			case "CommittedField":
@@ -285,13 +295,15 @@ export const DatePicker = /* @__PURE__ */ Html.component({
 			case "ClickedToday":
 				return dateProblem(p.today, rulesOf(p), p.locale) === null && p.readOnly !== true ? pick(p.today) : $.model
 			case "ClickedDone":
-				return $.evolve({ open: false })
+				return borrowed ? shut() : $.evolve({ open: false })
 		}
 	},
 	view: (h, model) => {
 		const p = withLocale(h, h.props)
 		const id = idOf(p)
 		const popoverId = `${id}-calendar`
+		// opened from another control: no field, and the calendar hangs from that control
+		const from = p.openedFrom
 		// closed, the calendar already follows the value, so opening doesn't move it under the focus
 		const month = (model.open ? model.month : null) ?? openingMonth(p)
 		const { min, max } = boundsOf(rulesOf(p))
@@ -391,7 +403,7 @@ export const DatePicker = /* @__PURE__ */ Html.component({
 		}
 
 		return h.div.attrs(sx(styles.root)).children(
-			field ?? DateField(h, {
+			from !== undefined ? null : field ?? DateField(h, {
 				props: {
 					value: p.value,
 					today: p.today,
@@ -417,10 +429,10 @@ export const DatePicker = /* @__PURE__ */ Html.component({
 				slots: { end: trigger },
 			}),
 			h.div
-				.attrs({ id: popoverId, role: "dialog", "aria-label": p.label, ...sx(pickerStyles.popover, sheetBackdrop, anchoredTo(id)) })
-				.popover("auto", model.open)
+				.attrs({ id: popoverId, role: "dialog", "aria-label": p.label, ...sx(pickerStyles.popover, sheetBackdrop, anchoredTo(from ?? id)) })
+				.popover("auto", from === undefined ? model.open : model.shut !== true)
 				.on("toggle", ({ open }) => DatePickerMessage.ToggledCalendar({ open }))
-				.onMount(anchorToField(id))
+				.onMount(anchorToField(from ?? id))
 				.children(
 					h.div.attrs(sx(pickerStyles.sheetHeader)).children(
 						h.h2.attrs(sx(pickerStyles.sheetTitle)).children(p.label),
@@ -539,6 +551,13 @@ export const DatePicker = /* @__PURE__ */ Html.component({
 						}),
 						h.div.attrs(sx(pickerStyles.footer)).children(
 							h.span.children(p.value === null ? t(h, "datePicker.noDate") : valuePeriod === "day" ? formatDate(p.value, p.locale, { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : valueText),
+							// with no field of its own, the calendar clears the value itself
+							from !== undefined && p.value !== null && p.clearable !== false && p.readOnly !== true &&
+								h.button
+									.attrs({ type: "button", ...sx(pickerStyles.text, styles.clear) })
+									.disabled(p.disabled === true)
+									.on("click", DatePickerMessage.TypedDate({ text: "" }))
+									.children(t(h, "datePicker.clear")),
 							h.button
 								.attrs({ type: "button", ...sx(pickerStyles.text) })
 								.disabled(!todayAllowed || p.readOnly === true || p.disabled === true)

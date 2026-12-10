@@ -20429,6 +20429,7 @@
       "registryDependencies": [
         "checkfu/uicontext/button",
         "checkfu/uicontext/context-menu",
+        "checkfu/uicontext/date-picker",
         "checkfu/uicontext/empty-state",
         "checkfu/uicontext/fields",
         "checkfu/uicontext/glyphs",
@@ -20442,6 +20443,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Anchor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Anchor.ts"
         },
         {
           "path": "src/CellHint.ts",
@@ -20462,6 +20468,11 @@
           "path": "src/CollectionFocus.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/CollectionFocus.ts"
+        },
+        {
+          "path": "src/DatePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DatePicker.core.ts"
         },
         {
           "path": "src/Direction.ts",
@@ -20567,6 +20578,11 @@
           "path": "src/dates/DateMath.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
+          "path": "src/dates/Periods.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/Periods.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -23381,6 +23397,7 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/button",
+        "checkfu/uicontext/date-picker",
         "checkfu/uicontext/fields",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/kbd",
@@ -23393,6 +23410,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Anchor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Anchor.ts"
         },
         {
           "path": "src/CellHint.ts",
@@ -23408,6 +23430,11 @@
           "path": "src/ChoicePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/ChoicePicker.ts"
+        },
+        {
+          "path": "src/DatePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DatePicker.core.ts"
         },
         {
           "path": "src/Detail.core.ts",
@@ -23468,6 +23495,16 @@
           "path": "src/agent/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
+          "path": "src/dates/Periods.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/Periods.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -80812,6 +80849,11 @@
           "target": "~/src/ui/uicontext/components/ChoicePicker.core.ts"
         },
         {
+          "path": "src/DatePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DatePicker.core.ts"
+        },
+        {
           "path": "src/Detail.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Detail.core.ts"
@@ -80830,6 +80872,16 @@
           "path": "src/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
+        },
+        {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
+          "path": "src/dates/Periods.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/Periods.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -80907,6 +80959,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
+          "path": "src/locale/en/datePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/datePicker.ts"
+        },
+        {
           "path": "src/locale/en/detail.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/detail.ts"
@@ -80925,6 +80982,11 @@
           "path": "src/locale/en/property.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/property.ts"
+        },
+        {
+          "path": "src/locale/en/segmentField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/segmentField.ts"
         },
         {
           "path": "src/locale/en/sheet.ts",
@@ -80955,6 +81017,11 @@
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/DatePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/DatePicker.ts"
         },
         {
           "path": "src/native/Detail.ts",

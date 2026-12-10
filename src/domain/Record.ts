@@ -85,6 +85,8 @@ export const Property = /* @__PURE__ */ Schema.Struct({
 	description: Schema.optional(Schema.String),
 	/** for number, and rollup and formula results: how the number reads */
 	format: Schema.optional(NumberFormat),
+	/** for date: quick picks its calendar offers above the days, as words it reads: { label: "End of this week", words: "end of week" } */
+	presets: Schema.optional(Schema.Array(Schema.Struct({ label: Schema.String, words: Schema.String }))),
 	/** for rating: the most stars, 5 by default */
 	max: Schema.optional(Schema.Number),
 	/** for relation: the collection it links to ("Companies"), and whether it links many records */

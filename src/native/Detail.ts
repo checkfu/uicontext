@@ -1,6 +1,6 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
-import { UiSchema } from "effect/ui"
+import { Component, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { NEW_CHOICE, newChoiceItem } from "../ChoicePicker.core.ts"
 import { choiceItems, DetailEvents, DetailProps, lockedReason, menuKind, NONE, panelOf, pickedValue, propertyOf, shownValue } from "../Detail.core.ts"
@@ -41,6 +41,11 @@ import { Sheet } from "./Sheet.ts"
 import { TextField } from "./TextField.ts"
 import { mix, themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
+import { isPlainDay } from "../DatePicker.core.ts"
+import { deviceToday } from "../dates/DateMath.ts"
+
+/** A date field's calendar, loaded with the first one opened. */
+const DatePicker = Component.lazy("DatePicker", () => import("./DatePicker.ts").then((module) => module.DatePicker))
 
 export { DetailBanner, DetailEvents, DetailProps } from "../Detail.core.ts"
 
@@ -50,7 +55,7 @@ const { t } = labels({ ...detailLabels, ...dialogLabels, "comments.save": commen
 // Record Detail on a phone: one record's screen. The title, a banner when the record is in a
 // special state, the app's body, the fields as rows, then its activity and footer. A tap on a field
 // edits it: a choice opens a sheet of options (a multi-select stays open between picks), text and
-// numbers open a sheet with a field, a checkbox flips at once. The same props, rules and events as
+// numbers open a sheet with a field, a day opens the calendar, a checkbox flips at once. The same props, rules and events as
 // the browser's (../Detail.core.ts): the new value shows at once, `RequestedEdit` asks the app, and
 // a refusal puts the old value back and says why under the field.
 //
@@ -62,6 +67,8 @@ const DetailMessage = UiSchema.TaggedEnum({
 	SubmittedDraft: {},
 	ClosedEditor: {},
 	PickedOption: { value: Schema.String },
+	/** a day picked (or cleared) in a date field's calendar */
+	PickedDate: { value: Schema.NullOr(Schema.String) },
 	DismissedRefusal: { request: Schema.String },
 	PressedAction: { action: Schema.String },
 	/** an item of the "…" menu */
@@ -165,6 +172,7 @@ export const Detail = Native.component({
 				return model.editing === TITLE && value === "" ? $.evolve(closed) : commit(model.editing, value)
 			},
 			ClosedEditor: () => (model.editing === null ? $.model : $.evolve(closed)),
+			PickedDate: ({ value }) => (model.editing === null ? $.model : commit(model.editing, value)),
 			PickedOption: ({ value }) => {
 				if (model.editing === null) return $.model
 				const key = model.editing
@@ -276,6 +284,25 @@ export const Detail = Native.component({
 		const editor = (() => {
 			if (editing === undefined) return null
 			const onOpenChange = (open: boolean) => (open ? undefined : DetailMessage.ClosedEditor())
+			// a day: the calendar, as its own sheet; a date-time keeps the text field
+			const day = shown(editing.key)
+			if (editing.kind === "date" && isPlainDay(day)) {
+				return DatePicker(h, {
+					key: `date:${editing.key}`,
+					props: {
+						label: editing.label,
+						value: day,
+						today: props.today ?? deviceToday(),
+						openedFrom: editing.key,
+						...(locale === undefined ? {} : { locale }),
+						...(editing.presets === undefined ? {} : { presets: editing.presets }),
+					},
+					onEmit: {
+						RequestedChange: ({ value }) => DetailMessage.PickedDate({ value }),
+						RequestedClose: () => DetailMessage.ClosedEditor(),
+					},
+				})
+			}
 			if (editing.key !== TITLE && menuKind(editing)) {
 				const many = picksMany(editing)
 				// a field that takes new choices has a field to find one, or name a new one

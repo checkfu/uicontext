@@ -373,6 +373,7 @@ export const IssueScreen = Native.component({
 					panel: issuePanel(issue),
 					outcomes: model.outcomes,
 					titleEditable: true,
+					today: h.props.now.slice(0, 10),
 					// the bar's title is already the issue's id: the trail names its team alone
 					...(team === undefined ? {} : { trail: [team.name] }),
 					banner,

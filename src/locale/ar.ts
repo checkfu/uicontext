@@ -1436,6 +1436,7 @@ export const ar: Translation = {
 	"csvImport.requiredPickItsColumn": "مطلوب: اختر عموده",
 	"csvImport.tryName": "تجربة {name}",
 	"datePicker.chooseLabel": "اختيار {label}",
+	"datePicker.clear": "مسح",
 	"datePicker.day": "يوم",
 	"datePicker.done": "تم",
 	"datePicker.earlier": "السابق",

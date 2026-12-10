@@ -512,7 +512,7 @@ export const IssuePageNoDeps = Html.component({
 					record: issue, fields, panel: issuePanel(issue), outcomes, titleEditable: true, undoKeys: false, shortcuts: issueShortcuts, banner,
 					...(canArchive(states, issue) ? { actions: [{ id: commandId({ _tag: "archive", on: true }), label: "Archive" }] } : {}),
 					more: issueMore(issue, h.props.now),
-					agentId: `issue-tracker-issue:${issue.id}`, locale: localeOf(h, undefined) ?? "en-US",
+					agentId: `issue-tracker-issue:${issue.id}`, locale: localeOf(h, undefined) ?? "en-US", today: h.props.now.slice(0, 10),
 					...(position === null ? {} : { position: { index: position.index, count: position.count, previous: position.previous, next: position.next } }),
 				},
 				slots: {

@@ -59,6 +59,9 @@ export const daysInMonth = (year: number, month: number) =>
 const pad = (n: number, width = 2) => String(n).padStart(width, "0")
 
 /** The ISO day for a year, month (1–12) and day, or null when that day doesn't exist. */
+/** Today on this device, in its own time zone: for a picker whose app passed no today. */
+export const deviceToday = (now = new Date()): IsoDate => `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+
 export const isoOf = (year: number, month: number, day: number): IsoDate | null =>
 	Number.isInteger(year) && Number.isInteger(month) && Number.isInteger(day) &&
 		year >= 1 && year <= 9999 && month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth(year, month)

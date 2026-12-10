@@ -76,6 +76,9 @@ import { only } from "./Emit.ts"
 import { countLabel, labels, localeOf, localeSource, withLocale } from "./Locale.ts"
 import { recordListLabels } from "./locale/en/recordList.ts"
 import { dragSort, dragSortAttrs } from "./DragSort.ts"
+import { isPlainDay } from "./DatePicker.core.ts"
+import { anchorName } from "./Anchor.ts"
+import { deviceToday } from "./dates/DateMath.ts"
 import { formatCount, formatNumber } from "./domain/Format.ts"
 
 const { t } = labels(recordListLabels)
@@ -151,6 +154,8 @@ export const RecordListMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PressedEditorEscape: {},
 	BlurredEditor: {},
 	RequestedCloseEditor: {},
+	/** a day picked (or cleared) in a date cell's calendar */
+	PickedDate: { value: Schema.NullOr(Schema.String) },
 	PickedEditorOption: { value: Schema.String, checked: Schema.optional(Schema.Boolean) },
 	RequestedEditorQuery: { query: Schema.String },
 	ClickedDismissRefusal: { request: Schema.String },
@@ -261,6 +266,8 @@ const pickerItems = (property: Property, value: Value, bulk: number, noLabel: st
 
 const Cell = /* @__PURE__ */ Html.ref("RecordList.cell", "div")
 const Editor = /* @__PURE__ */ Html.ref("RecordList.editor", "input")
+/** A date cell's calendar, loaded with the first one opened, so a list doesn't wait for it. */
+const DatePicker = /* @__PURE__ */ Component.lazy("DatePicker", () => import("./DatePicker.ts").then((module) => module.DatePicker))
 const cellRef = (item: string, key: string) => Cell.at(`${item}\u0001${key}`)
 
 /** A row dragged by pointer, within its group: picked up, dropped before another (or last), or put back. */
@@ -1004,6 +1011,9 @@ export const RecordList = /* @__PURE__ */ Html.component({
 					})
 				case "input":
 					// an input lives in its cell: a field the row doesn't show can't be typed into here
+					if (!layout.cells.includes(key)) return $.model
+					// a day opens the calendar beside the cell; a date-time keeps its text box
+					if (property.kind === "date" && isPlainDay(shownValue(model, props, item, key))) return $.evolve({ focus: { item: itemId, key }, editing: { item: itemId, key }, targets })
 					return layout.cells.includes(key)
 						? $.evolve({
 								focus: { item: itemId, key },
@@ -1318,6 +1328,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 				const value = parseInput(property, model.draft)
 				return commitMany(model.editing.key, editTargets(), () => value, false)
 			},
+			PickedDate: ({ value }) => (model.editing === null ? $.model : commitMany(model.editing.key, editTargets(), () => value, true)),
 			RequestedCloseEditor: () => {
 				if (model.editing === null) return $.model
 				return $.evolve(closed).run(focusBack())
@@ -1440,6 +1451,12 @@ export const RecordList = /* @__PURE__ */ Html.component({
 				: shownValue(model, props, editingItem, editingProperty.key)
 		const multi = editingProperty !== undefined && picksMany(editingProperty)
 		const bulk = model.targets.length
+		/** a date cell's calendar is open, hanging from the cell */
+		const dateEditing = editingProperty?.kind === "date" && editingItem !== undefined && editorOf(editingProperty) === "input" && isPlainDay(editingValue)
+			? { item: editingItem, property: editingProperty, value: editingValue }
+			: undefined
+		const dateOpen = dateEditing !== undefined
+		const dateAnchor = h.id("date-cell")
 		const menuItems = menuOpen ? [...pickerItems(editingProperty, editingValue, bulk, t(h, "recordList.noLabel", { label: editingProperty.label.toLowerCase() })), ...newChoiceItem(editingProperty, model.query)] : []
 
 		// the right-click menu: each row's area is named by the row's id after this prefix
@@ -1559,6 +1576,22 @@ export const RecordList = /* @__PURE__ */ Html.component({
 				onStep: (by) => RecordListMessage.SteppedPeek({ by }),
 				variant: props.peek ?? "card",
 			}),
+			dateEditing !== undefined &&
+				DatePicker(h, {
+					key: `date:${dateEditing.item.id}:${dateEditing.property.key}`,
+					props: {
+						label: dateEditing.property.label,
+						value: dateEditing.value,
+						today: props.today ?? deviceToday(),
+						openedFrom: dateAnchor,
+						...(props.locale === undefined ? {} : { locale: props.locale }),
+						...(dateEditing.property.presets === undefined ? {} : { presets: dateEditing.property.presets }),
+					},
+					onEmit: {
+						RequestedChange: ({ value }) => RecordListMessage.PickedDate({ value }),
+						RequestedClose: () => RecordListMessage.RequestedCloseEditor(),
+					},
+				}),
 			Menu(h, {
 				props: {
 					open: menuOpen,
@@ -1599,7 +1632,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 										.trigger({ element: h.button.attr("id", editorTriggerId) })
 										.attrs({ "aria-label": name, ...sx(styles.trigger) })
 										.children(display)
-								: editing && editor === "input"
+								: editing && editor === "input" && !dateOpen
 									? h.form
 											.attrs(sx(styles.form))
 											.on("submit", RecordListMessage.SubmittedDraft())
@@ -1642,10 +1675,12 @@ export const RecordList = /* @__PURE__ */ Html.component({
 								"aria-label": (compact || trailing) && editing ? name : undefined,
 								"aria-readonly": locked === undefined ? undefined : "true",
 								"aria-busy": shown._tag === "Pending" ? "true" : undefined,
-								"aria-haspopup": locked === undefined && editor === "menu" ? "listbox" : undefined,
+								"aria-haspopup": locked === undefined && editor === "menu" ? "listbox" : locked === undefined && property.kind === "date" ? "dialog" : undefined,
 								"aria-describedby": hint,
+								"data-field-control": editing && dateOpen ? dateAnchor : undefined,
 								...sx(
 									...cellHintHost,
+									editing && dateOpen && anchorName(dateAnchor),
 									styles.cell,
 									trailing && styles.chip,
 									trailing && editing && styles.chipOpen,
@@ -1666,7 +1701,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 									.attrs(
 										sx(
 											styles.slot,
-											editing && editor === "input"
+											editing && editor === "input" && !dateOpen
 												? null
 												: (numericWidth(column, property, props.records, localeOf(h, props.locale)) ??
 													contentWidth(column, property, props.records, localeOf(h, props.locale)) ??

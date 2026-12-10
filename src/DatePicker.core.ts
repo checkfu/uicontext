@@ -54,12 +54,20 @@ export const DatePickerProps = /* @__PURE__ */ Schema.Struct({
 	weekends: Schema.optional(Schema.Boolean),
 	/** quick picks above the calendar: a label and the words it stands for, such as "end of week" */
 	presets: Schema.optional(Schema.Array(Schema.Struct({ label: Schema.String, words: Schema.String }))),
+	/**
+	 * The id of the control that opened it, such as a list's cell or a property's button: the picker
+	 * draws no field of its own and opens at once beside that control (on a phone, as a sheet). A pick
+	 * or a dismissal emits `RequestedClose`, and the caller stops drawing it.
+	 */
+	openedFrom: Schema.optional(Schema.String),
 })
 export type DatePickerProps = typeof DatePickerProps.Type
 
 export const DatePickerEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** a day was picked, typed or cleared (null): store it and pass it back as `value` */
 	RequestedChange: { value: Schema.NullOr(IsoDate), period: Schema.optional(DatePeriod) },
+	/** with `openedFrom`: the calendar shut, after a pick or a dismissal */
+	RequestedClose: {},
 })
 
 export const rulesOf = (props: DatePickerProps) => ({ min: props.min, max: props.max, unavailable: props.unavailable })
@@ -79,3 +87,6 @@ export const typedValue = (text: string, props: DatePickerProps): { readonly val
 	const day = parseDate(text, { locale: props.locale, today: props.today, firstDay: props.firstDayOfWeek })
 	return day === null ? null : { value: day, period: "day" }
 }
+
+/** A value a day picker can show: none, or a plain day (a date-time stays with its text box). */
+export const isPlainDay = (value: unknown): value is IsoDate | null => value === null || (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/u.test(value))
