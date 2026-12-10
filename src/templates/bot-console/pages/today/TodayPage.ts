@@ -97,7 +97,7 @@ export const TodayPage = <M>(h: Html.H<M>, options: {
 		h.header.attrs(sx(styles.bar)).children(
 			SidebarButton(h, { sidebarId: options.sidebarId, label: "Show bots" }),
 			h.p.attrs(sx(styles.barName)).children("Today"),
-			h.a.attrs({ href: newHref(), ...sx(...buttonStyle({ size: "sm", tone: "primary" })) }).children(FrameIcon(h, "plus", 14), "New bot"),
+			h.a.attrs({ href: newHref(), ...sx(...buttonStyle({ emphasis: "ghost" })) }).children(FrameIcon(h, "plus"), "New bot"),
 		),
 		h.div.attrs(sx(styles.scroll)).children(h.div.attrs(sx(styles.page)).children(
 			h.header.attrs(sx(styles.hello)).children(

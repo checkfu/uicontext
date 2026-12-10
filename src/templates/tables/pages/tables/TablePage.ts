@@ -311,7 +311,7 @@ export const TablePageNoDeps = Html.component({
 						placeholder: `Search ${noun[table][1]}…` }).value(query).on("input", ({ value }) => TablePageMessage.SearchedRecords({ query: value }))),
 					Toggle(h, { pressed: h.props.assistantOpen, size: "sm" }).attrs({ "aria-label": "Assistant" }).on("click", TablePageMessage.ClickedAssistant())
 						.children(FrameIcon(h, "chat"), h.span.attrs(sx(styles.label)).children("Assistant")),
-					Button(h, { size: "sm", tone: "primary" }).attrs({ "aria-label": `New ${one}` }).on("click", TablePageMessage.RequestedCreate({}))
+					Button(h, { emphasis: "ghost" }).attrs({ "aria-label": `New ${one}` }).on("click", TablePageMessage.RequestedCreate({}))
 						.children(FrameIcon(h, "plus"), h.span.attrs(sx(styles.label)).children(`New ${one}`)),
 				],
 			}),

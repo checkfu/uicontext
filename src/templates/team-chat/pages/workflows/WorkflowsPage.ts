@@ -114,7 +114,7 @@ export const WorkflowsPageNoDeps = Html.component({
 			h.div.attrs(sx(styles.head)).children(
 				h.h1.attrs(sx(styles.title)).children("Workflows"),
 				AsyncResult.isSuccess(result) && h.span.attrs(sx(styles.count)).children(`${flows.filter((w) => w.stage === "published").length} on`),
-				ButtonLink(h, workflowHref(), { size: "sm", tone: "primary", style: styles.add }).children("New workflow"),
+				ButtonLink(h, workflowHref(), { emphasis: "ghost", style: styles.add }).children("New workflow"),
 			),
 			model.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.error),
 			QueryView(h, result, {

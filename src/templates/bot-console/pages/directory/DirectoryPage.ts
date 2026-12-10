@@ -79,7 +79,7 @@ export const DirectoryPage = <M>(h: Html.H<M>, options: {
 		h.header.attrs(sx(styles.head)).children(
 			SidebarButton(h, { sidebarId: options.sidebarId, label: "Show bots" }),
 			h.h1.attrs({ id: "directory-title", ...sx(styles.title) }).children("All bots"),
-			h.a.attrs({ href: newHref(), ...sx(...buttonStyle({ size: "sm", tone: "primary" })) }).children(FrameIcon(h, "plus", 14), "New bot"),
+			h.a.attrs({ href: newHref(), ...sx(...buttonStyle({ emphasis: "ghost" })) }).children(FrameIcon(h, "plus"), "New bot"),
 		),
 		h.div.attrs(sx(styles.scroll)).children(h.ul.attrs({ "aria-label": "Bots", ...sx(styles.grid) }).children(
 			bots.map((bot) => {

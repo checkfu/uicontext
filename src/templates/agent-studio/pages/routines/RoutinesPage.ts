@@ -242,7 +242,7 @@ const RoutinesPageNoDeps = Html.component({
 		)
 		return h.div.attrs(sx(styles.page)).children(h.div.attrs(sx(styles.bar)).children(PageBar(h, {
 			trail: [{ label: "Routines" }], sidebarId: SIDEBAR, back: { href: homeHref(), label: "All workspaces" },
-			actions: model.draft === null && repos.length > 0 && Button(h, { size: "sm", tone: "primary", emphasis: "solid" }).on("click", RoutinesPageMessage.ClickedNew()).children("New routine"),
+			actions: model.draft === null && repos.length > 0 && Button(h, { emphasis: "ghost" }).on("click", RoutinesPageMessage.ClickedNew()).children("New routine"),
 		})), QueryView(h, h.queries.routines, {
 			label: "Loading routines",
 			loading: () => h.div.attrs(sx(styles.body)).children(SkeletonList(h, { label: "Loading routines", shape: "block" })),

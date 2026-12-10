@@ -512,7 +512,7 @@ export const CalendarPageNoDeps = Html.component({
 					)],
 				}),
 				h.a.attrs({ href: SchedulingRoute.print(SchedulingRoute.FindTime()), ...sx(...buttonStyleOf()) }).children(FrameIcon(h, "search"), h.span.attrs(sx(styles.label)).children("Find a time")),
-				Button(h, { tone: "primary", size: "sm" }).attrs({ "aria-keyshortcuts": "c", "aria-label": "New event" }).on("click", CalendarPageMessage.RequestedNewEvent()).children(FrameIcon(h, "plus"), h.span.attrs(sx(styles.label)).children("New event")),
+				Button(h, { emphasis: "ghost" }).attrs({ "aria-keyshortcuts": "c", "aria-label": "New event" }).on("click", CalendarPageMessage.RequestedNewEvent()).children(FrameIcon(h, "plus"), h.span.attrs(sx(styles.label)).children("New event")),
 			),
 			!loading && model.people.length === 0
 				? EmptyState(h, { headingLevel: 2, title: "No calendars shown", hint: "Pick whose calendars to see in Calendars.", actions: [Button(h, { size: "sm" }).on("click", CalendarPageMessage.ToggledPerson({ person: me, checked: true })).children("Show mine")] })
