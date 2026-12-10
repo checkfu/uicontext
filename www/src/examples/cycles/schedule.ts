@@ -1,3 +1,4 @@
+import { only } from "../../../../src/Emit.ts"
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
@@ -39,7 +40,7 @@ export const CycleScheduleDemo = Html.component({ name: "CycleScheduleDemo", mod
 			h.p.attrs({ "aria-live": "polite", ...sx(styles.note) }).children(scheduleNote(cycleSay(h), schedule, now)),
 			SettingList(h, {
 				props: { label: "Cycle schedule", items: scheduleItems(cycleSay(h), schedule) },
-				onEmit: { RequestedChoice: ({ id, value }) => Message.PickedSetting({ id, value }) },
+				onEmit: only({ RequestedChoice: ({ id, value }) => Message.PickedSetting({ id, value }) }),
 			}),
 		),
 })

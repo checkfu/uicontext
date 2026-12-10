@@ -102,3 +102,14 @@ export interface StatChange {
 	/** `percent` (the default) or `absolute`, in the stat's own format */
 	readonly as?: "percent" | "absolute" | undefined
 }
+
+/** One day's numbers on a burn chart, as of the end of that day. */
+export interface BurnDay {
+	/** ISO date: "2026-11-23". */
+	readonly date: string
+	/** Everything planned in by then. */
+	readonly scope: number
+	readonly completed: number
+	/** Started or in progress, done included: drawn as its own line when given. */
+	readonly started?: number
+}

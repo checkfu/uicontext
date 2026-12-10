@@ -738,7 +738,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		core: "src/DatePicker.core.ts",
 		views: { native: ["src/native/DatePicker.ts"] },
 		props: "DatePickerProps",
-		skips: { native: { id: "a form's ids mean nothing on a phone; the label names the field", name: "a phone has no form to submit the day in" } },
+		skips: { native: { id: "a form's ids mean nothing on a phone; the label names the field", name: "a phone has no form to submit the day in", months: "a phone has room for one month; the next is a swipe away" } },
 	},
 	"time-picker": {
 		title: "Time Picker",

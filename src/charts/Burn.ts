@@ -7,7 +7,7 @@ import { tint } from "../tints.stylex.ts"
 import { color, corner, font, space, weight } from "../tokens.stylex.ts"
 import { Chart } from "./Chart.ts"
 import { chart } from "./chart.stylex.ts"
-import type { ChartSeries } from "./Data.ts"
+import type { BurnDay, ChartSeries } from "./Data.ts"
 import { labels, localeOf } from "../Locale.ts"
 import { burnLabels } from "../locale/en/burn.ts"
 
@@ -27,16 +27,8 @@ const { t } = labels(burnLabels)
 //
 // `burnForecast` works out the forecast from the same input, for a cycles list or a status line.
 
-/** One day's numbers, as of the end of that day. */
-export interface BurnDay {
-	/** ISO date: "2026-11-23". */
-	readonly date: string
-	/** Everything planned in by then. */
-	readonly scope: number
-	readonly completed: number
-	/** Started or in progress, done included: drawn as its own line when given. */
-	readonly started?: number
-}
+// one day's numbers live with the chart data, so a phone can take them without the browser's styles
+export type { BurnDay } from "./Data.ts"
 
 /** What the forecast reads: the dates, the days and the weekend. */
 export type BurnInput = Pick<BurnChartOptions, "start" | "end" | "days" | "weekend">

@@ -1,9 +1,9 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
-import type { BurnDay } from "../charts/Burn.ts"
+import type { BurnDay } from "../charts/Data.ts"
 import { formatRange } from "../dates/DateMath.ts"
 import { type CycleBreakdown, type CycleEntry, cycleState, type CycleState, daysBetween, percentOf, shareOf } from "../domain/Cycle.ts"
-import { formatNumber } from "../domain/Format.ts"
+import { formatCount, formatNumber } from "../domain/Format.ts"
 import { formatTime } from "../domain/Time.ts"
 import { labels, localeRead } from "../locale/labels.ts"
 import { cyclesLabels } from "../locale/en/cycles.ts"
@@ -150,6 +150,8 @@ export interface CyclePanelOptions<M> {
 	readonly now: string
 	/** the burn-up's days, from the start to today (or the end) */
 	readonly days: ReadonlyArray<BurnDay>
+	/** what's counted, one and many: the scope reads "24 points" with { one: "point", other: "points" } */
+	readonly unit?: { readonly one: string; readonly other: string } | undefined
 	readonly breakdowns?: ReadonlyArray<CycleBreakdown> | undefined
 	/** the split shown; the caller keeps it */
 	readonly breakdown?: string | null | undefined
@@ -185,14 +187,14 @@ export const CyclePanel = <M>(h: Native.H<M>, options: CyclePanelOptions<M>) => 
 					h.view.style(s.stats).children(
 						stat(say(h, "cycles.capacity"), cycle.capacity === undefined ? say(h, "cycles.noCapacity") : percentOf(scope, cycle.capacity)),
 						stat(say(h, "cycles.daysToStart"), n(Math.max(0, daysBetween(options.now, cycle.start)))),
-						stat(say(h, "cycles.scope"), n(scope)),
+						stat(say(h, "cycles.scope"), options.unit === undefined ? n(scope) : formatCount(scope, options.unit.one, options.unit.other, locale)),
 					),
 				)
 			: section(
 					"progress",
 					say(h, "cycles.progress"),
 					h.view.style(s.stats).children(
-						stat(say(h, "cycles.scope"), n(scope)),
+						stat(say(h, "cycles.scope"), options.unit === undefined ? n(scope) : formatCount(scope, options.unit.one, options.unit.other, locale)),
 						stat(say(h, "cycles.started"), `${n(started)} · ${percentOf(started, scope)}`),
 						stat(say(h, "cycles.completed"), `${n(completed)} · ${percentOf(completed, scope)}`),
 					),
@@ -232,9 +234,8 @@ export const CyclePanel = <M>(h: Native.H<M>, options: CyclePanelOptions<M>) => 
 		h.view.style(s.head).children(ring(h, cycle, state), h.text.style(s.title).prop("role", "heading").children(name)),
 		plan,
 		picked !== undefined &&
-			section(
-				"breakdown",
-				say(h, "cycles.breakdown"),
+			h.view.key("breakdown").style(s.section).children(
+				h.text.style(s.sectionTitle).prop("role", "heading").children(say(h, "cycles.breakdown")),
 				splits.length > 1 && options.onBreakdown !== undefined &&
 					SegmentedControl(h, { key: "breakdown", label: say(h, "cycles.breakdown"), value: picked.id, options: splits.map((b) => ({ value: b.id, label: b.label })), onChange: options.onBreakdown, size: "sm", testID: "breakdown" }),
 				rows(picked),

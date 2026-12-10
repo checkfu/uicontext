@@ -1,3 +1,4 @@
+import { only } from "../../../src/Emit.ts"
 import { CyclePanel, type CycleSchedule, cycleSay, CycleTimeline, scheduleItems, scheduleNote, withScheduleChoice } from "../../../src/native/Cycles.ts"
 import { SettingList } from "../../../src/native/SettingList.ts"
 import { breakdowns, cycles, days, now } from "../../../www/src/examples/cycles/data.ts"
@@ -16,7 +17,7 @@ export default padded((h, s) => {
 			h.text.style({ ...theme.type.meta, color: theme.color.muted }).children(scheduleNote(cycleSay(h), schedule, now)),
 			SettingList(h, {
 				props: { label: "Cycle schedule", items: scheduleItems(cycleSay(h), schedule) },
-				onEmit: { RequestedChoice: ({ id, value }) => s.set("schedule")(withScheduleChoice(schedule, id, value)) },
+				onEmit: only({ RequestedChoice: ({ id, value }) => s.set("schedule")(withScheduleChoice(schedule, id, value)) }),
 			}),
 		),
 	)
