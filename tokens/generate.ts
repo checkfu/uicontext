@@ -238,7 +238,7 @@ writeFileSync(
 	join(root, "src/themeValues.ts"),
 	header +
 		`
-// Every design language as plain values: the default and the eight themes, each role group whole.
+// Every design language as plain values: the default and the nine themes, each role group whole.
 // Styles use the StyleX variables; this is for code that shows or measures a theme, such as the
 // theme spec sheet, which prints each value, plots the curve and computes contrast.
 

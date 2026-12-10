@@ -450,10 +450,11 @@ type ThemeEntry = {
 	readonly scheme: "light" | "dark" | "system"
 	readonly color: { readonly [K in keyof typeof semantic.color]: Pair }
 	readonly font?: Partial<Widen<typeof semantic.font>>
+	readonly space?: Partial<Widen<typeof semantic.space>>
 } & { readonly [K in keyof RoleGroups]?: K extends "typography" ? Typography : Partial<RoleGroups[K]> }
 
 /**
- * The themes the registry ships: eight design languages. A theme overrides whole token values (StyleX
+ * The themes the registry ships: nine design languages. A theme overrides whole token values (StyleX
  * themes replace a group's values, they don't merge) and says which scheme it starts in, what to call
  * it, and the piece of UI that shows its personality best.
  */
@@ -892,6 +893,59 @@ export const themes = {
 		density: density(40, 36, 240, 56, 1120, 680),
 		icon: { size: "16px", stroke: "2.5px" },
 		motion: motion("cubic-bezier(0.3, 1.3, 0.5, 1)", 120, 180, 240, 300),
+	},
+	/** the default language with more air: roomier rows, rounder corners, softer shadows, slower motion */
+	roomy: {
+		label: "Roomy",
+		summary: "The default language with more air. Taller rows, wider spacing, rounder corners, larger type, soft wide shadows and unhurried springs.",
+		signature: "task-card",
+		scheme: "system",
+		...paint({
+			canvas: pair("#f7f6f8", "#0e0d10"),
+			sidebar: pair("#f1eff3", "#0b0a0d"),
+			card: pair("#ffffff", "#151418"),
+			raised: pair("#f8f7f9", "#1b1a1f"),
+			elevated: pair("#ffffff", "#1d1c21"),
+			subtle: pair("#f2f0f4", "#222126"),
+			selected: pair("#ece9ef", "#2a282e"),
+			hairline: pair("#ebe8ee", "#26242a"),
+			lineStrong: pair("#e0dce4", "#322f36"),
+			controlLine: pair("#86838b", "#7d7a83"),
+			ink: pair("#1a181d", "#f7f6f8"),
+			inkMuted: pair("#5d5a63", "#a8a5ad"),
+			faint: pair("#66636c", "#9d9aa3"),
+			accent: pair("#7a2248", "#dd90ae"),
+			accentInk: pair("#ffffff", "#2a0b18"),
+			focus: pair("#7a2248", "#dd90ae"),
+		}),
+		font: { xs: "12px", meta: "13px", sm: "14px", base: "15px", prose: "16px", lg: "17px", xl: "21px", xxl: "26px" },
+		typography: {
+			display: typeRole("sans", 34, 680, 42, -0.8),
+			pageTitle: typeRole("sans", 26, 600, 34, -0.5),
+			section: typeRole("sans", 17, 600, 24, -0.2),
+			cardTitle: typeRole("sans", 16, 600, 22),
+			body: typeRole("sans", 14, 450, 22),
+			control: typeRole("sans", 14, 500, 20),
+			meta: typeRole("sans", 13, 450, 18),
+			figure: typeRole("sans", 32, 600, 38, -0.6),
+			code: typeRole("mono", 13, 450, 20),
+		},
+		weight: { regular: "450", medium: "500", semibold: "600", bold: "680" },
+		stroke: { hairline: "1px", control: "1px", focus: "2px" },
+		corner: corner(8, 12, 18, 16, 20),
+		elevation: {
+			control: pair("0 1px 3px rgb(26 24 29 / 0.06)", "0 1px 3px rgb(0 0 0 / 0.4)"),
+			card: pair("0 0 0 1px rgb(26 24 29 / 0.04), 0 2px 8px rgb(26 24 29 / 0.05)", "0 0 0 1px rgb(255 255 255 / 0.05), 0 2px 8px rgb(0 0 0 / 0.4)"),
+			raised: pair("0 0 0 1px rgb(26 24 29 / 0.04), 0 6px 20px rgb(26 24 29 / 0.08)", "0 0 0 1px rgb(255 255 255 / 0.06), 0 6px 20px rgb(0 0 0 / 0.45)"),
+			menu: pair("0 0 0 1px rgb(26 24 29 / 0.05), 0 12px 32px rgb(26 24 29 / 0.12)", "0 0 0 1px rgb(255 255 255 / 0.07), 0 12px 32px rgb(0 0 0 / 0.55)"),
+			modal: pair("0 0 0 1px rgb(26 24 29 / 0.05), 0 24px 64px rgb(26 24 29 / 0.16)", "0 0 0 1px rgb(255 255 255 / 0.08), 0 24px 64px rgb(0 0 0 / 0.6)"),
+			blur: "0px",
+			opacity: "1",
+		},
+		density: density(44, 34, 268, 56, 1120, 700),
+		icon: { size: "18px", stroke: "1.5px" },
+		motion: { ...motion("cubic-bezier(0.22, 1, 0.36, 1)", 140, 200, 280, 480), hover: "200ms", enter: "200ms", exit: "140ms", peek: "520ms", spring: "spring(420 34)", springSoft: "spring(800 56)" },
+		space: { px: "1px", xxs: "3px", xs: "5px", sm: "8px", md: "10px", lg: "15px", xl: "20px", xxl: "30px" },
 	},
 } as const satisfies Record<string, ThemeEntry>
 

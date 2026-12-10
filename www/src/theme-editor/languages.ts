@@ -3,7 +3,7 @@ import { roleValues, semantic, themes } from "../../../tokens/source.ts"
 import { deriveTokens } from "./derive.ts"
 import { type ColorToken, defaultSpec, type Language, Mode, type Override, sameSpec, type ThemeSpec } from "./spec.ts"
 
-// The eight design languages as editor choices: each one's roles, and its colors set by hand wherever
+// The nine design languages as editor choices: each one's roles, and its colors set by hand wherever
 // the editor wouldn't derive them, so picking a language shows exactly the theme the registry ships.
 
 const px = (value: string) => Math.round(Number.parseFloat(value))
