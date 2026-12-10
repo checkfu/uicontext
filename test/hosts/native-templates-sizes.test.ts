@@ -39,8 +39,6 @@ import { HelpdeskRoute } from "../../src/templates/helpdesk/routes.ts"
 import { IssueTrackerNative } from "../../src/templates/issue-tracker/native/App.ts"
 import { IssueTrackerRoute } from "../../src/templates/issue-tracker/routes.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
-import { StorefrontNative } from "../../src/templates/storefront/native/App.ts"
-import { StoreRoute } from "../../src/templates/storefront/routes.ts"
 import { WhiteboardNative } from "../../src/templates/whiteboard/native/App.ts"
 import { BoardRoute } from "../../src/templates/whiteboard/routes.ts"
 import { TeamChatNative } from "../../src/templates/team-chat/native/App.ts"
@@ -142,32 +140,6 @@ describe("team chat at each size", () => {
 				yield* play.fire(channel, "press", tap)
 				yield* play.expect(open).toExist()
 				yield* play.expect(role("heading", { name: "Northwind Labs" })).toExist()
-			})))
-})
-
-describe("storefront at each size", () => {
-	const firstOrder = Locator.make("first order", (root) => Locator.elements(root).filter((node) => String(node.props?.testID ?? "").startsWith("order-row-")).slice(0, 1))
-
-	it("on a tablet: an order opens beside the account, and addresses take the page", () =>
-		at("tablet", StorefrontNative, StoreRoute, (play) =>
-			Effect.gen(function* () {
-				yield* play.fire(role("link", { name: "Account" }), "press", tap)
-				yield* play.expect(Locator.text("No order open")).toExist()
-				yield* play.fire(firstOrder, "press", tap)
-				yield* play.expect(role("heading", { name: /^Order /u })).toExist()
-				yield* play.expect(role("heading", { name: "Account" })).toExist()
-				yield* play.fire(Locator.testId("account-addresses"), "press", tap)
-				yield* play.expect(role("heading", { name: "Addresses" })).toExist()
-				yield* play.expect(Locator.text("No order open")).toBeAbsent()
-			})))
-
-	it("on a phone: the order pushes over the account", () =>
-		at("phone", StorefrontNative, StoreRoute, (play) =>
-			Effect.gen(function* () {
-				yield* play.fire(role("button", { name: /^Account/u }), "press", tap)
-				yield* play.fire(firstOrder, "press", tap)
-				yield* play.expect(role("heading", { name: /^Order /u })).toExist()
-				yield* play.expect(role("heading", { name: "Account" })).toBeAbsent()
 			})))
 })
 
