@@ -16,6 +16,8 @@ export interface FrameLink {
 }
 
 export interface FrameSection {
+	/** names the section in a person's sidebar layout; its label when left out */
+	readonly id?: string | undefined
 	/** shown above the links; leave it out for the top group */
 	readonly label?: string | undefined
 	readonly items: ReadonlyArray<FrameLink>

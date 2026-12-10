@@ -125,6 +125,8 @@ const side = stylex.create({
 	current: { color: color.fg, backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	linkLabel: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	count: { marginInlineStart: "auto", fontSize: font.xs, fontVariantNumeric: "tabular-nums", color: color.faint },
+	// a count drawn as a dot: something's there, without the number
+	countDot: { flexShrink: 0, marginInlineStart: "auto", inlineSize: 6, blockSize: 6, borderRadius: corner.pill, backgroundColor: color.accent },
 	// a loading row: the link's box, with a bar where its icon and its words will be
 	holding: { display: "flex", alignItems: "center", gap: space.md, minHeight: density.navRow, paddingInline: space.md },
 	bar: { blockSize: "0.75em", borderRadius: corner.tag, backgroundColor: color.hover, fontSize: font.sm },
@@ -168,7 +170,10 @@ export interface AppFrameOptions<M, Main, Panel, Top, Rail = never, Tabs = never
 	 * plus, its label and its key. The app listens for the key itself.
 	 */
 	readonly create?: FrameCreate<M> | undefined
+	/** how links' counts show: the number (the default), or a dot */
+	readonly badge?: "count" | "dot" | undefined
 	/** a control above the links: a search, a filter */
+
 	readonly sidebarTop?: Top
 	/** in place of the brand at the top of the sidebar: a workspace switcher */
 	readonly sidebarHeader?: Head
@@ -289,7 +294,9 @@ export const AppFrame = <
 														? ColorDot(h, { color: item.dot })
 														: item.icon !== undefined && FrameIcon(h, item.icon),
 													h.span.attrs(sx(side.linkLabel)).children(item.label),
-													item.count !== undefined && h.span.attrs({ "aria-label": `${countLabel(h, item.count, "item")}`, ...sx(side.count) }).children(formatNumber(item.count)),
+													item.count !== undefined && (options.badge === "dot"
+														? item.count > 0 && h.span.attrs({ role: "img", "aria-label": `${countLabel(h, item.count, "item")}`, ...sx(side.countDot) })
+														: h.span.attrs({ "aria-label": `${countLabel(h, item.count, "item")}`, ...sx(side.count) }).children(formatNumber(item.count))),
 												),
 											)),
 										),

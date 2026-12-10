@@ -1495,6 +1495,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/showMore.ts"
         },
         {
+          "path": "src/locale/en/sidebarCustomizer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sidebarCustomizer.ts"
+        },
+        {
           "path": "src/locale/en/signaturePad.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/signaturePad.ts"
@@ -2938,6 +2943,11 @@
           "path": "src/locale/en/showMore.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/showMore.ts"
+        },
+        {
+          "path": "src/locale/en/sidebarCustomizer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sidebarCustomizer.ts"
         },
         {
           "path": "src/locale/en/signaturePad.ts",
@@ -4390,6 +4400,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/showMore.ts"
         },
         {
+          "path": "src/locale/en/sidebarCustomizer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sidebarCustomizer.ts"
+        },
+        {
           "path": "src/locale/en/signaturePad.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/signaturePad.ts"
@@ -5838,6 +5853,11 @@
           "path": "src/locale/en/showMore.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/showMore.ts"
+        },
+        {
+          "path": "src/locale/en/sidebarCustomizer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sidebarCustomizer.ts"
         },
         {
           "path": "src/locale/en/signaturePad.ts",
@@ -7293,6 +7313,11 @@
           "path": "src/locale/en/showMore.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/showMore.ts"
+        },
+        {
+          "path": "src/locale/en/sidebarCustomizer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sidebarCustomizer.ts"
         },
         {
           "path": "src/locale/en/signaturePad.ts",
@@ -17560,6 +17585,138 @@
           "path": "src/tints.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tints.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "sidebar-customizer",
+      "type": "registry:item",
+      "title": "Sidebar Customizer",
+      "description": "A window where each person orders the sidebar's links, picks which show (always, only with a count, or never) and whether counts are numbers or dots.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/dialog",
+        "checkfu/uicontext/input",
+        "checkfu/uicontext/sortable-list"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/AccountMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/SidebarCustomizer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SidebarCustomizer.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/SidebarLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/SidebarLayout.ts"
+        },
+        {
+          "path": "src/frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/frame.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/accountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accountMenu.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/sidebarCustomizer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sidebarCustomizer.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -44533,6 +44690,11 @@
           "target": "~/src/ui/uicontext/components/domain/Share.ts"
         },
         {
+          "path": "src/domain/SidebarLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/SidebarLayout.ts"
+        },
+        {
           "path": "src/domain/Similarity.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Similarity.ts"
@@ -46325,6 +46487,11 @@
           "target": "~/src/ui/uicontext/components/ShowText.ts"
         },
         {
+          "path": "src/SidebarCustomizer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SidebarCustomizer.ts"
+        },
+        {
           "path": "src/SignaturePad.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/SignaturePad.ts"
@@ -47730,6 +47897,11 @@
           "target": "~/src/ui/uicontext/components/domain/Share.ts"
         },
         {
+          "path": "src/domain/SidebarLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/SidebarLayout.ts"
+        },
+        {
           "path": "src/domain/Similarity.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Similarity.ts"
@@ -49003,6 +49175,11 @@
           "path": "src/locale/en/showMore.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/showMore.ts"
+        },
+        {
+          "path": "src/locale/en/sidebarCustomizer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sidebarCustomizer.ts"
         },
         {
           "path": "src/locale/en/signaturePad.ts",
@@ -54187,6 +54364,169 @@
           "path": "src/native/SaveConflict.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/SaveConflict.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "sidebar-customizer-native",
+      "type": "registry:item",
+      "title": "Sidebar Customizer for Effect UI Native",
+      "description": "The sidebar customizer for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/AccountMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/SidebarLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/SidebarLayout.ts"
+        },
+        {
+          "path": "src/frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/frame.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/layout/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/accountMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/accountMenu.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/en/sidebarCustomizer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sidebarCustomizer.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/BarActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/BarActions.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/SidebarCustomizer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SidebarCustomizer.ts"
         },
         {
           "path": "src/native/Theme.ts",
