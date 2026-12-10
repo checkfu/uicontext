@@ -3,7 +3,7 @@ import { TestClock } from "effect/testing"
 import { Story } from "effect/ui/testing"
 import { describe, expect, it } from "vitest"
 import { SampleLatency, sampleTimeAt } from "../../src/templates/shared/sample.ts"
-import { emptyWorkspace, type Project, type Workspace } from "../../src/templates/issue-tracker/domain/Workspace.ts"
+import { emptyWorkspace, type Project, seedProjectStatuses, type Workspace } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { RoadmapPageNoDeps } from "../../src/templates/issue-tracker/pages/roadmap/RoadmapPage.ts"
 import { blockerChoices, forecast, groupProjects, roadmapOf } from "../../src/templates/issue-tracker/roadmap.ts"
 import { RoadmapMessage } from "../../src/templates/issue-tracker/roadmap-board.ts"
@@ -16,7 +16,7 @@ import { ScheduleProject } from "../../src/templates/issue-tracker/writes.ts"
 
 const now = "2026-12-09T12:00:00.000Z"
 const time = sampleTimeAt(Date.parse(now))
-const workspace: Workspace = { ...emptyWorkspace, projects: seedProjects(time), initiatives: seedInitiatives(time) }
+const workspace: Workspace = { ...emptyWorkspace, projects: seedProjects(time), initiatives: seedInitiatives(time), projectStatuses: seedProjectStatuses }
 const project = (id: string, start: string, target: string, blockedBy: ReadonlyArray<string> = []): Project =>
 	({ id, name: id.toUpperCase(), summary: "", color: "#000", status: "planned", lead: "ada", members: [], teams: ["web"], start, target, milestones: [], updates: [], blockedBy })
 
@@ -36,6 +36,11 @@ describe("issue tracker: roadmap", () => {
 		const projects = [project("a", "", ""), project("b", "", "", ["a"]), project("c", "", "", ["b"])]
 		expect(blockerChoices(projects, "a").map((p) => p.id)).toEqual([])
 		expect(blockerChoices(projects, "c").map((p) => p.id)).toEqual(["a"])
+	})
+
+	it("groups by named status, in the workspace's order", () => {
+		const groups = groupProjects(workspace.projects, workspace.initiatives, "status", (id) => id, workspace.projectStatuses)
+		expect(groups.map((g) => [g.name, g.projects.map((p) => p.id)])).toEqual([["Planned", ["onboarding"]], ["In progress", ["checkout", "offline"]], ["In review", ["api"]]])
 	})
 
 	it("groups under initiatives, and says what slips", () => {

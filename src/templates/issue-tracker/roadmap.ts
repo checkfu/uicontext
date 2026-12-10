@@ -1,6 +1,6 @@
 import type { Item, Property } from "../../domain/Record.ts"
 import { formatCount } from "../../domain/Format.ts"
-import { addDays, daysBetween, type Health, healthLabel, type Initiative, latestUpdate, personName, type Project, projectStatusLabel, ProjectStatus } from "./domain/Workspace.ts"
+import { addDays, daysBetween, defaultProjectStatuses, type Health, healthLabel, type Initiative, latestUpdate, personName, type Project, projectStatusLabel, ProjectStatus, type ProjectStatusDef } from "./domain/Workspace.ts"
 
 // The roadmap: every project as a bar from its start to its target, under the initiative that holds it
 // (or by status or lead), with a line from each project to the ones it holds up. This file is what the
@@ -128,7 +128,7 @@ export interface RoadmapGroup {
 }
 
 /** The shown projects in groups: under their initiatives (a project in two sits under the first, so it's never twice), or by status or lead. */
-export const groupProjects = (projects: ReadonlyArray<Project>, initiatives: ReadonlyArray<Initiative>, grouping: Grouping, leadName: (id: string) => string): ReadonlyArray<RoadmapGroup> => {
+export const groupProjects = (projects: ReadonlyArray<Project>, initiatives: ReadonlyArray<Initiative>, grouping: Grouping, leadName: (id: string) => string, statuses: ReadonlyArray<ProjectStatusDef> = defaultProjectStatuses): ReadonlyArray<RoadmapGroup> => {
 	if (projects.length === 0) return []
 	if (grouping === "none") return [{ id: "all", name: "", projects, target: "" }]
 	if (grouping === "initiative") {
@@ -141,9 +141,15 @@ export const groupProjects = (projects: ReadonlyArray<Project>, initiatives: Rea
 		const rest = projects.filter((p) => !placed.has(p.id))
 		return rest.length === 0 ? held : [...held, { id: "none", name: "No initiative", projects: rest, target: "" }]
 	}
-	const key = (p: Project) => (grouping === "status" ? p.status : p.lead)
-	const name = (k: string) => (grouping === "status" ? (projectStatusLabel[k as ProjectStatus] ?? k) : k === "" ? "No lead" : leadName(k))
-	return [...new Set(projects.map(key))].map((k) => ({ id: k, name: name(k), projects: projects.filter((p) => key(p) === k), target: "" }))
+	if (grouping === "status") {
+		// a group per named status, in the workspace's order: In review sits after In progress
+		const key = (p: Project) => p.statusId ?? p.status
+		return statuses.flatMap((st) => {
+			const mine = projects.filter((p) => key(p) === st.id)
+			return mine.length === 0 ? [] : [{ id: st.id, name: st.name, projects: mine, target: "" }]
+		}).concat(((rest) => (rest.length === 0 ? [] : [{ id: "other", name: "Other", projects: rest, target: "" }]))(projects.filter((p) => !statuses.some((st) => st.id === key(p)))))
+	}
+	return [...new Set(projects.map((p) => p.lead))].map((k) => ({ id: k, name: k === "" ? "No lead" : leadName(k), projects: projects.filter((p) => p.lead === k), target: "" }))
 }
 
 // --- rows -----------------------------------------------------------------------------------------------
@@ -184,14 +190,14 @@ export const rescheduled = (project: Project, key: string, value: string): { rea
 
 /** Everything the roadmap shows for a workspace, its filters and grouping, and the range on screen. */
 export const roadmapOf = (
-	workspace: { readonly projects: ReadonlyArray<Project>; readonly initiatives: ReadonlyArray<Initiative> },
+	workspace: { readonly projects: ReadonlyArray<Project>; readonly initiatives: ReadonlyArray<Initiative>; readonly projectStatuses?: ReadonlyArray<ProjectStatusDef> },
 	settings: { readonly grouping: Grouping; readonly filters: RoadmapFilters; readonly range: { readonly from: string; readonly to: string } | null },
 	now: string,
 	href: (project: string) => string,
 ) => {
 	const live = workspace.projects.filter((p) => p.trashed !== true)
 	const shown = live.filter((p) => shows(p, settings.filters))
-	const rows = roadmapRows(groupProjects(shown, workspace.initiatives, settings.grouping, personName), href)
+	const rows = roadmapRows(groupProjects(shown, workspace.initiatives, settings.grouping, personName, workspace.projectStatuses), href)
 	const from = settings.range?.from ?? addDays(now, -45)
 	const to = settings.range?.to ?? addDays(now, 135)
 	const lands = forecast(live)

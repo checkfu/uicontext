@@ -22,7 +22,8 @@ import { HealthBadge, shortDate } from "../../components/ProjectParts.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { personOptions } from "../../domain/Issue.ts"
-import { addDays, latestUpdate, personName, projectProgress, projectStatusLabel, type Workspace, emptyWorkspace } from "../../domain/Workspace.ts"
+import { addDays, latestUpdate, personName, projectLabelsOf, projectProgress, projectStatusName, emptyWorkspace } from "../../domain/Workspace.ts"
+import { Pill } from "../../../../Property.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
@@ -65,6 +66,7 @@ const styles = stylex.create({
 	},
 	nameText: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	summary: { color: color.muted, fontSize: font.xs, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	labels: { display: "flex", flexWrap: "wrap", gap: space.xs },
 	cell: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, color: color.muted, fontSize: font.sm, whiteSpace: "nowrap" },
 	hideNarrow: { display: { default: "flex", [narrow]: "none" } },
 	timeline: { display: "flex", flexDirection: "column", height: 360 },
@@ -166,7 +168,8 @@ export const ProjectsPageNoDeps = Html.component({
 												ColorDot(h, { color: p.color, shape: "square", size: "md" }),
 												h.span.attrs(sx(styles.nameText)).children(p.name),
 											),
-											h.span.attrs(sx(styles.summary)).children(p.summary === "" ? projectStatusLabel[p.status] : `${projectStatusLabel[p.status]} · ${p.summary}`),
+											h.span.attrs(sx(styles.summary)).children(p.summary === "" ? projectStatusName(p, workspace.projectStatuses) : `${projectStatusName(p, workspace.projectStatuses)} · ${p.summary}`),
+											(p.labels?.length ?? 0) > 0 && h.span.attrs({ role: "list", "aria-label": "Labels", ...sx(styles.labels) }).children(...projectLabelsOf(p, workspace.projectLabels).map((l) => h.span.key(l.value).attrs({ role: "listitem" }).children(Pill(h, l)))),
 										),
 										h.span.attrs(sx(styles.cell)).children(update === undefined ? "No updates" : HealthBadge(h, update.health)),
 										h.span.attrs(sx(styles.cell, styles.hideNarrow)).children(Avatar(h, { id: p.lead, name: personName(p.lead), size: "xs", decorative: true }), personName(p.lead)),

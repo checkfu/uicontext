@@ -9,9 +9,11 @@ import { Combobox } from "../../../../native/Picker.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
-import { blankProject, draftOf, people, Project, ProjectDraft, projectProblem, ProjectStatus, projectStatusLabel, teams, activeTeams, emptyWorkspace } from "../../domain/Workspace.ts"
+import { Label } from "../../../../domain/Labels.ts"
+import { blankProject, draftOf, people, Project, ProjectDraft, projectProblem, ProjectStatus, ProjectStatusDef, teams, activeTeams, emptyWorkspace } from "../../domain/Workspace.ts"
+import { Adding, addedLabel, addedStatus, kindOptions, NEW_STATUS, pickStatus } from "../../projectForm.ts"
 import { IssuesLive } from "../../services/Issues.ts"
-import { SaveProject, TrashProject } from "../../writes.ts"
+import { AddProjectLabel, DefineProjectStatus, SaveProject, TrashProject } from "../../writes.ts"
 import { AsyncResult } from "effect/reactivity"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 
@@ -29,6 +31,14 @@ const Field = Schema.Literals(["name", "summary", "status", "lead", "start", "ta
 export const ProjectSheetMessage = UiSchema.TaggedEnum({
 	Edited: { field: Field, value: Schema.String },
 	PickedTeams: { teams: Schema.Array(Schema.String) },
+	PickedLabels: { labels: Schema.Array(Schema.String) },
+	PressedNewLabel: {},
+	EditedNewName: { name: Schema.String },
+	PickedNewKind: { category: Schema.String },
+	PressedAdd: {},
+	PressedCancelNew: {},
+	AddedStatus: { status: ProjectStatusDef },
+	AddedLabel: { label: Label },
 	PressedSave: {},
 	PressedTrash: {},
 	Closed: {},
@@ -39,6 +49,7 @@ export const ProjectSheetMessage = UiSchema.TaggedEnum({
 
 const styles = themed((t) => ({
 	problem: { ...t.type.body, color: t.color.danger },
+	row: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
 }))
 
 const noGlyph = { _tag: "Text", text: "" } as const
@@ -52,15 +63,34 @@ export const ProjectSheetNoDeps = Native.component({
 		me: Schema.String,
 		now: Schema.String,
 	}),
-	model: Schema.Struct({ draft: ProjectDraft, problem: Schema.NullOr(Schema.String), busy: Schema.NullOr(Schema.Literals(["save", "trash"])) }),
+	model: Schema.Struct({ draft: ProjectDraft, problem: Schema.NullOr(Schema.String), busy: Schema.NullOr(Schema.Literals(["save", "trash", "add"])), adding: Adding }),
 	message: ProjectSheetMessage,
 	events: ProjectSheetEvents,
 	reads: { theme: themeSource },
 	queries: { workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
-	init: ($) => ({ draft: $.props.project === null ? blankProject($.props.me, teams[0].id, $.props.now) : draftOf($.props.project), problem: null, busy: null }),
+	init: ($) => ({ draft: $.props.project === null ? blankProject($.props.me, teams[0].id, $.props.now) : draftOf($.props.project), problem: null, busy: null, adding: null }),
 	update: {
-		Edited: ($, { field, value }) => $.evolve({ draft: (d) => ({ ...d, [field]: field === "status" ? Schema.decodeUnknownSync(ProjectStatus)(value) : value }), problem: null }),
+		Edited: ($, { field, value }) => {
+			if (field !== "status") return $.evolve({ draft: (d) => ({ ...d, [field]: value }), problem: null })
+			const picked = pickStatus($.model.draft, AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).projectStatuses, value)
+			return $.evolve({ draft: picked.draft, adding: picked.adding ?? $.model.adding, problem: null })
+		},
+		PickedLabels: ($, { labels }) => $.evolve({ draft: (d) => ({ ...d, labels }), problem: null }),
+		PressedNewLabel: ($) => $.evolve({ adding: { kind: "label", name: "", category: $.model.draft.status }, problem: null }),
+		EditedNewName: ($, { name }) => ($.model.adding === null ? $.model : $.evolve({ adding: { ...$.model.adding, name }, problem: null })),
+		PickedNewKind: ($, { category }) => ($.model.adding === null || !Schema.is(ProjectStatus)(category) ? $.model : $.evolve({ adding: { ...$.model.adding, category } })),
+		PressedCancelNew: ($) => ($.model.busy === "add" ? $.model : $.evolve({ adding: null, problem: null })),
+		PressedAdd: ($) => {
+			const adding = $.model.adding
+			if (adding === null || $.model.busy !== null) return $.model
+			const failed = ({ reason }: { readonly reason: string }) => ProjectSheetMessage.Failed({ reason })
+			return $.evolve({ busy: "add" }).run(adding.kind === "status"
+				? DefineProjectStatus.make({ name: adding.name, category: adding.category }).pipe(Command.match({ onSuccess: (status) => ProjectSheetMessage.AddedStatus({ status }), onFailure: failed }))
+				: AddProjectLabel.make({ name: adding.name }).pipe(Command.match({ onSuccess: (label) => ProjectSheetMessage.AddedLabel({ label }), onFailure: failed })))
+		},
+		AddedStatus: ($, { status }) => $.evolve({ busy: null, adding: null, draft: (d) => addedStatus(d, status) }),
+		AddedLabel: ($, { label }) => $.evolve({ busy: null, adding: null, draft: (d) => addedLabel(d, label) }),
 		PickedTeams: ($, { teams: picked }) => $.evolve({ draft: (d) => ({ ...d, teams: picked }), problem: null }),
 		PressedSave: ($) => {
 			if ($.model.busy !== null) return $.model
@@ -85,8 +115,19 @@ export const ProjectSheetNoDeps = Native.component({
 		SucceededTrash: ($) => $.evolve({ busy: null }).emit(ProjectSheetEvents.Trashed({ id: $.props.project?.id ?? "", name: $.props.project?.name ?? "" })),
 		Failed: ($, { reason }) => $.evolve({ busy: null, problem: reason }),
 	},
-	view: (h, { draft, problem, busy }) => {
+	view: (h, { draft, problem, busy, adding }) => {
 		const s = styles(themeOf(h))
+		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const naming = (key: string) => adding !== null && h.view.key(key).style(s.row).children(
+			TextField(h, { key: "new-name", label: adding.kind === "status" ? "New status" : "New label", value: adding.name, placeholder: adding.kind === "status" ? "In review" : "Revenue", onChange: (name) => ProjectSheetMessage.EditedNewName({ name }), onSubmit: ProjectSheetMessage.PressedAdd(), testID: "project-new-name" }),
+			adding.kind === "status" && Combobox(h, {
+				key: "new-kind",
+				props: { name: "Kind", options: kindOptions.map((o) => ({ ...o, glyph: noGlyph })), selected: adding.category, empty: { value: "", label: "Kind", glyph: noGlyph } },
+				onEmit: only({ RequestedChange: ({ value }) => ProjectSheetMessage.PickedNewKind({ category: value }) }),
+			}),
+			Button(h, { label: adding.kind === "status" ? "Add status" : "Add label", size: "sm", tone: "accent", busy: busy === "add", busyLabel: "Adding…", onPress: ProjectSheetMessage.PressedAdd(), testID: "project-add-new" }),
+			Button(h, { label: "Cancel", size: "sm", emphasis: "ghost", onPress: ProjectSheetMessage.PressedCancelNew() }),
+		)
 		const existing = h.props.project
 		const edit = (field: typeof Field.Type) => (value: string) => ProjectSheetMessage.Edited({ field, value })
 		const today = h.props.now.slice(0, 10)
@@ -100,7 +141,7 @@ export const ProjectSheetNoDeps = Native.component({
 				TextField(h, { key: "summary", label: "Summary", optional: true, multiline: true, value: draft.summary, placeholder: "The outcome, in a sentence.", onChange: edit("summary"), testID: "project-summary" }),
 				Combobox(h, {
 					key: "status",
-					props: { name: "Status", options: ProjectStatus.literals.map((v) => ({ value: v, label: projectStatusLabel[v], glyph: noGlyph })), selected: draft.status, empty: { value: "", label: "Status", glyph: noGlyph } },
+					props: { name: "Status", options: [...workspace.projectStatuses.map((st) => ({ value: st.id, label: st.name, glyph: noGlyph })), { value: NEW_STATUS, label: "New status…", glyph: noGlyph }], selected: draft.statusId ?? draft.status, empty: { value: "", label: "Status", glyph: noGlyph } },
 					onEmit: only({ RequestedChange: ({ value }) => ProjectSheetMessage.Edited({ field: "status", value }) }),
 				}),
 				Combobox(h, {
@@ -111,6 +152,9 @@ export const ProjectSheetNoDeps = Native.component({
 				DatePicker(h, { key: "start", props: { label: "Start", value: draft.start, today, clearable: false }, onEmit: { RequestedChange: ({ value }) => ProjectSheetMessage.Edited({ field: "start", value: value ?? "" }) } }),
 				DatePicker(h, { key: "target", props: { label: "Target", value: draft.target, today, clearable: false, min: draft.start }, onEmit: { RequestedChange: ({ value }) => ProjectSheetMessage.Edited({ field: "target", value: value ?? "" }) } }),
 				CheckboxGroup(h, { key: "teams", legend: "Teams", options: activeTeams(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)).map((t) => ({ value: t.id, label: t.name })), value: draft.teams, onChange: (picked) => ProjectSheetMessage.PickedTeams({ teams: picked }) }),
+				adding?.kind === "status" && naming("naming-status"),
+				CheckboxGroup(h, { key: "labels", legend: "Labels", options: workspace.projectLabels.labels.map((l) => ({ value: l.id, label: l.name })), value: draft.labels ?? [], onChange: (picked) => ProjectSheetMessage.PickedLabels({ labels: picked }) }),
+				adding?.kind === "label" ? naming("naming-label") : Button(h, { label: "New label", size: "sm", emphasis: "ghost", onPress: ProjectSheetMessage.PressedNewLabel(), testID: "project-new-label" }).key("new-label"),
 				problem !== null && h.text.key("problem").style(s.problem).prop("role", "alert").children(problem),
 			],
 			footer: [
@@ -121,4 +165,4 @@ export const ProjectSheetNoDeps = Native.component({
 	},
 })
 
-export const ProjectSheet = ProjectSheetNoDeps.pipe(Component.provide(Layer.mergeAll(SaveProject.layer, TrashProject.layer, GetWorkspace.layer).pipe(Layer.provide(IssuesLive))))
+export const ProjectSheet = ProjectSheetNoDeps.pipe(Component.provide(Layer.mergeAll(SaveProject.layer, TrashProject.layer, DefineProjectStatus.layer, AddProjectLabel.layer, GetWorkspace.layer).pipe(Layer.provide(IssuesLive))))

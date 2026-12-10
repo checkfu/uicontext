@@ -43,8 +43,8 @@ import {
 } from "../domain/Issue.ts"
 import type { SlaLength } from "../../../domain/Sla.ts"
 import { changeTemplates, defaultSlaRules, defaultTemplates, slaRulesOf, type TemplateChange } from "../domain/Team.ts"
-import { activeTeams, changeCycle, changeInitiative, people, type Cycle, type InitiativeChange, type CycleChange, cycleName, defaultStates, inTriage, isArchived, isClosed, liveProjects, liveTeams, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, startingTeams, statusCategory, teamOf, defaultLabels, type Workspace } from "../domain/Workspace.ts"
-import { changeLabels, keepLabels, labelChoices, type LabelChange } from "../../../domain/Labels.ts"
+import { activeTeams, changeCycle, changeInitiative, people, type Cycle, type InitiativeChange, type CycleChange, cycleName, defaultStates, inTriage, isArchived, isClosed, liveProjects, liveTeams, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, startingTeams, statusCategory, teamOf, defaultLabels, defaultProjectLabels, type ProjectStatus, type ProjectStatusDef, projectStatusProblem, seedProjectStatuses, type Workspace } from "../domain/Workspace.ts"
+import { changeLabels, keepLabels, type Label, labelChoices, type LabelChange, labelTones } from "../../../domain/Labels.ts"
 import { changeFavorites, type Favorite, type FavoriteChange } from "../../../domain/Favorites.ts"
 import { changeReleases, type ReleaseChange, type Releases } from "../../../domain/Release.ts"
 import { changeWorkflow, categoryOf, firstOf, isStartedCategory, stateOf, stateOptions, type StateCategory, type WorkflowChange, type WorkflowState } from "../../../domain/Workflow.ts"
@@ -150,6 +150,10 @@ export class Issues extends Context.Service<Issues, {
 	readonly changeCycle: (id: string, change: CycleChange) => Effect.Effect<Cycle, IssueRefused>
 	/** creates a project (`id` null) or changes one, by `projectProblem`'s rules */
 	readonly saveProject: (save: { readonly id: string | null; readonly draft: ProjectDraft }) => Effect.Effect<Project, IssueRefused>
+	/** names a new project status, a kind of planned, in progress, paused or completed */
+	readonly defineProjectStatus: (status: { readonly name: string; readonly category: ProjectStatus }) => Effect.Effect<ProjectStatusDef, IssueRefused>
+	/** makes a project label, its color the next in turn */
+	readonly addProjectLabel: (name: string) => Effect.Effect<Label, IssueRefused>
 	/** moves a project to the trash, or back out; its issues keep it, so restoring brings them back */
 	readonly trashProject: (trash: { readonly id: string; readonly trashed: boolean }) => Effect.Effect<void, IssueRefused>
 	/** moves a project's dates: a bar dragged on the roadmap */
@@ -254,7 +258,7 @@ export class Issues extends Context.Service<Issues, {
 		const changePull = (issue: string, pr: string, f: (p: IssuePullRequest) => IssuePullRequest) =>
 			Ref.update(pulls, (all) => ({ ...all, [issue]: (all[issue] ?? []).map((p) => (p.id === pr ? f(p) : p)) }))
 		const views = yield* Ref.make(seedViews)
-		const workspace = yield* Ref.make<Workspace>({ teams: startingTeams, states: defaultStates, slaRules: defaultSlaRules, templates: defaultTemplates, cycles: seedCycles(time), projects: seedProjects(time), initiatives: seedInitiatives(time), labels: defaultLabels })
+		const workspace = yield* Ref.make<Workspace>({ teams: startingTeams, states: defaultStates, slaRules: defaultSlaRules, templates: defaultTemplates, cycles: seedCycles(time), projects: seedProjects(time), initiatives: seedInitiatives(time), labels: defaultLabels, projectStatuses: seedProjectStatuses, projectLabels: defaultProjectLabels })
 		const states = Effect.map(Ref.get(workspace), (w) => w.states)
 		/** the first state of a category: where accepted, finished or declined issues go */
 		const stateFor = (category: StateCategory) => Effect.map(states, (all) => firstOf(all, category)?.id ?? null)
@@ -663,10 +667,15 @@ export class Issues extends Context.Service<Issues, {
 				return result.cycle
 			})),
 			saveProject: ({ id, draft }) => roundTrip(Effect.gen(function* () {
-				const { projects } = yield* Ref.get(workspace)
+				const { projects, projectStatuses, projectLabels } = yield* Ref.get(workspace)
 				const problem = projectProblem(draft, projects, id)
 				if (problem !== null) return yield* new IssueRefused({ reason: problem })
-				const fields = { ...draft, name: draft.name.trim(), summary: draft.summary.trim() }
+				// the kind follows the named status; a draft whose kind moved on without it takes the kind's own
+				const named = projectStatuses.find((s) => s.id === draft.statusId)
+				const status = named !== undefined && named.category === draft.status ? named : projectStatuses.find((s) => s.id === draft.status)
+				if (status === undefined) return yield* new IssueRefused({ reason: "That status isn't available any more." })
+				if (draft.labels?.some((l) => !projectLabels.labels.some((x) => x.id === l)) === true) return yield* new IssueRefused({ reason: "That label isn't available any more." })
+				const fields = { ...draft, name: draft.name.trim(), summary: draft.summary.trim(), status: status.category, statusId: status.id, labels: draft.labels ?? [] }
 				const existing = id === null ? undefined : projects.find((p) => p.id === id && p.trashed !== true)
 				if (id !== null && existing === undefined) return yield* new IssueRefused({ reason: "This project no longer exists." })
 				const project: Project = existing === undefined
@@ -674,6 +683,25 @@ export class Issues extends Context.Service<Issues, {
 					: { ...existing, ...fields, members: existing.members.includes(draft.lead) ? existing.members : [...existing.members, draft.lead] }
 				yield* Ref.update(workspace, (w) => ({ ...w, projects: existing === undefined ? [...w.projects, project] : w.projects.map((p) => (p.id === project.id ? project : p)) }))
 				return project
+			})),
+			defineProjectStatus: ({ name, category }) => roundTrip(Effect.gen(function* () {
+				const w = yield* Ref.get(workspace)
+				const problem = projectStatusProblem(w.projectStatuses, name)
+				if (problem !== null) return yield* new IssueRefused({ reason: problem })
+				const status: ProjectStatusDef = { id: yield* freshId("pstatus"), name: name.trim(), category }
+				// after the last of its kind, so the kinds stay in order
+				const at = w.projectStatuses.findLastIndex((s) => s.category === category) + 1
+				yield* Ref.set(workspace, { ...w, projectStatuses: [...w.projectStatuses.slice(0, at), status, ...w.projectStatuses.slice(at)] })
+				return status
+			})),
+			addProjectLabel: (name) => roundTrip(Effect.gen(function* () {
+				const w = yield* Ref.get(workspace)
+				const id = yield* freshId("plabel")
+				const tone = labelTones[w.projectLabels.labels.length % labelTones.length] ?? "gray"
+				const result = changeLabels(w.projectLabels, { _tag: "Add", name, tone, group: null }, id)
+				if ("problem" in result) return yield* new IssueRefused({ reason: result.problem })
+				yield* Ref.set(workspace, { ...w, projectLabels: result.set })
+				return result.set.labels.find((l) => l.id === id)!
 			})),
 			scheduleProject: (id, start, target) => roundTrip(Effect.gen(function* () {
 				const { projects } = yield* Ref.get(workspace)
