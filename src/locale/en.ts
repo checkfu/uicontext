@@ -114,6 +114,7 @@ import { favoriteButtonLabels } from "./en/favoriteButton.ts"
 import { similarListLabels } from "./en/similarList.ts"
 import { draftListLabels } from "./en/draftList.ts"
 import { customerRequestsLabels } from "./en/customerRequests.ts"
+import { releasePipelineLabels } from "./en/releasePipeline.ts"
 import { aiInputsLabels } from "./en/aiInputs.ts"
 import { recordFilesLabels } from "./en/recordFiles.ts"
 import { thumbsLabels } from "./en/thumbs.ts"
@@ -393,6 +394,7 @@ export const en = {
 	...similarListLabels,
 	...draftListLabels,
 	...customerRequestsLabels,
+	...releasePipelineLabels,
 	...aiInputsLabels,
 	...recordFilesLabels,
 	...thumbsLabels,

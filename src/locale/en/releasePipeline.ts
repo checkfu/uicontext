@@ -1,0 +1,16 @@
+export const releasePipelineLabels = {
+	"releasePipeline.stages": "Stages",
+	"releasePipeline.empty": "No releases yet.",
+	"releasePipeline.noTarget": "No target",
+	"releasePipeline.target": "Target {day}",
+	"releasePipeline.shipsIn": "Ships in",
+	"releasePipeline.shipsInLabel": "Ships in {name}, {stage}, {schedule}",
+	"releasePipeline.schedule.unscheduled": "No dates",
+	"releasePipeline.schedule.upcoming": "Upcoming",
+	"releasePipeline.schedule.inWindow": "On schedule",
+	"releasePipeline.schedule.dueSoon": "Due soon",
+	"releasePipeline.schedule.overdue": "Overdue",
+	"releasePipeline.schedule.releasedOnTime": "Released on time",
+	"releasePipeline.schedule.releasedLate": "Released late",
+	"releasePipeline.schedule.canceled": "Canceled",
+} as const

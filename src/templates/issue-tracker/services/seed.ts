@@ -1,4 +1,3 @@
-import { defaultReleaseStages, type Releases } from "../../../domain/Release.ts"
 import type { Favorite } from "../../../domain/Favorites.ts"
 import type { Actor } from "../../../domain/Actor.ts"
 import { defaultAppearance, defaultPersonal } from "../../../domain/Appearance.ts"
@@ -487,20 +486,6 @@ export const seedNotifications = (time: SampleTime): ReadonlyArray<Notification>
 
 const columns = { hidden: quietFields }
 const active = { match: "all" as const, conditions: [{ key: "status", op: "is" as const, value: ["todo", "started", "review"] }] }
-/** Two pipelines, web and mobile: a release shipped, one on its way, one planned, and the app's next. */
-export const seedReleases = (time: SampleTime): Releases => ({
-	pipelines: [
-		{ id: "web", name: "Web app", stages: defaultReleaseStages },
-		{ id: "mobile", name: "Mobile app", stages: [...defaultReleaseStages.slice(0, 1), { id: "beta", name: "Beta", kind: "started" }, ...defaultReleaseStages.slice(1)] },
-	],
-	releases: [
-		{ id: "web-2-3", name: "Web 2.3", version: "2.3.0", pipeline: "web", stage: "released", startDate: time.day("2026-11-02"), targetDate: time.day("2026-11-16"), closedDay: time.day("2026-11-17"), issues: ["WEB-35", "WEB-36"], notes: { state: "published", body: "Saved cards come first in the payment step, and the order summary folds away on small screens." } },
-		{ id: "web-2-4", name: "Web 2.4", version: "2.4.0", pipeline: "web", stage: "in-progress", startDate: time.day("2026-11-23"), targetDate: time.day("2026-12-02"), closedDay: "", issues: ["WEB-40", "WEB-43", "WEB-41"], notes: { state: "draft", body: "Clearer card errors, and the Pay button works again after a failed attempt." } },
-		{ id: "web-2-5", name: "Web 2.5", version: "2.5.0", pipeline: "web", stage: "planned", startDate: time.day("2026-12-07"), targetDate: time.day("2026-12-18"), closedDay: "", issues: ["WEB-42"], notes: { state: "none", body: "" } },
-		{ id: "mobile-3-1", name: "Mobile 3.1", version: "3.1.0", pipeline: "mobile", stage: "beta", startDate: time.day("2026-11-16"), targetDate: time.day("2026-11-27"), closedDay: "", issues: ["MOB-40", "MOB-38"], notes: { state: "none", body: "" } },
-	],
-})
-
 /** What the signed-in person starred: a view, a project and an issue, in their order. */
 export const seedFavorites: ReadonlyArray<Favorite> = [
 	{ kind: "view", target: "urgent-bugs", label: "Urgent bugs" },
