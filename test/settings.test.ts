@@ -39,7 +39,7 @@ const Host = Html.component({
 							props: { label: "Behavior", agentId: "behavior", items, readOnly: h.props.readOnly },
 							onEmit: {
 								RequestedSwitch: ({ id, on }) => HostMessage.Heard({ event: `${id}=${on}` }),
-								RequestedChoice: ({ id, value }) => HostMessage.Heard({ event: `${id}=${value}` }),
+								RequestedOpen: () => undefined, RequestedChoice: ({ id, value }) => HostMessage.Heard({ event: `${id}=${value}` }),
 							},
 						}),
 					],

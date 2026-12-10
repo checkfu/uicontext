@@ -64,7 +64,7 @@ export const InstantSettings = Html.component({
 				props: { label: "Notifications", agentId: "settings-instant", items: model.items },
 				onEmit: {
 					RequestedSwitch: ({ id, on }) => Message.Switched({ id, on }),
-					RequestedChoice: ({ id, value }) => Message.Picked({ id, value }),
+					RequestedOpen: () => undefined, RequestedChoice: ({ id, value }) => Message.Picked({ id, value }),
 				},
 			}),
 		),

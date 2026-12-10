@@ -54,7 +54,7 @@ export const SettingListWorstCase = Html.component({
 				props: { label: germanLabel, agentId: "settings-worst", items: model.items },
 				onEmit: {
 					RequestedSwitch: ({ id, on }) => Message.Switched({ id, on }),
-					RequestedChoice: ({ id, value }) => Message.Picked({ id, value }),
+					RequestedOpen: () => undefined, RequestedChoice: ({ id, value }) => Message.Picked({ id, value }),
 				},
 			}),
 		),
