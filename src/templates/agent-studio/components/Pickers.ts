@@ -36,7 +36,9 @@ const styles = stylex.create({
 	caret: { position: "absolute", insetInlineEnd: 6, pointerEvents: "none", color: color.faint },
 	modes: { display: "inline-flex", alignItems: "center", gap: space.xxs, padding: space.xxs, flexShrink: 0, borderRadius: corner.control, backgroundColor: color.raised, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
 	mode: {
-		minBlockSize: { default: 24, "@media (pointer: coarse)": 32 },
+		// a chip by pointer, a whole touch target by finger
+		minBlockSize: { default: density.chip, "@media (pointer: coarse)": density.control },
+		minInlineSize: { default: null, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: corner.tag,
