@@ -1,5 +1,6 @@
 import { Component } from "effect/ui"
 import { Schema } from "effect"
+import { ThemeOptions } from "./custom.ts"
 
 // Which design language and scheme a host without CSS draws in. The browser's pieces take theirs from
 // StyleX themes and `color-scheme` on an ancestor and never read this; native pieces have no cascade,
@@ -23,6 +24,8 @@ export const ThemeValue = /* @__PURE__ */ Schema.Struct({
 		mono: Schema.optional(Schema.String),
 		serif: Schema.optional(Schema.String),
 	}),
+	/** the app's own theme over the language: its accent and feel (./custom.ts) */
+	custom: Schema.optional(ThemeOptions),
 })
 export type ThemeValue = typeof ThemeValue.Type
 

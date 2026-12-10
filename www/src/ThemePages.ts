@@ -18,6 +18,7 @@ import { CodeBlock } from "./CodeBlock.ts"
 import { installCommand } from "./components.ts"
 import { CommandBlock } from "./Docs.ts"
 import { PageActions } from "./PageActions.ts"
+import { SmallPhone } from "./Phone.ts"
 import { prose } from "./prose.ts"
 import { cssVariables, styleXUsage, tokensJson } from "./theme-editor/exports.ts"
 import { languagePresets } from "./theme-editor/languages.ts"
@@ -78,6 +79,8 @@ const styles = stylex.create({
 		outlineOffset: "2px",
 	},
 	grid: { display: "grid", gap: space.xl, gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 340px), 1fr))" },
+	own: { display: "grid", gap: space.xxl, alignItems: "center", gridTemplateColumns: { default: "minmax(0, 1fr)", "@media (min-width: 900px)": "minmax(0, 1fr) auto" }, marginBlockStart: space.xxl },
+	ownPhone: { display: "grid", justifyItems: "center" },
 	item: { display: "grid", minWidth: 0 },
 	// a card is the language itself: its canvas, its type, its corners and its lift
 	card: {
@@ -157,7 +160,7 @@ export const ThemesGallery = Html.component({ name: "ThemesGallery", model: Sche
 			h.div.attrs(sx(styles.intro)).children(
 				h.h1.attrs(sx(prose.title, styles.title)).children("Themes"),
 				h.p.attrs(sx(prose.lede)).children(
-					"Eight design languages, each with its own type, shape and motion. Every component follows the one you pick.",
+					"Nine design languages, each with its own type, shape and motion. Every component follows the one you pick.",
 				),
 				h.div.attrs(sx(styles.links)).children(h.a.attrs({ href: editorHref, ...sx(styles.link) }).children("Make your own in the editor")),
 				// the tokens and themes, and the spec sheet that shows one: what used to be their component pages
@@ -175,8 +178,29 @@ export const ThemesGallery = Html.component({ name: "ThemesGallery", model: Sche
 			h.div.attrs({ role: "list", "aria-label": "Design languages", ...sx(styles.grid) }).children(
 				themeNames.map((name) => h.div.key(name).attrs({ role: "listitem", ...sx(styles.item) }).children(Card(h, name))),
 			),
+			h.section.attrs({ "aria-labelledby": "own-theme", ...sx(styles.own) }).children(
+				h.div.attrs(sx(styles.intro)).children(
+					h.h2.attrs({ id: "own-theme", ...sx(prose.sectionTitle) }).children("Your own accent and feel"),
+					h.p.attrs(sx(prose.paragraph)).children(
+						"A theme is one object for the web and Native: your accent, and any token you change. Pass it to createAppTheme in the browser and to ThemeProvider on a phone. It lays over the language you pick.",
+					),
+					CodeBlock(h, { key: "own-theme", props: { source: ownTheme, label: "src/brand.ts", fold: 0 } }),
+				),
+				h.div.attrs(sx(styles.ownPhone)).children(SmallPhone(h, "themes")),
+			),
 		),
 })
+
+const ownTheme = `export const brand = defineTheme({
+  accent: { light: "#0f766e", dark: "#5eead4" },
+  corner: { control: "14px", card: "20px" },
+})
+
+// web
+h.div.attrs(themeAttrs(createAppTheme(brand))).children(app)
+
+// Native
+ThemeProvider(h, { props: { theme: brand }, view: (t) => screens })`
 
 const Mode = Schema.Literals(["light", "dark"])
 const ExportTab = Schema.Literals(["stylex", "css", "json"])

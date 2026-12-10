@@ -96,6 +96,79 @@ export const styleXFile = (spec: ThemeSpec, tokens: Tokens, link: string): strin
 	return lines.join("\n")
 }
 
+// ---- one theme for the browser and Native ------------------------------------------------------------
+
+export const sharedFileName = "theme.ts"
+export const sharedTarget = `~/src/ui/uicontext/components/${sharedFileName}`
+
+const colorGroups = ["color", "status", "priority", "choice", "signal", "elevation"] as const
+const valueGroups = ["font", "family", "typography", "weight", "space", "stroke", "corner", "density", "icon", "state", "motion"] as const
+
+const colorLit = (v: Pair) => (v.light === v.dark ? lit(v.light) : `{ light: ${lit(v.light)}, dark: ${lit(v.dark)} }`)
+const key = (k: string) => (/^[a-zA-Z_]\w*$/u.test(k) ? k : lit(k))
+
+/** Each value the theme changes, by group, as `defineTheme` takes it: the accent on its own line. */
+export const sharedValues = (tokens: Tokens): ReadonlyArray<readonly [group: string, entries: ReadonlyArray<readonly [string, string]>]> => {
+	const values = cssValues(tokens)
+	const out: Array<readonly [string, ReadonlyArray<readonly [string, string]>]> = []
+	const accent = tokens.color.accent
+	if (defaults.color["accent"] !== values.color["accent"]) out.push(["accent", [["", colorLit(accent)]]])
+	for (const g of colorGroups) {
+		const raw = tokens[g] as Readonly<Record<string, Pair | string>>
+		const entries = Object.entries(raw).flatMap(([k, v]) => {
+			if (g === "color" && k === "accent") return []
+			if (defaults[g][k] === values[g][k]) return []
+			return [[k, typeof v === "string" ? lit(v) : colorLit(v)] as const]
+		})
+		if (entries.length > 0) out.push([g, entries])
+	}
+	for (const g of valueGroups) {
+		const entries = Object.entries(values[g]).filter(([k, v]) => defaults[g][k] !== v && !k.startsWith("spring")).map(([k, v]) => [k, lit(v)] as const)
+		if (entries.length > 0) out.push([g, entries])
+	}
+	return out
+}
+
+/**
+ * The theme as one object both hosts take: `createAppTheme(theme)` in the browser, `ThemeProvider`'s
+ * `theme` on Native. Only what differs from the default language is written.
+ */
+export const sharedFile = (spec: ThemeSpec, tokens: Tokens, link: string): string => {
+	const href = fonts[spec.font].href
+	const body = sharedValues(tokens).flatMap(([group, entries]) =>
+		group === "accent" ? [`\taccent: ${entries[0]![1]},`] : [`\t${group}: {`, ...entries.map(([k, v]) => `\t\t${key(k)}: ${v},`), "\t},"])
+	return [
+		"// A UiContext theme for the browser and Native. Open it in the editor:",
+		`//   ${link}`,
+		"//",
+		"// Web, on the element your app renders into (AppTheme.ts):",
+		"//   h.div.attrs(themeAttrs(createAppTheme(theme))).children(app)",
+		"// Native, around your screens (native/Theme.ts):",
+		"//   ThemeProvider(h, { props: { theme }, view: (t) => ... })",
+		"// Colors switch with light and dark on both.",
+		...(href === null ? [] : ["//", `// ${fonts[spec.font].label} loads from a stylesheet on the web: add it to index.html's <head>.`, `//   <link rel="stylesheet" href="${href}">`, "// On Native, load the font and pass its family as ThemeProvider's `fonts`."]),
+		`import { defineTheme } from "./theme/custom.ts"`,
+		"",
+		body.length === 0 ? "export const theme = defineTheme({})" : ["export const theme = defineTheme({", ...body, "})"].join("\n"),
+		"",
+	].join("\n")
+}
+
+/** A registry item that writes the shared theme file beside the installed tokens. */
+export const sharedRegistryItem = (file: string): string =>
+	JSON.stringify(
+		{
+			$schema: "https://ui.shadcn.com/schema/registry-item.json",
+			name: "uicontext-theme",
+			type: "registry:item",
+			title: "UiContext theme",
+			description: "A theme made in the UiContext theme editor, for the browser and Native.",
+			files: [{ path: sharedFileName, type: "registry:file", target: sharedTarget, content: file }],
+		},
+		null,
+		"\t",
+	) + "\n"
+
 const pairLine = (k: string, v: Pair) => `\t\t\t${k}: pair(${lit(v.light)}, ${lit(v.dark)}),`
 
 /** The theme as an entry of `themes` in tokens/source.ts, for a fork of the token set. */

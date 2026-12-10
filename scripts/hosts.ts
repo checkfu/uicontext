@@ -178,6 +178,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	button: { title: "Button", views: { native: ["src/native/Button.ts"] } },
 	input: { title: "Text Field", views: { native: ["src/native/TextField.ts"] } },
 	switch: { title: "Switch", views: { native: ["src/native/Switch.ts"] } },
+	themes: { title: "Themes", views: { native: ["src/native/Theme.ts"] } },
 	sheet: { title: "Sheet", views: { native: ["src/native/Sheet.ts"] } },
 	badge: { title: "Badge", views: { native: ["src/native/Badge.ts"] } },
 	status: { title: "Status", views: { native: ["src/native/StatusBadge.ts"] } },

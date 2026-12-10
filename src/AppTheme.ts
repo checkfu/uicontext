@@ -1,19 +1,27 @@
 import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
+import { shellVars } from "./appShell.stylex.ts"
+import { chart, series } from "./charts/chart.stylex.ts"
 import { contrastRatio } from "./contrast.ts"
-import { type ColorPair, colorValues, tintValues } from "./tokenValues.ts"
+import { reach } from "./customTheme.stylex.ts"
+import { accentRoles, accentSignals, type ColorValue, pairOf } from "./theme/custom.ts"
+import { colorValues, tintValues } from "./tokenValues.ts"
 import { tint } from "./tints.stylex.ts"
-import { choice, color, family, font, priority, status } from "./tokens.stylex.ts"
+import {
+	choice, color, corner, density, elevation, family, font, icon, motion, priority, signal, space, state, status, stroke, typography, weight,
+} from "./tokens.stylex.ts"
 
-// An app's own theme from a few choices: its accent, and any token it wants to change. The result
-// sets the same variables a StyleX theme does, as custom properties on one element, so it nests and
-// overrides like the themes in themes.stylex.ts and works with a color chosen at runtime.
+export { defineTheme, ThemeOptions } from "./theme/custom.ts"
+
+// An app's own theme from a few choices: its accent, and any token it wants to change, its feel too
+// (density, corners, type, motion). The result sets the same variables a StyleX theme does, as custom
+// properties on one element, so it nests and overrides like the themes in themes.stylex.ts and works
+// with a color chosen at runtime. Native's ThemeProvider takes the same object as `theme`.
 //
-//   const theme = createAppTheme({ accent: { light: "#0b6bcb", dark: "#5aa9ff" } })
-//   h.div.attrs(themeAttrs(theme, sx(styles.root))).children(...)
+//   const brand = defineTheme({ accent: { light: "#0b6bcb", dark: "#5aa9ff" }, density: { listRow: "40px" } })
+//   h.div.attrs(themeAttrs(createAppTheme(brand), sx(styles.root))).children(...)
 
-/** A color for both schemes, or one value for both. */
-export type ColorValue = string | ColorPair
+export type { ColorValue }
 
 type Tokens<G> = G extends { readonly __tokens: infer T } ? keyof T & string : never
 
@@ -23,11 +31,13 @@ export type PriorityToken = Tokens<typeof priority>
 export type ChoiceToken = Tokens<typeof choice>
 export type FontToken = Tokens<typeof font>
 
+type Group<G> = Partial<Record<Tokens<G>, string>>
+
 export type Scheme = "system" | "light" | "dark"
 
 export interface AppThemeOptions {
-	/** buttons, links, selection and the focus ring */
-	readonly accent: ColorValue
+	/** buttons, links, selection, the focus ring and the first chart series */
+	readonly accent?: ColorValue
 	/** text on the accent; picked for contrast when left out */
 	readonly accentFg?: ColorValue
 	/** the focus ring; the accent when left out */
@@ -43,6 +53,23 @@ export interface AppThemeOptions {
 	readonly priority?: Partial<Record<PriorityToken, ColorValue>>
 	readonly choice?: Partial<Record<ChoiceToken, ColorValue>>
 	readonly font?: Partial<Record<FontToken, string>>
+	readonly signal?: Partial<Record<Tokens<typeof signal>, ColorValue>>
+	/** font stacks: sans, mono, serif */
+	readonly family?: Group<typeof family>
+	/** a type role's parts: `bodySize`, `controlWeight`, `pageTitleLineHeight`... */
+	readonly typography?: Group<typeof typography>
+	readonly weight?: Group<typeof weight>
+	readonly space?: Group<typeof space>
+	readonly stroke?: Group<typeof stroke>
+	readonly corner?: Group<typeof corner>
+	/** heights and widths; control, field, menuRow, navRow and row still reach 44px under a finger */
+	readonly density?: Group<typeof density>
+	readonly icon?: Group<typeof icon>
+	readonly state?: Group<typeof state>
+	/** durations and curves; under reduced motion, move, shift, press and pop still drop out */
+	readonly motion?: Group<typeof motion>
+	/** lifts as CSS shadows */
+	readonly elevation?: Partial<Record<Tokens<typeof elevation>, ColorValue>>
 }
 
 export interface AppTheme {
@@ -54,8 +81,6 @@ export interface AppTheme {
 	/** contrast the theme misses, in words: empty when the accent and its text pass WCAG AA */
 	readonly issues: ReadonlyArray<string>
 }
-
-const pairOf = (value: ColorValue): ColorPair => (typeof value === "string" ? { light: value, dark: value } : value)
 
 const cssOf = (value: ColorValue) => {
 	const { light, dark } = pairOf(value)
@@ -78,38 +103,61 @@ export const textOn = (background: string): string =>
 
 const surfaces = ["app", "panel", "raised", "overlay", "hover", "selected"] as const
 
+const touchRoles: ReadonlyArray<string> = ["control", "field", "menuRow", "navRow", "row"]
+
+/** A value that keeps a media query's rule once it's written inline: the touch target, less motion. */
+const ruled = (group: string, key: string, value: string) => {
+	if (group === "density" && touchRoles.includes(key)) return `max(${value}, ${reach.touch})`
+	if (group !== "motion") return value
+	if (key === "move" || key === "shift") return `calc(${value} * ${reach.motion})`
+	if (key === "press" || key === "pop") return `calc(1 - (1 - ${value}) * ${reach.motion})`
+	return value
+}
+
 /** Builds an app theme over the default tokens. */
 export const createAppTheme = (options: AppThemeOptions): AppTheme => {
 	const scheme = options.scheme ?? "system"
-	const accent = pairOf(options.accent)
-	const measurable = HEX.test(accent.light) && HEX.test(accent.dark)
-	const accentFg: ColorValue =
-		options.accentFg ?? (measurable ? { light: textOn(accent.light), dark: textOn(accent.dark) } : colorValues.accentFg)
-	const colors: Record<string, ColorValue> = {
-		...options.color,
-		accent,
-		accentFg,
-		focusRing: options.focusRing ?? accent,
-	}
+	const roles = accentRoles(options)
+	const colors: Record<string, ColorValue> = { ...roles, ...options.color }
 	const vars: Record<string, string> = {}
-	const write = (group: object, values: Readonly<Record<string, ColorValue | undefined>> | undefined) => {
+	const write = (group: object, values: Readonly<Record<string, ColorValue | undefined>> | undefined, name = "") => {
 		for (const [key, value] of Object.entries(values ?? {})) {
 			const variable: unknown = (group as Readonly<Record<string, unknown>>)[key]
 			if (value === undefined || typeof variable !== "string") continue
-			vars[propertyOf(variable)] = cssOf(value)
+			vars[propertyOf(variable)] = ruled(name, key, cssOf(value))
 		}
 	}
 	write(color, colors)
 	write(status, options.status)
 	write(priority, options.priority)
 	write(choice, options.choice)
+	write(signal, { ...accentSignals(options), ...options.signal })
 	write(font, options.font)
 	// font.sans and font.mono are the family group's stacks under their first names: set both
-	write(family, { sans: options.font?.sans, mono: options.font?.mono })
+	write(family, { ...options.family, sans: options.font?.sans ?? options.family?.["sans"], mono: options.font?.mono ?? options.family?.["mono"] })
+	write(typography, options.typography)
+	write(weight, options.weight)
+	write(space, options.space)
+	write(stroke, options.stroke)
+	write(corner, options.corner)
+	write(density, options.density, "density")
+	write(icon, options.icon)
+	write(state, options.state)
+	write(motion, options.motion, "motion")
+	write(elevation, options.elevation)
 	// the tints mix the color roles: set beside them, they read this theme's roles, not the page's
 	for (const [key, { role, percent }] of Object.entries(tintValues)) {
 		vars[propertyOf(tint[key as keyof typeof tintValues])] = `color-mix(in srgb, ${color[role]} ${percent}%, transparent)`
 	}
+	// so does what reads the accent and the sidebar's width
+	if (options.accent !== undefined) {
+		vars[propertyOf(chart.s1)] = color.accent
+		vars[propertyOf(series.color)] = color.accent
+	}
+	if (options.density?.sidebar !== undefined) vars[propertyOf(shellVars.sidebar)] = `calc(${density.sidebar} + 4px)`
+
+	const accent = options.accent === undefined ? colorValues.accent : pairOf(options.accent)
+	const accentFg: ColorValue = roles["accentFg"] ?? colorValues.accentFg
 
 	const issues: Array<string> = []
 	for (const mode of ["light", "dark"] as const) {

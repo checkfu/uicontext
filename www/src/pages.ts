@@ -216,7 +216,7 @@ export const pageAt = (path: string): Page => {
 		case "themes":
 			return {
 				title: "Themes",
-				description: "Eight design languages for UiContext, each with its own type, shape and motion. Read the spec sheets and copy the tokens.",
+				description: "Nine design languages for UiContext, each with its own type, shape and motion. Read the spec sheets and copy the tokens.",
 				path: "/themes",
 				crumbs: [themesCrumb],
 				kind: "doc",

@@ -362,9 +362,19 @@ const componentsJson = `{
   }
 }`
 
-const themeApply = `import { theme } from "./ui/uicontext/components/theme.stylex.ts"
+const themeObject = `import { defineTheme } from "./ui/uicontext/components/theme/custom.ts"
 
-h.div.attrs(sx(...theme)).children(app)`
+export const brand = defineTheme({
+  accent: { light: "#0f766e", dark: "#5eead4" },
+  density: { listRow: "40px" },
+  corner: { control: "10px" },
+})`
+
+const themeApply = `// web
+h.div.attrs(themeAttrs(createAppTheme(brand))).children(app)
+
+// Native
+ThemeProvider(h, { props: { theme: brand }, view: (t) => screens })`
 
 export const installation: Guide = {
 	path: "/docs/installation",
@@ -416,12 +426,14 @@ export const installation: Guide = {
 			{ command: "npx shadcn@latest add --cwd apps/web https://uicontext.com/r/app-setup.json https://uicontext.com/r/app-bootstrap.json", label: "Copy the workspace install command" },
 		] },
 		{ id: "theme", title: "Set your own primary and feel", blocks: [
-			{ words: "The accent is your primary: buttons, links, selection, the focus ring and the first chart series. Maroon is the default. In the theme editor, pick a base gray and your accent, and a design language for the feel, such as Roomy for more air. Export, then install the file it gives you:" },
+			{ words: "The accent is your primary: buttons, links, selection, the focus ring and the first chart series. Maroon is the default. A theme is one object, for the web and Native alike: the accent, and any token you want to change, by its group and name. Set only the accent and the focus ring, the text on it and its pressed step follow." },
+			{ code: themeObject, label: "src/brand.ts" },
+			{ words: "Apply it where your app renders. Everything inside follows, in light and dark. Rows and controls still reach 44px under a finger, and less motion still drops travel:" },
+			{ code: themeApply, label: "src/app.ts" },
+			{ words: "Or build one in the theme editor: pick a base gray, your accent and a design language for the feel, then export the Theme file and install it:" },
 			{ links: [{ href: "/themes/editor", label: "Open the theme editor" }] },
 			{ command: "npx shadcn@latest add https://uicontext.com/r/themes.json ./uicontext-theme.json", label: "Copy the theme install command" },
-			{ words: "Apply it where your app renders. Everything inside follows, in light and dark:" },
-			{ code: themeApply, label: "src/app.ts" },
-			{ words: "A language as it ships applies the same way: `sx(...roomy)` from `themes.stylex.ts`. On Native, `ThemeProvider` takes a language by name: `name: \"roomy\"`." },
+			{ words: "A language as it ships applies by name: `sx(...roomy)` from `themes.stylex.ts` on the web, `name: \"roomy\"` on Native. Your theme lays over it on both." },
 		] },
 		{ id: "native", title: "Effect UI Native", blocks: [
 			{ words: "Renders native views through Fabric, in Expo or any React Native app." },

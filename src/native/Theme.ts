@@ -6,10 +6,11 @@ import * as Native from "@effect/ui-native/Native"
 import type { View } from "effect/ui"
 import { Subscription, UiSchema } from "effect/ui"
 import { Effect, Schema, Stream } from "effect"
+import { accentRoles, accentSignals, type ColorValue, defineTheme, pairOf, ThemeOptions } from "../theme/custom.ts"
 import { ThemeKey, themeSource, ThemeValue } from "../theme/key.ts"
 import { type LanguageName, languages, type NativeLanguage, reducedMotion, type Shadow, type TypeRoleName } from "./tokens.ts"
 
-export { ThemeKey, themeSource, ThemeValue }
+export { defineTheme, ThemeKey, ThemeOptions, themeSource, ThemeValue }
 
 // The theme on a phone. The browser's pieces get theirs from the cascade; native has none, so the app
 // wraps its screens in ThemeProvider, which shares the design language and the scheme, and a piece
@@ -112,9 +113,106 @@ const surfaces = (color: Of<keyof NativeLanguage["color"], string>, dark: boolea
 	}
 }
 
+/** A CSS shadow's softest layer as a phone draws it: `0 4px 12px rgb(0 0 0 / 0.12)`. */
+const shadowOfCss = (css: string): Shadow | undefined => {
+	let drop: Shadow | undefined
+	for (const layer of css.split(/,\s*(?![^()]*\))/u)) {
+		const m = /^(-?[\d.]+)(?:px)? (-?[\d.]+)(?:px)? ([\d.]+)(?:px)?(?: -?[\d.]+(?:px)?)? rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)(?:[ ,/]+([\d.]+))?\)$/u.exec(layer.trim())
+		if (m === null || (drop !== undefined && Number(m[3]) / 2 <= drop.radius)) continue
+		const hex = `#${[m[4], m[5], m[6]].map((c) => Number(c).toString(16).padStart(2, "0")).join("")}`
+		drop = { color: hex, opacity: m[7] === undefined ? 1 : Number(m[7]), radius: Number(m[3]) / 2, offsetY: Number(m[2]) }
+	}
+	return drop
+}
+
+const HEX = /^#(?:[0-9a-f]{6}|[0-9a-f]{8})$/iu
+const touchRoles: ReadonlyArray<string> = ["control", "field", "menuRow", "navRow", "row"]
+const touchTarget = 44
+
+/** "28px" or "1.5rem" in points; a plain number as it is. */
+const points = (value: string): number | undefined => {
+	const m = /^(-?[\d.]+)(px|rem|em)?$/u.exec(value.trim())
+	return m === null ? undefined : Number(m[1]) * (m[2] === "rem" || m[2] === "em" ? 16 : 1)
+}
+const millis = (value: string): number | undefined => {
+	const m = /^([\d.]+)(ms|s)$/u.exec(value.trim())
+	return m === null ? undefined : Number(m[1]) * (m[2] === "s" ? 1000 : 1)
+}
+const bezier = (value: string) => {
+	const n = /^cubic-bezier\(([^)]+)\)$/u.exec(value.trim())?.[1]?.split(",").map(Number)
+	return n?.length === 4 && n.every(Number.isFinite) ? (n as unknown as readonly [number, number, number, number]) : undefined
+}
+const nativeWeight = (weight: string) => {
+	const n = Number(weight)
+	return Number.isFinite(n) ? (String(Math.min(900, Math.max(100, Math.round(n / 100) * 100))) as TypeStyle["fontWeight"]) : undefined
+}
+
+/** The values a parse could read, by name; the rest stay the language's. */
+const read = <V>(values: Readonly<Record<string, string>> | undefined, parse: (key: string, value: string) => V | undefined) =>
+	Object.fromEntries(Object.entries(values ?? {}).flatMap(([k, v]) => {
+		const out = parse(k, v)
+		return out === undefined ? [] : [[k, out]]
+	}))
+
+const colorsOf = (values: Readonly<Record<string, ColorValue>> | undefined) =>
+	Object.fromEntries(Object.entries(values ?? {}).flatMap(([k, v]) => {
+		const { light, dark } = pairOf(v)
+		return HEX.test(light) && HEX.test(dark) ? [[k, [light, dark] as const]] : []
+	}))
+
+/**
+ * A language with the app's own theme laid over it: what ThemeProvider's `theme` gives it, the same
+ * object the browser's `createAppTheme` takes. A phone is a coarse pointer, so control, field, menu,
+ * nav and plain rows keep the 44-point target, as the browser's do.
+ */
+const withTheme = (l: NativeLanguage, own: ThemeOptions | undefined): NativeLanguage => {
+	if (own === undefined) return l
+	const length = (_: string, v: string) => points(v)
+	const typography = Object.fromEntries(Object.entries(l.typography).map(([role, r]) => {
+		const part = (name: string) => own.typography?.[`${role}${name}`]
+		const family = part("Family")
+		return [role, {
+			family: family === "mono" || family === "serif" || family === "sans" ? family : r.family,
+			size: points(part("Size") ?? "") ?? r.size,
+			weight: nativeWeight(part("Weight") ?? "") ?? r.weight,
+			lineHeight: points(part("LineHeight") ?? "") ?? r.lineHeight,
+			tracking: points(part("Tracking") ?? "") ?? r.tracking,
+		}]
+	}))
+	const elevation = Object.fromEntries(Object.entries(own.elevation ?? {}).flatMap(([k, v]) => {
+		const { light, dark } = pairOf(v)
+		const a = shadowOfCss(light)
+		const b = shadowOfCss(dark)
+		return a === undefined || b === undefined ? [] : [[k, [a, b]]]
+	}))
+	return {
+		...l,
+		color: { ...l.color, ...colorsOf({ ...accentRoles(own), ...own.color }) },
+		status: { ...l.status, ...colorsOf(own.status) },
+		priority: { ...l.priority, ...colorsOf(own.priority) },
+		choice: { ...l.choice, ...colorsOf(own.choice) },
+		signal: { ...l.signal, ...colorsOf({ ...accentSignals(own), ...own.signal }) },
+		font: { ...l.font, ...read(own.font, length) },
+		space: { ...l.space, ...read(own.space, length) },
+		stroke: { ...l.stroke, ...read(own.stroke, length) },
+		corner: { ...l.corner, ...read(own.corner, length) },
+		icon: { ...l.icon, ...read(own.icon, length) },
+		state: { ...l.state, ...read(own.state, (_, v) => (Number.isFinite(Number(v)) ? Number(v) : undefined)) },
+		weight: { ...l.weight, ...read(own.weight, (_, v) => nativeWeight(v)) },
+		density: { ...l.density, ...read(own.density, (k, v) => {
+			const n = points(v)
+			return n === undefined ? undefined : touchRoles.includes(k) ? Math.max(n, touchTarget) : n
+		}) },
+		motion: { ...l.motion, ...read(own.motion, (k, v) =>
+			k.startsWith("ease") ? bezier(v) : k.startsWith("spring") ? undefined : k === "press" || k === "pop" ? (Number.isFinite(Number(v)) ? Number(v) : undefined) : k === "shift" ? points(v) : millis(v)) },
+		typography: typography as unknown as NativeLanguage["typography"],
+		elevation: { ...l.elevation, ...elevation } as NativeLanguage["elevation"],
+	}
+}
+
 const resolve = (value: ThemeValue): Theme => {
 	const name: LanguageName = value.name in languages ? (value.name as LanguageName) : "default"
-	const l = languages[name]
+	const l = withTheme(languages[name], value.custom)
 	const dark = value.scheme === "dark"
 	const { opacity: _opacity, ...lifts } = l.elevation
 	const monospace = value.fonts.mono ?? (value.os === "android" ? "monospace" : "Menlo")
@@ -167,7 +265,7 @@ const resolved = new Map<string, Theme>()
 
 /** A theme value's resolved values, made once per value. */
 export const themeFor = (value: ThemeValue): Theme => {
-	const key = JSON.stringify([value.name, value.scheme, value.reduceMotion, value.os === "android", value.scale, value.textScale ?? 1, value.fonts.sans, value.fonts.mono, value.fonts.serif])
+	const key = JSON.stringify([value.name, value.scheme, value.reduceMotion, value.os === "android", value.scale, value.textScale ?? 1, value.fonts.sans, value.fonts.mono, value.fonts.serif, value.custom ?? null])
 	let theme = resolved.get(key)
 	if (theme === undefined) {
 		theme = resolve(value)
@@ -239,6 +337,8 @@ export const alpha = (hex: string, amount: number): string => {
 export const ThemeProviderProps = Schema.Struct({
 	/** the design language: "default" or a theme such as "midnight"; "default" when left out */
 	name: Schema.optional(Schema.String),
+	/** your own accent and feel over the language, the object the browser's `createAppTheme` takes: `defineTheme({ accent: "#0f766e" })` */
+	theme: Schema.optional(ThemeOptions),
 	/** light, dark, or the system's ("system", the default), which it follows as it changes */
 	scheme: Schema.optional(Schema.Literals(["system", "light", "dark"])),
 	/** fonts the app has loaded, by family: `{ sans: "Inter" }`; the system's own where left out */
@@ -255,14 +355,21 @@ const ThemeMessage = UiSchema.TaggedEnum({
 
 const ThemeModel = Schema.Struct({ system: Schema.Literals(["light", "dark"]), reduceMotion: Schema.Boolean, os: Schema.String, scale: Schema.Number, textScale: Schema.Number })
 
+/** The scheme the provider pins, from its own prop or its theme's: none follows the system. */
+const schemeOf = (props: ThemeProviderProps) => {
+	const scheme = props.scheme ?? props.theme?.scheme
+	return scheme === "light" || scheme === "dark" ? scheme : undefined
+}
+
 const valueOf = (props: ThemeProviderProps, model: typeof ThemeModel.Type): ThemeValue => ({
 	name: props.name ?? "default",
-	scheme: props.scheme === "light" || props.scheme === "dark" ? props.scheme : model.system,
+	scheme: schemeOf(props) ?? model.system,
 	reduceMotion: model.reduceMotion,
 	os: model.os,
 	scale: model.scale,
 	textScale: model.textScale,
 	fonts: props.fonts ?? {},
+	...(props.theme === undefined ? {} : { custom: props.theme }),
 })
 
 // the device's platform and pixel density, read once as the provider starts
@@ -301,6 +408,10 @@ const ThemeOwner = Native.component({
  * and its reduce-motion setting. It draws nothing: paint the screen from the theme `view` is given.
  *
  *   ThemeProvider(h, { props: { name: "midnight" }, view: (t) => h.view.style({ flex: 1, backgroundColor: t.color.app }).children(...) })
+ *
+ * Your own accent, type and shape go in `theme`, the object the browser's `createAppTheme` takes:
+ *
+ *   ThemeProvider(h, { props: { theme: brand }, view: ... })
  */
 export const ThemeProvider = <M, R = never>(h: Native.H<M>, options: {
 	readonly key?: string
