@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Carousel } from "../../../../src/Carousel.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	wrap: { inlineSize: "min(100%, 44rem)" },
@@ -21,7 +21,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 		color: color.fg,
 		textDecoration: "none",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	preview: { boxSizing: "border-box", minInlineSize: 0, aspectRatio: "4 / 3", borderRadius: corner.control, backgroundColor: color.raised, borderWidth: 1, borderStyle: "solid", borderColor: color.line },
 	name: { fontSize: font.base, fontWeight: 500, overflowWrap: "anywhere" },

@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { touchArea } from "./touch.stylex.ts"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, font, motion, space, weight } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space, weight, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { stepperLabels } from "./locale/en/stepper.ts"
@@ -65,7 +65,7 @@ const styles = stylex.create({
 		textAlign: "start",
 		minInlineSize: 0,
 		borderRadius: corner.control,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
 	// a finger gets 44px around a step it can go back to

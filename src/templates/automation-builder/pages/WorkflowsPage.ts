@@ -109,7 +109,7 @@ const styles = stylex.create({
 	alertList: { margin: 0, paddingInlineStart: space.lg, display: "grid", gap: space.xxs, fontSize: font.sm },
 	link: { color: color.fg, textDecoration: "underline", textUnderlineOffset: 3, textDecorationColor: { default: color.lineStrong, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		transitionProperty: "text-decoration-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
 	group: { display: "grid", gap: space.sm },
 	groupHead: { display: "flex", alignItems: "center", gap: space.sm, margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.muted },
 	groupCount: { color: color.faint, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums" },
@@ -125,7 +125,7 @@ const styles = stylex.create({
 	// the whole row opens the workflow: the title's link stretches over it
 	title: { fontWeight: weight.semibold, fontSize: font.base, color: color.fg, textDecoration: "none", overflowWrap: "anywhere",
 		display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: corner.tag,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, borderRadius: corner.tag,
 		"::after": { content: "''", position: "absolute", inset: 0 } },
 	hint: { color: color.muted, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	setup: { color: color.warning },

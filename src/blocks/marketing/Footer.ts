@@ -46,7 +46,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		textDecoration: "none",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	columnLink: { paddingInline: 0, marginInline: 0 },
 	fine: { margin: 0, fontSize: font.sm, color: color.muted, marginInlineStart: { default: 0, "@container (min-width: 768px)": "auto" } },

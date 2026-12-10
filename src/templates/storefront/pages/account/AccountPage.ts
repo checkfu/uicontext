@@ -29,7 +29,7 @@ const styles = stylex.create({
 		display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) auto", "@container (max-width: 560px)": "minmax(0, 1fr)" }, gap: space.lg, alignItems: "center",
 		padding: space.lg, borderRadius: `calc(${corner.control} + 4px)`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: { default: color.line, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
 		backgroundColor: color.panel, color: color.fg, textDecoration: "none", transitionProperty: "border-color", transitionDuration: motion.fast,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 2,
 	},
 	main: { display: "grid", gap: space.sm, minInlineSize: 0 },
 	line1: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap" },

@@ -202,7 +202,7 @@ const styles = stylex.create({
 		color: color.accent,
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		borderRadius: `calc(${corner.control} - 2px)`,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
 	textButton: {
@@ -215,7 +215,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		borderRadius: `calc(${corner.control} - 2px)`,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
 })

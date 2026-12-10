@@ -47,7 +47,7 @@ const styles = stylex.create({
 		display: "inline-flex", alignItems: "center", gap: space.sm, alignSelf: "flex-start", minHeight: { default: 28, [coarse]: density.control },
 		paddingInline: space.xs, marginInline: `calc(-1 * ${space.xs})`, borderRadius: `calc(${corner.card} - 4px)`, listStyle: "none", cursor: "pointer",
 		color: { default: color.muted, [fine]: { default: color.muted, ":hover": color.fg } }, fontSize: font.sm, fontVariantNumeric: "tabular-nums",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		"::-webkit-details-marker": { display: "none" },
 		transitionProperty: "color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 	},

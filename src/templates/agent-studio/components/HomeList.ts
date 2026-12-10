@@ -73,7 +73,7 @@ const styles = stylex.create({
 		color: color.fg, textDecoration: "none",
 		"::after": { content: "''", position: "absolute", inset: 0 },
 		borderRadius: corner.control,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
 	box: { position: "relative", zIndex: 1, display: "inline-flex" },

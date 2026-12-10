@@ -72,7 +72,7 @@ const styles = stylex.create({
 		color: color.muted,
 		textDecoration: "underline",
 		textUnderlineOffset: 2,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		borderRadius: `calc(${corner.control} - 2px)`,
 	},
 	compact: {

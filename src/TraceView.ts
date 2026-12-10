@@ -162,7 +162,7 @@ const styles = stylex.create({
 			":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover },
 			":is([aria-selected=true])": tint.accentWash,
 		},
-		boxShadow: { default: "none", ":focus-visible": `inset 0 0 0 2px ${color.focusRing}` },
+		boxShadow: { default: "none", ":focus-visible": `inset 0 0 0 ${stroke.focus} ${color.focusRing}` },
 	},
 	name: { display: "flex", alignItems: "center", gap: space.xs, minInlineSize: 0, paddingInlineEnd: space.sm, fontSize: font.sm },
 	chevron: {

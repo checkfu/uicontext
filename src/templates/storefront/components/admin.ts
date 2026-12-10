@@ -25,7 +25,7 @@ export const admin = stylex.create({
 	row: { backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, transitionProperty: "background-color", transitionDuration: motion.fast },
 	rowLink: {
 		color: color.fg, fontWeight: weight.medium, textDecoration: "none", borderRadius: `calc(${corner.control} - 2px)`,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		// the link covers the row, so the whole row opens it
 		"::after": { content: '""', position: "absolute", inset: 0 },
 	},

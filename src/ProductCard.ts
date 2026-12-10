@@ -7,7 +7,7 @@ import { productCardMarker } from "./productCard.stylex.ts"
 import { RatingDisplay } from "./Rating.ts"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, weight, stroke } from "./tokens.stylex.ts"
 import { countLabel, currencyOf, labels, localeOf } from "./Locale.ts"
 import { productCardLabels } from "./locale/en/productCard.ts"
 
@@ -35,7 +35,7 @@ const styles = stylex.create({
 		overflow: "hidden",
 		borderRadius: corner.card,
 		backgroundColor: color.raised,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
 	square: { aspectRatio: "1" },
@@ -104,7 +104,7 @@ const styles = stylex.create({
 		transitionProperty: "opacity, transform",
 		transitionDuration: motion.base,
 		transitionTimingFunction: motion.easeOut,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
 	// an add that's under way stays in view, so its "Adding…" can be seen
@@ -126,7 +126,7 @@ const styles = stylex.create({
 		WebkitLineClamp: 2,
 		WebkitBoxOrient: "vertical",
 		overflow: "hidden",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		borderRadius: corner.tag,
 	},
 	row: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap", fontSize: font.sm },

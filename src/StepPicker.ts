@@ -286,7 +286,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		fontWeight: weight.medium,
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
 	chips: {
@@ -315,7 +315,7 @@ const styles = stylex.create({
 		fontWeight: weight.medium,
 		whiteSpace: "nowrap",
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 1,
 	},
 	chipOn: { backgroundColor: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, borderColor: color.fg, color: color.accentFg },

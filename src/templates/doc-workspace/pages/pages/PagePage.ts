@@ -439,7 +439,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums", cursor: "pointer",
 		transform: { default: null, ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	hideNarrow: { display: { default: "inline-flex", [narrow]: "none" } },
 	iconButtonOn: { backgroundColor: color.selected, color: color.fg },
@@ -466,7 +466,7 @@ const styles = stylex.create({
 	tocLink: {
 		display: "block", paddingBlock: space.xxs, borderRadius: `calc(${corner.control} - 2px)`, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontSize: font.sm, lineHeight: 1.4,
 		textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	toc2: { paddingInlineStart: space.md },
 	toc3: { paddingInlineStart: space.xl },
@@ -502,7 +502,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: color.fg, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer",
 		transform: { default: null, ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	teamspace: {
 		display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md, marginBlock: space.md,

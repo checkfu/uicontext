@@ -51,7 +51,7 @@ const styles = stylex.create({
 		textUnderlineOffset: 3,
 		cursor: "pointer",
 		borderRadius: corner.tag,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "text-decoration-color, transform",

@@ -89,7 +89,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		fontSize: font.xs,
 		textAlign: "start",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	pressable: { cursor: "pointer", transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast },
 	name: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: family.mono },
@@ -108,7 +108,7 @@ const styles = stylex.create({
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "transform, background-color, color",
 		transitionDuration: motion.fast,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	thumbOn: { color: color.fg, backgroundColor: color.selected },
 })

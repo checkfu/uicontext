@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Button } from "../Button.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, density, font, space, weight } from "../tokens.stylex.ts"
+import { color, corner, density, font, space, weight, stroke } from "../tokens.stylex.ts"
 import { touchArea } from "../touch.stylex.ts"
 import { FileVersion, isShown, versionItems, versionName, versionTime } from "./VersionHistory.core.ts"
 import { formatNumber } from "../domain/Format.ts"
@@ -36,7 +36,7 @@ const styles = stylex.create({
 		fontSize: font.xs,
 		textAlign: "start",
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
 	rowOn: { backgroundColor: { default: color.selected, "@media (hover: hover) and (pointer: fine)": { default: color.selected, ":hover": color.selected } } },
@@ -63,7 +63,7 @@ const styles = stylex.create({
 		fontSize: font.xs,
 		textAlign: "start",
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	actions: { display: "flex", gap: space.sm, paddingInlineStart: 28, paddingBlock: space.xs },
 	empty: { margin: 0, padding: space.lg, color: color.faint, fontSize: font.xs },

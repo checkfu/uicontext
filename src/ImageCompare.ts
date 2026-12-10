@@ -5,7 +5,7 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { direction, inlineKey } from "./Direction.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, elevation, font, motion, space, weight } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { imageCompareLabels } from "./locale/en/imageCompare.ts"
 
@@ -145,7 +145,7 @@ const styles = stylex.create({
 		backgroundColor: "#fff",
 		color: "#18181b",
 		boxShadow: elevation.raised,
-		outline: { default: "none", ":focus-visible": `3px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "transform",

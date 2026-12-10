@@ -199,7 +199,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color, color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	tabOn: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } }, color: color.fg },
 	count: { marginInlineStart: space.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
@@ -234,7 +234,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus": "2px solid transparent" },
 		// the whole row is the link's target
 		"::after": { content: '""', position: "absolute", inset: 0, borderRadius: corner.control },
-		":focus-visible::after": { outline: `2px solid ${color.focusRing}`, outlineOffset: -2 },
+		":focus-visible::after": { outline: `${stroke.focus} solid ${color.focusRing}`, outlineOffset: -2 },
 	},
 	linkCompact: { gap: 0, paddingBlock: space.xs },
 	line: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
@@ -341,7 +341,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		fontSize: font.xs,
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	choice: {
 		display: "flex",

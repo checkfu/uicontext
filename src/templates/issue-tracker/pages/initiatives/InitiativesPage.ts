@@ -49,7 +49,7 @@ const styles = stylex.create({
 	nameLink: {
 		minWidth: 0, color: color.fg, fontWeight: weight.semibold, fontSize: font.sm, textDecoration: "none", borderRadius: `calc(${corner.control} - 2px)`,
 		overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	summary: { color: color.muted, fontSize: font.xs, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	health: { display: "grid", gap: space.xxs, minWidth: 0 },

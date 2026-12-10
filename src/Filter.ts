@@ -365,7 +365,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color, color, box-shadow",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	viewActive: {
 		borderColor: color.line,
@@ -425,7 +425,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		cursor: "pointer",
 		whiteSpace: "nowrap",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
 	chipKey: { color: color.muted },
@@ -441,7 +441,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
 	count: { marginInlineStart: "auto", color: color.faint, fontVariantNumeric: "tabular-nums" },
@@ -514,7 +514,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	kindGlyph: { width: 18, flexShrink: 0, color: color.faint, fontSize: font.xs, textAlign: "center" },
 	addGroup: {
@@ -556,7 +556,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		cursor: "pointer",
 		whiteSpace: "nowrap",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 })
 
@@ -1353,7 +1353,7 @@ const bar = stylex.create({
 		transitionProperty: "background-color, color, border-color, box-shadow",
 		transitionDuration: { default: motion.fast, "@media (prefers-reduced-motion: reduce)": "0s" },
 		transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 1,
 	},
 	tabActive: {
@@ -1441,7 +1441,7 @@ const bar = stylex.create({
 	renameInput: {
 		width: "14ch",
 		cursor: "text",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	confirm: { flexWrap: "wrap" },
 	// a delete confirmation takes its own line under the tabs
@@ -1456,7 +1456,7 @@ const bar = stylex.create({
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, cursor: "pointer",
 		transitionProperty: "background-color, color, border-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 1,
 	},
 	layoutTileOn: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } }, color: color.fg, borderColor: color.controlLine },
 	layoutTileGlyph: { fontSize: font.base, lineHeight: 1 },
@@ -1470,7 +1470,7 @@ const bar = stylex.create({
 		height: `calc(${density.control} - 6px)`, paddingInline: space.md, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control,
 		backgroundColor: "transparent", color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontFamily: "inherit", fontSize: font.xs, fontWeight: weight.medium, cursor: "pointer",
 		transitionProperty: "background-color, color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 1,
 	},
 	displayChipOn: { backgroundColor: color.selected, color: color.fg, borderColor: color.controlLine },
 	sortList: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
@@ -1501,7 +1501,7 @@ const bar = stylex.create({
 		fontSize: font.sm,
 		cursor: { default: "pointer", ":is([aria-disabled])": "default" },
 		opacity: { default: 1, ":is([aria-disabled])": 0.35 },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 })
 

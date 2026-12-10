@@ -110,7 +110,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		transitionProperty: "background-color, color",
 		transitionDuration: motion.fast,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 1,
 		position: "relative",
 		// a fingertip needs more than an 18px chip: the hit area grows, the chip doesn't
@@ -323,7 +323,7 @@ const sourceStyles = stylex.create({
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		transitionProperty: "background-color",
 		transitionDuration: motion.fast,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
 	gone: { opacity: 0.6 },

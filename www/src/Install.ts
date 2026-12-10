@@ -5,7 +5,7 @@ import { itemUrl } from "../../scripts/catalog.ts"
 import { CopyIcon } from "./Copy.ts"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../src/Sx.ts"
-import { color, family } from "../../src/tokens.stylex.ts"
+import { color, family, stroke } from "../../src/tokens.stylex.ts"
 
 // The install command for a registry item: one line with npx, and a small menu for another
 // package manager. The source link beside it is the route for copying files by hand.
@@ -45,7 +45,7 @@ const styles = stylex.create({
 		fontWeight: 500,
 		lineHeight: 1,
 		cursor: "pointer",
-		outline: { default: null, ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: null, ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 1,
 	},
 })

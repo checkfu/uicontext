@@ -138,7 +138,7 @@ const styles = stylex.create({
 		fontSize: font.xs,
 	},
 	body: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0, flexGrow: 1, paddingTop: 1 },
-	entry: { borderRadius: `calc(${corner.control} - 2px)`, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2 },
+	entry: { borderRadius: `calc(${corner.control} - 2px)`, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 2 },
 	line: {
 		margin: 0,
 		display: "flex",
@@ -186,7 +186,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		cursor: "pointer",
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	skeleton: { height: 12, marginBlock: space.md, borderRadius: corner.tag, backgroundColor: color.hover },
 	empty: { color: color.faint },
@@ -212,7 +212,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		cursor: "pointer",
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	// a fingertip gets 40px to press without the entry's line growing to 40px
 	restore: { minHeight: { default: null, "@media (pointer: coarse)": density.control }, marginBlock: { default: null, "@media (pointer: coarse)": -9 } },

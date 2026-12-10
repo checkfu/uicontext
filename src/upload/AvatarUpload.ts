@@ -157,7 +157,7 @@ const styles = stylex.create({
 	upload: { position: "relative", overflow: "hidden" },
 	input: { position: "absolute", inset: 0, opacity: 0, cursor: { default: "pointer", ":disabled": "not-allowed" }, fontSize: 0 },
 	// the label is the button; the keyboard focuses the input inside it
-	focusRing: { outline: { default: "none", ":has(> input:focus-visible)": `2px solid ${color.focusRing}` }, outlineOffset: 2 },
+	focusRing: { outline: { default: "none", ":has(> input:focus-visible)": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 2 },
 	hint: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.4, overflowWrap: "anywhere" },
 	error: { margin: 0, color: color.danger, fontSize: font.sm, lineHeight: 1.4, overflowWrap: "anywhere" },
 	crop: { display: "grid", gap: space.md, inlineSize: "min(100%, 26rem)", marginInline: "auto" },

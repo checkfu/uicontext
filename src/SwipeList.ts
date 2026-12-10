@@ -91,7 +91,7 @@ const styles = stylex.create({
 	link: {
 		color: "inherit",
 		textDecoration: "none",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 		"::after": { content: "''", position: "absolute", inset: 0 },
 	},
@@ -127,7 +127,7 @@ const styles = stylex.create({
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "transform, background-color",
 		transitionDuration: motion.fast,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	empty: { margin: 0, paddingBlock: space.xl, paddingInline: space.lg, textAlign: "center", fontSize: font.sm, color: color.muted },
 })

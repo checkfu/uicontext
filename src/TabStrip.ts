@@ -254,7 +254,7 @@ const styles = stylex.create({
 		cursor: "default",
 		userSelect: "none",
 		outline: { default: "none", ":focus-visible": "2px solid transparent" }, outlineOffset: -2,
-		boxShadow: { default: "none", ":focus-visible": `inset 0 0 0 2px ${color.focusRing}` },
+		boxShadow: { default: "none", ":focus-visible": `inset 0 0 0 ${stroke.focus} ${color.focusRing}` },
 	},
 	// a tab with no × keeps the same room at its end
 	tabFixed: { paddingInlineEnd: space.lg },
@@ -275,7 +275,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		// shown on the open tab, on a hovered one, and always for a finger
 		opacity: { default: 0, "@media (pointer: coarse)": 1, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, ":focus-visible": 1 },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "opacity, background-color, transform",
 		transitionDuration: motion.fast,
@@ -308,7 +308,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", [hover]: { default: "transparent", ":hover": color.hover } },
 		color: color.muted,
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "transform, background-color",
 		transitionDuration: motion.fast,

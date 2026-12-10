@@ -96,7 +96,7 @@ const styles = stylex.create({
 		color: { default: color.faint, ":is([data-moving])": color.fg },
 		cursor: { default: "grab", ":is([data-moving])": "grabbing", ":disabled": "not-allowed" },
 		touchAction: "none",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		"::after": { content: touchArea.content, position: "absolute", inset: touchArea.reach },
 	},
 	number: {

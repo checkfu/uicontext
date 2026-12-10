@@ -79,7 +79,7 @@ const styles = stylex.create({
 		borderInlineStartColor: color.danger,
 		borderRadius: `calc(${corner.card} - 4px)`,
 		backgroundColor: `color-mix(in srgb, ${color.danger} 5%, ${color.panel})`,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
 	summaryTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, color: color.fg },
@@ -93,7 +93,7 @@ const styles = stylex.create({
 		textUnderlineOffset: 3,
 		overflowWrap: "anywhere",
 		borderRadius: `calc(${corner.control} - 2px)`,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 1,
 		// a finger needs room
 		display: { default: "inline", "@media (pointer: coarse)": "inline-block" },

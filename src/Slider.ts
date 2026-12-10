@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { formatNumber } from "./domain/Format.ts"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, weight, stroke } from "./tokens.stylex.ts"
 
 // Slider: pick a number, or a range, by dragging along a track. The kit's `Slider` owns the pointer,
 // the keys and the hidden range inputs; this draws the track, the thumbs, the marks and a bubble with
@@ -76,7 +76,7 @@ const styles = stylex.create({
 		transitionProperty: "transform, box-shadow",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,
-		outline: { default: "none", ":has(input:focus-visible)": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":has(input:focus-visible)": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 		// a bigger target than the thumb you see
 		"::before": { content: '""', position: "absolute", inset: `min(-10px, ${touchArea.reach})`, borderRadius: corner.pill },

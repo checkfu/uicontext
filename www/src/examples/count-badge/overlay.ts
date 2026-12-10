@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Avatar } from "../../../../src/Avatar.ts"
 import { CountOverlay, countWords } from "../../../../src/CountBadge.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, density, font, motion, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	row: { display: "flex", alignItems: "center", gap: space.xl },
@@ -21,7 +21,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "background-color, transform",
 		transitionDuration: motion.fast,

@@ -18,7 +18,7 @@ export const directory = stylex.create({
 	search: { width: { default: "16rem", [narrow]: "100%" } },
 	card: { borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel, overflow: "hidden" },
 	link: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: density.control, color: color.fg, fontWeight: weight.medium, textDecoration: "none",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
 	linkText: { display: "grid", minWidth: 0 },
 	ellipsis: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "28ch" },
 	quiet: { color: color.muted, fontWeight: weight.regular, fontSize: font.xs },

@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { splitMentions } from "./Mention.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, font, motion, space, weight } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space, weight, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 
 // Messaging: the pieces of a one-to-one conversation with an agent, as a messaging app draws it.
@@ -60,7 +60,7 @@ const styles = stylex.create({
 		// a finger gets 44px around it
 		position: { default: null, "@media (pointer: coarse)": "relative" },
 		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
-		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` } },
 	icon: { flexShrink: 0 },
 	divider: { display: "block", marginBlock: space.lg, color: color.faint, fontSize: font.xs, fontWeight: weight.medium, textAlign: "center", fontVariantNumeric: "tabular-nums" },
 })

@@ -328,7 +328,7 @@ const styles = stylex.create({
 	resultLink: {
 		color: "inherit",
 		textUnderlineOffset: 2,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	actions: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	editor: {

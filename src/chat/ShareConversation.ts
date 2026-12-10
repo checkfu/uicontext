@@ -71,7 +71,7 @@ const styles = stylex.create({
 		fontFamily: family.mono,
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
 		textOverflow: "ellipsis",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	stale: {
 		display: "flex",

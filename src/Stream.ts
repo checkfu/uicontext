@@ -69,7 +69,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		listStyle: "none",
 		userSelect: "none",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		transitionProperty: "color",
 		transitionDuration: motion.fast,
 		"::-webkit-details-marker": { display: "none" },
@@ -147,7 +147,7 @@ const styles = stylex.create({
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
 		transitionProperty: "background-color, color",
 		transitionDuration: motion.fast,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	codeWrap: { whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
 	// the folded block fades out at its last shown line
@@ -164,7 +164,7 @@ const styles = stylex.create({
 		fontSize: font.xs,
 		fontWeight: weight.medium,
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
 	codePre: {
@@ -177,7 +177,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		lineHeight: 1.6,
 		tabSize: 2,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
 })

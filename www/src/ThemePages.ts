@@ -11,7 +11,7 @@ import { ThemeSpec, typeStyle } from "../../src/ThemeSpec.ts"
 import * as themeStyles from "../../src/themes.stylex.ts"
 import { type ThemeName, themeNames, themeValues } from "../../src/themeValues.ts"
 import { tint } from "../../src/tints.stylex.ts"
-import { color, corner, elevation, font, motion, signal, space } from "../../src/tokens.stylex.ts"
+import { color, corner, elevation, font, motion, signal, space, stroke } from "../../src/tokens.stylex.ts"
 import { templateThemes } from "../../tokens/source.ts"
 import { blockHref } from "./BlockCatalog.ts"
 import { CodeBlock } from "./CodeBlock.ts"
@@ -74,7 +74,7 @@ const styles = stylex.create({
 		fontWeight: 500,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		transform: { default: null, ":active": `scale(${motion.press})` },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: "2px",
 	},
 	grid: { display: "grid", gap: space.xl, gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 340px), 1fr))" },
@@ -95,7 +95,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,
 		transform: { default: null, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "translateY(-2px)" }, ":active": `scale(${motion.press})` },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: "3px",
 	},
 	cardHead: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: space.md, minWidth: 0 },

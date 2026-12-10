@@ -13,7 +13,7 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
 import { tint } from "../../../../tints.stylex.ts"
-import { color, corner, font, motion, space, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, weight, stroke } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { company, type Notice } from "../../domain/Dashboard.ts"
@@ -63,13 +63,13 @@ const styles = stylex.create({
 	unread: { backgroundColor: tint.accentWash },
 	link: { display: "grid", gap: 2, flexGrow: 1, minWidth: 0, color: color.fg, textDecoration: "none", fontSize: font.sm, lineHeight: 1.45, outline: "none",
 		"::after": { content: "''", position: "absolute", inset: 0, borderRadius: corner.control },
-		":focus-visible::after": { outline: `2px solid ${color.focusRing}`, outlineOffset: -2 } },
+		":focus-visible::after": { outline: `${stroke.focus} solid ${color.focusRing}`, outlineOffset: -2 } },
 	what: { overflowWrap: "anywhere" },
 	strong: { fontWeight: weight.semibold },
 	excerpt: { color: color.muted, overflowWrap: "anywhere" },
 	time: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	dot: { position: "relative", zIndex: 1, display: "grid", placeItems: "center", flexShrink: 0, width: 28, height: 28, padding: 0, borderWidth: 0, borderRadius: corner.pill,
-		backgroundColor: "transparent", cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
+		backgroundColor: "transparent", cursor: "pointer", outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` } },
 	dotMark: { width: 8, height: 8, borderRadius: corner.pill, boxShadow: `inset 0 0 0 1.5px ${color.lineStrong}` },
 	dotOn: { backgroundColor: color.accent, boxShadow: "none" },
 })

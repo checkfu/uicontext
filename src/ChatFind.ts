@@ -61,7 +61,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		// 16px on a touch screen, so the phone doesn't zoom in on focus
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	count: { flexShrink: 0, minInlineSize: 64, textAlign: "end", color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	none: { color: color.faint },

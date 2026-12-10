@@ -58,7 +58,7 @@ const styles = stylex.create({
 		paddingBlock: space.sm, paddingInline: space.lg, borderWidth: 0, backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: color.fg, fontFamily: "inherit", textAlign: "start", cursor: "pointer",
 		transitionProperty: "background-color", transitionDuration: motion.fast,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
 	},
 	selected: { backgroundColor: { default: color.selected, "@media (hover: hover) and (pointer: fine)": color.selected } },
 	past: { color: color.muted },

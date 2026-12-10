@@ -90,7 +90,7 @@ const termStyles = stylex.create({
 		borderColor: color.line,
 		backgroundColor: color.app,
 		color: color.fg,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	log: { margin: 0, padding: 0 },
 	// the space between one command and the next
@@ -123,7 +123,7 @@ const termStyles = stylex.create({
 		width: "fit-content",
 		borderRadius: corner.tag,
 		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	earlierText: { margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: color.muted },
 	cursor: {
@@ -363,7 +363,7 @@ const treeStyles = stylex.create({
 		font: "inherit",
 		textAlign: "start",
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 		listStyle: "none",
 		"::-webkit-details-marker": { display: "none" },
@@ -618,7 +618,7 @@ const editorStyles = stylex.create({
 		resize: "vertical",
 		backgroundColor: "transparent",
 		color: color.fg,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 		whiteSpace: "pre",
 		overflowWrap: "normal",
@@ -631,7 +631,7 @@ const editorStyles = stylex.create({
 		overflow: "auto",
 		overscrollBehavior: "contain",
 		counterReset: "line",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
 	line: {
@@ -824,7 +824,7 @@ const switchStyles = stylex.create({
 		transitionProperty: "background-color, color, box-shadow",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	on: { backgroundColor: color.panel, color: color.fg, boxShadow: `${elevation.control}, 0 0 0 ${stroke.hairline} ${color.line}` },
 	badge: {

@@ -106,7 +106,7 @@ const styles = stylex.create({
 	propLabel: { color: color.muted, fontSize: font.sm, margin: 0 },
 	propValue: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, margin: 0, fontSize: font.sm, minWidth: 0 },
 	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, height: `calc(${density.control} - 6px)`, paddingInline: space.sm, borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
-	chipLink: { color: color.fg, textDecoration: "none", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } } },
+	chipLink: { color: color.fg, textDecoration: "none", outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } } },
 	faces: { display: "inline-flex", alignItems: "center" },
 	face: { marginInlineStart: -4 },
 	card: { display: "grid", gap: space.md, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },

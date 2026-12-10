@@ -177,7 +177,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	footer: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap-reverse" },
 	footEnd: { display: "flex", gap: space.sm, marginInlineStart: "auto" },

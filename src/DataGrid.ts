@@ -1016,7 +1016,7 @@ const styles = stylex.create({
 		color: "inherit",
 		cursor: "pointer",
 		fontSize: font.sm,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	viewport: {
 		position: "relative",
@@ -1024,7 +1024,7 @@ const styles = stylex.create({
 		minHeight: 0,
 		overflow: "auto",
 		overscrollBehavior: "contain",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 		// a fade 32px wide sits just past the right edge, so nothing fades until the grid scrolls
 		// sideways; the scroll timeline slides it in while columns remain to the right
@@ -1068,7 +1068,7 @@ const styles = stylex.create({
 		borderInlineEndColor: stylex.firstThatWorks(gridVars.line, color.line),
 		userSelect: "none",
 		cursor: "default",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
 	thInner: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
@@ -1120,7 +1120,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		fontSize: font.xs,
 		cursor: { default: "pointer", ":disabled": "default" },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	frozenTitle: {
 		position: "sticky",
@@ -1176,7 +1176,7 @@ const styles = stylex.create({
 		overflow: "hidden",
 		textOverflow: "ellipsis",
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	// "Calculate" shows only when the pointer is over the row, or the button has focus; a touch screen always shows it
 	calcEmpty: {
@@ -1219,7 +1219,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		textAlign: "start",
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
 	menuDanger: { color: color.danger },
@@ -1233,7 +1233,7 @@ const styles = stylex.create({
 		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontSize: font.lg,
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
 	groupRow: {},
@@ -1246,7 +1246,7 @@ const styles = stylex.create({
 		borderBottomStyle: "solid",
 		borderBottomColor: stylex.firstThatWorks(gridVars.line, color.line),
 		cursor: "default",
-		outline: { default: "none", ":focus": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
 	groupInner: {
@@ -1308,7 +1308,7 @@ const styles = stylex.create({
 		borderInlineEndStyle: "solid",
 		borderInlineEndColor: stylex.firstThatWorks(gridVars.line, color.line),
 		cursor: "default",
-		outline: { default: "none", ":focus": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
 	tdEditing: { paddingInline: 0, outline: { default: "none", ":focus": "2px solid transparent" } },
@@ -1508,7 +1508,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		fontSize: font.sm,
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	footer: {
 		display: "flex",

@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import type { FieldControlAttrs } from "../../FormControls.ts"
 import { Input } from "../../FormControls.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, font, motion, space, weight } from "../../tokens.stylex.ts"
+import { color, corner, font, motion, space, weight, stroke } from "../../tokens.stylex.ts"
 import { PathIcon, eyeIcon, eyeOffIcon } from "./Icons.ts"
 
 // A password field with a Show button inside it, and a strength meter for new passwords. The meter
@@ -64,7 +64,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	meter: { display: "flex", flexDirection: "column", gap: space.sm },
 	bars: { display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: space.xs },

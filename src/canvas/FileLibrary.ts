@@ -70,7 +70,7 @@ const styles = stylex.create({
 	pressable: {
 		cursor: "pointer",
 		borderColor: { default: color.line, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "border-color, transform",

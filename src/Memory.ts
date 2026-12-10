@@ -110,7 +110,7 @@ const styles = stylex.create({
 	head: { display: "flex", alignItems: "flex-start", gap: space.md, flexWrap: "wrap" },
 	tools: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap" },
 	search: { flexGrow: 1, flexBasis: "12rem", minWidth: 0 },
-	importLabel: { position: "relative", ":focus-within": { outline: `2px solid ${color.focusRing}`, outlineOffset: 2 } },
+	importLabel: { position: "relative", ":focus-within": { outline: `${stroke.focus} solid ${color.focusRing}`, outlineOffset: 2 } },
 	// the file input covers its label, so a click anywhere on it opens the picker
 	fileInput: { position: "absolute", inset: 0, opacity: 0, cursor: "pointer", fontSize: 0 },
 	headText: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
@@ -134,7 +134,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 		"::before": {
 			content: '""',
@@ -186,7 +186,7 @@ const styles = stylex.create({
 	row: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap" },
 	actions: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, marginInlineStart: "auto" },
 	meta: { flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
-	link: { color: color.muted, textUnderlineOffset: 2, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
+	link: { color: color.muted, textUnderlineOffset: 2, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` } },
 	readOnly: { fontSize: font.xs, color: color.faint, fontStyle: "italic" },
 	error: { margin: 0, fontSize: font.sm, color: color.danger },
 	textarea: { height: "auto", minHeight: 64, paddingBlock: space.sm, lineHeight: 1.5, resize: "vertical", fieldSizing: "content" },

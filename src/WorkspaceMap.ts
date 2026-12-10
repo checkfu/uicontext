@@ -4,7 +4,7 @@ import { connectionsOf, type MapItem, type MapTone, neighbourhood, placeMap } fr
 import { labels } from "./Locale.ts"
 import { workspaceMapLabels } from "./locale/en/workspaceMap.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, font, motion, space, weight } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space, weight, stroke } from "./tokens.stylex.ts"
 import { WorkspaceMapEvents, WorkspaceMapLogic, WorkspaceMapMessage, WorkspaceMapProps } from "./WorkspaceMap.core.ts"
 
 // A workspace map: its parts in columns, the lines between them read from what runs. Point at a part
@@ -47,7 +47,7 @@ const styles = stylex.create({
 		position: "absolute", boxSizing: "border-box", display: "grid", alignContent: "center", gap: 2, paddingInline: space.md,
 		borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderInlineStartWidth: 3, borderRadius: corner.card,
 		backgroundColor: { default: color.raised, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.fg, textDecoration: "none",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 2,
 		transitionProperty: "opacity, background-color", transitionDuration: { default: motion.base, "@media (prefers-reduced-motion: reduce)": "0ms" }, transitionTimingFunction: motion.easeOut,
 	},
 	muted: { borderStyle: "dashed" },

@@ -146,7 +146,7 @@ const styles = stylex.create({
 		textUnderlineOffset: 2,
 		cursor: "pointer",
 		borderRadius: corner.tag,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	targetText: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	body: { minWidth: 0, fontSize: font.sm },

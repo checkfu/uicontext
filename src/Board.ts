@@ -499,7 +499,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		fontWeight: weight.medium,
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	stripLabel: { writingMode: "vertical-rl", maxHeight: 240 },
 	quickAdd: { margin: 0, paddingInline: space.sm, paddingBottom: space.sm, flexShrink: 0 },
@@ -517,7 +517,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
 		boxShadow: elevation.control,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	emptyAdd: {
 		display: "flex",
@@ -528,7 +528,7 @@ const styles = stylex.create({
 		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	add: {
 		width: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
@@ -543,7 +543,7 @@ const styles = stylex.create({
 		fontSize: font.lg,
 		lineHeight: 1,
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	viewport: {
 		flexGrow: 1,
@@ -572,7 +572,7 @@ const styles = stylex.create({
 		backgroundColor: boardCard.background,
 		boxShadow: elevation.card,
 		cursor: "default",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 1,
 		// hover colors arrive at once and linger as they leave, like every highlight; a drag's fade and
 		// lift keep their own pace
@@ -584,7 +584,7 @@ const styles = stylex.create({
 		transitionTimingFunction: motion.ease,
 	},
 	cardCompact: { gap: space.sm, padding: space.md },
-	cardPeeked: { boxShadow: `0 0 0 2px ${color.focusRing}` },
+	cardPeeked: { boxShadow: `0 0 0 ${stroke.focus} ${color.focusRing}` },
 	cardMenuOpen: { backgroundColor: color.hover },
 	cardSelected: {
 		borderColor: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
@@ -640,7 +640,7 @@ const styles = stylex.create({
 		},
 		transitionProperty: "opacity, background-color, color",
 		transitionDuration: { default: motion.fast, "@media (prefers-reduced-motion: reduce)": "0s" },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	anchor: {
 		position: "absolute",
@@ -706,7 +706,7 @@ const styles = stylex.create({
 		color: "inherit",
 		cursor: "pointer",
 		fontSize: font.sm,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	empty: {
 		marginInline: space.xs,

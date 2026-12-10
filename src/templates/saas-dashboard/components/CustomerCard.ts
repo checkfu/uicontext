@@ -14,7 +14,7 @@ import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, font, space, weight } from "../../../tokens.stylex.ts"
+import { color, corner, font, space, weight, stroke } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { type Activity, activityIcon as kindIcon, statusLabel, statusTone } from "../domain/Dashboard.ts"
@@ -82,7 +82,7 @@ const styles = stylex.create({
 	hint: { margin: 0, color: color.faint, fontSize: font.xs },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
 	open: { display: "inline-flex", alignItems: "center", gap: space.xs, fontSize: font.sm, color: color.accent, textDecoration: "none", borderRadius: corner.tag,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` } },
 })
 
 export const CustomerCardNoDeps = Html.component({

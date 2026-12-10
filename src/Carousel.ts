@@ -170,7 +170,7 @@ const styles = stylex.create({
 		scrollbarWidth: "none",
 		"::-webkit-scrollbar": { display: "none" },
 		borderRadius: corner.card,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
 	slide: {
@@ -209,7 +209,7 @@ const styles = stylex.create({
 		transitionProperty: "opacity, transform",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
 	prev: { insetInlineStart: -12 },
@@ -227,7 +227,7 @@ const styles = stylex.create({
 		backgroundColor: "transparent",
 		cursor: "pointer",
 		WebkitTapHighlightColor: "transparent",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		borderRadius: corner.pill,
 		"::after": {
 			content: '""',

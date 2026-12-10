@@ -24,7 +24,7 @@ const styles = stylex.create({
 		inlineSize: "100%", boxSizing: "border-box", minBlockSize: 120, resize: "vertical", paddingInline: space.md, paddingBlock: space.sm,
 		borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.lineStrong, backgroundColor: color.app, color: color.fg,
 		fontFamily: family.mono, fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" }, lineHeight: 1.6,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	actions: { display: "flex", gap: space.xs, justifyContent: "flex-end" },
 })

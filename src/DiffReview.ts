@@ -125,7 +125,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
 		resize: "vertical",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	row: { display: "flex", alignItems: "center", gap: space.sm, justifyContent: "flex-end" },
 	hint: { display: { default: "inline-flex", "@media (pointer: coarse)": "none" }, alignItems: "center", gap: space.xs, marginInlineEnd: "auto", fontSize: font.xs, color: color.faint },

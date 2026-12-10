@@ -96,7 +96,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color, color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
 	chevron: {
@@ -140,7 +140,7 @@ const styles = stylex.create({
 			":focus-visible": color.hover,
 			":is([aria-current=page])": color.selected,
 		},
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
 	linkLabel: { fontSize: font.sm, fontWeight: weight.medium, lineHeight: 1.35 },

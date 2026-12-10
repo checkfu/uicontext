@@ -61,7 +61,7 @@ const styles = stylex.create({
 		textDecorationThickness: 1,
 		textUnderlineOffset: 3,
 		borderRadius: corner.tag,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
 })

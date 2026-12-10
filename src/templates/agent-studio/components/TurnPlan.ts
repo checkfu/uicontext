@@ -18,7 +18,7 @@ const styles = stylex.create({
 		display: "flex", alignItems: "center", gap: space.sm, minBlockSize: { default: 32, [coarse]: 44 }, paddingInline: space.md, listStyle: "none", cursor: "pointer",
 		fontSize: font.sm, color: color.fg,
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
 		"::-webkit-details-marker": { display: "none" },
 	},
 	title: { fontWeight: weight.semibold },

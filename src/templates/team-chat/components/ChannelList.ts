@@ -116,7 +116,7 @@ const pressable = {
 	transitionProperty: "transform, background-color, color",
 	transitionDuration: motion.fast,
 	transitionTimingFunction: motion.easeOut,
-	outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	outlineOffset: 1,
 } as const
 
@@ -201,7 +201,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	// a native select drawn as a pill or chip
 	pill: {
@@ -261,7 +261,7 @@ const styles = stylex.create({
 		borderRadius: `calc(${corner.card} - 4px)`,
 		backgroundColor: color.panel,
 		boxShadow: `0 0 0 ${stroke.hairline} ${color.line}, ${elevation.card}`,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		fontSize: font.sm,
 	},
 	cardTitle: { margin: 0, fontFamily: typography.cardTitleFamily, fontWeight: typography.cardTitleWeight, letterSpacing: typography.cardTitleTracking, overflowWrap: "anywhere" },

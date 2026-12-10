@@ -95,7 +95,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
 	chevron: { transitionProperty: "transform", transitionDuration: motion.base, transitionTimingFunction: motion.easeOut, transform: { default: "none", ":is([data-popup-open] *)": "rotate(180deg)" } },

@@ -74,7 +74,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	words: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	empty: { color: color.faint },

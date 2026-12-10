@@ -4,7 +4,7 @@ import { Avatar } from "../../../Avatar.ts"
 import { formatAge } from "../../../domain/Time.ts"
 import { Spoken } from "../../../Spoken.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, font, motion, space, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, weight, stroke } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import type { Overview, Task } from "../domain/Work.ts"
 import { homeHref, scheduledHref, taskHref } from "../routes.ts"
@@ -25,7 +25,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
 		fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, textAlign: "start", textDecoration: "none", cursor: "pointer",
 		transitionProperty: "background-color, color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 	},
 	newTask: { color: color.fg },

@@ -55,7 +55,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color, transform, color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	warn: { color: color.caution },
 	full: { color: color.danger },

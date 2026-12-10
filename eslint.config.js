@@ -50,6 +50,12 @@ const FOCUS_RING = {
 	message: "This focus ring disappears in forced colors. Replace outline \"none\" with { default: \"none\", \":focus-visible\": \"2px solid transparent\" }.",
 }
 
+// A focus ring's width comes from the theme (stroke.focus), so a theme can draw it thicker or finer.
+const FOCUS_WIDTH = {
+	selector: "TemplateLiteral:has(> MemberExpression[object.name='color'][property.name='focusRing']) > TemplateElement[value.raw=/\\d(\\.\\d+)?px solid $/]",
+	message: "Draw the focus ring `${stroke.focus} solid ${color.focusRing}`, so the theme sets its width.",
+}
+
 // Text hidden for screen readers comes from one style, visuallyHidden in src/Sx.ts.
 const HIDDEN = {
 	selector: "CallExpression[callee.object.name='stylex'][callee.property.name='create'] Property[key.name='clipPath'] > Literal[value='inset(50%)']",
@@ -639,16 +645,16 @@ export default [
 			"@stylexjs/no-unused": "error",
 			"@stylexjs/enforce-extension": "error",
 			"mobile/input-font-size": "error",
-			"no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile],
+			"no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, FOCUS_WIDTH],
 		},
 	},
 	{
 		files: ["src/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN, ON_FILL] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN, ON_FILL, FOCUS_WIDTH] },
 	},
 	{
 		files: ["src/templates/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, DOCUMENT_QUERY, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN, ON_FILL] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, DOCUMENT_QUERY, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN, ON_FILL, FOCUS_WIDTH] },
 	},
 	{
 		files: ["src/**/*.ts"],

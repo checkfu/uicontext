@@ -6,7 +6,7 @@ import { Button } from "../../Button.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { Input } from "../../FormControls.ts"
 import { sx, visuallyHidden } from "../../Sx.ts"
-import { color, corner, density, font, motion, space } from "../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../tokens.stylex.ts"
 import { emailProblem, isPending, outcomeOf } from "../saas/form.ts"
 import { PathIcon, alertIcon, checkIcon } from "../saas/Icons.ts"
 import { localeSource } from "../../Locale.ts"
@@ -93,7 +93,7 @@ const styles = stylex.create({
 		textUnderlineOffset: 3,
 		cursor: "pointer",
 		borderRadius: corner.tag,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
 })

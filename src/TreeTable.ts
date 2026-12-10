@@ -291,7 +291,7 @@ const styles = stylex.create({
 			":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover },
 			":is([aria-selected=true])": color.selected,
 		},
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 		cursor: "default",
 	},
@@ -306,7 +306,7 @@ const styles = stylex.create({
 		borderBlockEndWidth: stroke.hairline,
 		borderBlockEndStyle: "solid",
 		borderBlockEndColor: stylex.firstThatWorks(gridVars.line, color.line),
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
 	// a touch row is 44px inside its rule, so the cells that clip still hold a 44px target

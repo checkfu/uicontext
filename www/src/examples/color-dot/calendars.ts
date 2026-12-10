@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { ColorDot } from "../../../../src/ColorDot.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, density, font, motion, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	list: { display: "grid", gap: space.xxs, inlineSize: "min(100%, 16rem)", margin: 0, padding: 0, listStyle: "none" },
@@ -23,7 +23,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		textAlign: "start",
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		transitionProperty: "background-color, color",
 		transitionDuration: motion.fast,
 	},

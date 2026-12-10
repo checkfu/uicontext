@@ -34,7 +34,7 @@ export const chrome = stylex.create({
 		color: { default: color.fg, ":disabled": color.faint },
 		fontFamily: "inherit",
 		cursor: { default: "pointer", ":disabled": "default" },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 		scale: { default: 1, ":active:not(:disabled)": 0.97 },
 		transitionProperty: "scale, background-color",

@@ -93,7 +93,7 @@ const styles = stylex.create({
 		textUnderlineOffset: 4,
 		textDecorationThickness: 1,
 		borderRadius: corner.tag,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
 	text: { margin: 0, fontSize: font.lg, lineHeight: 1.6, color: color.muted, maxInlineSize: "65ch" },
@@ -124,7 +124,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color, border-color",
 		transitionDuration: motion.fast,
 		minInlineSize: 0,
-		outline: { default: "none", ":has(a:focus-visible)": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":has(a:focus-visible)": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
 	lead: {

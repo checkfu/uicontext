@@ -22,7 +22,7 @@ const styles = stylex.create({
 	titleRow: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm, minWidth: 0 },
 	titleButton: { padding: 0, margin: 0, borderWidth: 0, backgroundColor: "transparent", color: "inherit", font: "inherit", textAlign: "start", cursor: "pointer",
 		borderRadius: `calc(${corner.control} - 2px)`, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, textDecorationColor: color.lineStrong, textUnderlineOffset: 4,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2, overflowWrap: "anywhere",
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 2, overflowWrap: "anywhere",
 		// a finger gets 44px of height on the one-line name
 		position: { default: null, "@media (pointer: coarse)": "relative" },
 		"::after": { content: touchArea.content, position: "absolute", insetInline: 0, insetBlock: touchArea.reach } },
@@ -34,7 +34,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontSize: font.sm, fontWeight: weight.medium, textDecoration: "none", borderBottomWidth: 2, borderBottomStyle: "solid", borderBottomColor: "transparent",
 		marginBottom: -1, transitionProperty: "color, border-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderStartStartRadius: `calc(${corner.control} - 2px)`, borderStartEndRadius: `calc(${corner.control} - 2px)` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, borderStartStartRadius: `calc(${corner.control} - 2px)`, borderStartEndRadius: `calc(${corner.control} - 2px)` },
 	current: { color: color.fg, borderBottomColor: color.fg },
 	count: { color: color.faint, fontVariantNumeric: "tabular-nums" },
 	on: { color: color.success },

@@ -55,7 +55,7 @@ const styles = stylex.create({
 		display: "flex", gap: space.md, alignItems: "flex-start", padding: space.lg, borderRadius: corner.card, textDecoration: "none", color: color.fg,
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
 		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	cardText: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0, flexGrow: 1 },
 	cardTitle: { fontWeight: weight.semibold, fontSize: font.base, overflowWrap: "anywhere" },

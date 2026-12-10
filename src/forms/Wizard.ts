@@ -81,7 +81,7 @@ const styles = stylex.create({
 		letterSpacing: "-0.01em",
 		color: color.fg,
 		borderRadius: corner.tag,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
 	lead: { margin: 0, fontSize: font.sm, color: color.muted, maxInlineSize: "65ch" },

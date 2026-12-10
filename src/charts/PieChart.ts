@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx } from "../Sx.ts"
-import { color, font, motion, space, weight } from "../tokens.stylex.ts"
+import { color, font, motion, space, weight, stroke } from "../tokens.stylex.ts"
 import { ChartDatum, ChartFormat, ChartStatus } from "./Data.ts"
 import { formatShort, formatValue } from "./Format.ts"
 import { series } from "./chart.stylex.ts"
@@ -80,7 +80,7 @@ const styles = stylex.create({
 		justifyItems: "stretch",
 		gap: { default: space.lg, "@container (min-width: 420px)": space.xxl },
 	},
-	figure: { position: "relative", justifySelf: { default: "center", "@container (min-width: 420px)": "start" }, aspectRatio: "1", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 4, borderRadius: "50%", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" },
+	figure: { position: "relative", justifySelf: { default: "center", "@container (min-width: 420px)": "start" }, aspectRatio: "1", outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 4, borderRadius: "50%", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" },
 	size: (size: string) => ({ inlineSize: size, maxInlineSize: "100%" }),
 	svg: { display: "block", inlineSize: "100%", blockSize: "100%", overflow: "visible" },
 	slice: {

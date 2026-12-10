@@ -7,7 +7,7 @@ import { Menu } from "../Menu.ts"
 import { ScrollArea } from "../ScrollArea.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { type Style, sx } from "../Sx.ts"
-import { color, corner, density, elevation, motion, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, motion, space, stroke } from "../tokens.stylex.ts"
 import type { CanvasMode, CanvasTool } from "./Viewport.core.ts"
 import { type ToolbarGroup, toolIconPaths } from "./tools.ts"
 import { labels, localeSource } from "../Locale.ts"
@@ -56,7 +56,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: color.fg,
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 		scale: { default: 1, ":active": 0.94 },
 		transitionProperty: "scale",

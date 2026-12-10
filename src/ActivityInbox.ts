@@ -83,7 +83,7 @@ const styles = stylex.create({
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "background-color, color, transform",
 		transitionDuration: motion.fast,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	filterOn: { borderColor: color.fg, backgroundColor: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, color: color.panel },
 	filterCount: { fontVariantNumeric: "tabular-nums", opacity: 0.75 },
@@ -98,7 +98,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		fontWeight: weight.medium,
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	list: { margin: 0, padding: 0, listStyle: "none", overflowY: "auto", overscrollBehavior: "contain", minHeight: 0 },
 	item: {
@@ -142,7 +142,7 @@ const styles = stylex.create({
 		// the whole row opens the message
 		"::after": { content: "''", position: "absolute", inset: 0 },
 	},
-	linkFocus: { outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2 },
+	linkFocus: { outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2 },
 	what: { fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 	whatUnread: { color: color.fg, fontWeight: weight.semibold },
 	snippet: { fontSize: font.sm, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflowWrap: "anywhere" },
@@ -160,7 +160,7 @@ const styles = stylex.create({
 		fontSize: font.xs,
 		cursor: "pointer",
 		opacity: { default: 1, "@media (hover: hover) and (pointer: fine)": { default: 0, [stylex.when.ancestor(":hover")]: 1, ":focus-visible": 1 } },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	empty: { margin: 0, paddingInline: space.lg, paddingBlock: space.xxl, textAlign: "center", fontSize: font.sm, color: color.muted },
 })

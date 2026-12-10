@@ -129,7 +129,7 @@ const SkillLibraryAgent = Agent.contract({
 })
 
 const styles = stylex.create({
-	importLabel: { position: "relative", ":focus-within": { outline: `2px solid ${color.focusRing}`, outlineOffset: 2 } },
+	importLabel: { position: "relative", ":focus-within": { outline: `${stroke.focus} solid ${color.focusRing}`, outlineOffset: 2 } },
 	// the file input covers its label, so a click anywhere on it opens the picker
 	fileInput: { position: "absolute", inset: 0, opacity: 0, cursor: "pointer", fontSize: 0 },
 	noMatch: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap", color: color.muted, fontSize: font.sm },
@@ -177,13 +177,13 @@ const styles = stylex.create({
 		color: "inherit",
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		textUnderlineOffset: 2,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	description: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.45 },
 	meta: { margin: 0, fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	body: { margin: 0, fontSize: font.sm },
 	// one line, as tall as a finger needs on a touch screen
-	summary: { cursor: "pointer", fontSize: font.xs, lineHeight: { default: null, "@media (pointer: coarse)": density.control }, color: color.muted, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
+	summary: { cursor: "pointer", fontSize: font.xs, lineHeight: { default: null, "@media (pointer: coarse)": density.control }, color: color.muted, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` } },
 	pre: {
 		marginTop: space.sm,
 		marginBottom: 0,
@@ -217,7 +217,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
 		opacity: { default: 1, ":disabled": 0.5 },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 		"::before": {
 			content: '""',

@@ -246,7 +246,7 @@ const cardStyles = stylex.create({
 		textDecoration: "none",
 		outline: { default: "none", ":focus": "2px solid transparent" },
 		"::after": { content: '""', position: "absolute", inset: 0, borderRadius: `calc(${corner.control} + 4px)` },
-		":focus-visible::after": { outline: `2px solid ${color.focusRing}`, outlineOffset: 2 },
+		":focus-visible::after": { outline: `${stroke.focus} solid ${color.focusRing}`, outlineOffset: 2 },
 	},
 	description: {
 		margin: 0,
@@ -608,7 +608,7 @@ const styles = stylex.create({
 		textDecoration: "underline",
 		textDecorationColor: { default: color.lineStrong, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		textUnderlineOffset: 3,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	sourceDetail: { fontSize: font.xs, color: color.faint },
 	none: { margin: 0, fontSize: font.sm, color: color.faint },

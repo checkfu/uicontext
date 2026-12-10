@@ -65,7 +65,7 @@ const styles = stylex.create({
 		backgroundColor: { default: color.panel, [fine]: { default: color.panel, ":hover": color.raised } },
 		boxShadow: { default: "none", [fine]: { default: "none", ":hover": elevation.card } },
 		color: color.fg, fontFamily: "inherit", textAlign: "start", cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 2,
 		transitionProperty: "background-color, box-shadow, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 	},

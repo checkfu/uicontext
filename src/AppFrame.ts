@@ -59,7 +59,7 @@ export const frame = stylex.create({
 	// the trail keeps room for the current page's name; the actions give way first
 	trail: { display: "flex", alignItems: "center", gap: space.sm, minWidth: "min(7rem, 40%)", color: color.muted, fontSize: font.sm, whiteSpace: "nowrap", overflow: "hidden" },
 	trailLink: { color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)`,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)`,
 		// a finger gets the bar's height to tap
 		display: { default: null, "@media (pointer: coarse)": "inline-block" }, lineHeight: { default: null, "@media (pointer: coarse)": density.control } },
 	// one crumb and its separator, on one line; only the current page's label shrinks
@@ -98,7 +98,7 @@ export const frame = stylex.create({
 const side = stylex.create({
 	brand: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: 32, paddingInline: space.xs,
 		fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em", color: color.fg, textDecoration: "none", borderRadius: corner.control,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` } },
 	brandName: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, borderRadius: corner.tag,
 		color: color.accentFg, backgroundColor: color.accent, fontSize: font.xs, fontWeight: weight.semibold, boxShadow: elevation.card },
@@ -116,7 +116,7 @@ const side = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		fontSize: font.sm, fontWeight: weight.medium, textDecoration: "none",
 		transitionProperty: "background-color, color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
 	},
 	current: { color: color.fg, backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	linkLabel: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },

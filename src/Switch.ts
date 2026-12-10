@@ -54,7 +54,7 @@ const styles = stylex.create({
 		transitionDuration: motion.base,
 		transitionTimingFunction: motion.easeOut,
 		transform: { default: null, ":active:not(:disabled, [data-readonly])": `scale(${motion.press})` },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
 	md: { width: 34, height: 20 },

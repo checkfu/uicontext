@@ -24,7 +24,7 @@ const styles = stylex.create({
 		display: "inline-flex", alignItems: "center", gap: space.xs, height: `calc(${density.control} - 4px)`, paddingInline: space.md, borderRadius: corner.pill, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":active": color.hover }, color: color.muted, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer",
 		transitionProperty: "background-color, color, border-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		position: "relative", outline: { default: "none", ":has(input:focus-visible)": `2px solid ${color.focusRing}` }, outlineOffset: 1,
+		position: "relative", outline: { default: "none", ":has(input:focus-visible)": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 1,
 	},
 	healthInput: { position: "absolute", inset: 0, margin: 0, opacity: 0, cursor: "pointer" },
 	healthOn: { borderColor: color.controlLine, backgroundColor: color.selected, color: color.fg },

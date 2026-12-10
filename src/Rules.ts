@@ -296,7 +296,7 @@ const styles = stylex.create({
 		fontWeight: weight.medium,
 		cursor: "pointer",
 		whiteSpace: "nowrap",
-		outline: { default: "none", ":focus-within": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-within": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 1,
 	},
 	segmentOn: { backgroundColor: color.panel, boxShadow: elevation.control },

@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { CountBadge } from "../../../../src/CountBadge.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, density, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, density, font, space, stroke } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	nav: { inlineSize: "min(100%, 16rem)" },
@@ -18,7 +18,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		textDecoration: "none",
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	current: { backgroundColor: color.selected, fontWeight: 500 },
 	name: { flexGrow: 1 },

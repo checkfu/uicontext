@@ -12,7 +12,7 @@ import { SkeletonList } from "../../../../../Skeleton.ts"
 
 import { Switch } from "../../../../../Switch.ts"
 import { sx, liveRegion } from "../../../../../Sx.ts"
-import { color, font, space } from "../../../../../tokens.stylex.ts"
+import { color, font, space, stroke } from "../../../../../tokens.stylex.ts"
 import { timeZone } from "../../../../shared/clock.ts"
 import { frame, PageBar, FrameIcon } from "../../../../../AppFrame.ts"
 import { WorkflowHeader } from "../../../components/WorkflowHeader.ts"
@@ -126,7 +126,7 @@ export class DeleteRuns extends Command.Service<DeleteRuns>()("automation-builde
 const stacked = "@container (max-width: 880px)"
 const styles = stylex.create({
 	policy: { borderWidth: 0, backgroundColor: "transparent", color: color.muted, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer", paddingInline: space.sm,
-		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
+		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` } },
 	policyPanel: { inlineSize: 300, padding: space.md },
 	paused: { marginInline: { default: space.xl, "@container (max-width: 639px)": space.lg } },
 	split: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) minmax(18rem, 26rem)", [stacked]: "minmax(0, 1fr)" },

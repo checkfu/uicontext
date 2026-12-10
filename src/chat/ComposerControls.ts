@@ -58,7 +58,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color, border-color, color, transform",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	// on a narrow composer the pill keeps its mark and drops its word
 	pillText: { display: { default: "inline", "@container (max-width: 420px)": "none" } },
@@ -83,7 +83,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color, transform",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	bars: { display: "inline-flex", alignItems: "flex-end", gap: 2, height: 12 },
 	bar: { width: 3, borderRadius: `calc(${corner.tag} - 5px)`, backgroundColor: color.lineStrong },

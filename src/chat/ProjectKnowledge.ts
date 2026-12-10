@@ -144,7 +144,7 @@ const styles = stylex.create({
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "background-color, transform",
 		transitionDuration: motion.fast,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	setHint: { color: color.faint, fontWeight: weight.regular },
 	instructions: {
@@ -239,7 +239,7 @@ const styles = stylex.create({
 		opacity: { default: 0, ":focus-visible": 1, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, "@media (hover: none)": 1 },
 		transitionProperty: "opacity",
 		transitionDuration: motion.fast,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	empty: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 	status: { margin: 0, color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },

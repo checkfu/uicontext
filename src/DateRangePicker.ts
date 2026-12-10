@@ -131,7 +131,7 @@ const styles = stylex.create({
 		textAlign: "start",
 		whiteSpace: "nowrap",
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 		transform: { default: null, ":active": `scale(${motion.press})` },
 		transitionProperty: "transform, background-color",

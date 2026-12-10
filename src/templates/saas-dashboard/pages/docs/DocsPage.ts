@@ -14,7 +14,7 @@ const styles = stylex.create({
 	intro: { display: "grid", gap: space.xs, marginBlockEnd: space.md },
 	article: { borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
 	summary: { display: "flex", alignItems: "center", minHeight: 48, paddingInline: space.xl, fontWeight: weight.semibold, cursor: "pointer", borderRadius: corner.card,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` } },
 	text: { display: "grid", gap: space.md, paddingInline: space.xl, paddingBlockEnd: space.xl, color: color.muted, fontSize: font.sm, lineHeight: 1.6 },
 	para: { margin: 0 },
 	keys: { display: "flex", flexWrap: "wrap", gap: space.md, alignItems: "center", color: color.muted, fontSize: font.sm },

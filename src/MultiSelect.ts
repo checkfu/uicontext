@@ -70,7 +70,7 @@ const styles = stylex.create({
 		backgroundColor: { default: color.selected, ":focus-visible": color.lineStrong },
 		color: color.fg,
 		fontSize: font.sm,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		cursor: "default",
 	},
 	chipText: { minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },

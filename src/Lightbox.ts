@@ -6,7 +6,7 @@ import { Dialog } from "./Dialog.ts"
 import { inlineKey, mirrorInRtl } from "./Direction.ts"
 import { LightboxCoreMessage, LightboxEvents, LightboxItem, LightboxLogic, LightboxProps, ZOOM } from "./Lightbox.core.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { labels } from "./Locale.ts"
 import { lightboxLabels } from "./locale/en/lightbox.ts"
 
@@ -130,7 +130,7 @@ const styles = stylex.create({
 		overflow: "hidden",
 		backgroundColor: color.hover,
 		cursor: "zoom-in",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: 2,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "transform",

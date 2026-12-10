@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx, visuallyHidden } from "../Sx.ts"
 import type { Style } from "../Sx.ts"
-import { color, corner, font, motion, space, weight, family } from "../tokens.stylex.ts"
+import { color, corner, font, motion, space, weight, family, stroke } from "../tokens.stylex.ts"
 import { series } from "./chart.stylex.ts"
 import type { ChartColor, ChartFormat } from "./Data.ts"
 import { formatShort, formatValue } from "./Format.ts"
@@ -131,7 +131,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		textAlign: "start",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: -2,
 		transitionProperty: "filter, transform",
 		transitionDuration: motion.fast,

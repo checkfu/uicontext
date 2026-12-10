@@ -5,7 +5,7 @@ import { type Item, type Property, type Value } from "./domain/Record.ts"
 import { Kbd, KeyHint } from "./Kbd.ts"
 import { Sheet } from "./Sheet.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, font, space } from "./tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
 import { CellMarks, isEmpty, readValue, ValueView } from "./Property.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
 import { peekLabels } from "./locale/en/peek.ts"
@@ -71,7 +71,7 @@ const styles = stylex.create({
 	value: { display: "flex", alignItems: "center", gap: space.xs, minHeight: 32, minWidth: 0, margin: 0, fontSize: font.sm },
 	steps: { display: "flex", alignItems: "center", gap: space.xs, marginInlineEnd: "auto" },
 	position: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", paddingInline: space.xs },
-	body: { outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: corner.control },
+	body: { outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, borderRadius: corner.control },
 })
 
 const STEP_KEYS: Readonly<Record<string, 1 | -1>> = { j: 1, ArrowDown: 1, k: -1, ArrowUp: -1 }
