@@ -253,6 +253,7 @@ export const TablePageNoDeps = Html.component({
 			RequestedEdit: (e: Edit) => TablePageMessage.RequestedEdit(e),
 			// a picker's search adds no new options here
 			RequestedNewChoice: () => undefined,
+			RequestedColumnVisibility: () => undefined,
 			RequestedOpen: ({ item }: { readonly item: string }) => TablePageMessage.RequestedOpen({ item }),
 			RequestedCreate: ({ group }: { readonly group?: string | undefined }) => TablePageMessage.RequestedCreate(group === undefined ? {} : { group }),
 			RequestedAction: ({ action, items }: { readonly action: string; readonly items: ReadonlyArray<string> }) => TablePageMessage.RequestedAction({ action, items }),
