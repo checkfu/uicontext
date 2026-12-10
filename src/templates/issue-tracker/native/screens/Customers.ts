@@ -197,7 +197,7 @@ export const CustomersScreen = CustomersScreenNoDeps.pipe(Component.provide(Laye
 
 const CustomerScreenNoDeps = Native.component({
 	name: "TrackerCustomer",
-	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
+	props: Schema.Struct({ id: Schema.String, now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({}),
 	message: CustomersMessage,
 	reads: { theme: themeSource },
@@ -225,7 +225,7 @@ const CustomerScreenNoDeps = Native.component({
 			ready: () => {
 				if (customer === undefined) return null
 				const summary = customerSummary(customer.id, data, issues, states)
-				return h.scroll.style(s.scroll).contentContainerStyle(s.content).children(
+				return h.scroll.style(s.scroll).contentContainerStyle(s.content).pipe(pageScroll(h, h.props.page)).children(
 					h.view.style(s.section).children(
 						h.text.style(s.title).prop("role", "heading").children(customer.name),
 						h.text.style(s.meta).children(`${tierLabel[customer.tier]} · ${usd(customer.revenue)} a year · ${personName(customer.owner)}`),

@@ -9,10 +9,10 @@ import { RefetchChanged, trackerEvents } from "../queries/TrackerEvents.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
-import { type Page, pageOf, withPage } from "../../../native/LargeTitle.ts"
+import { headedPage, type Page, pageOf, pastPageTitle, withPage } from "../../../native/LargeTitle.ts"
 import { Icon } from "../../../native/Icon.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
-import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
+import { ThemeProvider, themeOf, themeSource } from "../../../native/Theme.ts"
 import { appearanceTheme } from "../../../native/Appearance.ts"
 import { resolveAppearance } from "../../../domain/Appearance.ts"
 import { GetSettings } from "../queries/Settings.ts"
@@ -43,7 +43,8 @@ import { DocumentScreen, DocumentsScreen } from "./screens/Documents.ts"
 import { InsightsScreen } from "./screens/Insights.ts"
 import { DraftsScreen } from "./screens/Drafts.ts"
 import { FavoritesScreen } from "./screens/Favorites.ts"
-import { ReleaseScreen, ReleasesScreen } from "./screens/Releases.ts"
+import { ReleaseScreen, ReleasesScreen, releaseTitlePast } from "./screens/Releases.ts"
+import { ListCustomers } from "../queries/Customers.ts"
 import { RoadmapScreen } from "./screens/Roadmap.ts"
 import { LoopsScreen } from "./screens/Loops.ts"
 import { AskScreen } from "./screens/Ask.ts"
@@ -249,22 +250,22 @@ const screen = (s: Native.H<never>, route: IssueTrackerRoute, now: string, page?
 		Inbox: () => InboxScreen(s, { key: "inbox", props: { now } }),
 		Triage: () => TriageScreen(s, { key: "triage", props: { ...withPage(page) } }),
 		Cycles: () => CyclesScreen(s, { key: "cycles", props: { now, ...withPage(page) } }),
-		Cycle: ({ params }) => CycleScreen(s, { key: `cycle:${params.id}`, props: { id: params.id, now } }),
+		Cycle: ({ params }) => CycleScreen(s, { key: `cycle:${params.id}`, props: { id: params.id, now, ...withPage(page) } }),
 		Projects: () => ProjectsScreen(s, { key: "projects", props: { now, ...withPage(page) } }),
-		Project: ({ params }) => ProjectScreen(s, { key: `project:${params.id}`, props: { id: params.id, now } }),
+		Project: ({ params }) => ProjectScreen(s, { key: `project:${params.id}`, props: { id: params.id, now, ...withPage(page) } }),
 		Initiatives: () => InitiativesScreen(s, { key: "initiatives", props: { now, ...withPage(page) } }),
-		Initiative: ({ params }) => InitiativeScreen(s, { key: `initiative:${params.id}`, props: { id: params.id, now } }),
+		Initiative: ({ params }) => InitiativeScreen(s, { key: `initiative:${params.id}`, props: { id: params.id, now, ...withPage(page) } }),
 		Documents: ({ search }) => DocumentsScreen(s, { key: "documents", props: { team: search.team ?? null, now, ...withPage(page) } }),
 		Document: ({ params }) => DocumentScreen(s, { key: `document:${params.id}`, props: { id: params.id, now } }),
 		Customers: () => CustomersScreen(s, { key: "customers", props: { ...withPage(page) } }),
-		Customer: ({ params }) => CustomerScreen(s, { key: `customer:${params.id}`, props: { id: params.id, now } }),
+		Customer: ({ params }) => CustomerScreen(s, { key: `customer:${params.id}`, props: { id: params.id, now, ...withPage(page) } }),
 		Insights: ({ search }) => InsightsScreen(s, { key: "insights", props: { team: search.team ?? null, now, ...withPage(page) } }),
 		Drafts: () => DraftsScreen(s, { key: "drafts", props: { now, ...withPage(page) } }),
 		Favorites: () => FavoritesScreen(s, { key: "favorites", props: { ...withPage(page) } }),
 		Releases: () => ReleasesScreen(s, { key: "releases", props: { now, ...withPage(page) } }),
 		Roadmap: () => RoadmapScreen(s, { key: "roadmap", props: { now, ...withPage(page) } }),
 		Loops: () => LoopsScreen(s, { key: "loops", props: { now, ...withPage(page) } }),
-		Release: ({ params }) => ReleaseScreen(s, { key: `release:${params.id}`, props: { id: params.id, now } }),
+		Release: ({ params }) => ReleaseScreen(s, { key: `release:${params.id}`, props: { id: params.id, now, ...withPage(page) } }),
 		Themes: () => ThemesScreen(s, { key: "themes", props: { ...withPage(page) } }),
 		Digest: ({ search }) => DigestScreen(s, { key: "digest", props: { ...(search.team === undefined ? {} : { team: search.team }), now, ...withPage(page) } }),
 		Ask: ({ search }) => AskScreen(s, { key: `ask:${search.chat ?? ""}:${search.scope ?? ""}:${search.ref ?? ""}`, props: { scope: scopeOf(search.scope, search.ref), chat: search.chat ?? null, now } }),
@@ -305,6 +306,8 @@ const TrackerShell = Native.component({
 		favorites: { query: ListFavorites, args: () => ({}) },
 		releases: { query: ListReleases, args: () => ({}) },
 		documents: { query: ListDocuments, args: () => ({}) },
+		// a customer heads its own page; the bar names them as that title scrolls under
+		customers: { query: ListCustomers, args: () => ({}) },
 	},
 }).make({
 	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, creating: null, opened: 0 }),
@@ -344,9 +347,32 @@ const TrackerShell = Native.component({
 	],
 	view: (h, model) => {
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const releases = AsyncResult.getOrElse(h.queries.releases, () => ({ pipelines: [], releases: [] }))
+		// a cycle, a project, an initiative, a release or a customer goes by its own name
+		const named = (route: IssueTrackerRoute): string | undefined => {
+			switch (route._tag) {
+				case "Cycle": { const cycle = workspace.cycles.find((c) => c.id === route.params.id); return cycle === undefined ? undefined : cycleName(cycle) }
+				case "Project": return workspace.projects.find((p) => p.id === route.params.id)?.name
+				case "Initiative": return workspace.initiatives.find((i) => i.id === route.params.id)?.name
+				case "Release": return releases.releases.find((r) => r.id === route.params.id)?.name
+				case "Customer": return AsyncResult.getOrElse(h.queries.customers, () => ({ customers: [] })).customers.find((c) => c.id === route.params.id)?.name
+				default: return undefined
+			}
+		}
+		const nameOf = (route: IssueTrackerRoute) => named(route) ?? titleOf(route, workspace)
+		// and heads its own screen: the bar's title waits until that title is under the bar
+		const t = themeOf(h)
+		const headed = (entry: RouterStack.Entry<IssueTrackerRoute>): Page | undefined => {
+			switch (entry.route._tag) {
+				case "Cycle": case "Project": case "Initiative": return headedPage(entry, nameOf(entry.route), pastPageTitle(t, t.space.xl))
+				case "Customer": return headedPage(entry, nameOf(entry.route), pastPageTitle(t, t.space.lg))
+				case "Release": return headedPage(entry, nameOf(entry.route), releaseTitlePast(t))
+				default: return undefined
+			}
+		}
 		// a place at the bottom of the stack draws its large title and scrolls it away
 		const pageFor = (entry: RouterStack.Entry<IssueTrackerRoute>): Page | undefined =>
-			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route, workspace), entry.route._tag === "Settings" || entry.route._tag === "SettingsTab" ? "grouped" : undefined) : undefined
+			headed(entry) ?? (entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route, workspace), entry.route._tag === "Settings" || entry.route._tag === "SettingsTab" ? "grouped" : undefined) : undefined)
 		const panes = stackPanes(h, {
 			entries: model.stack,
 			isRecord,
@@ -373,7 +399,7 @@ const TrackerShell = Native.component({
 			...favorites.map((f) => ({ id: `favorite:${favoriteKey(f)}`, label: f.label, href: favoriteHref(f, firstView), icon: favoriteIcon(f.kind) })),
 			{ id: "favorites", label: favorites.length === 0 ? "Star your favorites" : "Edit favorites", href: link(IssueTrackerRoute.Favorites()), icon: favorites.length === 0 ? "star" : "pencil" },
 		] }
-		const starOn = favoriteOn(top, workspace, AsyncResult.getOrElse(h.queries.issues, () => []), allViews, AsyncResult.getOrElse(h.queries.documents, () => []), AsyncResult.getOrElse(h.queries.releases, () => ({ pipelines: [], releases: [] })))
+		const starOn = favoriteOn(top, workspace, AsyncResult.getOrElse(h.queries.issues, () => []), allViews, AsyncResult.getOrElse(h.queries.documents, () => []), releases)
 		const askScope = askAbout(top)
 		const sections: ReadonlyArray<FrameSection> = [
 			places,
@@ -410,8 +436,9 @@ const TrackerShell = Native.component({
 					sections,
 					tabBar: places.items,
 					current: currentLink(topOf(model.stack)),
-					title: titleOf(top, workspace),
-					page: first === undefined ? undefined : pageFor(first),
+					title: nameOf(top),
+					// a list's large title on a first screen; a record's own title on any
+					page: first !== undefined ? pageFor(first) : panes.list.length === 0 ? undefined : headed(panes.list.at(-1)!),
 					account: { id: me.id, name: me.name, meta: me.meta, items: [{ id: "settings", label: "Settings", href: link(IssueTrackerRoute.Settings()) }], picked: (id) => (id === "settings" ? TrackerMessage.Opened({ href: link(IssueTrackerRoute.Settings()) }) : undefined), signOut: TrackerMessage.PressedSignOut() },
 					navigate: (href) => TrackerMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => TrackerMessage.ChangedDrawer({ open }) },
@@ -419,12 +446,13 @@ const TrackerShell = Native.component({
 					actions: h.view.style({ flexDirection: "row" }).children(
 						askScope !== undefined && Button(h, { label: `Ask about this ${askScope.kind}`, iconOnly: true, emphasis: "ghost", icon: Icon(h, "chat", 20), onPress: TrackerMessage.Opened({ href: link(askRoute(askScope)) }), testID: "ask-about" }),
 						starOn !== undefined && FavoriteStar(h, { key: `favorite:${starOn.kind}:${starOn.target}`, props: starOn }),
-						// the search screen has its own field
-						top._tag !== "Search" && Button(h, { label: "Search", iconOnly: true, emphasis: "ghost", icon: Icon(h, "search", 20), onPress: TrackerMessage.PressedSearch(), testID: "search-issues" }),
-						Button(h, { label: "New issue", iconOnly: true, emphasis: "ghost", icon: Icon(h, "plus", 20), onPress: TrackerMessage.PressedNewIssue(), testID: "new-issue" }),
+						// a record's bar keeps what acts on it, so its name has room; search and New issue are a list's.
+						// The search screen has its own field
+						!isRecord(top) && top._tag !== "Search" && Button(h, { label: "Search", iconOnly: true, emphasis: "ghost", icon: Icon(h, "search", 20), onPress: TrackerMessage.PressedSearch(), testID: "search-issues" }),
+						!isRecord(top) && Button(h, { label: "New issue", iconOnly: true, emphasis: "ghost", icon: Icon(h, "plus", 20), onPress: TrackerMessage.PressedNewIssue(), testID: "new-issue" }),
 					),
 					main: panes.main,
-					...(panes.detail === undefined ? {} : { detail: panes.detail, detailTitle: panes.record === undefined ? undefined : titleOf(panes.record, workspace) }),
+					...(panes.detail === undefined ? {} : { detail: panes.detail, detailTitle: panes.record === undefined ? undefined : nameOf(panes.record) }),
 				}),
 				model.creating !== null && NewIssue(h, {
 					key: `new:${model.creating.n}`,
@@ -458,7 +486,7 @@ const TrackerNoDeps = Native.component({
 const services = Layer.mergeAll(
 	SwitchTab.layer,
 	splitPush(isRecord),
-	ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, ListReleases.layer, ListDocuments.layer, GetAiActivity.layer, RevertAi.layer, AnswerHeld.layer, RateAi.layer, GetCredits.layer, ChangeCredits.layer,
+	ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, ListReleases.layer, ListDocuments.layer, ListCustomers.layer, GetAiActivity.layer, RevertAi.layer, AnswerHeld.layer, RateAi.layer, GetCredits.layer, ChangeCredits.layer,
 	EditIssue.layer, CreateIssue.layer, TriageIssue.layer, ChangeNotifications.layer, ChangeComment.layer,
 	GetAgentWork.layer, ChangeAgentWork.layer, ChangeCycle.layer, ChangeInitiative.layer, TrashProject.layer, SetIssueValues.layer, SearchIssues.layer, ChangeLinks.layer, ChangeFiles.layer, DescribeIssue.layer, SetBlockers.layer, ScheduleProject.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer,
 	// the sample's photos and a recorder of short silent notes, for Create with AI; an app gives its own

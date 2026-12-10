@@ -205,7 +205,7 @@ const changeCommand = (id: string, change: CycleChange, said: string) =>
 
 export const CycleScreen = Native.component({
 	name: "TrackerCycle",
-	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
+	props: Schema.Struct({ id: Schema.String, now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ editing: Schema.NullOr(CycleDraft), changing: Schema.Boolean }),
 	message: CycleMessage,
 	reads: { theme: themeSource },
@@ -262,7 +262,7 @@ export const CycleScreen = Native.component({
 		const d = model.editing
 		const today = now.slice(0, 10)
 		return h.view.style(s.screen).children(
-			h.scroll.style(s.list).contentContainerStyle(s.issues).children(
+			h.scroll.style(s.list).contentContainerStyle(s.issues).pipe(pageScroll(h, h.props.page)).children(
 				h.view.style(s.head).children(
 					h.text.style(s.title).prop("role", "heading").children(cycleName(cycle)),
 					h.text.style(s.meta).children(`${cycleDates(cycle)} · ${cycleWhen(cycle, now)}`),
@@ -394,7 +394,7 @@ export const ProjectsScreen = Native.component({
 
 export const ProjectScreen = Native.component({
 	name: "TrackerProject",
-	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
+	props: Schema.Struct({ id: Schema.String, now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ editing: Schema.Boolean }),
 	message: ProjectsMessage,
 	reads: { theme: themeSource, toast: { provider: ToastProvider, optional: true } },
@@ -441,7 +441,7 @@ export const ProjectScreen = Native.component({
 		const blockers = (project.blockedBy ?? []).flatMap((b) => workspace.projects.filter((p) => p.id === b))
 		const choices = blockerChoices(workspace.projects, project.id)
 		return h.view.style(s.screen).children(
-			h.scroll.style(s.list).contentContainerStyle(s.issues).children(
+			h.scroll.style(s.list).contentContainerStyle(s.issues).pipe(pageScroll(h, h.props.page)).children(
 				h.view.style(s.head).children(
 					h.text.style(s.title).prop("role", "heading").children(project.name),
 					h.text.style(s.meta).children(`${projectStatusName(project, workspace.projectStatuses)} · Led by ${personName(project.lead)} · Target ${shortDate(project.target, now)}`),
@@ -564,7 +564,7 @@ const healthOptions = Health.literals.map((value) => ({ value, label: healthLabe
 
 export const InitiativeScreen = Native.component({
 	name: "TrackerInitiative",
-	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
+	props: Schema.Struct({ id: Schema.String, now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({
 		/** the sheet open over the page */
 		sheet: Schema.NullOr(Schema.Literals(["post", "parent"])),
@@ -622,7 +622,7 @@ export const InitiativeScreen = Native.component({
 		const updates = (initiative.updates ?? []).slice().reverse()
 		const parents = workspace.initiatives.filter((i) => parentProblem(workspace.initiatives, initiative.id, i.id) === undefined)
 		return h.view.style(s.screen).children(
-			h.scroll.style(s.list).contentContainerStyle(s.issues).children(
+			h.scroll.style(s.list).contentContainerStyle(s.issues).pipe(pageScroll(h, h.props.page)).children(
 				h.view.style(s.head).children(
 					h.text.style(s.title).prop("role", "heading").children(initiative.name),
 					h.text.style(s.meta).children(`${initiativeStatusLabel[initiative.status]} · Owned by ${personName(initiative.owner)} · Target ${shortDate(initiative.target, now)}`),

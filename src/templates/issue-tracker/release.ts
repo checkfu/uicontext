@@ -39,7 +39,12 @@ export const ReleaseMessage = UiSchema.TaggedEnum({
 
 const ReleaseDefinition = Component.define({
 	name: "TrackerRelease",
-	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
+	props: Schema.Struct({
+		id: Schema.String,
+		now: Schema.String,
+		/** the phone's heading, as native/LargeTitle.ts's PageProp; the browser leaves it out */
+		page: Schema.optional(Schema.Struct({ title: Schema.String, scroll: Schema.String, ground: Schema.optional(Schema.Literal("grouped")), past: Schema.optional(Schema.Number) })),
+	}),
 	model: Schema.Struct({
 		problem: Schema.NullOr(Schema.String),
 		/** the notes being written; null shows what's saved */
