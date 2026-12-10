@@ -232,7 +232,7 @@ const styles = themed((t) => ({
 	link: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control, paddingHorizontal: t.space.sm, borderRadius: t.corner.control },
 	linkPressed: { backgroundColor: t.color.hover },
 	linkHeld: { backgroundColor: t.color.selected },
-	linkText: { flex: 1, minWidth: 0, gap: 2 },
+	linkText: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	linkTitle: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	excerpt: { ...t.type.meta, color: t.color.muted },
 	emoji: { fontSize: t.font.lg, width: 24, textAlign: "center" },

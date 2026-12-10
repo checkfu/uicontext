@@ -26,7 +26,7 @@ const styles = themed((t) => ({
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel },
 	pressed: { backgroundColor: t.color.hover },
 	icon: { fontSize: t.font.lg, width: 28, textAlign: "center" },
-	text: { flex: 1, minWidth: 0, gap: 2 },
+	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	top: { flexDirection: "row", alignItems: "baseline", gap: t.space.sm },
 	title: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg, flex: 1 },
 	when: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },

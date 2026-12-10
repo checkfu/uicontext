@@ -43,7 +43,7 @@ const styles = stylex.create({
 	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
 	row: { display: "flex", flexDirection: "column", gap: space.md, paddingBlock: space.md, paddingInline: space.lg, borderTopWidth: { default: stroke.hairline, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line },
 	line: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
-	text: { display: "flex", flexDirection: "column", gap: 2, flexGrow: 1, minWidth: 0 },
+	text: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
 	name: { margin: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg, overflowWrap: "anywhere" },
 	value: { margin: 0, fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 	unset: { color: color.faint },

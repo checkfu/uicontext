@@ -57,7 +57,7 @@ const styles = stylex.create({
 	head: { display: "flex", alignItems: "center", gap: space.md, flexShrink: 0, minHeight: density.header, paddingInline: { default: space.lg, [phone]: space.sm },
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	faces: { display: "flex", flexShrink: 0 },
-	face: { marginInlineStart: -4, borderRadius: corner.pill, boxShadow: `0 0 0 2px ${color.panel}`, ":first-child": { marginInlineStart: 0 } },
+	face: { marginInlineStart: `calc(-1 * ${space.xs})`, borderRadius: corner.pill, boxShadow: `0 0 0 2px ${color.panel}`, ":first-child": { marginInlineStart: 0 } },
 	names: { display: "flex", flexDirection: "column", minWidth: 0, flexGrow: 1 },
 	title: { margin: 0, fontSize: font.sm, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	members: { display: "flex", gap: space.xs, flexWrap: "wrap", color: color.muted, fontSize: font.xs },

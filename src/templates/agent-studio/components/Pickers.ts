@@ -34,7 +34,7 @@ const styles = stylex.create({
 	strong: { color: color.fg, fontWeight: weight.semibold },
 	mono: { fontFamily: family.mono, fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" } },
 	caret: { position: "absolute", insetInlineEnd: 6, pointerEvents: "none", color: color.faint },
-	modes: { display: "inline-flex", alignItems: "center", gap: 2, padding: 2, flexShrink: 0, borderRadius: corner.control, backgroundColor: color.raised, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
+	modes: { display: "inline-flex", alignItems: "center", gap: space.xxs, padding: space.xxs, flexShrink: 0, borderRadius: corner.control, backgroundColor: color.raised, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
 	mode: {
 		minBlockSize: { default: 24, "@media (pointer: coarse)": 32 },
 		paddingInline: space.md,

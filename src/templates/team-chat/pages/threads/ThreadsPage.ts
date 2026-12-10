@@ -95,7 +95,7 @@ const styles = stylex.create({
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 	},
 	faces: { display: "flex" },
-	face: { marginInlineStart: -4, borderRadius: corner.pill, boxShadow: `0 0 0 2px ${color.panel}` },
+	face: { marginInlineStart: `calc(-1 * ${space.xs})`, borderRadius: corner.pill, boxShadow: `0 0 0 2px ${color.panel}` },
 	firstFace: { marginInlineStart: 0 },
 	sending: { color: color.faint },
 	failed: { display: "flex", alignItems: "center", gap: space.sm, color: color.danger, fontSize: font.xs },

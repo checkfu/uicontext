@@ -2,6 +2,9 @@ import babelParser from "@babel/eslint-parser"
 import comments from "@eslint-community/eslint-plugin-eslint-comments"
 import stylex from "@stylexjs/eslint-plugin"
 
+// templates conformed to the shared language; each joins the template lints below once it is clean
+const CONFORMED = ["agent-studio", "issue-tracker", "email", "tables", "whiteboard", "bot-console", "team-chat", "design-tool", "doc-workspace", "automation-builder"]
+
 // Lints StyleX usage only: shorthands StyleX can't split safely, styles nothing uses, and what a
 // `.stylex.ts` file may export. Formatting and general code rules are left to review.
 //
@@ -814,6 +817,18 @@ export default [
 		ignores: ["src/templates/**", "src/native/**", "src/tui/**", "src/*.stylex.ts", "src/ThemeSpec.ts", "src/ThemeSignature.ts"],
 		plugins: { space: { rules: { scale: spaceScale } } },
 		rules: { "space/scale": "error" },
+	},
+	{
+		// templates that speak the shared language: spacing on the scale, Native corners and spacing from the theme
+		files: CONFORMED.map((t) => `src/templates/${t}/**/*.ts`),
+		ignores: CONFORMED.map((t) => `src/templates/${t}/native/**`),
+		plugins: { space: { rules: { scale: spaceScale } } },
+		rules: { "space/scale": "error" },
+	},
+	{
+		files: CONFORMED.map((t) => `src/templates/${t}/native/**/*.ts`),
+		plugins: { native: { rules: { shape: nativeShape } } },
+		rules: { "native/shape": "error" },
 	},
 	{
 		// the kit's Native pieces

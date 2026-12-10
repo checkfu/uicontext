@@ -37,7 +37,7 @@ const styles = stylex.create({
 		borderRadius: corner.control, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 	},
 	icon: { fontSize: 28, lineHeight: 1 },
-	text: { display: "grid", gap: 2, minWidth: 0 },
+	text: { display: "grid", gap: space.xxs, minWidth: 0 },
 	nameRow: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap" },
 	name: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 	link: { color: "inherit", textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },

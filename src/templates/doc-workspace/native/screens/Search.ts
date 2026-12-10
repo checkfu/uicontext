@@ -34,7 +34,7 @@ const styles = themed((t) => ({
 	hit: { flexDirection: "row", gap: t.space.md, paddingVertical: t.space.md },
 	pressed: { backgroundColor: t.color.hover },
 	icon: { fontSize: t.font.lg, width: 24, textAlign: "center" },
-	text: { flex: 1, minWidth: 0, gap: 2 },
+	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	title: { ...t.type.body, fontSize: t.font.lg, fontWeight: t.weight.medium, color: t.color.fg },
 	path: { ...t.type.meta, color: t.color.faint },
 	snippet: { ...t.type.body, color: t.color.muted },

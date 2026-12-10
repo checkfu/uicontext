@@ -141,7 +141,7 @@ export const RunScreen = Native.component({
 				h.text.style(s.linkText).children(to.label),
 			)
 		const block = (label: string, text: string | undefined) =>
-			text === undefined || text === "" ? null : h.view.style({ gap: 4 }).children(h.text.style(s.label).children(label), h.text.style(s.code).prop("selectable", true).children(text))
+			text === undefined || text === "" ? null : h.view.style({ gap: theme.space.xs }).children(h.text.style(s.label).children(label), h.text.style(s.code).prop("selectable", true).children(text))
 		const step = (st: RunStep, last: boolean) =>
 			h.view.key(st.id).style(s.step).prop("testID", `run-step-${st.id}`).children(
 				h.view.style(s.stepHead).prop("accessible", true).prop("accessibilityLabel", `${st.title}: ${runWords[st.status]}`).children(

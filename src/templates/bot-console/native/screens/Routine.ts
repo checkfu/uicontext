@@ -97,7 +97,7 @@ const styles = themed((t) => ({
 	runs: { borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel, overflow: "hidden" },
 	run: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingHorizontal: t.space.lg, paddingVertical: t.space.md, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 	first: { borderTopWidth: 0 },
-	runText: { flex: 1, gap: 2 },
+	runText: { flex: 1, gap: t.space.xxs },
 	runAt: { ...t.type.body, color: t.color.fg },
 	reason: { ...t.type.meta, color: t.color.muted },
 	pressed: { backgroundColor: t.color.selected },

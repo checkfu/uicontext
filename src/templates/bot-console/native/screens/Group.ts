@@ -45,7 +45,7 @@ const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.panel },
 	head: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	faces: { flexDirection: "row" },
-	face: { marginStart: -6, borderRadius: 999, borderWidth: 2, borderColor: t.color.panel },
+	face: { marginStart: -t.space.sm, borderRadius: t.corner.pill, borderWidth: 2, borderColor: t.color.panel },
 	members: { ...t.type.meta, color: t.color.muted, flex: 1, minWidth: 0 },
 	list: { flex: 1 },
 	content: { padding: t.space.xl, gap: t.space.lg },

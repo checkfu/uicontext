@@ -69,7 +69,7 @@ const styles = themed((t) => ({
 	source: { flexDirection: "row", gap: t.space.md, padding: t.space.md, borderRadius: t.corner.control, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 	sourcePressed: { backgroundColor: t.color.hover },
 	n: { ...t.type.meta, color: t.color.accent, fontWeight: t.weight.semibold, minWidth: 16 },
-	sourceText: { flex: 1, minWidth: 0, gap: 2 },
+	sourceText: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	sourceTitle: { ...t.type.body, fontWeight: t.weight.medium, color: t.color.fg },
 	quote: { ...t.type.meta, color: t.color.muted },
 	site: { ...t.type.meta, color: t.color.faint },

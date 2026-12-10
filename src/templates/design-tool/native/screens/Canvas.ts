@@ -248,7 +248,7 @@ const styles = themed((t) => ({
 	planMark: { ...t.type.meta, width: 16, textAlign: "center", color: t.color.agent },
 	planName: { ...t.type.meta, flex: 1, color: t.color.muted },
 	planOn: { color: t.color.fg, fontWeight: t.weight.semibold },
-	changeDot: { width: 8, height: 8, borderRadius: 4 },
+	changeDot: { width: 8, height: 8, borderRadius: t.corner.pill },
 	review: { gap: t.space.sm },
 } as const))
 

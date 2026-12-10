@@ -37,7 +37,7 @@ const styles = stylex.create({
 	trail: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, overflow: "hidden", margin: 0, padding: 0, listStyle: "none" },
 	crumb: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: color.muted, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
 	here: { color: color.fg },
-	readOnly: { flexShrink: 0, marginInlineStart: "auto", paddingInline: space.sm, paddingBlock: 2, borderRadius: corner.pill, backgroundColor: color.raised, fontSize: font.xs },
+	readOnly: { flexShrink: 0, marginInlineStart: "auto", paddingInline: space.sm, paddingBlock: space.xxs, borderRadius: corner.pill, backgroundColor: color.raised, fontSize: font.xs },
 	scroll: { flexGrow: 1, minBlockSize: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	body: { inlineSize: "100%", maxInlineSize: 760, marginInline: "auto", boxSizing: "border-box", paddingBlock: space.xxl, paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg } },
 	icon: { fontSize: 44, lineHeight: 1.2 },

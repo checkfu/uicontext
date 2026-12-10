@@ -20,7 +20,7 @@ const ask = (urls: ReadonlyArray<string>) => PullRequestStatuses.make({ urls }).
 
 const styles = themed((t) => ({
 	list: { gap: t.space.xs, marginTop: t.space.sm, alignItems: "flex-start" },
-	chip: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: t.space.sm, rowGap: 2, maxWidth: "100%", paddingHorizontal: t.space.md, paddingVertical: t.space.xs,
+	chip: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: t.space.sm, rowGap: t.space.xxs, maxWidth: "100%", paddingHorizontal: t.space.md, paddingVertical: t.space.xs,
 		borderRadius: t.corner.control, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 	pressed: { backgroundColor: t.color.selected },
 	state: { ...t.type.meta, fontWeight: t.weight.semibold },

@@ -96,7 +96,8 @@ export const RunList = Native.component({
 		PressedMore: ($, { list }) => $.evolve({ more: { list, pages: ($.model.more?.list === list ? $.model.more.pages : 0) + 1 } }),
 	},
 	view: (h, model) => {
-		const s = styles(themeOf(h))
+		const t = themeOf(h)
+		const s = styles(t)
 		const { workflow, failed, usage, now, page } = h.props
 		const q = workflow === null ? h.props.q : model.find
 		const loading = workflow === null ? AsyncResult.isInitial(h.queries.history) : AsyncResult.isInitial(h.queries.runs)
@@ -116,7 +117,7 @@ export const RunList = Native.component({
 		const search = TextField(h, { label: "Search runs", value: q, placeholder: "Runs and their data", returnKey: "search", autoCapitalize: "none", onChange: (value) => RunListMessage.TypedSearch({ q: value }), testID: "run-search" })
 		const locale = localeRead(h)?.locale ?? "en-US"
 		// one workflow's runs filter by outcome with the same chips as the kit's run history
-		const chips = kinds.length > 1 && h.scroll.horizontal(true).prop("showsHorizontalScrollIndicator", false).contentContainerStyle({ flexDirection: "row", gap: 8 })
+		const chips = kinds.length > 1 && h.scroll.horizontal(true).prop("showsHorizontalScrollIndicator", false).contentContainerStyle({ flexDirection: "row", gap: t.space.md })
 			.prop("role", "list").prop("accessibilityLabel", t(h, "runs.showRuns")).children(
 				...(["all", ...kinds] as const).map((f) => h.view.key(f).children(Chip(h, {
 					label: `${t(h, filterWords[f])} ${formatNumber(counts[f], locale)}`,
@@ -125,9 +126,9 @@ export const RunList = Native.component({
 				}))),
 			)
 		const filter = workflow !== null
-			? h.view.style({ padding: 16, gap: 12 }).children(chips, search)
+			? h.view.style({ padding: t.space.xl, gap: t.space.lg }).children(chips, search)
 			// under a large title, which brings its own gap
-			: h.view.style({ padding: 16, gap: 12, ...(drawsLargeTitle(h, page) ? { paddingTop: 0 } : {}) }).children(SegmentedControl(h, {
+			: h.view.style({ padding: t.space.xl, gap: t.space.lg, ...(drawsLargeTitle(h, page) ? { paddingTop: 0 } : {}) }).children(SegmentedControl(h, {
 				label: "Show",
 				value: usage ? "usage" : failed ? "failed" : "all",
 				options: [{ value: "all", label: "All runs" }, { value: "failed", label: "Failed", count: entries.filter((e) => needsLook(e.run)).length }, { value: "usage", label: "Usage" }],

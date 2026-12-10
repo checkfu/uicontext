@@ -142,7 +142,7 @@ const styles = stylex.create({
 		boxShadow: elevation.raised,
 	},
 	top: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xs, paddingInline: space.sm, paddingBlockStart: space.sm },
-	branch: { display: "inline-flex", alignItems: "center", gap: 2, color: color.faint },
+	branch: { display: "inline-flex", alignItems: "center", gap: space.xxs, color: color.faint },
 	task: {
 		boxSizing: "border-box",
 		inlineSize: "100%",

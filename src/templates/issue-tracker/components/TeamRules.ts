@@ -23,7 +23,7 @@ const styles = stylex.create({
 		borderTopWidth: { default: stroke.hairline, ":first-child": 0 }, borderTopStyle: "solid", borderColor: color.line,
 	},
 	name: { flex: 1, minWidth: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
-	what: { flex: 1, minWidth: 0, display: "grid", gap: 2 },
+	what: { flex: 1, minWidth: 0, display: "grid", gap: space.xxs },
 	meta: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	problem: { margin: 0, fontSize: font.sm, color: color.danger },
 	form: { display: "grid", gap: space.lg },

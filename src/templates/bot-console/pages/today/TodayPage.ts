@@ -43,7 +43,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 	},
-	text: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0, flexGrow: 1 },
+	text: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0, flexGrow: 1 },
 	rowTitle: { fontSize: font.base, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	line: { fontSize: font.sm, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	review: { color: color.success, fontWeight: weight.medium },

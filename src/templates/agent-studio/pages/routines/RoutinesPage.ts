@@ -75,7 +75,7 @@ const styles = stylex.create({
 	error: { margin: 0, fontSize: font.sm, color: color.danger },
 	actions: { display: "flex", justifyContent: "flex-end", flexWrap: "wrap", gap: space.sm },
 	runs: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card },
-	run: { display: "grid", gridTemplateColumns: { default: "6.5rem minmax(0, 1fr) auto", "@container (max-width: 559px)": "minmax(0, 1fr) auto" }, alignItems: "baseline", columnGap: space.md, rowGap: 2, paddingBlock: space.sm, paddingInline: space.md, fontSize: font.sm, borderTopWidth: { default: stroke.hairline, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line },
+	run: { display: "grid", gridTemplateColumns: { default: "6.5rem minmax(0, 1fr) auto", "@container (max-width: 559px)": "minmax(0, 1fr) auto" }, alignItems: "baseline", columnGap: space.md, rowGap: space.xxs, paddingBlock: space.sm, paddingInline: space.md, fontSize: font.sm, borderTopWidth: { default: stroke.hairline, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line },
 	runState: { fontWeight: weight.medium },
 	failed: { color: color.danger },
 	runWhy: { color: color.muted, minWidth: 0, overflowWrap: "anywhere", gridColumn: { default: "auto", "@container (max-width: 559px)": "1 / -1" } },

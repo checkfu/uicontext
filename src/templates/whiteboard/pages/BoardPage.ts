@@ -463,7 +463,7 @@ const styles = stylex.create({
 		display: "inline-grid",
 		placeItems: "center",
 		// on a touch screen the faces sit a finger apart, each with 44px to tap
-		marginInlineStart: { default: -6, ":first-child": 0, "@media (pointer: coarse)": { default: 12, ":first-child": 0 } },
+		marginInlineStart: { default: `calc(-1 * ${space.sm})`, ":first-child": 0, "@media (pointer: coarse)": { default: 12, ":first-child": 0 } },
 		position: { default: null, "@media (pointer: coarse)": "relative" },
 		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		padding: 0,
@@ -493,7 +493,7 @@ const styles = stylex.create({
 	threadList: { display: "grid", alignContent: "start", gap: space.xxs, margin: 0, padding: 0, listStyle: "none", overflowY: "auto", overscrollBehavior: "contain" },
 	threadRow: {
 		display: "grid",
-		gap: 2,
+		gap: space.xxs,
 		width: "100%",
 		padding: space.sm,
 		borderWidth: 0,

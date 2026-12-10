@@ -59,7 +59,7 @@ const styles = stylex.create({
 	title: { margin: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
 	list: { display: "flex", flexDirection: "column", gap: 1, margin: 0, paddingInline: space.md, paddingBlock: space.sm, listStyle: "none" },
 	item: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", gap: space.md, alignItems: "start", paddingInline: space.md, paddingBlock: space.md, borderRadius: corner.control, backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } }, transitionProperty: "background-color", transitionDuration: { default: motion.hover, "@media (hover: hover) and (pointer: fine)": { default: motion.hover, ":hover": "0s" } }, transitionTimingFunction: motion.ease },
-	check: { inlineSize: 18, blockSize: 18, marginBlockStart: 2, accentColor: color.accent, cursor: "pointer" },
+	check: { inlineSize: 18, blockSize: 18, marginBlockStart: space.xxs, accentColor: color.accent, cursor: "pointer" },
 	main: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0 },
 	meta: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, fontSize: font.xs, color: color.muted },
 	author: { display: "inline-flex", alignItems: "center", gap: space.xs, color: color.fg, fontWeight: weight.semibold },

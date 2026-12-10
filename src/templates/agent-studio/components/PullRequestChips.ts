@@ -23,7 +23,7 @@ const ask = (urls: ReadonlyArray<string>) => PullRequestStatuses.make({ urls }).
 const styles = stylex.create({
 	list: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: space.xs, margin: 0, marginBlockStart: space.sm, padding: 0, listStyle: "none" },
 	chip: {
-		display: "inline-flex", alignItems: "center", flexWrap: "wrap", columnGap: space.sm, rowGap: 2, maxInlineSize: "100%",
+		display: "inline-flex", alignItems: "center", flexWrap: "wrap", columnGap: space.sm, rowGap: space.xxs, maxInlineSize: "100%",
 		paddingInline: space.md, paddingBlock: space.xs, borderRadius: corner.control,
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: { default: color.line, ":hover": { default: color.line, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
 		backgroundColor: color.panel, color: color.fg, fontSize: font.sm, textDecoration: "none", overflowWrap: "anywhere",

@@ -26,7 +26,7 @@ export const styles = themed((t) => ({
 	section: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold, paddingHorizontal: t.space.xl, paddingTop: t.space.xl, paddingBottom: t.space.sm },
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm, backgroundColor: t.color.panel },
 	rowPressed: { backgroundColor: t.color.hover },
-	text: { flex: 1, minWidth: 0, gap: 2 },
+	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	// a badge centers on the row with the chevron, whatever the lines beside it
 	end: { alignSelf: "center" },
 	title: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },

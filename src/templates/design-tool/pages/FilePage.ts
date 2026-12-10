@@ -788,7 +788,7 @@ const styles = stylex.create({
 	spacer: { flexGrow: 1 },
 	// on a phone the people give their room to the file's name; their cursors still show on the canvas
 	faces: { display: { default: "flex", "@container (max-width: 639px)": "none" }, alignItems: "center" },
-	face: { display: "inline-flex", marginInlineStart: { default: -4, ":first-child": 0 }, borderRadius: corner.pill, boxShadow: `0 0 0 2px ${color.panel}` },
+	face: { display: "inline-flex", marginInlineStart: { default: `calc(-1 * ${space.xs})`, ":first-child": 0 }, borderRadius: corner.pill, boxShadow: `0 0 0 2px ${color.panel}` },
 	body: { position: "relative", display: "grid", gridTemplateColumns: "240px minmax(0, 1fr) 272px", minHeight: 0 },
 	bodyTablet: { gridTemplateColumns: "minmax(0, 1fr) 248px" },
 	bodyPhone: { gridTemplateColumns: "minmax(0, 1fr)" },
@@ -2494,7 +2494,7 @@ const importStyles = stylex.create({
 	title: { flexShrink: 0, fontWeight: weight.semibold, color: color.fg },
 	summary: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: color.muted, fontVariantNumeric: "tabular-nums" },
 	list: { display: "flex", flexWrap: "wrap", gap: space.xs, margin: 0, padding: 0, listStyleType: "none" },
-	item: { display: "inline-flex", alignItems: "center", gap: space.xs, paddingBlock: 2, paddingInline: space.sm, borderRadius: corner.pill, backgroundColor: color.hover, color: color.muted, maxWidth: "100%", minWidth: 0 },
+	item: { display: "inline-flex", alignItems: "center", gap: space.xs, paddingBlock: space.xxs, paddingInline: space.sm, borderRadius: corner.pill, backgroundColor: color.hover, color: color.muted, maxWidth: "100%", minWidth: 0 },
 	label: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
 	swatch: { width: 10, height: 10, flexShrink: 0, borderRadius: corner.pill, boxShadow: `inset 0 0 0 1px ${color.line}` },
 	more: { backgroundColor: "transparent" },

@@ -45,7 +45,7 @@ const NewBotModel = Schema.Struct({
 const styles = themed((t) => ({
 	label: { ...t.type.meta, color: t.color.muted },
 	value: { ...t.type.body, color: t.color.fg },
-	field: { gap: 2 },
+	field: { gap: t.space.xxs },
 	error: { ...t.type.meta, color: t.color.danger },
 } as const))
 

@@ -25,7 +25,7 @@ const styles = themed((t) => ({
 	chip: { flexDirection: "row", alignItems: "center", gap: t.space.xs, minHeight: t.density.row, paddingHorizontal: t.space.md, borderRadius: t.corner.control, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 	chipOn: { borderColor: t.color.info, backgroundColor: t.color.selected },
 	chipText: { ...t.type.meta, color: t.color.fg },
-	dot: { width: 14, height: 14, borderRadius: 7, borderWidth: t.stroke.hairline, borderColor: t.color.lineStrong },
+	dot: { width: 14, height: 14, borderRadius: t.corner.pill, borderWidth: t.stroke.hairline, borderColor: t.color.lineStrong },
 	actions: { flexDirection: "row", gap: t.space.sm },
 } as const))
 

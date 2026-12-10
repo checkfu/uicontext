@@ -64,7 +64,7 @@ const styles = stylex.create({
 	iconButton: { display: "grid", placeItems: "center", flexShrink: 0, width: { default: `calc(${density.control} - 4px)`, [coarse]: density.control }, height: { default: `calc(${density.control} - 4px)`, [coarse]: density.control }, padding: 0, borderWidth: 0, borderRadius: corner.control,
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } }, color: color.muted, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` } },
-	status: { width: 8, height: 8, marginBlockStart: 6, flexShrink: 0, borderRadius: corner.pill },
+	status: { width: 8, height: 8, marginBlockStart: space.sm, flexShrink: 0, borderRadius: corner.pill },
 	succeeded: { backgroundColor: color.success },
 	failed: { backgroundColor: color.danger },
 	running: { backgroundColor: color.info },
