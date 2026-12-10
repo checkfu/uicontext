@@ -127,7 +127,7 @@ const AssistantShell = Native.component({
 					transition: screenTransition(h),
 					entries: model.stack,
 					// each screen can put its own buttons in the bar, such as Settings' Save
-					screen: (s, entry): Native.NoTextInput<never, ScreenServices> => screenActions(s, { entry, top: entry.id === model.stack.at(-1)?.id, view: () => screen(s, entry.route, model.now, pageFor(entry)) }),
+					screen: (s, entry): Native.NoTextInput<never, ScreenServices> => screenActions<ScreenServices>(s, { entry, top: entry.id === model.stack.at(-1)?.id, view: () => screen(s, entry.route, model.now, pageFor(entry)) }),
 				}),
 			}),
 		})
