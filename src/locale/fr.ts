@@ -4401,4 +4401,13 @@ export const fr: Translation = {
 	"sidebarCustomizer.top": "En haut",
 	"sidebarCustomizer.moveUp": "Monter {label}",
 	"sidebarCustomizer.moveDown": "Descendre {label}",
+	"snoozePicker.label": "Reporter jusqu’à",
+	"snoozePicker.placeholder": "Essayez 16 h, dans 2 jours, ven prochain",
+	"snoozePicker.inHour": "Dans une heure",
+	"snoozePicker.inHours": "Dans 3 heures",
+	"snoozePicker.tomorrow": "Demain",
+	"snoozePicker.nextWeek": "La semaine prochaine",
+	"snoozePicker.inMonth": "Dans un mois",
+	"snoozePicker.unread": "Pas encore une heure",
+	"snoozePicker.choices": "Quand le faire revenir",
 }

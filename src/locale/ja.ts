@@ -4401,4 +4401,13 @@ export const ja: Translation = {
 	"sidebarCustomizer.top": "上部",
 	"sidebarCustomizer.moveUp": "{label}を上へ",
 	"sidebarCustomizer.moveDown": "{label}を下へ",
+	"snoozePicker.label": "スヌーズの期限",
+	"snoozePicker.placeholder": "例: 4 pm、in 2 days、next fri",
+	"snoozePicker.inHour": "1時間後",
+	"snoozePicker.inHours": "3時間後",
+	"snoozePicker.tomorrow": "明日",
+	"snoozePicker.nextWeek": "来週",
+	"snoozePicker.inMonth": "1か月後",
+	"snoozePicker.unread": "まだ日時として読めません",
+	"snoozePicker.choices": "戻すタイミング",
 }

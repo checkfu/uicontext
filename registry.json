@@ -1525,6 +1525,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/sla.ts"
         },
         {
+          "path": "src/locale/en/snoozePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/snoozePicker.ts"
+        },
+        {
           "path": "src/locale/en/sortableList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sortableList.ts"
@@ -2978,6 +2983,11 @@
           "path": "src/locale/en/sla.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sla.ts"
+        },
+        {
+          "path": "src/locale/en/snoozePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/snoozePicker.ts"
         },
         {
           "path": "src/locale/en/sortableList.ts",
@@ -4440,6 +4450,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/sla.ts"
         },
         {
+          "path": "src/locale/en/snoozePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/snoozePicker.ts"
+        },
+        {
           "path": "src/locale/en/sortableList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sortableList.ts"
@@ -5898,6 +5913,11 @@
           "path": "src/locale/en/sla.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sla.ts"
+        },
+        {
+          "path": "src/locale/en/snoozePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/snoozePicker.ts"
         },
         {
           "path": "src/locale/en/sortableList.ts",
@@ -7363,6 +7383,11 @@
           "path": "src/locale/en/sla.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sla.ts"
+        },
+        {
+          "path": "src/locale/en/snoozePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/snoozePicker.ts"
         },
         {
           "path": "src/locale/en/sortableList.ts",
@@ -13986,6 +14011,103 @@
           "path": "src/touch.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "snooze-picker",
+      "type": "registry:item",
+      "title": "Snooze Picker",
+      "description": "When to bring something back: type “4 pm” or “next fri”, or take a quick pick that shows its time.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/SnoozePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SnoozePicker.core.ts"
+        },
+        {
+          "path": "src/SnoozePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SnoozePicker.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
+          "path": "src/dates/Snooze.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/Snooze.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/snoozePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/snoozePicker.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         }
       ]
     },
@@ -46695,6 +46817,16 @@
           "target": "~/src/ui/uicontext/components/Slot.ts"
         },
         {
+          "path": "src/SnoozePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SnoozePicker.core.ts"
+        },
+        {
+          "path": "src/SnoozePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SnoozePicker.ts"
+        },
+        {
           "path": "src/SortableList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/SortableList.ts"
@@ -47628,6 +47760,11 @@
           "path": "src/dates/Segments.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/dates/Segments.ts"
+        },
+        {
+          "path": "src/dates/Snooze.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/Snooze.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -49368,6 +49505,11 @@
           "path": "src/locale/en/sla.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sla.ts"
+        },
+        {
+          "path": "src/locale/en/snoozePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/snoozePicker.ts"
         },
         {
           "path": "src/locale/en/sortableList.ts",
@@ -54552,6 +54694,103 @@
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "snooze-picker-native",
+      "type": "registry:item",
+      "title": "Snooze Picker for Effect UI Native",
+      "description": "The snooze picker for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/SnoozePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SnoozePicker.core.ts"
+        },
+        {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
+          "path": "src/dates/Snooze.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/Snooze.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/snoozePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/snoozePicker.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Separator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Separator.ts"
+        },
+        {
+          "path": "src/native/SnoozePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SnoozePicker.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         }
       ]
     },
