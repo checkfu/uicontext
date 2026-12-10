@@ -36,6 +36,7 @@ import { direction, inlineKey } from "./Direction.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { ToastProvider } from "./Toast.ts"
 import { choice, color, corner, density, elevation, font, icon, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { touchArea } from "./touch.stylex.ts"
 import {
 	BusyMark,
 	Edit,
@@ -594,8 +595,9 @@ const styles = stylex.create({
 		opacity: { default: 1, "@media (hover: hover) and (pointer: fine)": { default: 0, [stylex.when.ancestor(":hover")]: 1, [stylex.when.ancestor(":focus-within")]: 1 } },
 		transitionProperty: "opacity",
 		transitionDuration: motion.fast,
-		// a finger needs a wider grip than the dot draws
-		"::before": { content: "''", position: "absolute", inset: { default: -6, "@media (pointer: coarse)": -12 } },
+		// a wider grip than the dot draws, and 44px for a finger
+		"::before": { content: "''", position: "absolute", inset: -6 },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 	},
 	linkDotOn: { opacity: 1, backgroundColor: color.accent },
 	barLinkTarget: { borderColor: color.accent, boxShadow: `0 0 0 ${stroke.focus} ${color.focusRing}` },

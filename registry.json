@@ -21571,6 +21571,7 @@
       "registryDependencies": [
         "checkfu/uicontext/fields",
         "checkfu/uicontext/glyphs",
+        "checkfu/uicontext/inline-notice",
         "checkfu/uicontext/kbd",
         "checkfu/uicontext/toast"
       ],
