@@ -132,7 +132,7 @@ export const BranchStrip = <M, const P extends View.Input<M, unknown> = [], cons
 					open: o.checksOpen === true,
 					onOpenChange: o.toggledChecks,
 					label: t(h, "branchStrip.ciChecks"),
-					placement: "bottom-end",
+					side: "bottom", align: "end",
 					style: styles.popover,
 					children: o.checksOpen === true && o.checksPanel !== undefined ? o.checksPanel : [],
 				}),

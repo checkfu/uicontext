@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { buttonStyle } from "../../../../src/Button.ts"
-import { type Placement, Popover, PopoverTrigger } from "../../../../src/Popover.ts"
+import { Popover, type PopoverAlign, type PopoverSide, PopoverTrigger } from "../../../../src/Popover.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 
@@ -12,7 +12,13 @@ const styles = stylex.create({
 	note: { margin: 0, padding: space.md, maxInlineSize: 220, fontSize: font.sm, color: color.muted },
 })
 
-const placements: ReadonlyArray<Placement> = ["bottom-start", "bottom-end", "top-start", "right-start"]
+const spots: ReadonlyArray<{ readonly side: PopoverSide; readonly align: PopoverAlign }> = [
+	{ side: "bottom", align: "start" },
+	{ side: "bottom", align: "end" },
+	{ side: "top", align: "start" },
+	{ side: "top", align: "end" },
+	{ side: "right", align: "start" },
+]
 
 const Message = UiSchema.TaggedEnum({ Toggled: { placement: Schema.String, open: Schema.Boolean } })
 
@@ -28,23 +34,26 @@ export const Placements = Html.component({
 	},
 	view: (h, { open }) =>
 		h.div.attrs(sx(styles.row)).children(
-			placements.map((placement) =>
-				h.div.key(placement).children(
-					PopoverTrigger(h, { target: `placement-${placement}`, style: buttonStyle() }).children(placement),
+			spots.map(({ side, align }) => {
+				const placement = `${side} ${align}`
+				return h.div.key(placement).children(
+					PopoverTrigger(h, { target: `placement-${side}-${align}`, style: buttonStyle() }).children(placement),
 					Popover(h, {
-						id: `placement-${placement}`,
+						id: `placement-${side}-${align}`,
 						open: open === placement,
-						placement,
+						side,
+						align,
 						label: placement,
 						onOpenChange: (next) => Message.Toggled({ placement, open: next }),
 						children: [h.p.attrs(sx(styles.note)).children("Near a screen edge it flips to the side with room.")],
 					}),
-				)),
+				)
+			}),
 		),
 })
 
 export const example = {
 	title: "Placements",
-	description: "`placement` picks the side; when there's no room there, the popover flips to the other side.",
+	description: "`side` picks the side of the trigger and `align` the edge it lines up with; when there's no room there, the popover flips to the other side.",
 	order: 1,
 }

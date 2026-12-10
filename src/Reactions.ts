@@ -273,7 +273,7 @@ export const ReactionPicker = <M>(h: Html.H<M>, options: ReactionPickerOptions<M
 		open: options.open,
 		onOpenChange: options.onOpenChange,
 		label: t(h, "reactions.pickAReaction"),
-		placement: "top-start",
+		side: "top", align: "start",
 		style: styles.popover,
 		children: [ReactionGrid(h, {
 			...(options.mine === undefined ? {} : { mine: options.mine }),

@@ -104,7 +104,7 @@ export const RecordChart = /* @__PURE__ */ Html.component(RecordChartLogic).make
 					id: menuId,
 					open: model.settings,
 					onOpenChange: (open) => RecordChartMessage.ToggledSettings({ open }),
-					placement: "bottom-end",
+					side: "bottom", align: "end",
 					label: t(h, "recordChart.settings"),
 					children: h.div.attrs(sx(styles.panel)).children(
 						select(t(h, "recordChart.chart"), config.kind, RecordChartKind.literals.map((k) => ({ value: k, label: chartKindLabels[k] })), (kind) => RecordChartMessage.PickedKind({ kind })),

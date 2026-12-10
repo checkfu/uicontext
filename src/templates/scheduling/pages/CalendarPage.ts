@@ -497,7 +497,7 @@ export const CalendarPageNoDeps = Html.component({
 				h.div.attrs(sx(styles.views)).children(model.wide !== false && h.span.key("wide").attrs(sx(hideWide)).children(views(false)), model.wide !== true && h.span.key("phone").attrs(sx(hidePhone)).children(views(true))),
 				PopoverTrigger(h, { target: "calendar-people", style: [...buttonStyleOf()] }).attrs({ "aria-expanded": model.peopleOpen ? "true" : "false" }).children(FrameIcon(h, "people"), h.span.attrs(sx(styles.label)).children(peopleLabel)),
 				Popover(h, {
-					id: "calendar-people", open: model.peopleOpen, label: "Calendars", placement: "bottom-end",
+					id: "calendar-people", open: model.peopleOpen, label: "Calendars", side: "bottom", align: "end",
 					onOpenChange: (open) => CalendarPageMessage.ToggledPeople({ open }),
 					children: [h.div.attrs(sx(styles.people)).children(
 						h.p.attrs(sx(styles.peopleHead)).children("Calendars"),

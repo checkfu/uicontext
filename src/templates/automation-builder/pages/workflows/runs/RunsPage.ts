@@ -294,7 +294,7 @@ export const RunsPageNoDeps = Html.component({
 							Switch(h, { checked: found.alerts, size: "sm", label: "Email me when a run fails", onToggle: (on) => RunsPageMessage.ToggledAlerts({ on }) }),
 							PopoverTrigger(h, { target: policyId, style: styles.policy }).attrs({ "aria-haspopup": "dialog", "aria-expanded": `${policy}` }).children("When runs fail"),
 							Popover(h, {
-								id: policyId, open: policy, placement: "bottom-end", label: "When runs fail",
+								id: policyId, open: policy, side: "bottom", align: "end", label: "When runs fail",
 								onOpenChange: (open) => RunsPageMessage.ToggledPolicy({ open }),
 								children: h.div.attrs(sx(styles.policyPanel)).children(RunPolicy(h, {
 									props: { label: `${title}’s runs`, policy: found.policy, assistant: assistant.name },

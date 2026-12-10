@@ -300,7 +300,7 @@ export const NewWorkspaceNoDeps = Html.component({
 							.attrs({ "aria-label": `${model.base ?? repo?.base ?? "branch"}: start from branch`, "aria-expanded": model.branchOpen ? "true" : "false", title: "Start from branch", ...(busy ? { disabled: "" } : {}) })
 							.children(model.base ?? repo?.base ?? "branch"),
 						Popover(h, {
-							id: branchPopover, open: model.branchOpen, label: "Branches", placement: "bottom-start",
+							id: branchPopover, open: model.branchOpen, label: "Branches", side: "bottom", align: "start",
 							onOpenChange: (open) => NewWorkspaceMessage.ToggledBranchSearch({ open }),
 							children: [h.div.attrs(sx(styles.branchList)).children(
 								SearchList(h, {

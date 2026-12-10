@@ -604,7 +604,7 @@ export const Inbox = /* @__PURE__ */ Html.component(InboxLogic, { message: Inbox
 								open: model.snoozing === item.id,
 								onOpenChange: (open) => InboxMessage.ToggledSnooze({ item: item.id, open }),
 								label: t(h, "inbox.snoozeUntil"),
-								placement: "bottom-end",
+								side: "bottom", align: "end",
 								children: (props.snoozeChoices ?? []).map((c, i, all) =>
 									h.button
 										.key(c.until)

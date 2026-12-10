@@ -260,7 +260,7 @@ export const AvatarGroup = /* @__PURE__ */ Html.component(AvatarGroupLogic).make
 						id: popover,
 						open,
 						label,
-						placement: "bottom-start",
+						side: "bottom", align: "start",
 						onOpenChange: (next) => AvatarGroupMessage.ToggledMore({ open: next }),
 						children: [
 							h.p.attrs(sx(groupStyles.heading)).children(named),

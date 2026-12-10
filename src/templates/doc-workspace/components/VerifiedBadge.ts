@@ -160,7 +160,7 @@ export const VerifiedBadge = Html.component({
 					...sx(styles.badge, state === "verified" ? styles.verified : state === "none" ? styles.none : styles.warn, anchorName(id)),
 				}).children(state === "none" ? "" : Seal(h), state === "none" ? "Verify page" : verificationLabel(verification, now)),
 				Popover(h, {
-					id, open: model.open, label: "Verify page", placement: "bottom-start",
+					id, open: model.open, label: "Verify page", side: "bottom", align: "start",
 					onOpenChange: (open) => VerifiedBadgeMessage.ToggledVerifyMenu({ open }),
 					children: [h.div.attrs(sx(styles.menu)).children(
 						h.p.attrs(sx(styles.menuTitle)).children(verification === undefined ? "Verify page" : `Verified by ${nameOf(verification.by)} on ${day(verification.at)}`),

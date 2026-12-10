@@ -685,7 +685,7 @@ export const Landing = Html.component({
 								id: "app-pieces",
 								open: pieces,
 								onOpenChange: (open) => Message.ToggledPieces({ open }),
-								placement: "bottom-end",
+								side: "bottom", align: "end",
 								label: `What ${app.name} is built from`,
 								style: stage.pieces,
 								children: [

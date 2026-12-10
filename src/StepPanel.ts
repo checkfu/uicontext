@@ -1162,7 +1162,7 @@ export const StepPanel = /* @__PURE__ */ Html.component({
 					id,
 					open,
 					label: t(h, "stepPanel.dataForLabel", { label }),
-					placement: "bottom-end",
+					side: "bottom", align: "end",
 					style: styles.dataPop,
 					onOpenChange: (next) => StepPanelMessage.ToggledDataPicker({ field: editor, open: next }),
 					children: open
