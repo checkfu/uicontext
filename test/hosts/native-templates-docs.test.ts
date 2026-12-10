@@ -625,14 +625,16 @@ describe("bot console on a phone", () => {
 			{ routes: BotsRoute },
 		))
 
-	it("sends the connections to the browser under their own title", () =>
+	it("lists the apps bots use on the phone, and connects one", () =>
 		run(
 			Effect.gen(function* () {
 				yield* (yield* Router.Router).navigate("/connections")
 				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
-				yield* play.expect(Locator.testId("web-only")).toExist()
-				yield* play.expect(role("link", { name: "Open Connections on the web" })).toExist()
-				yield* play.expect(role("heading", { name: "Today" })).toBeAbsent()
+				yield* play.expect(role("heading", { name: "Connections" })).toExist()
+				yield* play.expect(Locator.text("Its sign-in expired. Pip can't use it until you reconnect.")).toExist()
+				yield* play.expect(Locator.text("Juno and Sol can't use it until you connect it.")).toExist()
+				yield* play.fire(Locator.testId("connect-calendar"), "press", press)
+				yield* play.expect(Locator.text("Juno and Sol can't use it until you connect it.")).toBeAbsent()
 			}),
 			{ routes: BotsRoute },
 		))

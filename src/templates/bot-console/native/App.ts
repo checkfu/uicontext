@@ -24,8 +24,7 @@ import { ListTeamBots } from "../queries/ListTeamBots.ts"
 import { ListSecrets } from "../queries/ListSecrets.ts"
 import { WatchBots, WatchGroups, WatchReports, WatchRoutines, WatchWaiting } from "../queries/WatchBots.ts"
 import { WatchGroupSession, WatchSession } from "../queries/WatchSession.ts"
-import { botHref, BotsRoute, directoryHref, pagesHref, searchHref, scheduleHref, todayHref, usageHref, membersHref, activityHref, reviewHref, policyHref } from "../routes.ts"
-import { WebOnly, webUrl } from "../../shared/native/WebOnly.ts"
+import { botHref, BotsRoute, connectionsHref, directoryHref, pagesHref, searchHref, scheduleHref, todayHref, usageHref, membersHref, activityHref, reviewHref, policyHref } from "../routes.ts"
 import { BotsLive } from "../services/Bots.ts"
 import { KeepControl } from "../queries/KeepControl.ts"
 import { AnswerAction, ChangeControl, MakeGroup, MarkBotRead, MarkGroupSeen, MessageBot, MessageGroup, StopReply } from "./commands.ts"
@@ -46,6 +45,7 @@ import { ActivityScreen } from "./screens/Activity.ts"
 import { RoutineScreen, routineTitlePast } from "./screens/Routine.ts"
 import { AutoReviewScreen } from "./screens/AutoReview.ts"
 import { PolicyScreen } from "./screens/Policy.ts"
+import { ConnectionsScreen } from "./screens/Connections.ts"
 import { JoinScreen } from "./screens/Join.ts"
 import { GetUsage } from "../queries/GetUsage.ts"
 import { GetBudgets, SetLimit } from "../queries/Budgets.ts"
@@ -102,6 +102,7 @@ const currentLink = (route: BotsRoute): string | undefined => {
 		case "Schedule": return "routines"
 		case "Pages": case "Page": return "pages"
 		case "Search": return "search"
+		case "Connections": return "connections"
 		case "Usage": return "usage"
 		case "Members": return "members"
 		case "Activity": return "activity"
@@ -115,7 +116,7 @@ const currentLink = (route: BotsRoute): string | undefined => {
 /** The places whose screens draw their large title at the top of what they scroll. */
 const scrollsTitle = (route: BotsRoute) => {
 	switch (route._tag) {
-		case "Today": case "Directory": case "New": case "NewGroup": case "Schedule": case "Pages": case "Usage": case "Members": case "NotFound": return true
+		case "Today": case "Directory": case "New": case "NewGroup": case "Schedule": case "Pages": case "Usage": case "Members": case "Connections": case "NotFound": return true
 		default: return false
 	}
 }
@@ -141,7 +142,7 @@ const screen = (s: Native.H<never>, route: BotsRoute, now: string, page?: Page) 
 		Page: ({ params }) => PagesScreen(s, { key: `page:${params.page}`, props: { page: params.page, now, ...(page === undefined ? {} : { titlePage: page }) } }),
 		// New bot and New group are sheets over the bots
 		NewGroup: () => Directory(s, { key: "bots", props: { now, ...withPage(page) } }),
-		Connections: () => WebOnly(s, { title: "Connections", href: webUrl("bot-console", BotsRoute.print(route)) }),
+		Connections: () => ConnectionsScreen(s, { key: "connections", props: withPage(page) }),
 		Usage: () => UsageScreen(s, { key: "usage", props: withPage(page) }),
 		Members: () => MembersScreen(s, { key: "members", props: withPage(page) }),
 		Activity: () => ActivityScreen(s, { key: "activity", props: {} }),
@@ -234,7 +235,7 @@ const BotsShell = Native.component({
 		] }
 		const sections: ReadonlyArray<FrameSection> = [
 			places,
-			{ items: [{ id: "pages", label: "Pages", href: pagesHref(), icon: "doc" }, { id: "search", label: "Search past work", href: searchHref(), icon: "search" }, { id: "usage", label: "Usage", href: usageHref(), icon: "chart" }, { id: "members", label: "Members", href: membersHref(), icon: "people" }, { id: "activity", label: "Activity", href: activityHref(), icon: "activity" }, { id: "review", label: "Auto Review", href: reviewHref(), icon: "lock" }, { id: "policy", label: "Policy", href: policyHref(), icon: "settings" }] },
+			{ items: [{ id: "pages", label: "Pages", href: pagesHref(), icon: "doc" }, { id: "search", label: "Search past work", href: searchHref(), icon: "search" }, { id: "connections", label: "Connections", href: connectionsHref(), icon: "plug" }, { id: "usage", label: "Usage", href: usageHref(), icon: "chart" }, { id: "members", label: "Members", href: membersHref(), icon: "people" }, { id: "activity", label: "Activity", href: activityHref(), icon: "activity" }, { id: "review", label: "Auto Review", href: reviewHref(), icon: "lock" }, { id: "policy", label: "Policy", href: policyHref(), icon: "settings" }] },
 			{ label: "Bots", items: bots.map((b) => ({ id: `bot:${b.id}`, label: b.name, href: botHref(b.id), icon: "bot" as const })) },
 		]
 		// a routine, a report or a kept page heads itself: the bar's title waits until that is under the bar
