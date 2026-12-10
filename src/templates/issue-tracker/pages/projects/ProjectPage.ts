@@ -27,9 +27,10 @@ import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { issueFieldsFor, IssuesTag, issueShortcuts, meActor, priorityOptions, quietFields } from "../../domain/Issue.ts"
 import { projectBreakdowns } from "../../domain/CycleEntry.ts"
 import { Breakdown } from "../../../../Cycles.ts"
-import { type ProjectUpdate, type UpdateChange, blockerChoices, Health, latestUpdate, personName, projectLabelsOf, projectProgress, projectStatusName, targetLabel, WorkspaceTag, emptyWorkspace, teamIn } from "../../domain/Workspace.ts"
+import { type ProjectUpdate, ResourceChange, type UpdateChange, blockerChoices, Health, latestUpdate, personName, projectLabelsOf, projectProgress, projectStatusName, targetLabel, WorkspaceTag, emptyWorkspace, teamIn } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
-import { ChangeUpdate, SetBlockers } from "../../writes.ts"
+import { ChangeResources, ChangeUpdate, SetBlockers } from "../../writes.ts"
+import { RecordLinks } from "../../../../RecordLinks.ts"
 import { UpdateTalk } from "../../components/UpdateTalk.ts"
 import { Reacting, updateWithReacting } from "../../domain/Reacting.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
@@ -43,7 +44,8 @@ import { localeOf, localeSource } from "../../../../Locale.ts"
 import { ColorDot } from "../../../../ColorDot.ts"
 
 // `/projects/:id`: one project. Its summary and properties (status, priority, lead, members, dates,
-// teams), the latest update with its health and a composer for the next one, its milestones, how
+// teams), the latest update with its health, what changed, reactions and replies, a composer for
+// the next one, its resources, its milestones, how
 // its issues split by assignee, label and priority, and below, its issues by milestone, edited in
 // place like any list.
 
@@ -78,6 +80,9 @@ export const ProjectPageMessage = UiSchema.TaggedEnum({
 	RequestedEditReply: { request: Schema.String, update: Schema.String, comment: Schema.String, body: Schema.String },
 	RequestedDeleteReply: { request: Schema.String, update: Schema.String, comment: Schema.String },
 	AnsweredUpdate: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
+	/** a link added to the project's resources, or one taken off */
+	RequestedResource: { request: Schema.String, change: ResourceChange },
+	AnsweredResource: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
 })
 type ProjectPageMessage = typeof ProjectPageMessage.Type
 
@@ -167,6 +172,7 @@ const ProjectPageModel = Schema.Struct({
 	/** reactions on their way, and the answers to replies */
 	reacting: Schema.Array(Reacting),
 	talkOutcomes: Schema.Array(Outcome),
+	resourcesOutcome: Schema.NullOr(Outcome),
 })
 
 const issueView = defaultView("list", { groupBy: "milestone", subGroupBy: null, sort: [{ key: "status", direction: "asc" }, { key: "priority", direction: "asc" }], hidden: [...quietFields, "project", "due"] })
@@ -191,9 +197,9 @@ export const ProjectPageNoDeps = Html.component({
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
-	restore: (model) => ({ ...model, posting: null, outcomes: [], editing: false, writing: model.body !== "", picker: null, reacting: [], talkOutcomes: [] }),
+	restore: (model) => ({ ...model, posting: null, outcomes: [], editing: false, writing: model.body !== "", picker: null, reacting: [], talkOutcomes: [], resourcesOutcome: null }),
 }).make({
-	init: () => ({ health: "onTrack" as const, body: "", posting: null, error: null, outcomes: [], editing: false, writing: false, breakdown: null, picker: null, reacting: [], talkOutcomes: [] }),
+	init: () => ({ health: "onTrack" as const, body: "", posting: null, error: null, outcomes: [], editing: false, writing: false, breakdown: null, picker: null, reacting: [], talkOutcomes: [], resourcesOutcome: null }),
 	update: {
 		ClickedWriteUpdate: ($) => $.evolve({ writing: true }),
 		// what was written stays for next time
@@ -226,6 +232,12 @@ export const ProjectPageNoDeps = Html.component({
 			.run(talk(request, $.props.id, update, { _tag: "Edit", comment, body })),
 		RequestedDeleteReply: ($, { request, update, comment }) => $.evolve({ talkOutcomes: (o) => [...o.slice(-40), pending(request)] })
 			.run(talk(request, $.props.id, update, { _tag: "Delete", comment })),
+		RequestedResource: ($, { request, change }) => $.evolve({ resourcesOutcome: pending(request) }).run(
+			ChangeResources.make({ project: $.props.id, change }).pipe(
+				Command.match({ onSuccess: () => ProjectPageMessage.AnsweredResource({ request, reason: null }), onFailure: ({ reason }) => ProjectPageMessage.AnsweredResource({ request, reason }) }),
+				Command.afterRefetch("3 seconds"),
+			)),
+		AnsweredResource: ($, { request, reason }) => $.evolve({ resourcesOutcome: reason === null ? accepted(request) : refused(request, reason) }),
 		AnsweredUpdate: ($, { request, reason }) => $.evolve({
 			reacting: (all) => all.filter((r) => r.request !== request),
 			talkOutcomes: (o) => [...o.filter((x) => x.request !== request), reason === null ? accepted(request) : refused(request, reason)],
@@ -370,6 +382,17 @@ export const ProjectPageNoDeps = Html.component({
 							onCancel: ProjectPageMessage.ClickedCancelUpdate(),
 						}),
 					),
+				h.section.attrs({ "aria-labelledby": "project-resources", ...sx(styles.section) }).children(
+					h.h2.attrs({ id: "project-resources", ...sx(styles.sectionTitle) }).children("Resources"),
+					RecordLinks(h, {
+						key: `resources:${project.id}`,
+						props: { id: project.id, links: project.resources ?? [], can: ["attach", "detach"], outcome: model.resourcesOutcome },
+						onEmit: only({
+							RequestedAttach: ({ request, url, title }) => ProjectPageMessage.RequestedResource({ request, change: { _tag: "Attach", url, title } }),
+							RequestedDetach: ({ request, link }) => ProjectPageMessage.RequestedResource({ request, change: { _tag: "Detach", link } }),
+						}),
+					}),
+				),
 				h.section.attrs({ "aria-labelledby": "project-milestones", ...sx(styles.section) }).children(
 					h.h2.attrs({ id: "project-milestones", ...sx(styles.sectionTitle) }).children("Milestones"),
 					h.ul.attrs(sx(styles.milestones)).children(...project.milestones.map((m) => {
@@ -438,5 +461,5 @@ const talk = (request: string, project: string, update: string, change: UpdateCh
 	)
 
 export const ProjectPage = ProjectPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, PostUpdate.layer, EditProjectIssue.layer, SetBlockers.layer, ChangeUpdate.layer).pipe(Layer.provide(IssuesLive)),
+	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, PostUpdate.layer, EditProjectIssue.layer, SetBlockers.layer, ChangeUpdate.layer, ChangeResources.layer).pipe(Layer.provide(IssuesLive)),
 ))

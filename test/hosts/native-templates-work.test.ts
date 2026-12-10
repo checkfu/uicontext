@@ -535,6 +535,23 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("posts a project update from the phone, and lists the project's resources", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* (yield* Router.Router).navigate("/projects/checkout")
+				yield* play.expect(Locator.text("One-page checkout spec")).toExist()
+				yield* play.fire(Locator.testId("write-update"), "press", press)
+				yield* play.fire(Locator.testId("post-update"), "press", press)
+				yield* play.expect(Locator.text("Say how the project is going before you post.")).toExist()
+				yield* play.fire(Locator.testId("update-body"), "input", { value: "Rounding is fixed; beta is back on track." })
+				yield* play.fire(Locator.testId("post-update"), "press", press)
+				yield* play.expect(Locator.text("Rounding is fixed; beta is back on track.")).toExist()
+				yield* play.expect(Locator.testId("write-update")).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("changes a project's blockers", () =>
 		run(
 			Effect.gen(function* () {
