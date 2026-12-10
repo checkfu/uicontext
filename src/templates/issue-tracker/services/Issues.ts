@@ -77,6 +77,9 @@ import {
 import { issueValues } from "../domain/IssueValues.ts"
 import type { SettingsChange, WorkspaceSettings } from "../domain/Settings.ts"
 import { agent, type SampleRun, sessionAt } from "../domain/Agent.ts"
+import { handName, handoffNotConnected, handoffOffers, type HandoffOptions, handoffRepositories, type HandoffWork, handPullAt, handSessionAt, type SampleHand } from "../domain/Handoff.ts"
+import type { HandoffAsk } from "../../../domain/Handoff.ts"
+import { isLive } from "../../../domain/Run.ts"
 import { type AiActivity, type AiChange, type AiLog, type Rating, revertSaid, sameValue } from "../domain/AiActivity.ts"
 import { suggestFor, type TriageSuggestion } from "../domain/Suggestions.ts"
 import type { DelegationSession } from "../../../Delegation.core.ts"
@@ -166,6 +169,13 @@ export class Issues extends Context.Service<Issues, {
 	/** a message to the agent while it works */
 	readonly promptAgent: (id: string, body: string) => Effect.Effect<void, IssueRefused>
 	readonly stopAgent: (id: string) => Effect.Effect<void, IssueRefused>
+	/** what the workspace's other apps offer to hand an issue to, and where a coding agent may work */
+	readonly handoffOptions: Effect.Effect<HandoffOptions, Unreachable>
+	/** the latest hand-off of the issue to another app's agent, or null when it was never handed */
+	readonly handoff: (id: string) => Effect.Effect<HandoffWork | null, IssueNotFound>
+	readonly handOff: (id: string, ask: HandoffAsk) => Effect.Effect<void, IssueRefused | IssueNotFound>
+	/** more for the other app's agent while it works, or stops it */
+	readonly changeHandoff: (id: string, change: { readonly _tag: "Prompt"; readonly body: string } | { readonly _tag: "Stop" }) => Effect.Effect<void, IssueRefused>
 	/** what the model suggests for the issues waiting in triage */
 	readonly suggestions: Effect.Effect<ReadonlyArray<TriageSuggestion>, Unreachable>
 	/** accepts a suggestion, with its value or another the model considered, or dismisses it */
@@ -267,6 +277,14 @@ export class Issues extends Context.Service<Issues, {
 			const kept = answered.filter((a) => all.some((i) => i.id === a.issue && inTriage(flow, i)))
 			return [...kept, ...fresh]
 		})
+		const hands = yield* Ref.make<Readonly<Record<string, SampleHand>>>({})
+		// a coding agent's pull request links back here once it opens one
+		const pullsOf = (issue: { readonly id: string; readonly title: string }) => Effect.gen(function* () {
+			const own = (yield* Ref.get(pulls))[issue.id] ?? []
+			const hand = (yield* Ref.get(hands))[issue.id]
+			const opened = hand === undefined ? null : handPullAt(issue.id, issue.title, hand, yield* sampleClock)
+			return opened === null || own.some((p) => p.id === opened.id) ? own : [...own, opened]
+		})
 		const working = (id: string, at: number) => Effect.map(Ref.get(runs), (all) => {
 			const run = all[id]
 			if (run === undefined) return false
@@ -346,7 +364,7 @@ export class Issues extends Context.Service<Issues, {
 					threads: (yield* Ref.get(threads))[issue.id] ?? [],
 					activity: (yield* Ref.get(activity))[issue.id] ?? [],
 					links: (yield* Ref.get(links))[issue.id] ?? [],
-					pullRequests: (yield* Ref.get(pulls))[issue.id] ?? [],
+					pullRequests: yield* pullsOf(issue),
 					summary: (yield* Ref.get(summaries))[issue.id] ?? null,
 					files: (yield* Ref.get(files))[issue.id] ?? [],
 				}
@@ -779,6 +797,34 @@ export class Issues extends Context.Service<Issues, {
 				const at = yield* sampleClock
 				if (!(yield* working(id, at))) return yield* Effect.fail(new IssueRefused({ reason: `${agent.name} has finished. Delegate again to give it more.` }))
 				yield* Ref.update(runs, (all) => ({ ...all, [id]: { ...all[id]!, said: [...all[id]!.said, { at, body }] } }))
+			})),
+			handoffOptions: read(Effect.succeed({ offers: handoffOffers, notConnected: handoffNotConnected, repositories: handoffRepositories })),
+			handoff: (id) => roundTrip(Effect.gen(function* () {
+				const issue = yield* find(id)
+				const hand = (yield* Ref.get(hands))[issue.id]
+				return hand === undefined ? null : { agent: { id: `${hand.ask.app}/${hand.ask.agent}`, name: handName(hand), kind: "agent" as const }, session: handSessionAt(issue.id, hand, yield* sampleClock) }
+			})),
+			handOff: (id, ask) => roundTrip(Effect.gen(function* () {
+				const issue = yield* find(id)
+				const at = yield* sampleClock
+				const offer = handoffOffers.find((o) => o.app.id === ask.app)
+				const agent = offer?.state === "ok" ? offer.agents.find((a) => a.id === ask.agent) : undefined
+				if (offer === undefined || agent === undefined) return yield* Effect.fail(new IssueRefused({ reason: "That agent isn't offered any more." }))
+				if (!agent.coding && ask.instructions.trim() === "") return yield* Effect.fail(new IssueRefused({ reason: `Tell ${agent.name} what to do.` }))
+				if (ask.repository !== "" && !handoffRepositories.includes(ask.repository)) return yield* Effect.fail(new IssueRefused({ reason: `${ask.repository} isn't connected to this workspace.` }))
+				const current = (yield* Ref.get(hands))[issue.id]
+				if (current !== undefined && isLive(handSessionAt(issue.id, current, at).status)) return yield* Effect.fail(new IssueRefused({ reason: `${handName(current)} is still working on ${issue.id}.` }))
+				const hand = yield* freshId("hand")
+				const pull = 520 + Object.keys(yield* Ref.get(hands)).length
+				yield* Ref.update(hands, (all) => ({ ...all, [issue.id]: { hand, ask, agentName: agent.name, appName: offer.app.name, coding: agent.coding, startedAt: at, said: ask.instructions.trim() === "" ? [] : [{ at, body: ask.instructions.trim() }], stoppedAt: null, pull } }))
+				yield* record(issue.id, { action: "handed the issue to", to: { label: `${agent.name} at ${offer.app.name}` } })
+			})),
+			changeHandoff: (id, change) => roundTrip(Effect.gen(function* () {
+				const at = yield* sampleClock
+				const hand = (yield* Ref.get(hands))[id]
+				if (hand === undefined || !isLive(handSessionAt(id, hand, at).status)) return yield* Effect.fail(new IssueRefused({ reason: "It has already finished. Hand it again to give it more." }))
+				yield* Ref.update(hands, (all) => ({ ...all, [id]: change._tag === "Stop" ? { ...hand, stoppedAt: at } : { ...hand, said: [...hand.said, { at, body: change.body }] } }))
+				if (change._tag === "Stop") yield* record(id, { action: "stopped", to: { label: handName(hand) } })
 			})),
 			stopAgent: (id) => roundTrip(Effect.gen(function* () {
 				const at = yield* sampleClock

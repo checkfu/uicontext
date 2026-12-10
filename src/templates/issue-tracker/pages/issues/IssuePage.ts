@@ -64,6 +64,7 @@ import { issueValues } from "../../domain/IssueValues.ts"
 import { Delegation, working } from "../../../../Delegation.ts"
 import { agent } from "../../domain/Agent.ts"
 import { GetAgentWork, RefreshAgentWork } from "../../queries/GetAgentWork.ts"
+import { HandoffPanel } from "../../components/HandoffPanel.ts"
 
 /** Who a comment can mention: everyone but the reader. One array, so the comments at rest aren't built again. */
 const mentionable = members.filter((m) => m.id !== meActor.id)
@@ -623,6 +624,7 @@ export const IssuePageNoDeps = Html.component({
 								},
 							}),
 						),
+						HandoffPanel(h, { key: `handoff:${issue.id}`, props: { issue: issue.id } }),
 						h.section.attrs({ "aria-labelledby": `issue-${issue.id}-activity`, ...sx(styles.section) }).children(
 							h.div.attrs(sx(styles.sectionHead)).children(
 								h.h2.attrs({ id: `issue-${issue.id}-activity`, ...sx(styles.heading) }).children("Activity"),

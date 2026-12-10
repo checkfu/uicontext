@@ -12,6 +12,7 @@ import { changeOf, describeChange } from "../../../../domain/EditHistory.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { Comments } from "../../../../native/Comments.ts"
 import { Delegation } from "../../../../native/Delegation.ts"
+import { HandoffPanel } from "../HandoffPanel.ts"
 import { working } from "../../../../Delegation.core.ts"
 import { agent } from "../../domain/Agent.ts"
 import { GetAgentWork, RefreshAgentWork } from "../../queries/GetAgentWork.ts"
@@ -373,6 +374,7 @@ export const IssueScreen = Native.component({
 								RequestedStop: ({ request }) => IssueMessage.RequestedAgentWork({ request, change: "Stop", body: "" }),
 							},
 						}),
+						HandoffPanel(h, { key: `handoff:${issue.id}`, props: { issue: issue.id } }),
 						activity.length > 0 && h.text.style(s.heading).prop("role", "heading").children("Activity"),
 						...activity.slice(-6).map((entry) =>
 							h.text.key(entry.id).style(s.entry).children(
