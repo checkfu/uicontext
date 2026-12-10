@@ -4,7 +4,7 @@ import { a11yState } from "./AccessibilityState.ts"
 import { Avatar, avatarBox, avatarLabel, type AvatarOptions } from "./Avatar.ts"
 import { Icon, type IconName } from "./Icon.ts"
 import { drawsLargeTitle, LargeTitle, type Page, pageScroll } from "./LargeTitle.ts"
-import { themed, themeOf, pressFeedback } from "./Theme.ts"
+import { LARGE_TEXT, themed, themeOf, pressFeedback } from "./Theme.ts"
 
 // Grouped list on a phone: the inset groups of a settings or profile screen. Rows sit in rounded
 // groups on a gray ground, a hairline between them from where their text starts, each group under a
@@ -47,6 +47,8 @@ const styles = themed((t) => ({
 	label: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	detail: { ...t.type.meta, color: t.color.muted },
 	value: { ...t.type.body, fontSize: t.font.lg, color: t.color.muted, flexShrink: 1, maxWidth: "55%", textAlign: "right" },
+	// at the largest text sizes the value goes under the label, so neither breaks mid-word
+	valueUnder: { ...t.type.body, fontSize: t.font.lg, color: t.color.muted },
 	accent: { color: t.color.accent },
 	danger: { color: t.color.danger },
 } as const))
@@ -149,6 +151,7 @@ export const GroupedRow = <M, R = never>(h: Native.H<M>, options: GroupedRowOpti
 	const t = themeOf(h)
 	const s = styles(t)
 	const role = options.onPress === undefined ? undefined : (options.role ?? (options.checked === undefined ? "link" : "radio"))
+	const stacked = t.textScale >= LARGE_TEXT
 	const tone = options.tone === "danger" ? s.danger : options.tone === "accent" ? s.accent : {}
 	const children = [
 		options.avatar !== undefined
@@ -159,8 +162,9 @@ export const GroupedRow = <M, R = never>(h: Native.H<M>, options: GroupedRowOpti
 		h.view.style(s.text).children(
 			h.text.style({ ...s.label, ...tone }).prop("numberOfLines", 2).children(options.label),
 			options.detail !== undefined && h.text.style(s.detail).children(options.detail),
+			stacked && options.value !== undefined && h.text.style(s.valueUnder).children(options.value),
 		),
-		options.value !== undefined && h.text.style(s.value).prop("numberOfLines", 1).children(options.value),
+		!stacked && options.value !== undefined && h.text.style(s.value).prop("numberOfLines", 1).children(options.value),
 		options.end,
 		options.checked === true && Icon(h, "check", { size: 18, color: t.color.accent }),
 		role === "link" && Icon(h, "forward", { size: 14, color: t.color.faint }),
