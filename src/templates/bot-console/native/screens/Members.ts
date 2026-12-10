@@ -6,6 +6,7 @@ import { only } from "../../../../Emit.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { AdminChange, cleanDomain, joinDomainProblem, mayManagePerson } from "../../../../domain/WorkspaceAdmin.ts"
 import { Button } from "../../../../native/Button.ts"
+import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { Members } from "../../../../native/Members.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { TextField } from "../../../../native/TextField.ts"
@@ -29,7 +30,9 @@ const MembersMessage = UiSchema.TaggedEnum({
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
-	content: { padding: t.space.xl, gap: t.space.xl, paddingBottom: t.space.xxl },
+	content: { paddingBottom: t.space.xxl },
+	body: { padding: t.space.xl, gap: t.space.xl, paddingBottom: 0 },
+	titled: { paddingTop: 0 },
 	lead: { ...t.type.meta, color: t.color.muted },
 	domain: { gap: t.space.sm, paddingTop: t.space.lg, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 	heading: { ...t.type.body, fontWeight: t.weight.semibold, color: t.color.fg },
@@ -44,7 +47,7 @@ const changed = (request: string, change: AdminChange) =>
 
 export const MembersScreen = Native.component({
 	name: "MembersScreen",
-	props: Schema.Struct({}),
+	props: Schema.Struct({ page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ outcome: Schema.NullOr(Outcome), domain: Schema.NullOr(Schema.String) }),
 	message: MembersMessage,
 	reads: { theme: themeSource },
@@ -80,43 +83,47 @@ export const MembersScreen = Native.component({
 		const domainError = outcome?._tag === "Refused" && outcome.request === "domain" ? outcome.reason : undefined
 		const newest = w.invitations.at(-1)
 		const role = roles.find((r) => r.value === domainRole)?.label.toLowerCase() ?? domainRole
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
-			h.text.style(s.lead).children(admin ? "Owners and admins manage who’s in." : "Ask an owner or admin to invite someone."),
-			Members(h, {
-				key: "members",
-				props: {
-					people: w.members, roles, me: me.id, editable: others, removable: others, suspendable: others, invitations: w.invitations,
-					...(admin ? { invite: { roles: inviteRoles, note: "A link works once, for 7 days." } } : { readOnly: "Only owners and admins change who’s here." }),
-					// a new invitation's link is the newest on the list
-					invitation: outcome?._tag === "Accepted" && outcome.request === "invite" && newest !== undefined ? Redacted.make(inviteUrl(newest.id)) : null,
-					outcome,
-					removeNote: "They lose access at once. Bots they made move to you.",
-					agentId: "bot-members",
-				},
-				onEmit: only({
-					RequestedInvite: ({ email, role }) => ask("invite", { _tag: "Invite", email, role }),
-					RequestedRole: ({ person, role }) => ask(person, { _tag: "Role", person, role }),
-					RequestedRemove: ({ person }) => ask(person, { _tag: "Remove", person }),
-					RequestedSuspend: ({ person }) => ask(person, { _tag: "Suspend", person, suspended: true }),
-					RequestedRestore: ({ person }) => ask(person, { _tag: "Suspend", person, suspended: false }),
-					RequestedResend: ({ invitation }) => ask(invitation, { _tag: "Resend", id: invitation }),
-					RequestedRevoke: ({ invitation }) => ask(invitation, { _tag: "Revoke", id: invitation }),
-				}),
-			}),
-			h.view.style(s.domain).children(
-				h.text.style(s.heading).prop("role", "heading").children("Allowed email domain"),
-				h.text.style(s.lead).children(saved === "" ? "Off: people join only by invitation." : `Anyone with an @${saved} email can join as a ${role}.`),
-				admin && [
-					TextField(h, {
-						key: "domain", label: "Domain", value: typed, placeholder: "example.com", keyboard: "url", autoCapitalize: "none",
-						description: "Leave it empty to let only invitations in.", ...(domainError === undefined ? {} : { error: domainError }),
-						onChange: (domain) => MembersMessage.TypedDomain({ domain }), onSubmit: MembersMessage.PressedSaveDomain(), returnKey: "done", testID: "join-domain",
+		const page = h.props.page
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").pipe(pageScroll(h, page)).children(
+			LargeTitle(h, page),
+			h.view.style({ ...s.body, ...(drawsLargeTitle(h, page) ? s.titled : {}) }).children(
+				h.text.style(s.lead).children(admin ? "Owners and admins manage who’s in." : "Ask an owner or admin to invite someone."),
+				Members(h, {
+					key: "members",
+					props: {
+						people: w.members, roles, me: me.id, editable: others, removable: others, suspendable: others, invitations: w.invitations,
+						...(admin ? { invite: { roles: inviteRoles, note: "A link works once, for 7 days." } } : { readOnly: "Only owners and admins change who’s here." }),
+						// a new invitation's link is the newest on the list
+						invitation: outcome?._tag === "Accepted" && outcome.request === "invite" && newest !== undefined ? Redacted.make(inviteUrl(newest.id)) : null,
+						outcome,
+						removeNote: "They lose access at once. Bots they made move to you.",
+						agentId: "bot-members",
+					},
+					onEmit: only({
+						RequestedInvite: ({ email, role }) => ask("invite", { _tag: "Invite", email, role }),
+						RequestedRole: ({ person, role }) => ask(person, { _tag: "Role", person, role }),
+						RequestedRemove: ({ person }) => ask(person, { _tag: "Remove", person }),
+						RequestedSuspend: ({ person }) => ask(person, { _tag: "Suspend", person, suspended: true }),
+						RequestedRestore: ({ person }) => ask(person, { _tag: "Suspend", person, suspended: false }),
+						RequestedResend: ({ invitation }) => ask(invitation, { _tag: "Resend", id: invitation }),
+						RequestedRevoke: ({ invitation }) => ask(invitation, { _tag: "Revoke", id: invitation }),
 					}),
-					h.view.key("save").style(s.save).children(Button(h, {
-						label: cleanDomain(typed) === "" && saved !== "" ? "Turn off" : "Save", size: "sm", emphasis: "outline",
-						busy, disabled: cleanDomain(typed) === saved, onPress: MembersMessage.PressedSaveDomain(), testID: "save-domain",
-					})),
-				],
+				}),
+				h.view.style(s.domain).children(
+					h.text.style(s.heading).prop("role", "heading").children("Allowed email domain"),
+					h.text.style(s.lead).children(saved === "" ? "Off: people join only by invitation." : `Anyone with an @${saved} email can join as a ${role}.`),
+					admin && [
+						TextField(h, {
+							key: "domain", label: "Domain", value: typed, placeholder: "example.com", keyboard: "url", autoCapitalize: "none",
+							description: "Leave it empty to let only invitations in.", ...(domainError === undefined ? {} : { error: domainError }),
+							onChange: (domain) => MembersMessage.TypedDomain({ domain }), onSubmit: MembersMessage.PressedSaveDomain(), returnKey: "done", testID: "join-domain",
+						}),
+						h.view.key("save").style(s.save).children(Button(h, {
+							label: cleanDomain(typed) === "" && saved !== "" ? "Turn off" : "Save", size: "sm", emphasis: "outline",
+							busy, disabled: cleanDomain(typed) === saved, onPress: MembersMessage.PressedSaveDomain(), testID: "save-domain",
+						})),
+					],
+				),
 			),
 		)
 	},

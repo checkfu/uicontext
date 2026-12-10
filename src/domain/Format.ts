@@ -125,6 +125,14 @@ export const middleTruncate = (text: string, max: number): string => {
 	return `${chars.slice(0, head).join("").trimEnd()}…${chars.slice(chars.length - tail).join("").trimStart()}`
 }
 
+/**
+ * Parts of a spoken label as sentences: "Which cafés?. Needs input" reads "Which cafés? Needs input",
+ * since a part that already ends a sentence takes no period. Empty and missing parts drop out.
+ */
+export const sentences = (parts: ReadonlyArray<string | undefined | null | false>): string =>
+	parts.filter((p): p is string => typeof p === "string" && p.trim() !== "")
+		.reduce((said, part) => (said === "" ? part : `${said}${/[.!?…:]["'”’)]?$/u.test(said) ? "" : "."} ${part}`), "")
+
 /** An amount with its unit: 3 tasks, 12 credits, or money with an ISO 4217 currency. */
 export const Amount = /* @__PURE__ */ Schema.Union([
 	Schema.Struct({ value: Schema.Number, unit: Schema.String }),

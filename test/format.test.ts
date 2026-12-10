@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import { formatCount, formatNumber, initials, middleTruncate } from "../src/domain/Format.ts"
+import { formatCount, formatNumber, initials, middleTruncate, sentences } from "../src/domain/Format.ts"
 import { relativeTime } from "../src/domain/Time.ts"
 
 describe("formatCount", () => {
@@ -95,5 +95,13 @@ describe("compact numbers where the engine ignores compact notation", () => {
 		} finally {
 			Intl.NumberFormat = Real
 		}
+	})
+})
+
+describe("sentences", () => {
+	it("joins a spoken label's parts without doubling a sentence's end", () => {
+		expect(sentences(["Which cafés should I check every Monday?", "Needs input · Wren", undefined, "", "3h ago"])).toBe("Which cafés should I check every Monday? Needs input · Wren. 3h ago")
+		expect(sentences(["Weekly plan", "Otto has a reorder ready.", "15m ago"])).toBe("Weekly plan. Otto has a reorder ready. 15m ago")
+		expect(sentences([])).toBe("")
 	})
 })

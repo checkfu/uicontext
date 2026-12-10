@@ -132,7 +132,7 @@ export const Directory = Native.component({
 										h.text.style(s.sharedName).children(b.name),
 										h.text.style(s.hint).children(`${b.role} · shared by ${b.owner ?? "a coworker"}`),
 									),
-									Button(h, { label: "Add", size: "sm", emphasis: "outline", busy: busy === b.id, busyLabel: "Adding…", disabled: busy !== null, onPress: DirectoryMessage.PressedAdd({ bot: b.id }) }),
+									Button(h, { label: "Add", accessibilityLabel: `Add ${b.name}`, size: "sm", emphasis: "outline", busy: busy === b.id, busyLabel: "Adding…", disabled: busy !== null, onPress: DirectoryMessage.PressedAdd({ bot: b.id }) }),
 								),
 								refusal !== null && h.text.style(s.refusal).prop("role", "alert").children(refusal),
 							)
