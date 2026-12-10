@@ -1,7 +1,7 @@
 import { hitCommand, searchResults, searchScopes, searchWords, withHits } from "../../src/templates/issue-tracker/domain/Search.ts"
 import { Effect, Fiber, Layer, Stream } from "effect"
 import { describe, expect, it } from "vitest"
-import { defaultView } from "../../src/domain/Record.ts"
+import { defaultView, type SavedView } from "../../src/domain/Record.ts"
 import { SampleLatency, sampleTimeAt } from "../../src/templates/shared/sample.ts"
 import { sampleClock } from "../../src/templates/shared/clock.ts"
 import { scopeIssues, viewOrder } from "../../src/templates/issue-tracker/components/scope.ts"
@@ -15,7 +15,7 @@ import { autoAddItems, importedIssue, teamCycles, withAutoAdd } from "../../src/
 import { defaultStates as S, emptyWorkspace } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { changeTemplates, defaultTemplates, templatesFor } from "../../src/templates/issue-tracker/domain/Team.ts"
 import { applyTemplate } from "../../src/templates/issue-tracker/issueTemplates.ts"
-import { commandId, commandOf, issueCommands, navigationCommands, relatedValue } from "../../src/templates/issue-tracker/commands.ts"
+import { commandId, commandOf, issueCommands, joinCommands, navigationCommands, relatedValue } from "../../src/templates/issue-tracker/commands.ts"
 import { branchName, editSaid, unrelatedValue } from "../../src/templates/issue-tracker/domain/Issue.ts"
 import { changeDrafts, draftHeading, draftPreview, isBlankDraft } from "../../src/domain/Drafts.ts"
 import { undoOf, undoToastId } from "../../src/templates/issue-tracker/native/screens/Issue.ts"
@@ -413,6 +413,23 @@ describe("issue tracker: command ids", () => {
 		expect(decoded).toContainEqual({ _tag: "set", key: "status", value: "todo" })
 		expect(decoded).toContainEqual({ _tag: "relate", key: "blocks", target: "WEB-2" })
 		expect(commandOf("field|status")).toBeUndefined()
+		// the issue itself is never a relation choice
+		expect(decoded).not.toContainEqual({ _tag: "relate", key: "blocks", target: "WEB-1" })
+	})
+
+	// a page drawn again (a key typed in it) hands its menu the same list, so ten thousand issues
+	// aren't listed and compared again on every key
+	it("are the same list for the same inputs, and a new one when the issues change", () => {
+		const issue = { id: "WEB-1", title: "One", values: { status: "todo" } }
+		const issues = [issue, { id: "WEB-2", title: "Two", values: {} }]
+		const fields = issueFieldsFor({ ...emptyWorkspace, states: S }, issues)
+		const views: ReadonlyArray<SavedView> = []
+		const page = () => joinCommands(issueCommands(issue, fields, issues, null), navigationCommands(issues, views, undefined, "2026-01-01"))
+		expect(page()).toBe(page())
+		const more = [...issues, { id: "WEB-3", title: "Three", values: {} }]
+		const after = joinCommands(issueCommands(issue, fields, more, null), navigationCommands(more, views, undefined, "2026-01-01"))
+		expect(after).not.toBe(page())
+		expect(after.map((c) => commandOf(c.id))).toContainEqual({ _tag: "relate", key: "related", target: "WEB-3" })
 	})
 })
 

@@ -1,5 +1,5 @@
 import { Option, Schema } from "effect"
-import { type Item, type Property, type SavedView, Value } from "../../domain/Record.ts"
+import { type Item, type Property, type PropertyOption, type SavedView, Value } from "../../domain/Record.ts"
 import type { CommandItem } from "../../CommandMenu.ts"
 import { issueShortcuts, relationLabels, relationsOf, type RelationKey, relationKeys, statusGlyph } from "./domain/Issue.ts"
 import { cycleName, cycleState, type Workspace, activeTeams, emptyWorkspace } from "./domain/Workspace.ts"
@@ -31,8 +31,40 @@ const idOf = (command: TrackerCommand): string => Schema.encodeSync(CommandId)(c
 /** A command's id: the command menu runs it, and so does a button given it as its action. */
 export const commandId = idOf
 const go = (route: IssueTrackerRoute) => idOf({ _tag: "go", route })
+
+// Ten thousand issues make tens of thousands of commands (open each, relate to each). Their ids are
+// kept, and each list is made once for the same inputs, so a page drawn again (a key typed in it)
+// hands its menu the same list, which the menu then doesn't compare item by item.
+const ids = new Map<string, string>()
+const keptId = (key: string, make: () => string): string => {
+	const found = ids.get(key)
+	if (found !== undefined) return found
+	if (ids.size >= 200_000) ids.clear()
+	const id = make()
+	ids.set(key, id)
+	return id
+}
+
+/** `make`, answered from the last call while every argument is the same; one last call per `keyOf` object. */
+const once = <A extends ReadonlyArray<unknown>, R>(keyOf: (...args: A) => object, make: (...args: A) => R) => {
+	const last = new WeakMap<object, { readonly args: A; readonly result: R }>()
+	return (...args: A): R => {
+		const key = keyOf(...args)
+		const hit = last.get(key)
+		if (hit !== undefined && hit.args.length === args.length && hit.args.every((a, i) => a === args[i])) return hit.result
+		const result = make(...args)
+		last.set(key, { args, result })
+		return result
+	}
+}
+
 /** The command that opens an issue: a search hit for it takes its place. */
-export const openIssueId = (issue: string) => go(IssueTrackerRoute.Issue({ params: { id: issue } }))
+export const openIssueId = (issue: string) => keptId(`go\0${issue}`, () => go(IssueTrackerRoute.Issue({ params: { id: issue } })))
+const relateId = (key: RelationKey, target: string) => keptId(`relate\0${key}\0${target}`, () => idOf({ _tag: "relate", key, target }))
+
+/** One page's commands and the shared ones, as one list: the same list while both are the same. */
+export const joinCommands: (first: ReadonlyArray<CommandItem>, rest: ReadonlyArray<CommandItem>) => ReadonlyArray<CommandItem> =
+	/* @__PURE__ */ once((first) => first, (first, rest) => (first.length === 0 ? rest : [...first, ...rest]))
 
 /** The command that opens the search page on `query`. */
 export const searchId = (query: string) => go(searchRoute(query))
@@ -41,7 +73,8 @@ export const searchId = (query: string) => go(searchRoute(query))
 export const commandOf = (id: string): TrackerCommand | undefined => Option.getOrUndefined(Schema.decodeUnknownOption(CommandId)(id))
 
 /** Jump to any screen, saved view, cycle, project or issue, and start a new issue. */
-export const navigationCommands = (issues: ReadonlyArray<Item>, views: ReadonlyArray<SavedView>, workspace: Workspace | undefined, now: string): ReadonlyArray<CommandItem> => {
+export const navigationCommands: (issues: ReadonlyArray<Item>, views: ReadonlyArray<SavedView>, workspace: Workspace | undefined, now: string) => ReadonlyArray<CommandItem> =
+	/* @__PURE__ */ once((issues) => issues, (issues, views, workspace, now) => {
 	const current = workspace?.cycles.find((c) => cycleState(c, now) === "current")
 	return [
 		{ id: idOf({ _tag: "create" }), label: "New issue", group: "Issues", keywords: ["create", "add"], shortcut: ["C"] },
@@ -62,7 +95,7 @@ export const navigationCommands = (issues: ReadonlyArray<Item>, views: ReadonlyA
 		...issues.map((issue) => {
 			const glyph = statusGlyph(workspace?.states ?? [], issueValues(issue).status)
 			return {
-				id: go(IssueTrackerRoute.Issue({ params: { id: issue.id } })),
+				id: openIssueId(issue.id),
 				label: issue.title,
 				group: "Issues",
 				hint: issue.id,
@@ -71,7 +104,7 @@ export const navigationCommands = (issues: ReadonlyArray<Item>, views: ReadonlyA
 			}
 		}),
 	]
-}
+})
 
 const relationCommands: ReadonlyArray<readonly [RelationKey, string]> = [
 	["blocks", "Mark as blocking…"],
@@ -86,7 +119,8 @@ const relationCommands: ReadonlyArray<readonly [RelationKey, string]> = [
  * Relations it holds can be taken back, a duplicate mark too; `archive` offers Archive on a finished
  * issue and Unarchive on an archived one.
  */
-export const issueCommands = (issue: Item, fields: ReadonlyArray<Property>, issues: ReadonlyArray<Item>, archive?: "archive" | "unarchive" | null): ReadonlyArray<CommandItem> => {
+export const issueCommands: (issue: Item, fields: ReadonlyArray<Property>, issues: ReadonlyArray<Item>, archive?: "archive" | "unarchive" | null) => ReadonlyArray<CommandItem> =
+	/* @__PURE__ */ once((_issue, _fields, issues) => issues, (issue, fields, issues, archive) => {
 	const out: Array<CommandItem> = []
 	const order = ["status", "assignee", "labels", "priority", "estimate", "cycle", "project"]
 	for (const key of order) {
@@ -114,13 +148,8 @@ export const issueCommands = (issue: Item, fields: ReadonlyArray<Property>, issu
 	}
 	const states = fields.find((f) => f.key === "status")?.options ?? []
 	for (const [key, label] of relationCommands) {
-		const parent = `relation|${key}`
-		out.push({ id: parent, label, group: "Relations" })
-		for (const other of issues) {
-			if (other.id === issue.id) continue
-			const glyph = states.find((o) => o.value === issueValues(other).status)?.glyph
-			out.push({ id: idOf({ _tag: "relate", key, target: other.id }), parent, label: other.title, hint: other.id, keywords: [other.id], ...(glyph === undefined ? {} : { glyph }) })
-		}
+		out.push({ id: `relation|${key}`, label, group: "Relations" })
+		for (const choice of relationChoices(issues, states)[key]) if (choice.hint !== issue.id) out.push(choice)
 	}
 	const held = relationsOf(issue).filter((r) => r.key !== "duplicateOf")
 	if (held.length > 0) {
@@ -136,7 +165,20 @@ export const issueCommands = (issue: Item, fields: ReadonlyArray<Property>, issu
 	if (archive === "archive") out.push({ id: idOf({ _tag: "archive", on: true }), label: "Archive issue", group: "This issue", keywords: ["archive", "hide", "done"] })
 	if (archive === "unarchive") out.push({ id: idOf({ _tag: "archive", on: false }), label: "Unarchive issue", group: "This issue", keywords: ["archive", "restore"] })
 	return out
-}
+})
+
+/** Each relation's page of issues to pick, made once for a list of issues; the issue itself is left out where it's shown. */
+const relationChoices = /* @__PURE__ */ once(
+	(issues: ReadonlyArray<Item>, _states: ReadonlyArray<PropertyOption>) => issues,
+	(issues, states): Readonly<Record<RelationKey, ReadonlyArray<CommandItem>>> => {
+		const glyphs = new Map(states.flatMap((o) => (o.glyph === undefined ? [] : [[o.value, o.glyph] as const])))
+		const choices = (key: RelationKey) => issues.map((other): CommandItem => {
+			const glyph = glyphs.get(issueValues(other).status as string)
+			return { id: relateId(key, other.id), parent: `relation|${key}`, label: other.title, hint: other.id, keywords: [other.id], ...(glyph === undefined ? {} : { glyph }) }
+		})
+		return Object.fromEntries(relationKeys.map((key) => [key, choices(key)])) as Record<RelationKey, ReadonlyArray<CommandItem>>
+	},
+)
 
 /** The value a relation command asks for: one more issue in a list, or the one issue. */
 export const relatedValue = (issue: Item, key: RelationKey, target: string): Value => {
