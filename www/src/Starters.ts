@@ -203,6 +203,13 @@ const StandaloneMessage = UiSchema.TaggedEnum({ Hydrated: { search: Schema.Strin
 /** A path as index.html's head script compares it: without a trailing slash. */
 const shownPath = (path: string) => path.replace(/\/$/u, "")
 
+/**
+ * The page a full preview's markup shows, which index.html's head script compares with the URL:
+ * the server's is the preview's first screen with no query; the live one is the URL itself.
+ */
+export const previewAt = (slug: StarterSlug, fixture: Fixture | undefined, live?: { readonly path: string; readonly search: string }): string =>
+	live !== undefined ? `${live.path}${live.search}` : `${blockHref(slug)}/preview${fixture === undefined ? "" : `/${fixture}`}`
+
 export const StandaloneStarter = Html.component({
 	name: "StandaloneStarter",
 	props: Schema.Struct({ slug: StarterSlug, fixture: Schema.optional(Fixture), at: Schema.optional(Schema.String) }),
@@ -217,7 +224,7 @@ export const StandaloneStarter = Html.component({
 		const key = route !== undefined ? `${slug}@${at}` : fixture === undefined ? slug : `${slug}:${fixture}`
 		// the page this markup shows: a screen's link serves the preview's own page, drawn at its first
 		// screen, and index.html's head script keeps that hidden until the linked screen replaces it
-		const shown = hydrated ? path : `${blockHref(slug)}/preview${fixture === undefined ? "" : `/${fixture}`}`
+		const shown = previewAt(slug, fixture, hydrated ? { path, search } : undefined)
 		return h.div.attrs({ "data-standalone": "", ...sx(catalog.shell, standalone.root, standalone.app) }).children(
 			PreviewBack(h, blockHref(slug), appName(slug)),
 			// keyed here, not only on the template: a new key on the template alone left the preview's
