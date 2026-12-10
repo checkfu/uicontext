@@ -12,7 +12,7 @@ runs:
         bun-version: 1.4.2
     - run: bun install --frozen-lockfile
       shell: bash
-    # both caches follow Playwright's version; the system packages also follow the runner image they were added to
+    # both caches follow Playwright's version; the fonts also follow the runner image they were added to
     - if: inputs.browser == 'true'
       id: browser
       run: |
@@ -27,21 +27,27 @@ runs:
     - if: inputs.browser == 'true'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
-        path: ~/.cache/playwright-debs
-        key: playwright-debs-${{ steps.browser.outputs.image }}-${{ steps.browser.outputs.playwright }}
-    # with the packages saved, apt installs them from disk in a working order and skips its index update; otherwise let Playwright
-    # install them and keep what apt downloaded
+        path: ~/.cache/playwright-fonts
+        key: playwright-fonts-${{ steps.browser.outputs.image }}-${{ steps.browser.outputs.playwright }}
+    # the image already has every library Chromium loads; Playwright's install adds only fonts, which are kept
+    # with a fingerprint of the font list it produced. A restore that doesn't match it installs again in full.
     - if: inputs.browser == 'true'
       run: |
-        debs=~/.cache/playwright-debs
-        if compgen -G "$debs/*.deb" > /dev/null; then
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "$debs"/*.deb
+        saved=~/.cache/playwright-fonts
+        places="/usr/share/fonts /etc/fonts /etc/alternatives /usr/share/fontconfig"
+        fingerprint() { fc-list | sort | sha256sum | cut -d' ' -f1; }
+        if [ -f "$saved/fonts.tar" ] && sudo tar -xPf "$saved/fonts.tar" && sudo fc-cache -f > /dev/null \
+          && [ "$(fingerprint)" = "$(cat "$saved/fingerprint")" ]; then
+          echo "Fonts restored, the same $(fc-list | wc -l) as Playwright's install"
           bunx playwright install chromium
         else
-          echo 'Binary::apt::APT::Keep-Downloaded-Packages "true";' | sudo tee /etc/apt/apt.conf.d/99keep-debs > /dev/null
-          sudo rm -f /var/cache/apt/archives/*.deb
+          (sudo find $places ! -type d 2> /dev/null || true) | sort > "$RUNNER_TEMP/before"
           bunx playwright install --with-deps chromium
-          mkdir -p "$debs"
-          cp /var/cache/apt/archives/*.deb "$debs"/ 2> /dev/null || true
+          (sudo find $places ! -type d 2> /dev/null || true) | sort > "$RUNNER_TEMP/after"
+          mkdir -p "$saved"
+          comm -13 "$RUNNER_TEMP/before" "$RUNNER_TEMP/after" > "$RUNNER_TEMP/added"
+          sudo tar -cPf "$saved/fonts.tar" -T "$RUNNER_TEMP/added"
+          sudo chown "$USER" "$saved/fonts.tar"
+          fingerprint > "$saved/fingerprint"
         fi
       shell: bash
