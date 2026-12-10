@@ -994,8 +994,12 @@ export const unsentBlocks = (root: Element): ReadonlyArray<Block> | null => unse
 /** How many blocks a long page draws before it shows, and then in each step until all are drawn. */
 const FIRST_BLOCKS = 150
 const MORE_BLOCKS = 1000
-/** What the person does that needs the whole page drawn first. */
-const DRAWS_REST = /* @__PURE__ */ new Set(["keydown", "beforeinput", "mousedown", "pointerdown", "click", "focus", "selectstart", "copy", "cut", "paste", "dragover", "drop", "scroll"])
+/**
+ * What the person does that needs the whole page drawn first. Scrolling is a wheel or a finger (keys
+ * and the scrollbar are a keydown or a press), not a scroll event: the browser scrolls to keep the
+ * view in place as blocks are drawn, and that mustn't draw them all at once.
+ */
+const DRAWS_REST = /* @__PURE__ */ new Set(["keydown", "beforeinput", "mousedown", "pointerdown", "click", "focus", "selectstart", "copy", "cut", "paste", "dragover", "drop", "wheel", "touchmove"])
 
 const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorReport) => void) => {
 	let args = first
@@ -1091,16 +1095,36 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	const wrap = root.parentElement ?? root
 	const cleanup: Array<() => void> = []
 	// A long page opens with the blocks near the top drawn, and the rest follow a chunk at a time once
-	// it shows. Anything the person does first draws them all, so a key, a press, a copy, a scroll or
-	// the browser's find always meets the whole page in the DOM.
-	/** how many blocks are drawn, while the rest are still to come */
-	let drawnTo = Infinity
+	// it shows; a long paste draws its first blocks, the rest follow, and then the caret goes after
+	// them. Anything the person does first draws them all, so a key, a press, a copy, a wheel, a finger
+	// or the browser's find always meets the whole page in the DOM.
+	/** the blocks still to come, by index; any change to the page draws them first */
+	let undrawn: { from: number; readonly to: number } | null = null
+	/** the caret a long paste puts after its blocks, once they're all drawn */
+	let afterDrawn: (() => void) | null = null
 	let restTimer: ReturnType<typeof setTimeout> | undefined
+	const drewAll = () => {
+		const then = afterDrawn
+		afterDrawn = null
+		then?.()
+	}
 	const drawRest = () => {
-		if (drawnTo === Infinity) return
+		if (undrawn === null) return
 		clearTimeout(restTimer)
-		drawnTo = Infinity
+		undrawn = null
 		draw()
+		drewAll()
+	}
+	/** Draws the blocks to come a chunk at a time, each after the last has been painted. */
+	const drawLater = () => {
+		restTimer = setTimeout(() => {
+			if (undrawn === null) return
+			undrawn.from += MORE_BLOCKS
+			if (undrawn.from >= undrawn.to) undrawn = null
+			draw()
+			if (undrawn === null) drewAll()
+			else drawLater()
+		}, 0)
 	}
 	const on = <E extends Event>(target: EventTarget, type: string, handler: (event: E) => void, options?: AddEventListenerOptions) => {
 		const listener: EventListener = DRAWS_REST.has(type)
@@ -1155,8 +1179,11 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const runs = new Map(columnRuns(doc).map((run) => [run.start, run]))
 		const usedRows = new Set<string>()
 		let before: ChildNode | null = root.firstChild
-		const end = Math.min(doc.length, drawnTo)
-		for (let index = 0; index < end; index++) {
+		for (let index = 0; index < doc.length; index++) {
+			if (undrawn !== null && index >= undrawn.from && index < undrawn.to) {
+				index = undrawn.to - 1
+				continue
+			}
 			const run = runs.get(index)
 			if (run === undefined) {
 				const node = element(doc[index]!, index)
@@ -1712,12 +1739,42 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	const apply = (edit: Edit, kind: string, moveCaret = true) => {
 		record(kind)
 		doc = ensureLine(settleColumns(doc, edit.blocks))
+		// a paste of thousands of blocks draws a chunk at a time, and the caret goes after them once all
+		// are drawn: placing it at once would lay out every one in a single long task
+		const fresh = kind === "paste" && undrawn === null ? newRun() : null
+		const chunked = fresh !== null && fresh.to - fresh.from > MORE_BLOCKS
+		if (chunked) undrawn = { from: fresh.from + MORE_BLOCKS, to: fresh.to }
 		draw()
-		if (moveCaret) write({ anchor: edit.caret, focus: edit.caret })
+		const caret = { anchor: edit.caret, focus: edit.caret }
+		if (moveCaret && !chunked) write(caret)
+		// the page hears where the caret is going with the edit
+		if (moveCaret && chunked) selection = caret
 		pendingMarks = null
 		emit()
-		follow()
-		if (moveCaret) reveal()
+		if (!chunked) {
+			follow()
+			if (moveCaret) reveal()
+			return
+		}
+		// what sits beside the blocks follows them, once they're all there
+		afterDrawn = () => {
+			if (moveCaret) write(caret)
+			follow()
+			if (moveCaret) reveal()
+		}
+		drawLater()
+	}
+
+	/** Where the blocks not drawn yet start and end in the page: the run a paste added. */
+	const newRun = () => {
+		let from = -1
+		let to = -1
+		for (let i = 0; i < doc.length; i++) {
+			if (nodes.has(doc[i]!.id)) continue
+			if (from === -1) from = i
+			to = i + 1
+		}
+		return from === -1 ? null : { from, to }
 	}
 
 	/**
@@ -3840,6 +3897,9 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		highlight()
 	}
 	on(window, "scroll", replace, { capture: true, passive: true })
+	// the person scrolling: the page is drawn whole first
+	on(window, "wheel", () => {}, { capture: true, passive: true })
+	on(window, "touchmove", () => {}, { capture: true, passive: true })
 	on(window, "resize", replace, { passive: true })
 
 	// ---- the component's args ----
@@ -3957,17 +4017,9 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	}
 
 	if (doc.length > FIRST_BLOCKS) {
-		drawnTo = FIRST_BLOCKS
-		// after the first blocks have been painted
-		const more = () => {
-			restTimer = setTimeout(() => {
-				if (drawnTo === Infinity) return
-				drawnTo = drawnTo + MORE_BLOCKS >= doc.length ? Infinity : drawnTo + MORE_BLOCKS
-				draw()
-				if (drawnTo !== Infinity) more()
-			}, 0)
-		}
-		requestAnimationFrame(more)
+		// the rest after the first blocks have been painted
+		undrawn = { from: FIRST_BLOCKS, to: doc.length }
+		requestAnimationFrame(drawLater)
 	}
 	draw()
 	watchLayer()
@@ -3976,7 +4028,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	return {
 		update,
 		destroy: () => {
-			drawnTo = Infinity
+			undrawn = null
+			afterDrawn = null
 			clearTimeout(restTimer)
 			for (const undoListener of cleanup) undoListener()
 			if (frame !== 0) cancelAnimationFrame(frame)

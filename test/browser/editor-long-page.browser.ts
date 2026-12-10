@@ -10,7 +10,8 @@ import { caretAtEnd, find, mount, until } from "./harness.ts"
 
 // A long page: a block drawn again (a box checked, a stored picture coming back) takes its old
 // element's place. The thousands of blocks after it stay put rather than each being moved. Every
-// block chosen at once lights up at once, without a fade for each.
+// block chosen at once lights up at once, without a fade for each. A paste of thousands of blocks
+// draws a chunk at a time, and the caret lands after them.
 
 const blocks: ReadonlyArray<Block> = Array.from({ length: 2_000 }, (_, i) =>
 	i === 5 ? makeBlock(`b${i}`, "todo", [{ text: "Ship it" }], { checked: false }) : makeBlock(`b${i}`, "paragraph", [{ text: `Line ${i} of a long page.` }]))
@@ -70,5 +71,24 @@ describe("a long page", () => {
 		watch.disconnect()
 		look.remove()
 		expect(started).toBe(0)
+	})
+
+	it("draws a paste of thousands of blocks a chunk at a time, and a key typed meanwhile lands after them", async () => {
+		const mounted = mount(Host, {}, { width: 900, height: 700 })
+		dispose = mounted.dispose
+		const text = await find(mounted.root, '[contenteditable="true"] [data-block="b1999"] [data-text]')
+		const root = mounted.root.querySelector<HTMLElement>('[contenteditable="true"]')!
+		await until(() => root.querySelectorAll(":scope > [data-block]").length === 2_000, "the page is drawn")
+		root.focus()
+		caretAtEnd(text)
+		const data = new DataTransfer()
+		data.setData("text/plain", Array.from({ length: 3_000 }, (_, i) => `Pasted ${i}`).join("\n\n"))
+		root.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }))
+		// the paste's own task draws its first thousand, not all of them
+		expect(root.querySelectorAll(":scope > [data-block]").length).toBeLessThanOrEqual(3_001)
+		await userEvent.keyboard("!")
+		await until(() => root.querySelectorAll(":scope > [data-block]").length >= 5_000, "every block is drawn")
+		const last = Array.from(root.querySelectorAll<HTMLElement>(":scope > [data-block]")).find((b) => b.textContent?.includes("Pasted 2999"))
+		expect(last?.textContent).toBe("Pasted 2999!")
 	})
 })
