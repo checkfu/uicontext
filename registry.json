@@ -97731,6 +97731,11 @@
           "target": "~/src/ui/uicontext/components/CommandMenu.core.ts"
         },
         {
+          "path": "src/Connect.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Connect.core.ts"
+        },
+        {
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
@@ -97851,6 +97856,11 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
           "path": "src/domain/Plan.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Plan.ts"
@@ -97894,6 +97904,11 @@
           "path": "src/domain/Workspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Workspace.ts"
+        },
+        {
+          "path": "src/locale/en/connect.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/connect.ts"
         },
         {
           "path": "src/locale/en/upload.ts",
@@ -109666,6 +109681,11 @@
           "target": "~/src/ui/uicontext/components/Composer.core.ts"
         },
         {
+          "path": "src/Connect.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Connect.core.ts"
+        },
+        {
           "path": "src/CopyButton.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/CopyButton.core.ts"
@@ -110031,6 +110051,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/checks.ts"
         },
         {
+          "path": "src/locale/en/chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
+        },
+        {
           "path": "src/locale/en/commandMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/commandMenu.ts"
@@ -110039,6 +110064,11 @@
           "path": "src/locale/en/composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/composer.ts"
+        },
+        {
+          "path": "src/locale/en/connect.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/connect.ts"
         },
         {
           "path": "src/locale/en/conversationViewport.ts",
@@ -110271,6 +110301,11 @@
           "target": "~/src/ui/uicontext/components/native/Checks.ts"
         },
         {
+          "path": "src/native/Chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chip.ts"
+        },
+        {
           "path": "src/native/Clipboard.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Clipboard.ts"
@@ -110284,6 +110319,11 @@
           "path": "src/native/Composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Composer.ts"
+        },
+        {
+          "path": "src/native/Connect.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Connect.ts"
         },
         {
           "path": "src/native/ContextMenu.ts",

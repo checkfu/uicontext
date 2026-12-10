@@ -24,7 +24,7 @@ import { type CatchUp, writeCatchUp } from "../domain/CatchUp.ts"
 import { type Artifact, type ArtifactAct, commentProblem, latestOf, looksSecret, publishProblem, revisedPage } from "../domain/Artifact.ts"
 import { afterRun, draftProblem, eventNote, eventWords, type HostEvent, mayChange, mayStop, type Routine, type RoutineAct, type RoutineDraft, type RoutineRun, runningOf, type RunCause, takes, triggerOf } from "../domain/Routine.ts"
 import { nextCron } from "../../../domain/Cron.ts"
-import { ACTIONS_ADMIN_ONLY, decide, DEFAULTS_ADMIN_ONLY, holdProblem, type Permission, PERMISSIONS_ADMIN_ONLY, ruleProblem, editsActions, grantProblem, promptNameProblem, type RepoSettings, type SavedPrompt, type StudioSettings, withPrompts } from "../domain/Settings.ts"
+import { ACTIONS_ADMIN_ONLY, type Connection, decide, DEFAULTS_ADMIN_ONLY, holdProblem, type Permission, PERMISSIONS_ADMIN_ONLY, ruleProblem, editsActions, grantProblem, promptNameProblem, type RepoSettings, type SavedPrompt, type StudioSettings, withPrompts } from "../domain/Settings.ts"
 import { type AgentChoice, choiceProblem, hasFast, withDefault } from "../../../domain/AgentDefault.ts"
 
 // Every read and write the agent studio makes goes through this service: your runner (worktrees on
@@ -213,8 +213,12 @@ export interface WorkspacesShape {
 	readonly saveDefaultAgent?: (input: { readonly scope: "person" | "repo"; readonly repo?: string | undefined; readonly choice: AgentChoice | null }) => Effect.Effect<StudioSettings, WorkspaceRefused>
 	/** replaces the saved prompts; each is a slash command in every composer */
 	readonly savePrompts?: (prompts: ReadonlyArray<SavedPrompt>) => Effect.Effect<StudioSettings, WorkspaceRefused>
-	/** connects an app or tool server, or disconnects it */
-	readonly setConnection?: (input: { readonly id: string; readonly connected: boolean }) => Effect.Effect<StudioSettings, WorkspaceRefused>
+	/**
+	 * connects an app or tool server (or reconnects one that failed or expired), or disconnects it;
+	 * `repos` sets which repositories' agents may use it, null for every one. Left out, `connected`
+	 * keeps the app as it stands, so changing where it's used doesn't reconnect it.
+	 */
+	readonly setConnection?: (input: { readonly id: string; readonly connected?: boolean | undefined; readonly repos?: ReadonlyArray<string> | null | undefined }) => Effect.Effect<StudioSettings, WorkspaceRefused>
 	/** makes a grant for an outside AI tool; the token comes back this once and is never shown again */
 	readonly issueGrant?: (input: { readonly name: string; readonly scope: "read" | "drive"; readonly repo: string; readonly days: number }) => Effect.Effect<{ readonly settings: StudioSettings; readonly token: Redacted.Redacted<string> }, WorkspaceRefused>
 	/** ends a grant for good: its token stops working */
@@ -1043,12 +1047,21 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				if (grant.status !== "active") return yield* refuse("That grant no longer works.")
 				return yield* SubscriptionRef.updateAndGet(settingsRef, (x) => ({ ...x, grants: (x.grants ?? []).map((g) => (g.id === id ? { ...g, status: "revoked" as const } : g)) }))
 			})),
-			setConnection: ({ id, connected }) => roundTrip(Effect.gen(function* () {
+			setConnection: ({ id, connected, repos: only }) => roundTrip(Effect.gen(function* () {
 				const s = yield* SubscriptionRef.get(settingsRef)
 				if (!s.connections.some((c) => c.id === id)) return yield* refuse("That app isn’t offered here.")
-				return yield* SubscriptionRef.updateAndGet(settingsRef, (x) => ({
-					...x, connections: x.connections.map((c) => (c.id !== id ? c : connected ? { ...c, status: "connected" as const, account: c.account ?? me.name } : { id: c.id, name: c.name, kind: c.kind, status: "available" as const, ...(c.description === undefined ? {} : { description: c.description }) })),
-				}))
+				if (only != null && only.some((r) => !s.repos.some((x) => x.repo === r))) return yield* refuse("That repository isn’t connected here.")
+				// connecting again clears the error; leaving drops the account but keeps what it may do and where
+				const next = (c: Connection): Connection => {
+					const where = only === undefined ? c.repos : only ?? undefined
+					const { repos: _was, ...kept } = c
+					if (connected === undefined) return where === undefined ? kept : { ...kept, repos: where }
+					const { error: _, account, ...rest } = kept
+					return connected
+						? { ...rest, status: "connected", account: account ?? me.name, ...(where === undefined ? {} : { repos: where }) }
+						: { ...rest, status: "available", ...(where === undefined ? {} : { repos: where }) }
+				}
+				return yield* SubscriptionRef.updateAndGet(settingsRef, (x) => ({ ...x, connections: x.connections.map((c) => (c.id !== id ? c : next(c))) }))
 			})),
 			searchBranches: ({ repo: repoId, query }) => read(Effect.gen(function* () {
 				const repo = repos.find((r) => r.id === repoId)

@@ -28,7 +28,7 @@ import { bulkNotice, bulkVerb, organizeChange, organizeEntries, organizeOrder, s
 import { Organize } from "../../src/templates/agent-studio/queries/GetArrangement.ts"
 import { homeChoices, homeSections, shownStatus, startersIn } from "../../src/templates/agent-studio/domain/Home.ts"
 import { noticesBetween } from "../../src/domain/Attention.ts"
-import { decide, modeIn, modesUnder, dollarsOf, editsActions, expandPrompt, grantProblem, promptNameProblem, withPrompts } from "../../src/templates/agent-studio/domain/Settings.ts"
+import { connectionLine, connectionReposOf, connectorOf, usesConnection, decide, modeIn, modesUnder, dollarsOf, editsActions, expandPrompt, grantProblem, promptNameProblem, withPrompts } from "../../src/templates/agent-studio/domain/Settings.ts"
 import { ssr, textOf } from "../kit-harness.ts"
 import { SettingsPage } from "../../src/templates/agent-studio/pages/settings/SettingsPage.ts"
 import { foldText, matchesAll, queryWords, snippetAround } from "../../src/domain/TextSearch.ts"
@@ -1032,6 +1032,33 @@ describe("agent studio: settings", () => {
 			expect((yield* ws.setConnection!({ id: "issues", connected: false })).connections.find((c) => c.id === "issues")).toMatchObject({ status: "available" })
 			expect(reasonOf(yield* Effect.flip(ws.setConnection!({ id: "nope", connected: true })))).toBe("That app isn’t offered here.")
 		})))
+
+	it("reconnects an app that stopped or expired, clearing why, and keeps it to the repositories picked", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const before = (yield* ws.settings!).connections
+			expect(before.find((c) => c.id === "docs")).toMatchObject({ status: "failed", error: expect.stringContaining("stopped answering") })
+			expect(before.find((c) => c.id === "designs")).toMatchObject({ status: "expired" })
+			const docs = (yield* ws.setConnection!({ id: "docs", connected: true })).connections.find((c) => c.id === "docs")!
+			expect(docs.status).toBe("connected")
+			expect(docs.error).toBeUndefined()
+			expect(docs.repos).toEqual(["fieldwork/web"])
+			// every repository ticked means every one, so a new repository gets it too
+			expect((yield* ws.setConnection!({ id: "docs", connected: true, repos: null })).connections.find((c) => c.id === "docs")?.repos).toBeUndefined()
+			expect((yield* ws.setConnection!({ id: "issues", connected: true, repos: ["fieldwork/api"] })).connections.find((c) => c.id === "issues")?.repos).toEqual(["fieldwork/api"])
+			expect(reasonOf(yield* Effect.flip(ws.setConnection!({ id: "issues", connected: true, repos: ["someone/else"] })))).toBe("That repository isn’t connected here.")
+		})))
+
+	it("says where an app stands and which repositories use it", () => {
+		const app = { id: "x", name: "X", kind: "app" as const, status: "connected" as const, account: "Fieldwork" }
+		expect(connectionLine(app, 2)).toBe("Connected · Fieldwork")
+		expect(connectionLine({ ...app, repos: ["a"] }, 2)).toBe("Connected · Fieldwork · 1 repository")
+		expect(connectionLine({ ...app, status: "expired" }, 2)).toBe("Sign-in expired")
+		expect(connectionReposOf(["b", "a"], ["a", "b"])).toBeNull()
+		expect(connectionReposOf(["b"], ["a", "b"])).toEqual(["b"])
+		expect(usesConnection({ ...app, repos: ["a"] }, "b")).toBe(false)
+		expect(connectorOf({ ...app, status: "failed", error: "It stopped." }, [{ id: "a", name: "web" }, { id: "b", name: "api" }], { busy: false })).toMatchObject({ status: "failed", detail: "It stopped.", appliesTo: { options: [{ value: "a", checked: true }, { value: "b", checked: true }] } })
+	})
 })
 
 describe("agent studio: your own sidebar", () => {

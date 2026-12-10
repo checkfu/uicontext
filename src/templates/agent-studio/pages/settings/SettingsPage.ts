@@ -21,7 +21,7 @@ import { ShownOnce } from "../../../../Secret.ts"
 import { NotificationPermission, notificationPermission, notificationsSentence, notificationsWanted, ShowNotice, TurnNotifications } from "../../../../Notifications.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 import { actionOf, actionProblem, actionsProblem, draftOfAction } from "../../domain/Run.ts"
-import { type AccessGrant, dollarsOf, editsActions, EnvVar, grantProblem, PERMISSIONS, promptNameProblem, RepoSettings, RULE_KINDS, ruleProblem, ruleWords, SavedPrompt, type StudioSettings } from "../../domain/Settings.ts"
+import { type AccessGrant, connectionReposOf, connectorOf, dollarsOf, editsActions, EnvVar, grantProblem, PERMISSIONS, promptNameProblem, RepoSettings, RULE_KINDS, ruleProblem, ruleWords, SavedPrompt, type StudioSettings } from "../../domain/Settings.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListRepos } from "../../queries/ListRepos.ts"
 import { Workspaces, WorkspacesLive } from "../../services/Workspaces.ts"
@@ -80,6 +80,8 @@ export const SettingsPageMessage = UiSchema.TaggedEnum({
 	ClickedSavePrompts: {},
 	ClickedDiscardPrompts: {},
 	RequestedConnection: { id: Schema.String, connected: Schema.Boolean },
+	/** the repositories whose agents may use the app, after one was ticked or cleared */
+	RequestedConnectionRepos: { id: Schema.String, values: Schema.Array(Schema.String) },
 	ClickedAlerts: { action: Schema.Literals(["on", "off", "test"]) },
 	AnsweredAlerts: { permission: NotificationPermission, on: Schema.Boolean },
 	ClickedRetry: {},
@@ -126,7 +128,7 @@ class SaveSetting extends Command.Service<SaveSetting>()("agent-studio/SaveSetti
 		what,
 		repo: Schema.optional(RepoSettings),
 		prompts: Schema.optional(Schema.Array(SavedPrompt)),
-		connection: Schema.optional(Schema.Struct({ id: Schema.String, connected: Schema.Boolean })),
+		connection: Schema.optional(Schema.Struct({ id: Schema.String, connected: Schema.optional(Schema.Boolean), repos: Schema.optional(Schema.NullOr(Schema.Array(Schema.String))) })),
 		/** the workspace whose shared link stops */
 		stopShare: Schema.optional(Schema.String),
 		/** a new grant for an outside AI tool, or the grant to revoke */
@@ -229,7 +231,8 @@ const SettingsAgent = Agent.contract({
 		ClickedAddPrompt: { description: "Add a saved prompt" },
 		EditedPrompt: { description: "Edit a saved prompt's name, description or body; $ARGUMENTS stands for what follows the slash command" },
 		ClickedSavePrompts: { description: "Save the prompts", consequential: true, reversible: true },
-		RequestedConnection: { description: "Connect or disconnect an app agents can use", consequential: true, reversible: true },
+		RequestedConnection: { description: "Connect or disconnect an app agents can use, or reconnect one that stopped or whose sign-in expired", consequential: true, reversible: true },
+		RequestedConnectionRepos: { description: "Set which repositories' agents may use an app: values are repository ids; every one means all", consequential: true, reversible: true },
 		RequestedStopShare: { description: "Turn off a workspace's shared link; a new link gets a new address", consequential: true, reversible: false },
 		EditedGrant: { description: "Fill in a new grant: name (what the tool is), scope (read or drive), repo (an id or *), days (7, 30, 90 or 365)" },
 		ClickedIssueGrant: { description: "Create a token for an outside AI tool; a person copies it", consequential: true, reversible: true },
@@ -357,6 +360,12 @@ export const SettingsPageNoDeps = Html.component({
 			},
 			RequestedConnection: ({ id, connected }) => ($.model.connecting !== null ? $.model
 				: $.evolve({ connecting: id, notice: null }).run(SaveSetting.make({ what: "connection", connection: { id, connected } }))),
+			RequestedConnectionRepos: ({ id, values }) => {
+				const settings = AsyncResult.isSuccess($.queries.settings) ? $.queries.settings.value : null
+				const app = settings?.connections.find((c) => c.id === id)
+				return app === undefined || settings === null || $.model.connecting !== null ? $.model
+					: $.evolve({ connecting: id, notice: null }).run(SaveSetting.make({ what: "connection", connection: { id, repos: connectionReposOf(values, settings.repos.map((r) => r.repo)) } }))
+			},
 			RequestedStopShare: ({ id }) => ($.model.connecting !== null ? $.model
 				: $.evolve({ connecting: id, notice: null }).run(SaveSetting.make({ what: "share", stopShare: id }))),
 			EditedGrant: ({ field, value }) => $.evolve({ grant: (g) => ({ ...g, [field]: field === "scope" ? (value === "drive" ? "drive" : "read") : value }), notice: null }),
@@ -537,19 +546,12 @@ export const SettingsPageNoDeps = Html.component({
 					),
 					h.div.attrs(sx(styles.connections)).children(settings.connections.map((c) => ConnectorCard(h, {
 						key: c.id,
-						props: {
-							id: c.id, name: c.name, agentId: `agent-studio-connection:${c.id}`,
-							status: model.connecting === c.id ? (c.status === "connected" ? "disconnecting" : "connecting") : c.status,
-							...(c.description === undefined ? {} : { description: c.description }),
-							...(c.account === undefined ? {} : { account: c.account }),
-							...(c.status === "failed" ? { detail: "It stopped answering. Reconnect to try again." } : {}),
-							can: ["connect", "disconnect"],
-							disconnectWarning: "Agents stop using it from their next step.",
-						},
+						props: connectorOf(c, settings.repos.map((r) => ({ id: r.repo, name: repoNames.find((n) => n.id === r.repo)?.name ?? r.repo })), { busy: model.connecting === c.id }),
 						onEmit: only({
 							RequestedConnect: () => SettingsPageMessage.RequestedConnection({ id: c.id, connected: true }),
 							RequestedReconnect: () => SettingsPageMessage.RequestedConnection({ id: c.id, connected: true }),
 							RequestedDisconnect: () => SettingsPageMessage.RequestedConnection({ id: c.id, connected: false }),
+							RequestedApplies: ({ values }) => SettingsPageMessage.RequestedConnectionRepos({ id: c.id, values }),
 						}),
 					}))),
 					h.p.attrs({ role: "alert", ...sx(liveRegion.quiet, styles.status, styles.error) }).children(noticeFor("connection")?.tone === "error" ? noticeFor("connection")!.text : null),

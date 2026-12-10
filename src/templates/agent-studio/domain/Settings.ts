@@ -1,4 +1,6 @@
 import { Schema } from "effect"
+import { formatCount } from "../../../domain/Format.ts"
+import type { ConnectorCardProps } from "../../../Connect.core.ts"
 import { RepoAction } from "./Run.ts"
 import { DefaultAgent } from "../../../domain/AgentDefault.ts"
 
@@ -128,10 +130,59 @@ export const Connection = /* @__PURE__ */ Schema.Struct({
 	description: Schema.optional(Schema.String),
 	/** "app" signs in to an account; "server" is a tool server at an address */
 	kind: Schema.Literals(["app", "server"]),
-	status: Schema.Literals(["available", "connected", "failed"]),
+	/** "failed" stopped answering; "expired" needs signing in again */
+	status: Schema.Literals(["available", "connected", "failed", "expired"]),
 	account: Schema.optional(Schema.String),
+	/** what agents may do with it, plainly: "Read issues", "Comment" */
+	scopes: Schema.optional(Schema.Array(Schema.String)),
+	/** the repositories whose agents may use it; every one when left out */
+	repos: Schema.optional(Schema.Array(Schema.String)),
+	/** why it stopped, while failed or expired */
+	error: Schema.optional(Schema.String),
 })
 export type Connection = typeof Connection.Type
+
+/** Whether agents in this repository may use the app: connected, and on for the repository. */
+export const usesConnection = (c: Connection, repo: string): boolean =>
+	c.status === "connected" && (c.repos === undefined || c.repos.includes(repo))
+
+/** The app's state in a few words, for a row: "Connected · Fieldwork · 2 repositories". */
+export const connectionLine = (c: Connection, repoCount: number): string =>
+	c.status === "failed" ? "Stopped answering"
+		: c.status === "expired" ? "Sign-in expired"
+			: c.status === "available" ? (c.description ?? "Not connected")
+				: ["Connected", c.account, c.repos === undefined || c.repos.length === repoCount ? null : c.repos.length === 0 ? "no repositories" : formatCount(c.repos.length, "repository", "repositories")]
+					.filter((x) => x != null).join(" · ")
+
+/**
+ * One app as the kit's connector card draws it, on either host: what it may do, the repositories
+ * whose agents use it, why it stopped, and the step to take.
+ */
+export const connectorOf = (
+	c: Connection,
+	repos: ReadonlyArray<{ readonly id: string; readonly name: string }>,
+	o: { readonly busy: boolean },
+): ConnectorCardProps => ({
+	id: c.id, name: c.name, agentId: `agent-studio-connection:${c.id}`,
+	status: o.busy ? (c.status === "connected" ? "disconnecting" : "connecting") : c.status,
+	...(c.description === undefined ? {} : { description: c.description }),
+	...(c.account === undefined ? {} : { account: c.account }),
+	...(c.error === undefined || o.busy ? {} : { detail: c.error }),
+	...(c.scopes === undefined ? {} : { permissions: c.scopes }),
+	...(repos.length < 2 ? {} : {
+		appliesTo: {
+			legend: "Agents use it in",
+			options: repos.map((r) => ({ value: r.id, label: r.name, checked: c.repos === undefined || c.repos.includes(r.id) })),
+		},
+	}),
+	can: ["connect", "disconnect"],
+	connectLabel: c.kind === "server" ? "Add" : "Connect",
+	disconnectWarning: "Agents stop using it from their next step.",
+})
+
+/** The repositories to save after one is ticked or cleared: none left out means every one. */
+export const connectionReposOf = (picked: ReadonlyArray<string>, all: ReadonlyArray<string>): ReadonlyArray<string> | null =>
+	all.every((r) => picked.includes(r)) ? null : all.filter((r) => picked.includes(r))
 
 /**
  * Lets an outside AI tool (an editor's agent, a script) use the studio with a token. Read lists and
