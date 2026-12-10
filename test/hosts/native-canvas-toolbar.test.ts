@@ -30,6 +30,13 @@ const RightToLeft = Native.component({ name: "RightToLeft", props: Schema.Struct
 	view: (h) => ThemeProvider(h, { props: { scheme: "light" }, view: () => ReadingDirectionProvider(h, { props: { direction: "rtl" }, view: () => Bar(h, { key: "bar", props: {} }) }) }),
 })
 
+// the bar on an Android phone
+const OnAndroid = Native.component({ name: "OnAndroid", props: Schema.Struct({}), model: Schema.Null, message: Message }).make({
+	init: () => null,
+	update: { Picked: ($) => $.model },
+	view: (h) => ThemeProvider(h, { props: { scheme: "light" }, view: () => Bar(h, { key: "bar", props: {} }) }),
+})
+
 const layers = Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"))
 const phone = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | Layer.Success<typeof layers>>) => effect.pipe(Effect.scoped, Effect.provide(layers), Effect.runPromise)
 
@@ -118,7 +125,23 @@ describe("a canvas's toolbar on native", () => {
 
 	it("leaves the fades to Android's own scroll view", () => {
 		const { nodes } = start("dark", "android")
-		expect(nodes.find((n) => n.props?.role === "toolbar")?.props?.fadingEdgeLength).toBe(EDGE_FADE)
+		expect(nodes.find((n) => n.props?.role === "toolbar")?.props?.fadingEdgeLength).toEqual({ start: 0, end: EDGE_FADE })
 		expect(nodes.filter((n) => n.props?.width === EDGE_FADE && n.props?.pointerEvents === "none")).toHaveLength(0)
 	})
+
+	// Android draws its fade at an edge whether or not the row has scrolled: at rest the start faded
+	// over the picked tool
+	it("on Android, fades the start only once the row has left it", () =>
+		Effect.gen(function* () {
+			const play = yield* Play.make(OnAndroid, {})
+			const toolbar = Locator.make("row", (root) => Locator.elements(root).filter((n) => n.props?.role === "toolbar"))
+			const edges = () => play.root.get(toolbar).props?.fadingEdgeLength
+			yield* play.expect(toolbar).toExist()
+			expect(edges()).toEqual({ start: 0, end: EDGE_FADE })
+			const at = (x: number) => play.fire(toolbar, "scroll", { x, y: 0, width: 400, height: 60, contentWidth: 1000, contentHeight: 60 })
+			yield* at(40)
+			expect(edges()).toEqual({ start: EDGE_FADE, end: EDGE_FADE })
+			yield* at(0)
+			expect(edges()).toEqual({ start: 0, end: EDGE_FADE })
+		}).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(TestHost.layer(), TestDevice.layer("android"))), Effect.runPromise))
 })

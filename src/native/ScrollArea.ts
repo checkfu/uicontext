@@ -14,7 +14,7 @@ export interface ScrollAreaOptions<M, R = never> {
 	readonly label?: string
 	/** Which way it scrolls; `vertical` by default. */
 	readonly orientation?: "vertical" | "horizontal" | "both"
-	/** Fade the edges where there's more to scroll to; on by default. Android fades them; iOS shows its scroll bar. */
+	/** Fade the end, where there's more to scroll to; on by default. Android fades it; iOS shows its scroll bar. */
 	readonly fade?: boolean
 	readonly children: Native.NoTextInput<M, R>
 	/** names it for tests: `Locator.testId(...)` */
@@ -25,14 +25,15 @@ const styles = themed(() => ({
 	root: { flexGrow: 1, flexShrink: 1, minHeight: 0 },
 } as const))
 
-/** The width of the fade at an edge with more, in points. */
+/** The width of the fade at the end, in points. */
 const FADE = 24
 
 /** A box that scrolls, with the platform's scroll bar and faded edges. */
 export const ScrollArea = <M, R = never>(h: Native.H<M>, options: ScrollAreaOptions<M, R>) => {
 	const s = styles(themeOf(h))
 	const orientation = options.orientation ?? "vertical"
-	const fade = options.fade === false ? 0 : FADE
+	// Android draws a length at its edge whether or not there's more there: the start would fade at rest
+	const fade = options.fade === false ? 0 : { start: 0, end: FADE }
 	const box = (horizontal: boolean) =>
 		h.scroll
 			.horizontal(horizontal)

@@ -5,7 +5,7 @@ import { type ToolbarGroup, toolIconPaths } from "../../canvas/tools.ts"
 import type { CanvasMode, CanvasTool } from "../../canvas/Viewport.core.ts"
 import { labels } from "../../locale/labels.ts"
 import { toolbarLabels } from "../../locale/en/toolbar.ts"
-import { EDGE_FADE, EdgeFade, SideRow, type SideRowParts } from "../EdgeFade.ts"
+import { EDGE_FADE, EdgeFade, fadingEdges, SideRow, type SideRowParts } from "../EdgeFade.ts"
 import { PathIcon } from "../Icon.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { themed, themeOf, pressFeedback } from "../Theme.ts"
@@ -60,7 +60,7 @@ export const Toolbar = <M>(h: Native.H<M>, options: ToolbarOptions<M>) => {
 			.contentContainerStyle(s.row)
 			.prop("showsHorizontalScrollIndicator", false)
 			// a tool cut at either edge fades, so the row reads as more to scroll: Android's own fade, iOS's drawn
-			.prop("fadingEdgeLength", EDGE_FADE)
+			.prop("fadingEdgeLength", fadingEdges(side.left))
 			.prop("scrollEventThrottle", 16)
 			.prop("accessibilityLabel", t(h, "toolbar.tools"))
 			.prop("role", "toolbar")
