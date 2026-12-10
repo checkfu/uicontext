@@ -6,14 +6,14 @@ import { SidebarButton } from "../../../../AppShell.ts"
 import { ConnectorCatalog, ConnectorStatus } from "../../../../Connect.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
-import { Bot, connections } from "../../domain/Bot.ts"
-import { formatList } from "../../../../domain/Format.ts"
+import { Bot } from "../../domain/Bot.ts"
+import { connectorsOf, initialConnectorStatus, settledStatus, signIn } from "../../connectors.ts"
 import { only } from "../../../../Emit.ts"
 import { localeSource } from "../../../../Locale.ts"
 
 // `/connections`: the apps bots work in, searchable by name or kind. Each says which bots use it,
 // and one whose sign-in expired says what stops until you reconnect. Disconnect one and those bots
-// lose it. A real backend runs each sign-in; here the sample waits a moment and connects.
+// lose it. The cards come from ../../connectors.ts, shared with the phone's screen.
 
 export const ConnectionsPageMessage = UiSchema.TaggedEnum({
 	RequestedConnect: { connection: Schema.String },
@@ -23,7 +23,7 @@ export const ConnectionsPageMessage = UiSchema.TaggedEnum({
 
 /** Stands in for a connection's sign-in: waits, then answers. */
 const Connect = Command.make("bot-console/Connect", { args: { connection: Schema.String } }, ({ connection }) =>
-	Effect.as(Effect.sleep("700 millis"), ConnectionsPageMessage.CompletedConnect({ connection })))
+	Effect.as(signIn, ConnectionsPageMessage.CompletedConnect({ connection })))
 
 const phone = "@container connections (max-width: 639px)"
 
@@ -40,12 +40,6 @@ const styles = stylex.create({
 const Props = Schema.Struct({ bots: Schema.Array(Bot), sidebarId: Schema.String })
 const Model = Schema.Struct({ status: Schema.Record(Schema.String, ConnectorStatus) })
 
-const namesOf = (bots: ReadonlyArray<Bot>, id: string) => bots.filter((b) => b.connections.includes(id)).map((b) => b.name)
-
-/** where each app stands in the sample: the calendar isn't connected, and Social's sign-in expired */
-const initial = (): Record<string, ConnectorStatus> =>
-	Object.fromEntries(connections.map((c) => [c.id, c.id === "calendar" ? "available" : c.id === "social" ? "expired" : "connected"]))
-
 export const ConnectionsPage = Html.component({
 	name: "ConnectionsPage",
 	props: Props,
@@ -53,9 +47,9 @@ export const ConnectionsPage = Html.component({
 	message: ConnectionsPageMessage,
 	reads: { locale: localeSource },
 	// a sign-in in flight doesn't survive a reload
-	restore: (model) => ({ status: Object.fromEntries(Object.entries(model.status).map(([id, s]) => [id, s === "connecting" ? initial()[id] ?? "available" : s])) }),
+	restore: (model) => ({ status: settledStatus(model.status) }),
 }).make({
-	init: () => ({ status: initial() }),
+	init: () => ({ status: initialConnectorStatus() }),
 	update: {
 		RequestedConnect: ($, { connection }) => $.evolve({ status: (all) => ({ ...all, [connection]: "connecting" }) }).run(Connect.make({ connection })),
 		CompletedConnect: ($, { connection }) => $.evolve({ status: (all) => ({ ...all, [connection]: "connected" }) }),
@@ -73,22 +67,7 @@ export const ConnectionsPage = Html.component({
 					key: "apps",
 					props: {
 						label: "Apps", agentId: "bot-console-connections", layout: "row", searchable: true, searchPlaceholder: "Find an app",
-						connectors: connections.map((c) => {
-							const status = model.status[c.id] ?? "available"
-							const names = namesOf(h.props.bots, c.id)
-							const using = names.length === 0 ? undefined : formatList(names, "en-US")
-							return {
-								id: c.id, name: c.name, description: c.description, category: c.category, status,
-								...(status === "connected" || status === "expired" ? { account: c.account } : {}),
-								// a connection that isn't working names its bots in the line under it instead
-								...(using === undefined || status !== "connected" ? {} : { usedBy: `Used by ${using}` }),
-								...(status === "expired" ? { detail: `Its sign-in expired. ${using ?? "Bots"} can't use it until you reconnect.` }
-									: using !== undefined && (status === "available" || status === "disconnected") ? { detail: `${using} can't use it until you connect it.` }
-									: {}),
-								can: ["connect", "disconnect"],
-								disconnectWarning: using === undefined ? "No bot uses it yet." : `${using} stop using it.`,
-							}
-						}),
+						connectors: connectorsOf(h.props.bots, model.status),
 					},
 					onEmit: only({
 						RequestedConnect: ({ id }) => ConnectionsPageMessage.RequestedConnect({ connection: id }),

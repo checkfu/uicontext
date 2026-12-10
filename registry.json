@@ -86402,6 +86402,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Connect.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Connect.core.ts"
+        },
+        {
           "path": "src/Conversation.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
@@ -86637,6 +86642,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/audit.ts"
         },
         {
+          "path": "src/locale/en/connect.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/connect.ts"
+        },
+        {
           "path": "src/locale/en/messageCards.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/messageCards.ts"
@@ -86755,6 +86765,11 @@
           "path": "src/templates/bot-console/components/tint.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/components/tint.ts"
+        },
+        {
+          "path": "src/templates/bot-console/connectors.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/connectors.ts"
         },
         {
           "path": "src/templates/bot-console/domain/Bot.ts",
@@ -102467,6 +102482,11 @@
           "target": "~/src/ui/uicontext/components/Computer.core.ts"
         },
         {
+          "path": "src/Connect.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Connect.core.ts"
+        },
+        {
           "path": "src/Conversation.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
@@ -102827,6 +102847,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/computer.ts"
         },
         {
+          "path": "src/locale/en/connect.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/connect.ts"
+        },
+        {
           "path": "src/locale/en/copyButton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/copyButton.ts"
@@ -103025,6 +103050,11 @@
           "path": "src/native/Computer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Computer.ts"
+        },
+        {
+          "path": "src/native/Connect.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Connect.ts"
         },
         {
           "path": "src/native/ContextMenu.ts",
@@ -103252,6 +103282,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/channels.ts"
         },
         {
+          "path": "src/templates/bot-console/connectors.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/connectors.ts"
+        },
+        {
           "path": "src/templates/bot-console/domain/Bot.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/domain/Bot.ts"
@@ -103315,6 +103350,11 @@
           "path": "src/templates/bot-console/native/screens/Channels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Channels.ts"
+        },
+        {
+          "path": "src/templates/bot-console/native/screens/Connections.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Connections.ts"
         },
         {
           "path": "src/templates/bot-console/native/screens/Directory.ts",
@@ -103585,11 +103625,6 @@
           "path": "src/templates/shared/clock.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
-        },
-        {
-          "path": "src/templates/shared/native/WebOnly.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/shared/native/WebOnly.ts"
         },
         {
           "path": "src/templates/shared/sample.ts",
