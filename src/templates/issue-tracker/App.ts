@@ -44,10 +44,10 @@ import { isSnoozed } from "./components/triage.ts"
 import { arrangeSections, SidebarCustomizer, SidebarLayout } from "../../SidebarCustomizer.ts"
 import { pageKeys } from "../../PageKeys.ts"
 import { labels, localeOf, localeSource } from "../../Locale.ts"
-import { CreateIssue, SetIssueValues, TrashProject } from "./writes.ts"
+import { ChangeFavorites, CreateIssue, SetIssueValues, TrashProject } from "./writes.ts"
 import { ListIssueDrafts } from "./queries/IssueDrafts.ts"
 import { ListFavorites } from "./queries/Favorites.ts"
-import { favoriteKey } from "../../domain/Favorites.ts"
+import { favoriteLinkId, favoriteMove } from "./favorites.ts"
 import { favoriteHref, favoriteIcon } from "./domain/Favorites.ts"
 
 // The issue tracker's root: it holds the route and the clock, draws the app frame (Inbox, My issues
@@ -81,6 +81,8 @@ export const IssueTrackerMessage = UiSchema.TaggedEnum({
 	ChangedRoute: { route: IssueTrackerRoute },
 	Ticked: { now: Schema.String },
 	FollowedLink: { href: Schema.String },
+	/** a favorite dragged to a new place in the sidebar */
+	MovedFavorite: { section: Schema.String, item: Schema.String, before: Schema.NullOr(Schema.String) },
 	/** an agent opens an issue by its key ("WEB-42") */
 	RequestedOpenIssue: { id: Schema.String },
 	RequestedRestoreProject: { id: Schema.String },
@@ -290,6 +292,10 @@ export const IssueTrackerNoDeps = Html.component({
 		Ticked: ($, { now }) => $.evolve({ now }),
 		HeardChange: ($) => $.run(RefetchChanged.make()),
 		FollowedLink: ($, { href }) => Option.match(IssueTrackerRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.run(push(route)) }),
+		MovedFavorite: ($, move) => {
+			const change = favoriteMove(AsyncResult.getOrElse($.queries.favorites, () => []), move)
+			return change === null ? $.model : $.run(ChangeFavorites.make({ change }).pipe(Command.match({ onSuccess: () => Component.noop, onFailure: () => Component.noop })))
+		},
 		RequestedOpenIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id: id.toUpperCase() } }))),
 		RequestedRestoreProject: ($, { id }) => $.run(TrashProject.make({ id, trashed: false }).pipe(Command.match({ onSuccess: () => Component.noop, onFailure: () => Component.noop }))),
 		RequestedOpenView: ($, { view }) => {
@@ -444,11 +450,11 @@ export const IssueTrackerNoDeps = Html.component({
 		] }
 		// what the person starred, in their order, then the way to reorder them
 		const favorites = AsyncResult.getOrElse(h.queries.favorites, () => [])
-		const favoriteLinks: FrameSection = { id: "favorites", label: "Favorites", items: [
+		const favoriteLinks: FrameSection = { id: "favorites", label: "Favorites", reorderable: true, items: [
 			...favorites.map((f) => {
 				// a starred view wears its own mark
 				const marked = f.kind === "view" ? views.find((v) => v.id === f.target) : undefined
-				return { id: `favorite:${favoriteKey(f)}`, label: f.label, href: favoriteHref(f, first), icon: marked?.icon ?? favoriteIcon(f.kind), ...(marked?.tone === undefined ? {} : { tint: toneColor[marked.tone] }) }
+				return { id: favoriteLinkId(f), label: f.label, href: favoriteHref(f, first), icon: marked?.icon ?? favoriteIcon(f.kind), ...(marked?.tone === undefined ? {} : { tint: toneColor[marked.tone] }) }
 			}),
 			{ id: "favorites", label: favorites.length === 0 ? "Star your favorites" : "Edit favorites", href: IssueTrackerRoute.print(IssueTrackerRoute.Favorites()), icon: favorites.length === 0 ? "star" : "pencil" },
 		] }
@@ -511,6 +517,7 @@ export const IssueTrackerNoDeps = Html.component({
 						current,
 						create: { label: "New issue", key: "c", pressed: IssueTrackerMessage.RequestedCreate({ values: {} }) },
 						sections: arrangeSections(sections, model.sidebar),
+						reorder: (move) => IssueTrackerMessage.MovedFavorite(move),
 						...(model.sidebar.badge === undefined ? {} : { badge: model.sidebar.badge }),
 						main: page,
 					}),
@@ -555,7 +562,7 @@ export const IssueTrackerNoDeps = Html.component({
 	},
 })
 
-const rootLayers = Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, ListIssueDrafts.layer, CreateIssue.layer, TrashProject.layer, SetIssueValues.layer).pipe(Layer.provideMerge(IssuesLive))
+const rootLayers = Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, ChangeFavorites.layer, ListIssueDrafts.layer, CreateIssue.layer, TrashProject.layer, SetIssueValues.layer).pipe(Layer.provideMerge(IssuesLive))
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
 export const IssueTrackerApp = IssueTrackerNoDeps.pipe(Component.provide(rootLayers))
