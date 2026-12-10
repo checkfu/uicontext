@@ -8031,7 +8031,7 @@
     {
       "name": "handoff",
       "type": "registry:item",
-      "title": "Hand-off",
+      "title": "Handoff",
       "description": "Hand a record to an agent in another app: pick the agent, where a coding agent works, and what to tell it.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
@@ -52195,10 +52195,49 @@
       ]
     },
     {
+      "name": "handoff-core",
+      "type": "registry:item",
+      "title": "Handoff core",
+      "description": "The handoff's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/handoff"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Handoff.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Handoff.core.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
       "name": "handoff-native",
       "type": "registry:item",
-      "title": "Hand-off for Effect UI Native",
-      "description": "The hand-off for Effect UI Native: the native view, in the browser's options and tokens.",
+      "title": "Handoff for Effect UI Native",
+      "description": "The handoff for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.1",
         "effect@4.2.1"
@@ -72584,9 +72623,19 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/native/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Avatar.ts"
         },
         {
           "path": "src/native/GroupedList.ts",

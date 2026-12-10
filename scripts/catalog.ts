@@ -110,7 +110,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		toggle: ["Toggle", "A button that stays pressed, such as Bold or Pin.", "src/Toggle.ts"],
 		"favorite-button": ["Favorite Button", "The star that pins a page to someone's favorites.", "src/FavoriteButton.ts", "src/domain/Favorites.ts"],
 		thumbs: ["Thumbs", "Helpful or not, on one thing the AI made: a thumb up and down, the given one lit.", "src/Thumbs.ts", "src/domain/Thumb.ts"],
-		handoff: ["Hand-off", "Hand a record to an agent in another app: pick the agent, where a coding agent works, and what to tell it.", "src/Handoff.ts", "src/Handoff.core.ts", "src/domain/Handoff.ts"],
+		handoff: ["Handoff", "Hand a record to an agent in another app: pick the agent, where a coding agent works, and what to tell it.", "src/Handoff.ts", "src/Handoff.core.ts", "src/domain/Handoff.ts"],
 		"toggle-group": ["Toggle Group", "Buttons that stay pressed and share one value, such as text styles.", "src/ToggleGroup.ts"],
 		input: ["Input", "Text inputs, selects and textareas in a labeled field with a hint and an error, and their styles for controls you lay out yourself.", "src/FormControls.ts"],
 		status: ["Status", "Status badges and tags for runs and records.", "src/StatusBadge.ts"],
