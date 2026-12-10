@@ -737,8 +737,8 @@ describe("native lists and records", () => {
 				yield* play.expect(Locator.text("2 of 3 records")).toExist()
 				yield* play.fire(role("button", { name: "Mine" }), "press", press)
 				yield* play.fire(role("button", { name: "Save" }), "press", press)
-				yield* play.fire(role("button", { name: "Status is any of Todo" }), "press", press)
-				yield* play.fire(role("button", { name: "Done" }), "press", press)
+				yield* play.fire(role("button", { name: "Status is Todo" }), "press", press)
+				yield* play.fire(role("checkbox", { name: "Done" }), "press", press)
 				yield* play.fire(role("button", { name: "Display" }), "press", press)
 				yield* play.fire(role("radio", { name: "Status" }).pipe(Locator.inside(role("radiogroup", { name: "Group by" }))), "press", press)
 				const [select, save, edit, group] = play.root.emitted
@@ -746,6 +746,47 @@ describe("native lists and records", () => {
 				expect(save?._tag === "RequestedSaveView" && save.view).toBe("all")
 				expect(edit?._tag === "RequestedView" && edit.view.filter.conditions[0]?.value).toEqual(["todo", "done"])
 				expect(group?._tag === "RequestedView" && group.view.groupBy).toBe("status")
+			}),
+		))
+
+	it("ViewToolbar: a value list counts each choice, keeps the picked ones first, and folds the empty ones", () =>
+		run(
+			Effect.gen(function* () {
+				const records: ReadonlyArray<Item> = [
+					{ id: "a", title: "Rotate the signing key", values: { labels: ["ui"], status: "done" } },
+					{ id: "b", title: "Retry the webhook", values: { labels: ["ui"], status: "todo" } },
+					{ id: "c", title: "Trim the export", values: { labels: [], status: "todo" } },
+				]
+				const play = yield* Play.make(ViewToolbar, {
+					label: "Issues",
+					fields,
+					items: records,
+					view: { layout: "list" as const, filter: { match: "all" as const, conditions: [{ key: "labels", op: "hasAny" as const, value: ["bug"] }] } },
+				})
+				yield* play.fire(role("button", { name: "Labels has Bug" }), "press", press)
+				// Bug is picked, so it leads even with no records; UI has two
+				yield* play.expect(role("checkbox", { name: "Bug, 0" })).toExist()
+				yield* play.expect(role("checkbox", { name: "UI, 2" })).toExist()
+				const native = yield* Play.make(ViewToolbar, {
+					label: "Issues",
+					fields,
+					items: records,
+					view: { layout: "list" as const, filter: { match: "all" as const, conditions: [{ key: "status", op: "is" as const, value: [] }, { key: "labels", op: "hasAny" as const, value: ["ui"] }] } },
+				})
+				yield* native.fire(role("button", { name: "Status is" }), "press", press)
+				// under "Labels has UI" no Todo is left out: both statuses have one
+				yield* native.expect(role("checkbox", { name: "Todo, 1" })).toExist()
+				yield* native.expect(role("checkbox", { name: "Done, 1" })).toExist()
+				const folded = yield* Play.make(ViewToolbar, {
+					label: "Issues",
+					fields,
+					items: records.filter((r) => r.id !== "a"),
+					view: { layout: "list" as const, filter: { match: "all" as const, conditions: [{ key: "status", op: "is" as const, value: [] }] } },
+				})
+				yield* folded.fire(role("button", { name: "Status is" }), "press", press)
+				yield* folded.expect(role("checkbox", { name: "Done, 0" })).toBeAbsent()
+				yield* folded.fire(role("button", { name: "Show 1 with no matches" }), "press", press)
+				yield* folded.expect(role("checkbox", { name: "Done, 0" })).toExist()
 			}),
 		))
 

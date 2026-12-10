@@ -432,6 +432,6 @@ describe("ViewToolbar on the server", () => {
 		expect(html).toContain("Sort: Close date ↑")
 		expect(html).toContain("Fields")
 		expect(html).toContain("3 of 12")
-		expect(html).toContain('aria-label="Stage is none of Won: edit filter"')
+		expect(html).toContain('aria-label="Stage is not Won: edit filter"')
 	})
 })

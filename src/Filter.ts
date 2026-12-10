@@ -11,6 +11,7 @@ import {
 	Filter,
 	FilterGroup,
 	FilterOperator,
+	Item,
 	Property,
 	SavedView,
 	sameView,
@@ -55,6 +56,7 @@ import {
 	offeredLayouts,
 	operatorLabel,
 	operatorsFor,
+	operatorsOf,
 	sortable,
 	TITLE_FIELD,
 	toolbarUnsaved,
@@ -63,6 +65,7 @@ import {
 	ViewToolbarEvents,
 	ViewToolbarProps,
 } from "./ViewToolbar.core.ts"
+import { arrangeChoices, choiceCounts, pickedOf, withoutCondition } from "./FilterValues.core.ts"
 
 const { t } = labels(filterLabels)
 
@@ -75,6 +78,7 @@ export {
 	newCondition,
 	operatorLabel,
 	operatorsFor,
+	operatorsOf,
 	sortable,
 	toolbarUnsaved,
 	toolbarView,
@@ -122,6 +126,16 @@ const withoutGroup = (filter: Filter, group: number): Filter => {
 /** The open popover's name for a condition's editor: its index, or `g<group>:<index>` inside a group. */
 const popoverOf = (group: number | undefined, index: number) => (group === undefined ? String(index) : `g${group}:${index}`)
 
+/** The condition an open popover edits, from its name; undefined for the field pickers and Save. */
+const conditionOf = (filter: Filter, popover: string): Condition | undefined => {
+	const top = /^\d+$/u.test(popover) ? filter.conditions[Number(popover)] : undefined
+	const inner = /^g(\d+):(\d+)$/u.exec(popover)
+	return top ?? (inner === null ? undefined : filter.groups?.[Number(inner[1])]?.conditions[Number(inner[2])])
+}
+
+/** A value list longer than this has a find field. */
+const FIND_FROM = 8
+
 // --- the component ---------------------------------------------------------------------------------
 
 export const FilterBarProps = /* @__PURE__ */ Schema.Struct({
@@ -154,6 +168,11 @@ export const FilterBarProps = /* @__PURE__ */ Schema.Struct({
 		/** what it counts, in the app's word: { one: "deal", other: "deals" }; records by default */
 		noun: Schema.optional(Schema.Struct({ one: Schema.String, other: Schema.String })),
 	})),
+	/**
+	 * the records the filter runs over: each choice in a value list shows how many of them hold it
+	 * (under the rest of the filter), and choices none hold fold away
+	 */
+	items: Schema.optional(Schema.Array(Item)),
 	/** the locale numbers and dates are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
 })
@@ -163,6 +182,10 @@ export const FilterBarModel = /* @__PURE__ */ Schema.Struct({
 	/** the open popover: "add", "save", or a condition's index */
 	open: Schema.NullOr(Schema.String),
 	query: Schema.String,
+	/** the choices picked when a value list opened: they lead it until it closes */
+	pinned: Schema.optional(Schema.Array(Schema.String)),
+	/** the open value list shows the choices no record holds */
+	unfolded: Schema.optional(Schema.Boolean),
 	name: Schema.String,
 	saving: Schema.optional(Schema.NullOr(Schema.String)),
 	saveError: Schema.optional(Schema.NullOr(Schema.String)),
@@ -175,6 +198,8 @@ export type FilterBarModel = typeof FilterBarModel.Type
 export const FilterBarMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ToggledPopover: { popover: Schema.String, open: Schema.Boolean },
 	UpdatedQuery: { query: Schema.String },
+	/** the value list's choices with no records were shown, or folded again */
+	ToggledEmptyChoices: { shown: Schema.Boolean },
 	/** a condition on `key`, at the top or in the group at `group` */
 	AddedCondition: {
 		key: Schema.String,
@@ -443,13 +468,35 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.sm,
-		height: density.control,
+		minHeight: density.menuRow,
 		paddingInline: space.sm,
-		borderRadius: `calc(${corner.control} - 2px)`,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		transitionProperty: "background-color",
+		transitionDuration: { default: motion.base, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "0s" } },
 		cursor: "pointer",
 	},
-	check: { margin: 0, accentColor: color.accent },
+	check: { margin: 0, flexShrink: 0, accentColor: color.accent },
+	values: { display: "flex", flexDirection: "column", gap: space.xs },
+	choiceLabel: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	choiceCount: { flexShrink: 0, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
+	rule: { width: "100%", marginBlock: space.xs, marginInline: 0, borderWidth: 0, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
+	fold: {
+		alignSelf: "flex-start",
+		height: density.control,
+		paddingInline: space.sm,
+		borderWidth: 0,
+		borderRadius: corner.control,
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		color: color.muted,
+		fontFamily: "inherit",
+		fontSize: font.xs,
+		cursor: "pointer",
+		transitionProperty: "background-color",
+		transitionDuration: { default: motion.base, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "0s" } },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
+	},
 	property: {
 		display: "flex",
 		alignItems: "center",
@@ -573,8 +620,13 @@ export const FilterBar = /* @__PURE__ */ Html.component({
 
 		return FilterBarMessage.match(message, {
 			ToggledPopover: ({ popover, open }) =>
-				open ? $.evolve({ open: popover, query: "" }) : model.open === popover ? $.evolve({ open: null }) : $.model,
+				open
+					? $.evolve({ open: popover, query: "", pinned: pickedOf(conditionOf(filter, popover)), unfolded: false })
+					: model.open === popover
+						? $.evolve({ open: null })
+						: $.model,
 			UpdatedQuery: ({ query }) => $.evolve({ query }),
+			ToggledEmptyChoices: ({ shown }) => $.evolve({ unfolded: shown }),
 			AddedCondition: ({ key, op, value, group }) => {
 				const property = propertyIn(props, key)
 				if (property === undefined || (group !== undefined && groups[group] === undefined)) return $.model
@@ -586,7 +638,7 @@ export const FilterBar = /* @__PURE__ */ Html.component({
 				}
 				const count = group === undefined ? filter.conditions.length : groups[group]!.conditions.length
 				// the new chip opens, so its value is the next thing to set
-				return $.evolve({ open: popoverOf(group, count), query: "" }).emit(
+				return $.evolve({ open: popoverOf(group, count), query: "", pinned: pickedOf(condition), unfolded: false }).emit(
 					FilterBarEvents.RequestedChangeFilter({ filter: withConditions(group, (cs) => [...cs, condition]) }),
 				)
 			},
@@ -675,22 +727,56 @@ export const FilterBar = /* @__PURE__ */ Html.component({
 				case "multiSelect":
 				case "relation": {
 					const chosen = Array.isArray(condition.value) ? condition.value : []
-					return h.div.attrs({ role: "group", "aria-label": property.label, ...sx(styles.choices) }).children(
-						...(property.options ?? []).map((o) =>
-							h.label
-								.key(o.value)
-								.attrs(sx(styles.choice))
-								.children(
-									h.input
-										.attrs({ type: "checkbox", ...sx(styles.check) })
-										.checked(chosen.includes(o.value))
-										.on("change", ({ checked }) =>
-											FilterBarMessage.ToggledChoice({ index, choice: o.value, on: checked, ...inGroup }),
-										),
-									o.glyph !== undefined && GlyphView(h, o.glyph),
-									o.label,
-								),
+					const options = property.options ?? []
+					const counts =
+						props.items === undefined
+							? undefined
+							: choiceCounts(props.items, property, withoutCondition(filter, { index, group }), props.properties)
+					const list = arrangeChoices(options, model.pinned ?? [], counts, options.length >= FIND_FROM ? model.query : "")
+					const number = new Intl.NumberFormat(localeOf(h, props.locale))
+					const choice = (o: (typeof options)[number]) =>
+						h.label
+							.key(o.value)
+							.attrs(sx(styles.choice))
+							.children(
+								h.input
+									.attrs({ type: "checkbox", ...sx(styles.check) })
+									.checked(chosen.includes(o.value))
+									.on("change", ({ checked }) =>
+										FilterBarMessage.ToggledChoice({ index, choice: o.value, on: checked, ...inGroup }),
+									),
+								o.glyph !== undefined && GlyphView(h, o.glyph),
+								h.span.attrs(sx(styles.choiceLabel)).children(o.label),
+								counts !== undefined && h.span.attrs(sx(styles.choiceCount)).children(number.format(counts.get(o.value) ?? 0)),
+							)
+					const shown = [...list.pinned, ...list.matching]
+					return h.div.attrs(sx(styles.values)).children(
+						options.length >= FIND_FROM &&
+							h.input
+								.attrs({
+									type: "search",
+									placeholder: t(h, "filter.findAValue"),
+									"aria-label": t(h, "filter.findAValue"),
+									...sx(styles.field),
+								})
+								.value(model.query)
+								.on("input", ({ value }) => FilterBarMessage.UpdatedQuery({ query: value })),
+						h.div.attrs({ role: "group", "aria-label": property.label, ...sx(styles.choices) }).children(
+							...list.pinned.map(choice),
+							list.pinned.length > 0 && list.matching.length > 0 && h.hr.key("pinned-rule").attrs(sx(styles.rule)),
+							...list.matching.map(choice),
+							...(model.unfolded === true ? list.empty.map(choice) : []),
+							shown.length === 0 && list.empty.length === 0 && h.span.attrs(sx(styles.note)).children(t(h, "filter.noMatches")),
 						),
+						list.empty.length > 0 &&
+							h.button
+								.attrs({ type: "button", "aria-expanded": `${model.unfolded === true}`, ...sx(styles.fold) })
+								.on("click", FilterBarMessage.ToggledEmptyChoices({ shown: model.unfolded !== true }))
+								.children(
+									model.unfolded === true
+										? t(h, "filter.hideEmpty")
+										: t(h, "filter.showEmpty", { n: number.format(list.empty.length) }),
+								),
 					)
 				}
 				case "checkbox":
@@ -787,7 +873,7 @@ export const FilterBar = /* @__PURE__ */ Html.component({
 							// word breaks between key, operator and value; the inline flex drops them
 							h.span.attrs(sx(styles.chipKey)).children(property.label),
 							" ",
-							h.span.attrs(sx(styles.chipOp)).children(operatorLabel(property, condition.op)),
+							h.span.attrs(sx(styles.chipOp)).children(operatorLabel(property, condition.op, condition.value)),
 							value !== "" && " ",
 							value !== "" && h.span.children(value),
 						),
@@ -803,7 +889,7 @@ export const FilterBar = /* @__PURE__ */ Html.component({
 						children: [
 							h.div.attrs(sx(styles.panel)).children(
 								h.p.attrs(sx(styles.panelTitle)).children(property.label),
-								operatorsFor(property).length > 1 &&
+								operatorsOf(property, condition).length > 1 &&
 									h.select
 										.attrs({ "aria-label": t(h, "filter.operator"), ...sx(styles.field) })
 										.value(condition.op)
@@ -811,8 +897,8 @@ export const FilterBar = /* @__PURE__ */ Html.component({
 											FilterBarMessage.ChangedOperator({ index, op: value as FilterOperator, ...inGroup }),
 										)
 										.children(
-											...operatorsFor(property).map((op) =>
-												h.option.attrs({ value: op }).children(operatorLabel(property, op)),
+											...operatorsOf(property, condition).map((op) =>
+												h.option.attrs({ value: op }).children(operatorLabel(property, op, condition.value)),
 											),
 										),
 								valueEditor(index, property, condition, group),
@@ -2113,6 +2199,7 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 							filter: view.filter,
 							saveAs: false,
 							oneLine: true,
+							...given("items", props.items),
 							...given("locale", localeOf(h, props.locale)),
 						},
 						onEmit: only({

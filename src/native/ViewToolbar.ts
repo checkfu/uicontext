@@ -22,6 +22,7 @@ import {
 	offeredLayouts,
 	operatorLabel,
 	operatorsFor,
+	operatorsOf,
 	sortable,
 	TITLE_FIELD,
 	toolbarUnsaved,
@@ -29,6 +30,7 @@ import {
 	ViewToolbarEvents,
 	ViewToolbarProps,
 } from "../ViewToolbar.core.ts"
+import { arrangeChoices, choiceCounts, pickedOf, withoutCondition } from "../FilterValues.core.ts"
 import { Button } from "./Button.ts"
 import { Chip } from "./Chip.ts"
 import { Icon } from "./Icon.ts"
@@ -87,6 +89,10 @@ const ViewToolbarMessage = UiSchema.TaggedEnum({
 	ToggledChoice: { value: Schema.String },
 	TypedValue: { text: Schema.String },
 	ToggledChecked: { on: Schema.Boolean },
+	/** what's typed in a long value list's find field */
+	TypedFind: { text: Schema.String },
+	/** the value list's choices with no records were shown, or folded again */
+	ToggledEmptyChoices: { shown: Schema.Boolean },
 })
 
 const ViewToolbarModel = Schema.Struct({
@@ -100,7 +106,16 @@ const ViewToolbarModel = Schema.Struct({
 	/** the views row's width, and where the shown view's chip ends in it: past the width, it's out of sight */
 	rowWidth: Schema.Number,
 	activeEnd: Schema.Number,
+	/** the choices picked when a value list opened: they lead it until it closes */
+	pinned: Schema.optional(Schema.Array(Schema.String)),
+	/** the open value list shows the choices no record holds */
+	unfolded: Schema.optional(Schema.Boolean),
+	/** what's typed in a long value list's find field */
+	find: Schema.optional(Schema.String),
 })
+
+/** A value list longer than this has a find field. */
+const FIND_FROM = 8
 
 const ViewsRow = Native.ref("ViewToolbar.views")
 
@@ -142,6 +157,8 @@ const styles = themed((t) => ({
 	footer: { flexDirection: "row", justifyContent: "flex-end", gap: t.space.sm },
 	fieldRow: { flexDirection: "row", alignItems: "center", gap: t.space.xs },
 	fieldSwitch: { flex: 1, minWidth: 0 },
+	choiceCount: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },
+	rule: { height: t.stroke.hairline, backgroundColor: t.color.line, marginVertical: t.space.xs },
 } as const))
 
 const fieldOf = (fields: ReadonlyArray<Property>, key: string) => (key === TITLE_FIELD.key ? TITLE_FIELD : fields.find((f) => f.key === key))
@@ -165,7 +182,7 @@ export const ViewToolbar = Native.component({
 	events: ViewToolbarEvents,
 	reads: { locale: localeSource, theme: themeSource },
 }).make({
-	init: () => ({ sheet: null, condition: null, name: "", deleting: false, rowWidth: 0, activeEnd: 0 }),
+	init: () => ({ sheet: null, condition: null, name: "", deleting: false, rowWidth: 0, activeEnd: 0, pinned: [], unfolded: false, find: "" }),
 	update: ($, message) => {
 		const props = $.props
 		const model = $.model
@@ -214,7 +231,10 @@ export const ViewToolbar = Native.component({
 			PressedDelete: () => (active === undefined || !editable ? $.model : $.evolve({ deleting: true })),
 			PressedKeep: () => $.evolve({ deleting: false }),
 			ConfirmedDelete: () => (active === undefined || !editable ? closed() : closed().emit(ViewToolbarEvents.RequestedDeleteView({ view: active.id }))),
-			Opened: ({ sheet, condition }) => $.evolve({ sheet, condition: condition !== undefined && conditions[condition] !== undefined ? condition : null }),
+			Opened: ({ sheet, condition }) => {
+				const at = condition !== undefined && conditions[condition] !== undefined ? condition : null
+				return $.evolve({ sheet, condition: at, pinned: pickedOf(at === null ? undefined : conditions[at]), unfolded: false, find: "" })
+			},
 			Closed: () => closed(),
 			PickedLayout: ({ layout }) => (offeredLayouts(props).includes(layout) && layout !== view.layout ? change({ ...view, layout }) : $.model),
 			PickedGroup: ({ key }) => {
@@ -250,7 +270,7 @@ export const ViewToolbar = Native.component({
 			PickedFilterField: ({ key }) => {
 				const f = props.fields.find((x) => x.key === key)
 				if (f === undefined || operatorsFor(f).length === 0) return $.model
-				return $.evolve({ condition: conditions.length }).emit(ViewToolbarEvents.RequestedView({ view: { ...view, filter: { ...view.filter, conditions: [...conditions, newCondition(f)] } } }))
+				return $.evolve({ condition: conditions.length, pinned: [], unfolded: false, find: "" }).emit(ViewToolbarEvents.RequestedView({ view: { ...view, filter: { ...view.filter, conditions: [...conditions, newCondition(f)] } } }))
 			},
 			RemovedCondition: ({ index }) =>
 				conditions[index] === undefined
@@ -258,7 +278,7 @@ export const ViewToolbar = Native.component({
 					: $.evolve({ sheet: model.condition === index ? null : model.sheet, condition: model.condition === index ? null : model.condition }).emit(
 							ViewToolbarEvents.RequestedView({ view: { ...view, filter: { ...view.filter, conditions: conditions.filter((_, i) => i !== index) } } }),
 						),
-			PickedOperator: ({ op }) => (editing === undefined || field === undefined || !operatorsFor(field).includes(op) ? $.model : setCondition({ ...editing, op })),
+			PickedOperator: ({ op }) => (editing === undefined || field === undefined || !operatorsOf(field, editing).includes(op) ? $.model : setCondition({ ...editing, op })),
 			ToggledChoice: ({ value }) => {
 				if (editing === undefined) return $.model
 				const now = Array.isArray(editing.value) ? editing.value : []
@@ -266,6 +286,8 @@ export const ViewToolbar = Native.component({
 			},
 			TypedValue: ({ text }) => (editing === undefined || field === undefined ? $.model : setCondition({ ...editing, value: typed(field, text) })),
 			ToggledChecked: ({ on }) => (editing === undefined ? $.model : setCondition({ ...editing, value: on })),
+			TypedFind: ({ text }) => $.evolve({ find: text }),
+			ToggledEmptyChoices: ({ shown }) => $.evolve({ unfolded: shown }),
 		})
 	},
 	view: (h, model) => {
@@ -409,23 +431,68 @@ export const ViewToolbar = Native.component({
 		const editor = () => {
 			if (editing === undefined || field === undefined) return null
 			const kind = valueKind(field)
-			const ops = operatorsFor(field)
+			const ops = operatorsOf(field, editing)
 			const choices = ["select", "person", "multiSelect", "relation"].includes(kind) ? choicesOf(field) : []
 			const picked = Array.isArray(editing.value) ? editing.value : []
+			const counts =
+				props.items === undefined || model.condition === null
+					? undefined
+					: choiceCounts(props.items, field, withoutCondition(view.filter, { index: model.condition }), props.fields)
+			const list = arrangeChoices(choices, model.pinned ?? [], counts, choices.length >= FIND_FROM ? (model.find ?? "") : "")
+			const number = new Intl.NumberFormat(locale)
+			// a choice is a row: its label, how many records hold it, and a check while it's picked
+			const choiceRow = (c: (typeof choices)[number]) => {
+				const on = picked.includes(c.value)
+				const count = counts === undefined ? undefined : number.format(counts.get(c.value) ?? 0)
+				return Pressable(h, { onPress: ViewToolbarMessage.ToggledChoice({ value: c.value }), props: { ...pressFeedback(s.pressed) } })
+					.key(c.value)
+					.style(s.option)
+					.prop("role", "checkbox")
+					.prop("accessibilityLabel", count === undefined ? c.label : `${c.label}, ${count}`)
+					.prop("accessibilityState", a11yState({ checked: on }))
+					.children(
+						h.text.style(s.optionLabel).prop("numberOfLines", 1).children(c.label),
+						count !== undefined && h.text.style(s.choiceCount).children(count),
+						Icon(h, "check", { size: 18, color: on ? theme.color.accent : "transparent" }),
+					)
+			}
+			const choiceList = h.view.prop("accessibilityLabel", t(h, "filter.labelValue", { label: field.label })).children(
+				choices.length >= FIND_FROM &&
+					TextField(h, {
+						label: t(h, "filter.findAValue"),
+						value: model.find ?? "",
+						onChange: (text) => ViewToolbarMessage.TypedFind({ text }),
+						returnKey: "search",
+						autoCapitalize: "none",
+						testID: "filter-find",
+					}),
+				list.pinned.map(choiceRow),
+				list.pinned.length > 0 && list.matching.length > 0 && h.view.key("pinned-rule").style(s.rule),
+				list.matching.map(choiceRow),
+				model.unfolded === true && list.empty.map(choiceRow),
+				list.pinned.length + list.matching.length + list.empty.length === 0 && h.text.style(s.note).children(t(h, "filter.noMatches")),
+				list.empty.length > 0 &&
+					h.view.style(s.wrap).children(
+						Button(h, {
+							label: model.unfolded === true ? t(h, "filter.hideEmpty") : t(h, "filter.showEmpty", { n: number.format(list.empty.length) }),
+							size: "sm",
+							emphasis: "ghost",
+							onPress: ViewToolbarMessage.ToggledEmptyChoices({ shown: model.unfolded !== true }),
+						}),
+					),
+			)
 			return h.view.children(
 				ops.length > 1 &&
 					h.view.style(s.section).children(
 						h.text.style(s.heading).prop("role", "heading").children(t(h, "filter.operator")),
-						h.view.style(s.wrap).children(ops.map((op) => Chip(h, { label: operatorLabel(field, op), selected: op === editing.op, onPress: ViewToolbarMessage.PickedOperator({ op }) }).key(op))),
+						h.view.style(s.wrap).children(ops.map((op) => Chip(h, { label: operatorLabel(field, op, editing.value), selected: op === editing.op, onPress: ViewToolbarMessage.PickedOperator({ op }) }).key(op))),
 					),
 				takesValue(editing.op) &&
 					h.view.style(s.section).children(
 						kind === "checkbox"
 							? Switch(h, { label: t(h, "filter.checked"), checked: editing.value === true, onToggle: (on) => ViewToolbarMessage.ToggledChecked({ on }) })
 							: choices.length > 0
-								? h.view.style(s.wrap).prop("accessibilityLabel", t(h, "filter.labelValue", { label: field.label })).children(
-										choices.map((c) => Chip(h, { label: c.label, selected: picked.includes(c.value), onPress: ViewToolbarMessage.ToggledChoice({ value: c.value }) }).key(c.value)),
-									)
+								? choiceList
 								: h.input
 										.style(s.input)
 										.value(editing.value === null || Array.isArray(editing.value) ? "" : String(editing.value))

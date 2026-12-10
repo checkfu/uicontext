@@ -18,6 +18,8 @@ import {
 	type SavedView,
 } from "../src/Filter.ts"
 import { viewOf } from "../src/domain/Record.ts"
+import { arrangeChoices, choiceCounts, withoutCondition } from "../src/FilterValues.core.ts"
+import { operatorLabel, operatorsOf } from "../src/ViewToolbar.core.ts"
 import type { Item, Property } from "../src/Property.ts"
 
 // K-FILTER: the matcher on plain data, the bar's events, and its agent contract.
@@ -100,7 +102,7 @@ describe("matches", () => {
 		expect(ids({ ...filter, match: "any" })).toEqual(["i1", "i2", "i3"])
 		// a group with nothing to test filters nothing, as an empty condition doesn't
 		expect(ids({ match: "all", conditions: [], groups: [{ match: "all", conditions: [] }] })).toEqual(["i1", "i2", "i3"])
-		expect(describeFilter(properties, filter)).toEqual(["Status is any of Todo", "any of: Flagged is checked; Estimate ≥ 5"])
+		expect(describeFilter(properties, filter)).toEqual(["Status is Todo", "any of: Flagged is checked; Estimate ≥ 5"])
 	})
 
 	it("describes a condition in words", () => {
@@ -436,12 +438,101 @@ describe("FilterBar's agent contract", () => {
 		))
 })
 
+describe("value lists", () => {
+	const status = properties[0]!
+	const labels = properties[1]!
+
+	it("counts each choice among the records the rest of the filter lets through", () => {
+		const filter: Filter = {
+			match: "all",
+			conditions: [
+				{ key: "status", op: "is", value: ["todo"] },
+				{ key: "flagged", op: "is", value: false },
+			],
+		}
+		const others = withoutCondition(filter, { index: 0 })
+		expect(others.conditions).toEqual([{ key: "flagged", op: "is", value: false }])
+		expect([...choiceCounts(items, status, others, properties)]).toEqual([["done", 1], ["todo", 1]])
+		expect([...choiceCounts(items, labels, { match: "all", conditions: [] }, properties)]).toEqual([["bug", 1], ["docs", 1]])
+		const grouped: Filter = { match: "all", conditions: [], groups: [{ match: "any", conditions: [{ key: "flagged", op: "is", value: true }] }] }
+		expect(withoutCondition(grouped, { index: 0, group: 0 }).groups).toEqual([{ match: "any", conditions: [] }])
+	})
+
+	it("pins the picked choices first, folds those with no records, and finds by label", () => {
+		const options = [
+			{ value: "todo", label: "Todo" },
+			{ value: "doing", label: "In progress" },
+			{ value: "done", label: "Done" },
+		]
+		const counts = new Map([["todo", 3], ["done", 0]])
+		const list = arrangeChoices(options, ["done"], counts)
+		expect(list.pinned.map((o) => o.value)).toEqual(["done"])
+		expect(list.matching.map((o) => o.value)).toEqual(["todo"])
+		expect(list.empty.map((o) => o.value)).toEqual(["doing"])
+		// without counts nothing folds
+		expect(arrangeChoices(options, [], undefined).matching).toHaveLength(3)
+		expect(arrangeChoices(options, [], undefined, "prog").matching.map((o) => o.value)).toEqual(["doing"])
+	})
+
+	it("reads an operator by how many choices are picked", () => {
+		expect(operatorLabel(status, "is", ["todo"])).toBe("is")
+		expect(operatorLabel(status, "is", ["todo", "done"])).toBe("is any of")
+		expect(operatorLabel(status, "isNot", ["todo"])).toBe("is not")
+		expect(operatorLabel(labels, "hasAny", ["bug"])).toBe("has")
+		expect(operatorLabel(labels, "hasNone", ["bug"])).toBe("doesn't have")
+		expect(operatorLabel(labels, "hasNone", ["bug", "docs"])).toBe("has none of")
+		// "has all of" is offered once two are picked, or while it's the operator
+		expect(operatorsOf(labels, { key: "labels", op: "hasAny", value: ["bug"] })).not.toContain("hasAll")
+		expect(operatorsOf(labels, { key: "labels", op: "hasAny", value: ["bug", "docs"] })).toContain("hasAll")
+		expect(operatorsOf(labels, { key: "labels", op: "hasAll", value: ["bug"] })).toContain("hasAll")
+	})
+
+	it("pins what the list held when it opened, and keeps it there while boxes are ticked", () => {
+		const s = Story.start(FilterBar, props({ items }))
+		s.send(FilterBarMessage.ToggledPopover({ popover: "0", open: true }))
+		expect(s.model.pinned).toEqual(["todo"])
+		s.send(FilterBarMessage.ToggledChoice({ index: 0, choice: "done", on: true }))
+		s.emitted(FilterBarEvents.RequestedChangeFilter({ filter: { match: "all", conditions: [{ key: "status", op: "is", value: ["todo", "done"] }] } }))
+		expect(s.model.pinned).toEqual(["todo"])
+		s.send(FilterBarMessage.ToggledEmptyChoices({ shown: true }))
+		expect(s.model.unfolded).toBe(true)
+		s.send(FilterBarMessage.ToggledPopover({ popover: "0", open: true }))
+		expect(s.model.unfolded).toBe(false)
+	})
+
+	it("shows each choice's count and a fold for those with none", async () => {
+		const few = items.filter((i) => i.id !== "i2")
+		const { html } = await Effect.runPromise(
+			HtmlServer.renderToHtml(
+				Html.component({ name: "Counted", model: Schema.Struct({}), message: Schema.Never }).make({
+					init: () => ({}),
+					update: ($) => $.model,
+					view: (h) =>
+						FilterBar(h, {
+							props: { label: "Tasks", properties, items: few, filter: { match: "all", conditions: [{ key: "status", op: "is", value: [] }] } },
+							onEmit: {
+								RequestedChangeFilter: () => undefined,
+								RequestedSelectView: () => undefined,
+								RequestedSaveView: () => undefined,
+								RequestedDeleteView: () => undefined,
+							},
+						}),
+				}),
+				{},
+			),
+		)
+		expect(html).toMatch(/Todo<\/span><span[^>]*>2<\/span>/u)
+		expect(html).not.toContain(">Done<")
+		expect(html).toContain("Show 1 with no matches")
+	})
+})
+
 describe("FilterBar on the server", () => {
 	it("renders a search landmark with views and condition chips", async () => {
 		const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Page, { view: "mine" }))
 		expect(html).toContain('role="search"')
 		expect(html).toContain('aria-current="true"')
-		expect(html).toContain('aria-label="Status is any of Todo: edit filter"')
+		expect(html).toContain('aria-label="Status is Todo: edit filter"')
 		expect(html).toContain("popovertarget=")
 	})
 })
