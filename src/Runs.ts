@@ -9,7 +9,7 @@ import { Menu } from "./Menu.ts"
 import { sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, font, leading, space, stroke, density, weight } from "./tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, density, tracking, weight } from "./tokens.stylex.ts"
 import { LoadMore } from "./QueryView.ts"
 import { EmptyState } from "./EmptyState.ts"
 import { SkeletonList } from "./Skeleton.ts"
@@ -46,7 +46,7 @@ const styles = stylex.create({
 	scroll: { overflowX: "auto" },
 	// the label and, while runs are ticked, their actions: one row of fixed height, so ticking doesn't move the table
 	bar: { display: "flex", alignItems: "center", gap: space.md, minHeight: 28 },
-	label: { flexGrow: 1, margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg, letterSpacing: "-0.01em" },
+	label: { flexGrow: 1, margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg, letterSpacing: tracking.title },
 	// in a container narrower than the full table, the trigger and duration columns give way to the actions (both are in the detail)
 	wide: { display: { default: null, "@container (max-width: 880px)": "none" } },
 	// in a narrow container the actions stay pinned to the end while the other columns scroll
@@ -227,7 +227,7 @@ const styles = stylex.create({
 	problemActions: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	detail: { display: "flex", flexDirection: "column", gap: space.lg, color: color.fg, fontSize: font.base },
 	head: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md },
-	h: { margin: 0, flexGrow: 1, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
+	h: { margin: 0, flexGrow: 1, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: tracking.title },
 	facts: {
 		display: "grid",
 		gridTemplateColumns: "max-content 1fr",

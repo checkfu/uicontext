@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { Avatar } from "../../Avatar.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, font, leading, space, stroke, weight, family } from "../../tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, tracking, weight, family } from "../../tokens.stylex.ts"
 import { PathIcon, arrowLeftIcon, infoIcon } from "../saas/Icons.ts"
 import { longDate, readingTime } from "./Content.ts"
 import { rhythm, type } from "./marketing.stylex.ts"
@@ -70,7 +70,7 @@ const styles = stylex.create({
 	header: { display: "grid", gap: space.xl, gridColumn: { default: "auto", "@container (min-width: 1024px)": "2" }, paddingBlockEnd: { default: space.md, "@container (min-width: 768px)": space.xxl } },
 	back: { display: "inline-flex", alignItems: "center", gap: space.xs, justifySelf: "start", fontSize: font.sm, color: color.muted, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, textUnderlineOffset: 3 },
 	category: { justifySelf: "start", fontSize: font.sm, fontWeight: weight.semibold, color: color.muted, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, textUnderlineOffset: 3 },
-	title: { margin: 0, fontSize: "clamp(2rem, 1.4rem + 2.6cqi, 3.25rem)", lineHeight: leading.title, fontWeight: weight.bold, letterSpacing: "-0.03em", textWrap: "balance" },
+	title: { margin: 0, fontSize: "clamp(2rem, 1.4rem + 2.6cqi, 3.25rem)", lineHeight: leading.title, fontWeight: weight.bold, letterSpacing: tracking.display, textWrap: "balance" },
 	dek: { margin: 0, fontSize: type.lede, lineHeight: leading.body, color: color.muted, textWrap: "pretty" },
 	byline: { display: "flex", alignItems: "center", gap: space.lg, flexWrap: "wrap", marginBlockStart: space.sm },
 	bylineText: { display: "grid", fontSize: font.sm, lineHeight: leading.label, minInlineSize: 0 },
@@ -112,8 +112,8 @@ const styles = stylex.create({
 	tocRail: { borderInlineStartWidth: { default: 0, "@container (min-width: 1024px)": 1 }, borderInlineStartStyle: "solid", borderInlineStartColor: color.line },
 	body: { gridColumn: { default: "auto", "@container (min-width: 1024px)": "2" }, gridRow: { default: "auto", "@container (min-width: 1024px)": "2" }, minInlineSize: 0, maxInlineSize: "65ch", fontSize: type.prose, lineHeight: leading.prose },
 	p: { margin: 0, marginBlockEnd: "1.25em", textWrap: "pretty" },
-	h2: { margin: 0, marginBlockStart: "2.2em", marginBlockEnd: "0.6em", fontSize: "1.5em", lineHeight: leading.title, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.02em", scrollMarginBlockStart: 96 },
-	h3: { margin: 0, marginBlockStart: "1.8em", marginBlockEnd: "0.5em", fontSize: "1.2em", lineHeight: leading.label, fontWeight: weight.semibold, letterSpacing: "-0.01em", scrollMarginBlockStart: 96 },
+	h2: { margin: 0, marginBlockStart: "2.2em", marginBlockEnd: "0.6em", fontSize: "1.5em", lineHeight: leading.title, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: tracking.display, scrollMarginBlockStart: 96 },
+	h3: { margin: 0, marginBlockStart: "1.8em", marginBlockEnd: "0.5em", fontSize: "1.2em", lineHeight: leading.label, fontWeight: weight.semibold, letterSpacing: tracking.title, scrollMarginBlockStart: 96 },
 	first: { marginBlockStart: 0 },
 	list: { margin: 0, marginBlockEnd: "1.25em", paddingInlineStart: "1.35em" },
 	li: { marginBlockEnd: "0.4em", paddingInlineStart: "0.25em" },

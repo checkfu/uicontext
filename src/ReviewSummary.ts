@@ -5,7 +5,7 @@ import { formatNumber } from "./domain/Format.ts"
 import { averageOf, type Review, reviewCounts, reviewDate } from "./domain/Review.ts"
 import { RatingDisplay } from "./Rating.ts"
 import { liveRegion, type Style, sx, visuallyHidden } from "./Sx.ts"
-import { color, corner, density, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, tracking, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf } from "./Locale.ts"
 import { reviewSummaryLabels } from "./locale/en/reviewSummary.ts"
 
@@ -35,7 +35,7 @@ const styles = stylex.create({
 	},
 	summary: { display: "grid", gap: space.lg, alignContent: "start", minInlineSize: 0 },
 	average: { display: "flex", alignItems: "baseline", flexWrap: "wrap", gap: space.md },
-	averageValue: { fontSize: 44, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums", lineHeight: leading.solid },
+	averageValue: { fontSize: 44, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: tracking.display, fontVariantNumeric: "tabular-nums", lineHeight: leading.solid },
 	basedOn: { margin: 0, color: color.muted, fontSize: font.sm },
 	bars: { display: "grid", gap: space.xxs },
 	bar: {

@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { sx } from "./Sx.ts"
 import { initials } from "./domain/Format.ts"
 import { Glyph } from "./domain/Glyph.ts"
-import { color, corner, font, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, font, stroke, tracking, weight } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { agentMark, agentSpark } from "./icons/agent.ts"
 
@@ -15,7 +15,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		justifyContent: "center",
 		fontWeight: weight.semibold,
-		letterSpacing: "0.01em",
+		letterSpacing: tracking.label,
 		overflow: "hidden",
 		boxShadow: `inset 0 0 0 1px light-dark(rgb(24 24 27 / 0.08), rgb(255 255 255 / 0.08))`,
 		userSelect: "none",

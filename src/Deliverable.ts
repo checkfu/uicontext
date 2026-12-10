@@ -8,7 +8,7 @@ import { contract } from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { type Style, sx, liveRegion } from "./Sx.ts"
-import { choice, color, corner, density, elevation, font, leading, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
+import { choice, color, corner, density, elevation, font, leading, motion, space, stroke, tracking, weight, state } from "./tokens.stylex.ts"
 import { FileName, KindTile } from "./FileList.ts"
 import { Spoken } from "./Spoken.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
@@ -59,10 +59,10 @@ const paper = stylex.create({
 	},
 	cover: { justifyContent: "flex-end", backgroundColor: choice.indigo, color: color.panel, gap: "1.6cqw" },
 	coverMark: { position: "absolute", top: "5cqw", insetInlineStart: "5.4cqw", width: "6cqw", height: "0.7cqw", backgroundColor: "currentColor", opacity: 0.6 },
-	eyebrow: { display: "flex", alignItems: "center", gap: "1.4cqw", margin: 0, color: choice.indigo, fontSize: "1.35cqw", fontWeight: weight.semibold, letterSpacing: "0.02em" },
+	eyebrow: { display: "flex", alignItems: "center", gap: "1.4cqw", margin: 0, color: choice.indigo, fontSize: "1.35cqw", fontWeight: weight.semibold, letterSpacing: tracking.label },
 	eyebrowCover: { color: "inherit", opacity: 0.75 },
 	rule: { flexGrow: 1, height: "0.12cqw", backgroundColor: "currentColor", opacity: 0.35 },
-	title: { margin: 0, fontSize: "3.3cqw", lineHeight: leading.title, fontWeight: weight.semibold, letterSpacing: "-0.02em", textWrap: "balance" },
+	title: { margin: 0, fontSize: "3.3cqw", lineHeight: leading.title, fontWeight: weight.semibold, letterSpacing: tracking.display, textWrap: "balance" },
 	coverTitle: { fontSize: "5.4cqw", maxWidth: "70cqw" },
 	subtitle: { margin: 0, color: color.muted, fontSize: "1.6cqw", maxWidth: "75cqw" },
 	coverSubtitle: { color: "inherit", opacity: 0.8 },
@@ -72,7 +72,7 @@ const paper = stylex.create({
 	bullets: { display: "flex", flexDirection: "column", gap: "1.2cqw", margin: 0, paddingInlineStart: "2.4cqw", fontSize: "1.9cqw" },
 	stats: { display: "flex", gap: "1.6cqw" },
 	stat: { display: "flex", flexDirection: "column", gap: "0.4cqw", flexGrow: 1, flexBasis: 0, minWidth: 0, padding: "1.6cqw", borderRadius: "0.8cqw", backgroundColor: color.raised },
-	statValue: { fontSize: "3.6cqw", fontWeight: weight.semibold, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums", color: choice.indigo },
+	statValue: { fontSize: "3.6cqw", fontWeight: weight.semibold, letterSpacing: tracking.display, fontVariantNumeric: "tabular-nums", color: choice.indigo },
 	statLabel: { color: color.muted, fontSize: "1.35cqw" },
 	chart: { display: "flex", flexDirection: "column", gap: "1cqw", flexGrow: 1, minHeight: 0, padding: "1.6cqw", borderRadius: "0.8cqw", borderWidth: "0.1cqw", borderStyle: "solid", borderColor: color.line },
 	chartLabel: { margin: 0, fontSize: "1.4cqw", fontWeight: weight.semibold },
@@ -95,7 +95,7 @@ const paper = stylex.create({
 		display: "flex", flexDirection: "column", gap: "2.4cqw", paddingBlock: "9cqw", paddingInline: "9.5cqw",
 		backgroundColor: color.panel, color: color.fg, fontSize: "1.95cqw", lineHeight: leading.body, textAlign: "start",
 	},
-	h1: { margin: 0, fontSize: "4.2cqw", lineHeight: leading.title, fontWeight: weight.semibold, letterSpacing: "-0.02em" },
+	h1: { margin: 0, fontSize: "4.2cqw", lineHeight: leading.title, fontWeight: weight.semibold, letterSpacing: tracking.display },
 	h2: { margin: 0, marginTop: "1.2cqw", fontSize: "2.6cqw", lineHeight: leading.label, fontWeight: weight.semibold },
 	p: { margin: 0 },
 	list: { display: "flex", flexDirection: "column", gap: "0.8cqw", margin: 0, paddingInlineStart: "3.4cqw" },

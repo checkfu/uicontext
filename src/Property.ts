@@ -5,7 +5,7 @@ import { Effect, Stream } from "effect"
 import { GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, leading, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, space, stroke, tracking, weight } from "./tokens.stylex.ts"
 
 // Typed properties, as the work-object kit shares them: List, Table, Board, Timeline and Detail
 // describe their rows, columns and fields with these, so an app maps its own domain onto plain
@@ -185,7 +185,7 @@ const styles = stylex.create({
 	blue: { backgroundColor: color.info },
 	indigo: { backgroundColor: color.done },
 	purple: { backgroundColor: color.agent },
-	failed: { color: color.danger, fontSize: font.xs, fontWeight: weight.semibold, letterSpacing: "0.02em", fontVariantNumeric: "tabular-nums" },
+	failed: { color: color.danger, fontSize: font.xs, fontWeight: weight.semibold, letterSpacing: tracking.label, fontVariantNumeric: "tabular-nums" },
 	computed: { color: color.muted },
 	stars: { display: "inline-flex", alignItems: "center", gap: 1, fontSize: font.sm, lineHeight: leading.solid, letterSpacing: 0 },
 	star: { color: color.lineStrong },
@@ -200,7 +200,7 @@ const styles = stylex.create({
 		color: color.muted,
 		fontSize: font.xxs,
 		fontWeight: weight.semibold,
-		letterSpacing: "0.04em",
+		letterSpacing: tracking.caps,
 	},
 	more: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	writer: { width: 5, height: 5, flexShrink: 0, borderRadius: corner.pill, backgroundColor: color.faint, opacity: 0.7 },

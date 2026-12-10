@@ -12,7 +12,7 @@ import { motionStyles } from "./Motion.ts"
 import { type Style, sx, varName } from "./Sx.ts"
 import { toolbarFade } from "./editor.stylex.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, tracking, weight, family } from "./tokens.stylex.ts"
 import {
 	Block,
 	BlockColor,
@@ -628,7 +628,7 @@ const styles = stylex.create({
 		fontSize: font.xxs,
 		fontWeight: weight.medium,
 	},
-	shortcut: { flexShrink: 0, fontSize: font.xs, color: color.faint, letterSpacing: "0.04em", fontFamily: "inherit" },
+	shortcut: { flexShrink: 0, fontSize: font.xs, color: color.faint, letterSpacing: tracking.caps, fontFamily: "inherit" },
 	matched: { color: color.fg, fontWeight: `calc(${weight.semibold} + 50)`, textDecorationLine: "underline", textDecorationColor: tint.fgEdge, textUnderlineOffset: "0.2em" },
 	// the gutter beside the hovered block: "+" and the handle
 	gutter: {

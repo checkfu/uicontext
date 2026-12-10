@@ -14,7 +14,7 @@ import { labels, localeOf } from "./Locale.ts"
 import { aiInputsLabels } from "./locale/en/aiInputs.ts"
 import { pulsing } from "./Loop.ts"
 import { liveRegion, sx, visuallyHidden } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, tracking, weight } from "./tokens.stylex.ts"
 import { type Received, ReceiveFiles } from "./upload/Receive.ts"
 
 export { AiInputsEvents, AiInputsProps, RecordVoiceNote, sampleVoiceNotes, StopVoiceNote, type VoiceSource, voiceNotesLayer } from "./AiInputs.core.ts"
@@ -48,7 +48,7 @@ const styles = stylex.create({
 	},
 	thumb: { flexShrink: 0, inlineSize: 28, blockSize: 28, borderRadius: `calc(${corner.control} - 2px)`, objectFit: "cover", backgroundColor: color.raised },
 	glyph: { flexShrink: 0, display: "grid", placeItems: "center", inlineSize: 28, blockSize: 28, borderRadius: `calc(${corner.control} - 2px)`, backgroundColor: color.raised, color: color.muted },
-	ext: { fontSize: font.xxs, fontWeight: weight.semibold, letterSpacing: "0.03em" },
+	ext: { fontSize: font.xxs, fontWeight: weight.semibold, letterSpacing: tracking.caps },
 	name: { minWidth: 0, maxInlineSize: 180, fontSize: font.sm, color: color.fg },
 	meta: { flexShrink: 0, fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	remove: {

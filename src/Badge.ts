@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { labelCell } from "./Truncated.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, font, leading, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, tracking, weight } from "./tokens.stylex.ts"
 import type { Tone } from "./variants.ts"
 
 // Badge: a short label that marks something: "Beta", "3 new", "Admin", "Overdue". It isn't
@@ -30,7 +30,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		fontWeight: weight.medium,
 		lineHeight: leading.solid,
-		letterSpacing: "0.005em",
+		letterSpacing: tracking.label,
 		whiteSpace: "nowrap",
 		overflow: "hidden",
 		textOverflow: "ellipsis",

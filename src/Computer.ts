@@ -8,7 +8,7 @@ import { Button, ButtonLabel } from "./Button.ts"
 import { pulsing, spinning } from "./Loop.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, leading, signal, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, leading, signal, corner, density, elevation, font, motion, space, stroke, tracking, weight, family } from "./tokens.stylex.ts"
 import type { Tone } from "./variants.ts"
 import { ConfirmDialog } from "./Dialog.ts"
 import { formatDateTime } from "./domain/Time.ts"
@@ -105,7 +105,7 @@ const ComputerViewAgent = Agent.contract({
 const styles = stylex.create({
 	wrap: { display: "flex", flexDirection: "column", gap: space.md, minWidth: 0, color: color.fg, fontSize: font.base },
 	head: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, flexWrap: "wrap" },
-	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
+	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: tracking.title },
 	activity: { flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 	headActions: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap" },
 	window: {
@@ -201,7 +201,7 @@ const styles = stylex.create({
 		boxShadow: elevation.menu,
 		textAlign: "center",
 	},
-	overlayTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
+	overlayTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: tracking.title },
 	overlayText: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: leading.body },
 	spinner: {
 		width: 28,

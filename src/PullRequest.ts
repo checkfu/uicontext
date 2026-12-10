@@ -7,7 +7,7 @@ import { Button, ButtonLabel } from "./Button.ts"
 import { sx } from "./Sx.ts"
 import { formatNumber, initials } from "./domain/Format.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, tracking, weight, family } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import type { Tone } from "./variants.ts"
 import { StatusBadge } from "./StatusBadge.ts"
@@ -262,7 +262,7 @@ const styles = stylex.create({
 	head: { display: "flex", alignItems: "flex-start", gap: space.md },
 	icon: { flexShrink: 0, marginTop: 2 },
 	headText: { display: "flex", flexDirection: "column", gap: space.xs, flexGrow: 1, minWidth: 0 },
-	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
+	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: tracking.title, overflowWrap: "anywhere" },
 	link: {
 		color: "inherit",
 	// a finger gets 44px around it

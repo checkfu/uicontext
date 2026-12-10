@@ -9,7 +9,7 @@ import { formatBytes } from "../domain/Upload.ts"
 import { FileName } from "../FileList.ts"
 import { relativeTime } from "../domain/Time.ts"
 import { sx, liveRegion } from "../Sx.ts"
-import { color, corner, density, font, leading, motion, space, stroke, weight } from "../tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, tracking, weight } from "../tokens.stylex.ts"
 import { type Received, ReceiveFiles } from "../upload/Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { countLabel, labels, localeSource } from "../Locale.ts"
@@ -119,7 +119,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 	},
 	head: { display: "flex", alignItems: "center", gap: space.md, minHeight: 32 },
-	title: { flexGrow: 1, margin: 0, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
+	title: { flexGrow: 1, margin: 0, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: tracking.title },
 	file: { position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" },
 	add: { gap: space.xs },
 	// "+ Set custom instructions": a dashed row that invites, not a field
@@ -216,7 +216,7 @@ const styles = stylex.create({
 		color: color.muted,
 		fontSize: font.xxs,
 		fontWeight: weight.bold,
-		letterSpacing: "0.02em",
+		letterSpacing: tracking.label,
 	},
 	pdf: { color: color.danger },
 	doc: { color: color.info },

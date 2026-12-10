@@ -2,7 +2,7 @@ import * as Native from "@effect/ui-native/Native"
 import { initials } from "../domain/Format.ts"
 import { agentMark, agentSpark, inCallMark } from "../icons/paths.ts"
 import { PathIcon } from "./Icon.ts"
-import { alpha, type Theme, themed, themeOf } from "./Theme.ts"
+import { alpha, type Theme, themed, themeOf, trackOf } from "./Theme.ts"
 
 // Avatar on a phone: a person's picture, or their initials on a color fixed by their id, with an
 // optional presence dot. Until the picture loads, or if it fails, the initials show. An agent is a
@@ -92,7 +92,7 @@ const styles = themed((t) => ({
 		borderColor: alpha(t.scheme === "dark" ? t.color.accentFg : t.color.fg, 0.08),
 	},
 	agent: { backgroundColor: t.color.raised, borderColor: t.color.lineStrong },
-	initials: { fontWeight: t.weight.semibold, letterSpacing: 0.1 },
+	initials: { fontWeight: t.weight.semibold },
 	image: { position: "absolute", top: 0, start: 0, width: "100%", height: "100%" },
 	// the dot sits on the corner with a ring of the surface around it, so it reads on any picture
 	dot: { position: "absolute", end: -2, bottom: -2, borderRadius: t.corner.pill, borderWidth: 2, borderColor: t.color.panel, backgroundColor: t.color.panel, boxSizing: "content-box" },
@@ -128,7 +128,7 @@ export const Avatar = <M>(h: Native.H<M>, options: AvatarOptions) => {
 			agent
 				? PathIcon(h, `${agentMark}${agentSpark}`, { size: dims.mark, fill: ink })
 				// initials fill a circle of a fixed size: the reader's text size would push them out of it
-				: h.text.style({ ...s.initials, fontSize: dims.font, color: ink }).prop("numberOfLines", 1).prop("allowFontScaling", false).children(initials(options.name)),
+				: h.text.style({ ...s.initials, fontSize: dims.font, letterSpacing: trackOf(theme, "label", dims.font), color: ink }).prop("numberOfLines", 1).prop("allowFontScaling", false).children(initials(options.name)),
 			options.image === undefined ? null : (image as Native.Element<M, never, {}, "avatarImage">).style(s.image).prop("source", [{ uri: options.image }]),
 		)
 	const root = h.view

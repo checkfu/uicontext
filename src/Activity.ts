@@ -7,7 +7,7 @@ import { buttonStyle } from "./Button.ts"
 import { Avatar, GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { EmptyState } from "./EmptyState.ts"
-import { color, corner, density, font, leading, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, space, stroke, tracking, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import type { Actor } from "./domain/Actor.ts"
 import type { ActivityEntry, ActivityValue } from "./domain/Activity.ts"
@@ -198,7 +198,7 @@ const styles = stylex.create({
 		color: color.faint,
 		fontSize: font.xs,
 		fontWeight: weight.semibold,
-		letterSpacing: "0.02em",
+		letterSpacing: tracking.label,
 		textTransform: "uppercase",
 	},
 	more: {

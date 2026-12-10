@@ -7,7 +7,7 @@ import * as Agent from "../agent/Agent.ts"
 import { capabilityLabel, ChatModel, costTier, formatTokens, type ModelCapability, priceText } from "../domain/Chat.ts"
 import { motionStyles } from "../Motion.ts"
 import { sx, visuallyHidden } from "../Sx.ts"
-import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, state } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, tracking, weight, state } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
 import { labels, localeSource } from "../Locale.ts"
@@ -180,12 +180,12 @@ const styles = stylex.create({
 		color: color.muted,
 		fontSize: font.xxs,
 		fontWeight: weight.medium,
-		letterSpacing: "0.01em",
+		letterSpacing: tracking.label,
 		whiteSpace: "nowrap",
 	},
 	tag: { boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.lineStrong}`, backgroundColor: "transparent" },
 	facts: { display: "flex", flexDirection: "column", alignItems: "flex-end", gap: space.xxs, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
-	cost: { letterSpacing: "0.05em" },
+	cost: { letterSpacing: tracking.caps },
 	costOff: { opacity: 0.35 },
 	check: { width: 14, height: 14, color: color.fg },
 	action: {

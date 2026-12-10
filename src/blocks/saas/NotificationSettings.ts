@@ -6,7 +6,7 @@ import { Checkbox } from "../../Checkbox.ts"
 import { FormField, Select } from "../../FormControls.ts"
 import { SettingsBody, SettingsSection, sectionLevel } from "../../Settings.ts"
 import { sx } from "../../Sx.ts"
-import { color, font, leading, space, stroke, weight } from "../../tokens.stylex.ts"
+import { color, font, leading, space, stroke, tracking, weight } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { localeSource } from "../../Locale.ts"
 
@@ -93,7 +93,7 @@ const styles = stylex.create({
 		textAlign: "start",
 		fontSize: font.xs,
 		fontWeight: weight.semibold,
-		letterSpacing: "0.04em",
+		letterSpacing: tracking.caps,
 		textTransform: "uppercase",
 		color: color.muted,
 	},

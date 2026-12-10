@@ -27,7 +27,7 @@ import { Menu, type MenuEntry } from "./Menu.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, elevation, font, icon, leading, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, icon, leading, motion, space, stroke, tracking, weight, state } from "./tokens.stylex.ts"
 import { viewPill } from "./ViewPill.ts"
 import {
 	choicesOf,
@@ -479,7 +479,7 @@ const styles = stylex.create({
 	},
 	count: { marginInlineStart: "auto", color: color.faint, fontVariantNumeric: "tabular-nums" },
 	panel: { display: "flex", flexDirection: "column", gap: space.md, padding: space.md, minWidth: 240 },
-	panelTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
+	panelTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, letterSpacing: tracking.title },
 	field: {
 		boxSizing: "border-box",
 		width: "100%",
@@ -1587,7 +1587,7 @@ const bar = stylex.create({
 	},
 	locked: { color: color.faint, fontSize: font.xs, whiteSpace: "nowrap" },
 	panel: { display: "flex", flexDirection: "column", gap: space.md, padding: space.md, minWidth: 260 },
-	panelTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
+	panelTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, letterSpacing: tracking.title },
 	panelHint: { margin: 0, color: color.muted, fontSize: font.xs, lineHeight: leading.body },
 	input: {
 		boxSizing: "border-box",

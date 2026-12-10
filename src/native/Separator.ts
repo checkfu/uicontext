@@ -1,5 +1,5 @@
 import type * as Native from "@effect/ui-native/Native"
-import { themed, themeOf } from "./Theme.ts"
+import { themed, themeOf, trackOf } from "./Theme.ts"
 
 // Separator on a phone: a hairline between things: sections of a settings screen, groups in a list.
 // With words it says how the two sides relate: "or" between two ways in, "Today" in a message list,
@@ -32,7 +32,7 @@ const styles = themed((t) => ({
 	labelled: { flexDirection: "row", alignItems: "center", alignSelf: "stretch", gap: t.space.md },
 	rule: { flex: 1, height: t.stroke.hairline, backgroundColor: t.color.line },
 	lead: { width: t.space.lg, height: t.stroke.hairline, backgroundColor: t.color.line },
-	words: { ...t.type.meta, fontSize: t.font.xs, letterSpacing: 0.2, color: t.color.muted },
+	words: { ...t.type.meta, fontSize: t.font.xs, letterSpacing: trackOf(t, "label", t.font.xs), color: t.color.muted },
 	accent: { backgroundColor: t.color.danger },
 	accentWords: { color: t.color.danger },
 } as const))

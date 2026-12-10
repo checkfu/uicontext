@@ -97,6 +97,18 @@ const LEADING = {
 	message: "Set lineHeight from leading.* (solid, title, label, body, prose), so the theme sets it.",
 }
 
+// Letter-spacing comes from the theme's tracking roles, like line heights.
+const TRACKING = {
+	selector: "CallExpression[callee.object.name='stylex'][callee.property.name='create'] Property[key.name='letterSpacing'] Literal:matches([value=/^-?\\d*\\.?\\d+(em|px|rem)$/], [raw=/^-?(\\d*\\.)?\\d+$/]):not([raw='0'])",
+	message: "Set letterSpacing from tracking.* (display, title, label, caps), so the theme sets it.",
+}
+
+// Native reads tracking in points from the theme: trackOf(t, role, size).
+const NATIVE_TRACKING = {
+	selector: "Property[key.name='letterSpacing'] > :matches(Literal[raw=/^(\\d*\\.)?\\d+$/]:not([raw='0']), UnaryExpression[operator='-'][argument.type='Literal'])",
+	message: "Set letterSpacing with trackOf(t, role, size) (display, title, label, caps), so the theme sets it.",
+}
+
 // Text hidden for screen readers comes from one style, visuallyHidden in src/Sx.ts.
 const HIDDEN = {
 	selector: "CallExpression[callee.object.name='stylex'][callee.property.name='create'] Property[key.name='clipPath'] > Literal[value='inset(50%)']",
@@ -849,11 +861,11 @@ export default [
 	},
 	{
 		files: ["src/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN, ON_FILL, FOCUS_WIDTH, FOCUS_GAP, FOCUS_HALO, ...DISABLED, LOOP_SPEED, LEADING] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN, ON_FILL, FOCUS_WIDTH, FOCUS_GAP, FOCUS_HALO, ...DISABLED, LOOP_SPEED, LEADING, TRACKING] },
 	},
 	{
 		files: ["src/templates/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, DOCUMENT_QUERY, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN, ON_FILL, FOCUS_WIDTH, FOCUS_GAP, FOCUS_HALO, ...DISABLED, LOOP_SPEED, LEADING] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, DOCUMENT_QUERY, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN, ON_FILL, FOCUS_WIDTH, FOCUS_GAP, FOCUS_HALO, ...DISABLED, LOOP_SPEED, LEADING, TRACKING] },
 	},
 	{
 		files: ["src/**/*.ts"],
@@ -920,13 +932,13 @@ export default [
 	// an inline accessibilityState object is resent on every render
 	{
 		files: ["src/native/**/*.ts", "src/templates/*/native/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES, NATIVE_WEIGHT, INLINE_STATE] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES, NATIVE_WEIGHT, INLINE_STATE, NATIVE_TRACKING] },
 	},
 	// the kit's own pieces hold for one time
 	{
 		files: ["src/native/**/*.ts"],
 		ignores: ["src/native/tokens.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES, NATIVE_WEIGHT, INLINE_STATE, HOLD, ...DISABLED] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES, NATIVE_WEIGHT, INLINE_STATE, HOLD, ...DISABLED, NATIVE_TRACKING] },
 	},
 	{
 		files: ["src/**/*.ts"],

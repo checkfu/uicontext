@@ -9,7 +9,7 @@ import { slot } from "./Slot.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { ToastProvider } from "./Toast.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, tracking, weight } from "./tokens.stylex.ts"
 import {
 	Edit,
 	formatValue,
@@ -226,7 +226,7 @@ const styles = stylex.create({
 	},
 	rootCompact: { padding: { default: space.md, [NARROW]: space.sm }, gap: space.sm, [calendarVars.dayHeight]: "84px" },
 	head: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md },
-	title: { margin: 0, marginInlineEnd: "auto", fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: "-0.01em", color: color.fg },
+	title: { margin: 0, marginInlineEnd: "auto", fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: tracking.title, color: color.fg },
 	navGroup: { display: "inline-flex", alignItems: "center", gap: space.xxs },
 	nav: {
 		display: "inline-flex",

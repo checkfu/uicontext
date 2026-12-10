@@ -13,7 +13,7 @@ import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { tint } from "../../../../tints.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight, family } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, tracking, weight, family } from "../../../../tokens.stylex.ts"
 import { frame } from "../../../../AppFrame.ts"
 import { compact, dateTime, number, signedPercent } from "../../components/format.ts"
 import { Dimension, dimensionLabel, Segment } from "../../domain/Analytics.ts"
@@ -66,7 +66,7 @@ const styles = stylex.create({
 	figures: { display: "flex", gap: space.xl, flexWrap: "wrap" },
 	figure: { display: "grid", gap: space.xxs },
 	figureLabel: { fontSize: font.xs, color: color.muted },
-	figureValue: { fontSize: font.xl, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em" },
+	figureValue: { fontSize: font.xl, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums", letterSpacing: tracking.title },
 	breakdowns: { display: "grid", gap: space.lg, gridTemplateColumns: "repeat(auto-fit, minmax(12rem, 1fr))" },
 	breakdown: { display: "grid", gap: space.xs, alignContent: "start" },
 	breakdownTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold },

@@ -12,7 +12,7 @@ import { anchoredTo, anchorName, followAnchor, withAttr } from "./Anchor.ts"
 import { spinning } from "./Loop.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, tracking, weight } from "./tokens.stylex.ts"
 import { ConversationViewport } from "./ConversationViewport.ts"
 import { EmojiCategory, EmojiPanel, emojiName, FREQUENT_EMOJI, withCustomEmoji } from "./Emoji.ts"
 import { AppCardView, AttachmentCards, LinkCard, PendingLinkCard } from "./MessageCards.ts"
@@ -192,7 +192,7 @@ const styles = stylex.create({
 		fontSize: font.xs,
 		lineHeight: "16px",
 		fontWeight: weight.semibold,
-		letterSpacing: "0.01em",
+		letterSpacing: tracking.label,
 		paddingInline: space.md,
 		paddingBlock: 3,
 		borderRadius: corner.pill,
@@ -318,7 +318,7 @@ const styles = stylex.create({
 	},
 	main: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0 },
 	head: { display: "flex", alignItems: "baseline", flexWrap: "wrap", columnGap: space.sm, minWidth: 0, lineHeight: "20px" },
-	name: { fontSize: font.base, fontWeight: weight.semibold, color: color.fg, letterSpacing: "-0.01em" },
+	name: { fontSize: font.base, fontWeight: weight.semibold, color: color.fg, letterSpacing: tracking.title },
 	nameButton: {
 		padding: 0,
 		borderWidth: 0,
@@ -341,7 +341,7 @@ const styles = stylex.create({
 		color: color.muted,
 		fontSize: font.xxs,
 		fontWeight: weight.semibold,
-		letterSpacing: "0.02em",
+		letterSpacing: tracking.label,
 		textTransform: "uppercase",
 	},
 	meta: { fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },

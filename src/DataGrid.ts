@@ -30,7 +30,7 @@ import "./Truncated.ts"
 import { motionStyles } from "./Motion.ts"
 import { showToast, ToastProvider } from "./Toast.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, icon, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, icon, leading, motion, space, stroke, tracking, weight } from "./tokens.stylex.ts"
 import { collectionTouch, tableLead } from "./collection.stylex.ts"
 import { gridEdge, gridVars } from "./grid.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
@@ -1290,7 +1290,7 @@ const styles = stylex.create({
 	rowPeeked: { boxShadow: `inset 2px 0 0 ${color.accent}` },
 	rowTools: { display: "flex", alignItems: "center", gap: space.xxs },
 	peekGlyph: { fill: "none", stroke: "currentColor", strokeWidth: `calc(${icon.stroke} * 1.4 / 1.5)`, strokeLinejoin: "round" },
-	failed: { color: color.danger, fontSize: font.xs, fontWeight: weight.semibold, letterSpacing: "0.02em" },
+	failed: { color: color.danger, fontSize: font.xs, fontWeight: weight.semibold, letterSpacing: tracking.label },
 	td: {
 		boxSizing: "border-box",
 		height: 32,

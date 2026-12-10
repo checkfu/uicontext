@@ -10,7 +10,7 @@ import { Popover } from "./Popover.ts"
 import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, leading, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, tracking, weight, family } from "./tokens.stylex.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { AgentAvatar } from "./AgentEditor.ts"
 import { StatusBadge } from "./StatusBadge.ts"
@@ -489,7 +489,7 @@ const coarse = "@media (pointer: coarse)"
 const styles = stylex.create({
 	wrap: { display: "flex", flexDirection: "column", gap: space.lg, flexGrow: 1, maxWidth: 640, minWidth: 0, color: color.fg, fontSize: font.base },
 	titleRow: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
-	h: { margin: 0, flexGrow: 1, minWidth: 0, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
+	h: { margin: 0, flexGrow: 1, minWidth: 0, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: tracking.title, overflowWrap: "anywhere" },
 	nameInput: { flexGrow: 1, minWidth: 0, fontSize: font.lg, fontWeight: weight.semibold },
 	labelRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, minHeight: `calc(${density.row} - 8px)` },
 	labelText: { fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
@@ -735,7 +735,7 @@ const styles = stylex.create({
 	},
 	ruleCell: { minWidth: 0, gridColumn: { default: "auto", "@container (max-width: 480px)": "1 / 2" } },
 	ruleRemove: { gridColumn: { default: "auto", "@container (max-width: 480px)": "2 / 3" }, gridRow: { default: "auto", "@container (max-width: 480px)": "1 / 2" } },
-	ruleJoin: { fontSize: font.xs, fontWeight: weight.semibold, color: color.faint, textTransform: "uppercase", letterSpacing: "0.04em" },
+	ruleJoin: { fontSize: font.xs, fontWeight: weight.semibold, color: color.faint, textTransform: "uppercase", letterSpacing: tracking.caps },
 	// one "or" group: its rules must all hold
 	ruleGroup: { display: "flex", flexDirection: "column", alignItems: "stretch", gap: space.sm, minWidth: 0 },
 	orDivider: {

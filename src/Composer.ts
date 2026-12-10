@@ -11,7 +11,7 @@ import { formatKeys, Kbd, KeyHint } from "./Kbd.ts"
 import { ariaShortcut, Menu, type MenuEntry } from "./Menu.ts"
 import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, family, state } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, tracking, weight, family, state } from "./tokens.stylex.ts"
 import { FileName } from "./FileList.ts"
 import { mentionSegments, pathsIn } from "./Mention.ts"
 import { type Received, ReceiveFiles } from "./upload/Receive.ts"
@@ -349,7 +349,7 @@ const styles = stylex.create({
 	},
 	thumb: { display: "block", flexShrink: 0, width: 40, height: 40, borderRadius: `calc(${corner.card} - 4px)`, objectFit: "cover", backgroundColor: color.hover },
 	fileTile: { display: "grid", placeItems: "center", flexShrink: 0, width: 40, height: 40, borderRadius: `calc(${corner.card} - 4px)`, backgroundColor: color.panel,
-		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`, color: color.muted, fontSize: font.xxs, fontWeight: weight.semibold, letterSpacing: "0.02em" },
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`, color: color.muted, fontSize: font.xxs, fontWeight: weight.semibold, letterSpacing: tracking.label },
 	fileText: { display: "flex", flexDirection: "column", minWidth: 0, lineHeight: leading.label },
 	fileName: { fontSize: font.xs, fontWeight: weight.medium, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	fileMeta: { fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },

@@ -7,7 +7,7 @@ import { Can } from "./domain/Permission.ts"
 import { formatTime, relativeTime } from "./domain/Time.ts"
 import { buttonStyle } from "./Button.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, font, space, stroke, density, weight } from "./tokens.stylex.ts"
+import { color, corner, font, space, stroke, density, tracking, weight } from "./tokens.stylex.ts"
 import { AiMark, Attribution, AttributionData } from "./Attribution.ts"
 import { Citation, CitedProse, CiteList } from "./Cite.ts"
 import { Stream } from "./Stream.ts"
@@ -174,7 +174,7 @@ const styles = stylex.create({
 	},
 	stale: { backgroundColor: color.panel },
 	head: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap", minHeight: 28 },
-	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, color: color.fg, letterSpacing: "-0.01em" },
+	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, color: color.fg, letterSpacing: tracking.title },
 	// at the row's end, and at the end of its own line when the head wraps on a narrow screen
 	end: { marginInlineStart: "auto" },
 	staleMark: {

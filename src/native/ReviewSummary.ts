@@ -7,7 +7,7 @@ import { reviewSummaryLabels } from "../locale/en/reviewSummary.ts"
 import { iconPaths, PathIcon } from "./Icon.ts"
 import { a11yState } from "./AccessibilityState.ts"
 import { Button } from "./Button.ts"
-import { themed, themeOf, type Theme, pressFeedback } from "./Theme.ts"
+import { themed, themeOf, type Theme, pressFeedback, trackOf } from "./Theme.ts"
 
 // ReviewSummary on a phone: the average, a bar for each star with how many gave it, and the reviews
 // under it. A bar filters the list to its stars; tapping it again shows them all. The caller keeps
@@ -24,7 +24,7 @@ const styles = themed((t) => ({
 	root: { gap: t.space.xl, minWidth: 0 },
 	summary: { gap: t.space.md },
 	average: { flexDirection: "row", alignItems: "center", gap: t.space.md },
-	score: { fontSize: 40, lineHeight: 44, fontWeight: t.weight.semibold, color: t.color.fg, fontVariant: ["tabular-nums"], letterSpacing: -1 },
+	score: { fontSize: 40, lineHeight: 44, fontWeight: t.weight.semibold, color: t.color.fg, fontVariant: ["tabular-nums"], letterSpacing: trackOf(t, "display", 40) },
 	stars: { flexDirection: "row", gap: t.space.xxs },
 	basedOn: { ...t.type.meta, color: t.color.muted },
 	bars: { gap: 0 },

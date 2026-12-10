@@ -7,7 +7,7 @@ import { allows } from "./domain/Permission.ts"
 import { Button } from "./Button.ts"
 import { GlyphView } from "./Glyph.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, tracking, weight, family } from "./tokens.stylex.ts"
 import { CitedProse, CiteList } from "./Cite.ts"
 import { EmptyState } from "./EmptyState.ts"
 import { SkeletonList } from "./Skeleton.ts"
@@ -215,7 +215,7 @@ const styles = stylex.create({
 		boxShadow: elevation.card,
 	},
 	answerHead: { display: "flex", alignItems: "center", gap: space.md },
-	answerTitle: { margin: 0, flexGrow: 1, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg, letterSpacing: "-0.01em" },
+	answerTitle: { margin: 0, flexGrow: 1, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg, letterSpacing: tracking.title },
 	notice: { margin: 0, color: color.muted, fontSize: font.sm },
 	noticeBad: { color: color.danger },
 	sourcesList: { fontSize: font.sm, color: color.muted },

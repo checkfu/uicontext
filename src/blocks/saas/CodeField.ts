@@ -96,6 +96,7 @@ const styles = stylex.create({
 		color: "transparent",
 		caretColor: "transparent",
 		fontSize: font.lg,
+		// eslint-disable-next-line no-restricted-syntax -- the hidden input's caret steps one box per digit
 		letterSpacing: "1em",
 		cursor: { default: "text", ":disabled": "not-allowed" },
 		outline: "none",

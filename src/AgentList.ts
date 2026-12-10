@@ -2,7 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
-import { color, corner, font, leading, motion, space, weight, stroke } from "./tokens.stylex.ts"
+import { color, corner, font, leading, motion, space, tracking, weight, stroke } from "./tokens.stylex.ts"
 import { type Persona, PersonaAvatar, type PersonaState } from "./Persona.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { agentListLabels } from "./locale/en/agentList.ts"
@@ -55,7 +55,7 @@ const styles = stylex.create({
 	face: { paddingTop: 2 },
 	text: { display: "flex", flexDirection: "column", gap: 1, minWidth: 0 },
 	top: { display: "flex", alignItems: "baseline", gap: space.sm, minWidth: 0 },
-	name: { flexShrink: 1, minWidth: "min(10ch, max-content)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: font.base, fontWeight: weight.medium, letterSpacing: "-0.005em" },
+	name: { flexShrink: 1, minWidth: "min(10ch, max-content)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: font.base, fontWeight: weight.medium, letterSpacing: tracking.title },
 	unreadName: { fontWeight: weight.semibold },
 	role: {
 		// the role keeps up to 40% of the line and gives way before the name, which keeps ~10 letters

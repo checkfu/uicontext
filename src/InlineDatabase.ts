@@ -6,7 +6,7 @@ import { inlineKey, readingDirection } from "./direction/key.ts"
 import { InlineDatabaseEvents, InlineDatabaseLogic, InlineDatabaseMessage, InlineDatabaseProps, createEntries, may, viewAfterKey } from "./InlineDatabase.core.ts"
 import { Menu } from "./Menu.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
-import { color, corner, density, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, tracking, weight } from "./tokens.stylex.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
@@ -83,7 +83,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		fontSize: font.lg,
 		fontWeight: weight.semibold,
-		letterSpacing: "-0.01em",
+		letterSpacing: tracking.title,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
@@ -102,7 +102,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		fontSize: font.lg,
 		fontWeight: weight.semibold,
-		letterSpacing: "-0.01em",
+		letterSpacing: tracking.title,
 		outline: { default: "none", ":focus": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	count: { color: color.faint, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },

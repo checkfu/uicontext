@@ -3,7 +3,7 @@ import { Progress as KitProgress } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { spinning } from "./Loop.ts"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
-import { color, corner, font, motion, space, weight } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space, tracking, weight } from "./tokens.stylex.ts"
 
 // Progress: how far a task has got, as a bar or a ring. The kit's `Progress` gives the role, the
 // value and the label wiring; these draw it. Pass `value: null` while the amount is unknown, and the
@@ -93,7 +93,7 @@ const styles = stylex.create({
 		fontSize: font.xs,
 		fontWeight: weight.semibold,
 		fontVariantNumeric: "tabular-nums",
-		letterSpacing: "-0.01em",
+		letterSpacing: tracking.title,
 		color: color.fg,
 	},
 	ringValueLg: { fontSize: font.sm },

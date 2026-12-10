@@ -7,7 +7,7 @@ import { buttonStyle, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, tracking, weight, state } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels } from "./Locale.ts"
 import { askLabels } from "./locale/en/ask.ts"
@@ -115,7 +115,7 @@ const styles = stylex.create({
 	header: { display: "flex", alignItems: "flex-start", gap: space.lg, minWidth: 0 },
 	heading: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0 },
 	asker: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.muted },
-	question: { margin: 0, fontSize: font.base, lineHeight: leading.body, fontWeight: weight.semibold, color: color.fg, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
+	question: { margin: 0, fontSize: font.base, lineHeight: leading.body, fontWeight: weight.semibold, color: color.fg, letterSpacing: tracking.title, overflowWrap: "anywhere" },
 	detail: { margin: 0, fontSize: font.sm, lineHeight: leading.body, color: color.muted, overflowWrap: "anywhere" },
 	options: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, borderWidth: 0, minWidth: 0 },
 	option: {

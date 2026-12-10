@@ -7,7 +7,7 @@ import { FormField, Input } from "../../../../FormControls.ts"
 import { SidebarButton } from "../../../../AppShell.ts"
 import { PersonaAvatar } from "../../../../Persona.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight, state } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, tracking, weight, state } from "../../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../../AppFrame.ts"
 import { Bot, groupNameOf } from "../../domain/Bot.ts"
 import { BotsRoute } from "../../routes.ts"
@@ -48,7 +48,7 @@ const styles = stylex.create({
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	form: { display: "flex", flexDirection: "column", gap: space.xl, width: "100%", maxWidth: 560, marginInline: "auto", boxSizing: "border-box",
 		paddingInline: { default: space.xxl, [phone]: space.lg }, paddingBlock: { default: 40, [phone]: space.lg } },
-	h2: { margin: 0, fontSize: { default: font.xxl, [phone]: font.xl }, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.02em" },
+	h2: { margin: 0, fontSize: { default: font.xxl, [phone]: font.xl }, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: tracking.display },
 	fieldset: { display: "flex", flexDirection: "column", gap: space.xs, margin: 0, padding: 0, borderWidth: 0, minWidth: 0 },
 	legend: { padding: 0, marginBottom: space.sm, fontSize: font.sm, fontWeight: weight.semibold },
 	member: {

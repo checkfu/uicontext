@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Button } from "../Button.ts"
 import { type Step, Stepper } from "../Stepper.ts"
 import { type Style, sx, liveRegion } from "../Sx.ts"
-import { color, corner, font, space, stroke, weight } from "../tokens.stylex.ts"
+import { color, corner, font, space, stroke, tracking, weight } from "../tokens.stylex.ts"
 import { labels, localeSource } from "../Locale.ts"
 import { wizardLabels } from "../locale/en/wizard.ts"
 
@@ -78,7 +78,7 @@ const styles = stylex.create({
 		margin: 0,
 		fontSize: font.lg,
 		fontWeight: weight.semibold,
-		letterSpacing: "-0.01em",
+		letterSpacing: tracking.title,
 		color: color.fg,
 		borderRadius: corner.tag,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },

@@ -14,7 +14,7 @@ import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, font, leading, space, weight, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, font, leading, space, tracking, weight, stroke } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { type Activity, activityIcon as kindIcon, statusLabel, statusTone } from "../domain/Dashboard.ts"
@@ -60,7 +60,7 @@ const styles = stylex.create({
 	column: { display: "grid", gap: space.xl, alignContent: "start", minWidth: 0 },
 	head: { display: "flex", alignItems: "center", gap: space.lg, minWidth: 0 },
 	who: { display: "grid", gap: space.xxs, minWidth: 0 },
-	name: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
+	name: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: tracking.title, overflowWrap: "anywhere" },
 	domain: { margin: 0, color: color.muted, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	badges: { display: "flex", flexWrap: "wrap", gap: space.sm, alignItems: "center" },
 	up: { color: color.success },

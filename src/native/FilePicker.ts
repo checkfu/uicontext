@@ -7,7 +7,7 @@ import { labels, localeRead } from "../locale/labels.ts"
 import { filePickerLabels } from "../locale/en/filePicker.ts"
 import { Button } from "./Button.ts"
 import { Icon } from "./Icon.ts"
-import { themed, themeOf, pressFeedback } from "./Theme.ts"
+import { themed, themeOf, pressFeedback, trackOf } from "./Theme.ts"
 
 export { bytesOf, FilePickerEvents, FilePickerProps, filePickerLayer, PickFiles, sampleFilePicker, type PickedFile } from "../FilePicker.core.ts"
 
@@ -55,7 +55,7 @@ const styles = themed((t) => ({
 		backgroundColor: t.color.panel,
 	},
 	thumb: { width: 28, height: 28, borderRadius: t.corner.control - 2, alignItems: "center", justifyContent: "center", backgroundColor: t.color.raised },
-	ext: { fontSize: t.font.xxs, fontWeight: t.weight.semibold, color: t.color.muted, letterSpacing: 0.3 },
+	ext: { fontSize: t.font.xxs, fontWeight: t.weight.semibold, color: t.color.muted, letterSpacing: trackOf(t, "caps", t.font.xxs) },
 	body: { flex: 1, minWidth: 0 },
 	name: { ...t.type.body, color: t.color.fg },
 	size: { ...t.type.meta, color: t.color.muted },

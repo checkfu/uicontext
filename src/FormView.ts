@@ -13,7 +13,7 @@ import {
 import { spinning } from "./Loop.ts"
 import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, tracking, weight, family } from "./tokens.stylex.ts"
 import { fileName, formatValue, ratingMax, TITLE } from "./Property.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeOf } from "./Locale.ts"
@@ -271,7 +271,7 @@ const styles = stylex.create({
 		fontSize: { default: font.xxl, "@container (max-width: 600px)": "22px" },
 		lineHeight: leading.title,
 		fontWeight: `calc(${weight.semibold} + 50)`,
-		letterSpacing: "-0.02em",
+		letterSpacing: tracking.display,
 		textWrap: "balance",
 	},
 	description: { margin: 0, color: color.muted, fontSize: font.prose, lineHeight: leading.prose, textWrap: "pretty" },
@@ -626,7 +626,7 @@ const styles = stylex.create({
 	},
 	badgeClosed: { backgroundColor: color.raised, color: color.muted },
 	badgeIcon: { inlineSize: 26, blockSize: 26 },
-	panelTitle: { margin: 0, fontSize: font.xl, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.01em" },
+	panelTitle: { margin: 0, fontSize: font.xl, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: tracking.title },
 	panelText: { margin: 0, maxInlineSize: 440, color: color.muted, fontSize: font.prose, lineHeight: leading.prose, textWrap: "pretty" },
 })
 

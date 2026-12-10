@@ -10,7 +10,7 @@ import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { Menu } from "../../../../Menu.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, density, font, leading, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, space, stroke, tracking, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { accessOptions, me, nameOf, people, roles, TeamspaceAccess, TeamspaceRole, teamspaceRoles } from "../../domain/Doc.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
@@ -54,7 +54,7 @@ const styles = stylex.create({
 	body: { width: "100%", maxWidth: 760, marginInline: "auto", boxSizing: "border-box", paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg }, paddingBlock: space.xl, display: "grid", gap: space.xxl },
 	head: { display: "flex", alignItems: "center", gap: space.lg },
 	icon: { fontSize: 40, lineHeight: leading.solid },
-	title: { margin: 0, fontSize: font.xxl, fontWeight: weight.bold, letterSpacing: "-0.02em" },
+	title: { margin: 0, fontSize: font.xxl, fontWeight: weight.bold, letterSpacing: tracking.display },
 	description: { margin: 0, color: color.muted, fontSize: font.base, lineHeight: leading.body },
 	section: { display: "grid", gap: space.md },
 	sectionTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },

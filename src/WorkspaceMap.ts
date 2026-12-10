@@ -4,7 +4,7 @@ import { connectionsOf, type MapItem, type MapTone, neighbourhood, placeMap } fr
 import { labels } from "./Locale.ts"
 import { workspaceMapLabels } from "./locale/en/workspaceMap.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, font, motion, space, weight, stroke } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space, tracking, weight, stroke } from "./tokens.stylex.ts"
 import { WorkspaceMapEvents, WorkspaceMapLogic, WorkspaceMapMessage, WorkspaceMapProps } from "./WorkspaceMap.core.ts"
 
 // A workspace map: its parts in columns, the lines between them read from what runs. Point at a part
@@ -34,7 +34,7 @@ const styles = stylex.create({
 	scroller: { overflowX: "auto", overscrollBehaviorX: "contain", paddingBlock: space.xs },
 	canvas: { position: "relative" },
 	lines: { position: "absolute", insetBlockStart: 0, insetInlineStart: 0, overflow: "visible", pointerEvents: "none" },
-	column: { position: "absolute", insetBlockStart: 0, margin: 0, fontSize: font.xs, fontWeight: weight.semibold, color: color.muted, textTransform: "uppercase", letterSpacing: "0.06em" },
+	column: { position: "absolute", insetBlockStart: 0, margin: 0, fontSize: font.xs, fontWeight: weight.semibold, color: color.muted, textTransform: "uppercase", letterSpacing: tracking.caps },
 	line: { fill: "none", stroke: color.controlLine, strokeWidth: 1.5, transitionProperty: "opacity, stroke, fill", transitionDuration: { default: motion.base, "@media (prefers-reduced-motion: reduce)": "0ms" }, transitionTimingFunction: motion.easeOut },
 	lineLit: { stroke: color.accent, strokeWidth: 2 },
 	head: { fill: color.controlLine, transitionProperty: "opacity, stroke, fill", transitionDuration: { default: motion.base, "@media (prefers-reduced-motion: reduce)": "0ms" }, transitionTimingFunction: motion.easeOut },
@@ -57,7 +57,7 @@ const styles = stylex.create({
 	legendItem: { display: "flex", alignItems: "center", gap: space.xs },
 	dot: { inlineSize: 10, blockSize: 10, borderRadius: corner.pill, borderWidth: 2, borderStyle: "solid" },
 	section: { display: "grid", gap: space.sm, minWidth: 0 },
-	heading: { margin: 0, fontSize: font.xs, fontWeight: weight.semibold, color: color.muted, textTransform: "uppercase", letterSpacing: "0.06em" },
+	heading: { margin: 0, fontSize: font.xs, fontWeight: weight.semibold, color: color.muted, textTransform: "uppercase", letterSpacing: tracking.caps },
 	list: { display: "grid", gap: space.sm, margin: 0, padding: 0, listStyle: "none", minWidth: 0 },
 	card: {
 		display: "grid", gap: space.xs, padding: space.md, minWidth: 0, borderWidth: 1, borderStyle: "solid", borderColor: color.line,

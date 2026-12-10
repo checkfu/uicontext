@@ -15,7 +15,7 @@ import { Avatar } from "./Glyph.ts"
 import { Menu as KitMenu } from "effect/ui/kit"
 import { motionStyles } from "./Motion.ts"
 import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
-import { color, corner, density, elevation, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, tracking, weight } from "./tokens.stylex.ts"
 import { Prose } from "./Prose.ts"
 import { ArtifactLink } from "./Artifact.ts"
 import { FileName } from "./FileList.ts"
@@ -108,7 +108,7 @@ const styles = stylex.create({
 		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
-	attachmentKind: { flexShrink: 0, color: color.muted, fontWeight: weight.semibold, letterSpacing: "0.02em" },
+	attachmentKind: { flexShrink: 0, color: color.muted, fontWeight: weight.semibold, letterSpacing: tracking.label },
 	attachmentName: { minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: weight.medium },
 	attachmentSize: { flexShrink: 0, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	thread: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
@@ -144,7 +144,7 @@ const styles = stylex.create({
 		maxWidth: `calc(100% - 20px - ${space.sm})`,
 		fontWeight: weight.semibold,
 		color: color.fg,
-		letterSpacing: "-0.01em",
+		letterSpacing: tracking.title,
 		whiteSpace: "nowrap",
 		overflow: "hidden",
 		textOverflow: "ellipsis",

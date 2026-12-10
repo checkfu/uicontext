@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Avatar } from "../../Avatar.ts"
 import { type Style, sx } from "../../Sx.ts"
-import { color, corner, font, leading, space, stroke, weight } from "../../tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, tracking, weight } from "../../tokens.stylex.ts"
 import { Section, SectionHeader } from "./Section.ts"
 
 // What others say and how much: customers' logos, their words, and the numbers that back them.
@@ -54,9 +54,9 @@ const styles = stylex.create({
 	logo: { display: "flex", alignItems: "center", justifyContent: "center", color: color.muted, minBlockSize: 32 },
 	logoImage: { display: "block", blockSize: 28, inlineSize: "auto", maxInlineSize: 140, objectFit: "contain", opacity: 0.8 },
 	// fixed shape: a sample logo's wordmark, drawn at one size
-	wordmark: { display: "inline-flex", alignItems: "center", gap: space.sm, fontSize: 17, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.02em", whiteSpace: "nowrap" },
-	wordmarkSerif: { fontFamily: "ui-serif, Georgia, serif", fontWeight: weight.semibold, letterSpacing: "-0.01em" },
-	wordmarkWide: { textTransform: "uppercase", letterSpacing: "0.08em", fontSize: font.base, fontWeight: weight.bold },
+	wordmark: { display: "inline-flex", alignItems: "center", gap: space.sm, fontSize: 17, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: tracking.display, whiteSpace: "nowrap" },
+	wordmarkSerif: { fontFamily: "ui-serif, Georgia, serif", fontWeight: weight.semibold, letterSpacing: tracking.title },
+	wordmarkWide: { textTransform: "uppercase", letterSpacing: tracking.caps, fontSize: font.base, fontWeight: weight.bold },
 	mark: { flexShrink: 0, fill: "currentColor" },
 	logoGrid: {
 		display: "grid",
@@ -103,7 +103,7 @@ const styles = stylex.create({
 		fontSize: "clamp(1.375rem, 1.05rem + 1.5cqi, 2.125rem)",
 		lineHeight: leading.label,
 		fontWeight: `calc(${weight.medium} + 50)`,
-		letterSpacing: "-0.02em",
+		letterSpacing: tracking.display,
 		textWrap: "balance",
 	},
 	bigPerson: { flexDirection: "column", gap: space.md },
@@ -131,7 +131,7 @@ const styles = stylex.create({
 		fontSize: "clamp(2rem, 1.5rem + 2.2cqi, 3.25rem)",
 		lineHeight: leading.solid,
 		fontWeight: `calc(${weight.semibold} + 50)`,
-		letterSpacing: "-0.035em",
+		letterSpacing: tracking.display,
 		fontVariantNumeric: "tabular-nums",
 		overflowWrap: "anywhere",
 	},

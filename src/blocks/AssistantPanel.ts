@@ -8,7 +8,7 @@ import { Avatar } from "../Glyph.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { sx } from "../Sx.ts"
 import { tint } from "../tints.stylex.ts"
-import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, family } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, tracking, weight, family } from "../tokens.stylex.ts"
 import { Composer } from "../Composer.ts"
 import { ConversationViewport } from "../ConversationViewport.ts"
 import { diffWords } from "../domain/Diff.ts"
@@ -96,7 +96,7 @@ const styles = stylex.create({
 		borderBottomColor: color.line,
 	},
 	headings: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, lineHeight: leading.label },
-	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, color: color.fg, letterSpacing: "-0.01em" },
+	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, color: color.fg, letterSpacing: tracking.title },
 	context: { fontSize: font.xs, color: color.faint, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	scroll: { display: "grid", gridTemplateRows: "minmax(0, 1fr)", flexGrow: 1, minHeight: 0 },
 	inner: { display: "flex", flexDirection: "column", gap: space.xl, padding: space.lg },

@@ -7,7 +7,7 @@ import { formatValue } from "../domain/RecordQuery.ts"
 import { GalleryLogic, GalleryMessage, shownFields, shownRecords, titleOf } from "../Gallery.core.ts"
 import { labels, localeRead } from "../locale/labels.ts"
 import { galleryLabels } from "../locale/en/gallery.ts"
-import { themed, themeOf, pressFeedback } from "./Theme.ts"
+import { themed, themeOf, pressFeedback, trackOf } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 const { t } = labels(galleryLabels)
@@ -54,7 +54,7 @@ const styles = themed((t) => ({
 	},
 	cover: { width: "100%", height: "100%" },
 	contain: { margin: t.space.md, width: "auto", height: "auto", alignSelf: "stretch", flex: 1 },
-	initial: { fontSize: 28, fontWeight: t.weight.semibold, color: t.color.faint, letterSpacing: -0.5 },
+	initial: { fontSize: 28, fontWeight: t.weight.semibold, color: t.color.faint, letterSpacing: trackOf(t, "display", 28) },
 	title: { ...t.type.body, marginHorizontal: t.space.xs, fontSize: t.font.base, fontWeight: t.weight.semibold, color: t.color.fg },
 	prefix: { color: t.color.muted, fontWeight: t.weight.regular },
 	field: { gap: t.space.xxs, marginHorizontal: t.space.xs },

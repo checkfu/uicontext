@@ -16,7 +16,7 @@ import { Button } from "./Button.ts"
 import { Checkbox } from "./Checkbox.ts"
 import { Icon } from "./Icon.ts"
 import { Menu } from "./Menu.ts"
-import { themed, themeOf, pressFeedback } from "./Theme.ts"
+import { themed, themeOf, pressFeedback, trackOf } from "./Theme.ts"
 import { a11yState, tabRole } from "./AccessibilityState.ts"
 
 export { addQuote, ComposerEvents, ComposerProps, MAX_QUOTES, quoteLine, withQuotes } from "../Composer.core.ts"
@@ -169,7 +169,7 @@ const styles = themed((t) => ({
 	file: { flexDirection: "row", alignItems: "center", gap: t.space.sm, padding: t.space.xs, flexBasis: "100%", borderRadius: t.corner.control, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised },
 	fileFailed: { borderColor: t.color.danger },
 	tile: { width: 40, height: 40, borderRadius: t.corner.control - 2, alignItems: "center", justifyContent: "center", backgroundColor: t.color.hover },
-	tileText: { fontSize: t.font.xxs, fontWeight: t.weight.semibold, color: t.color.muted, letterSpacing: 0.3 },
+	tileText: { fontSize: t.font.xxs, fontWeight: t.weight.semibold, color: t.color.muted, letterSpacing: trackOf(t, "caps", t.font.xxs) },
 	fileText: { flex: 1, minWidth: 0 },
 	fileName: { ...t.type.body, color: t.color.fg },
 	fileState: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },

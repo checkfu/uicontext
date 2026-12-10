@@ -10,7 +10,7 @@ import {
 import { Button, buttonStyle } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, elevation, font, leading, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, space, stroke, tracking, weight } from "./tokens.stylex.ts"
 import { EmptyState } from "./EmptyState.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { labels } from "./Locale.ts"
@@ -148,7 +148,7 @@ const styles = stylex.create({
 	iconImage: { width: 20, height: 20, objectFit: "contain" },
 	text: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, flexBasis: 0, minWidth: 0 },
 	nameRow: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm },
-	name: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
+	name: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: tracking.title },
 	description: { margin: 0, color: color.muted, lineHeight: leading.body },
 	meta: { margin: 0, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
 	detail: { margin: 0, color: color.faint, fontSize: font.sm },

@@ -8,7 +8,7 @@ import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input, Select } from "../../FormControls.ts"
 import { SegmentedControl } from "../../SegmentedControl.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, elevation, font, leading, space, stroke, weight, family } from "../../tokens.stylex.ts"
+import { color, corner, elevation, font, leading, space, stroke, tracking, weight, family } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { emailProblem, errorOf, formatMoney, isPending, outcomeOf, refusal, requiredProblem } from "./form.ts"
 import { PathIcon, minusIcon, plusIcon, tagIcon } from "./Icons.ts"
@@ -193,9 +193,9 @@ const styles = stylex.create({
 		paddingBlock: { default: space.xxl, "@container (min-width: 720px)": 48 },
 	},
 	form: { display: "grid", gap: space.xxl, minWidth: 0, order: { default: 2, "@container (min-width: 880px)": 1 } },
-	title: { margin: 0, fontSize: font.xxl, fontWeight: weight.semibold, letterSpacing: "-0.02em" },
+	title: { margin: 0, fontSize: font.xxl, fontWeight: weight.semibold, letterSpacing: tracking.display },
 	fieldset: { display: "grid", gap: space.lg, margin: 0, padding: 0, borderWidth: 0, minWidth: 0 },
-	legend: { padding: 0, marginBottom: space.md, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
+	legend: { padding: 0, marginBottom: space.md, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: tracking.title },
 	pair: { display: "grid", gap: space.lg, alignItems: "start", gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 480px)": "repeat(2, minmax(0, 1fr))" } },
 	cardBox: {
 		display: "grid",
@@ -217,7 +217,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 	},
 	elementHint: { margin: 0, fontSize: font.sm, color: color.muted },
-	mono: { fontVariantNumeric: "tabular-nums", letterSpacing: "0.02em" },
+	mono: { fontVariantNumeric: "tabular-nums", letterSpacing: tracking.label },
 	summary: {
 		display: "grid",
 		gap: space.lg,
@@ -235,7 +235,7 @@ const styles = stylex.create({
 	},
 	summaryTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, color: color.muted },
 	planRow: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md },
-	planName: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.02em" },
+	planName: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: tracking.display },
 	stepRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
 	stepLabel: { display: "grid", gap: space.xxs },
 	stepHint: { fontSize: font.sm, color: color.muted },
@@ -248,7 +248,7 @@ const styles = stylex.create({
 	discount: { color: color.success },
 	total: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: space.md, paddingTop: space.lg, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	totalLabel: { fontWeight: weight.semibold },
-	totalValue: { fontSize: font.xl, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" },
+	totalValue: { fontSize: font.xl, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: tracking.display, fontVariantNumeric: "tabular-nums" },
 	renew: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: leading.body },
 	promoRow: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: space.sm },
 	promoApplied: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, fontSize: font.sm },

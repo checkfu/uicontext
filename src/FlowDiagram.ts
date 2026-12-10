@@ -8,7 +8,7 @@ import { Button } from "./Button.ts"
 import { Menu, type MenuEntry } from "./Menu.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, tracking, weight, state } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { Tone } from "./variants.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
@@ -550,7 +550,7 @@ const styles = stylex.create({
 		":focus-visible::after": { outline: `${stroke.focus} solid ${color.focusRing}`, outlineOffset: stroke.focusGap },
 	},
 	kind: { fontSize: font.xs, color: color.muted, fontWeight: weight.medium, overflowWrap: "anywhere" },
-	title: { fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
+	title: { fontSize: font.base, fontWeight: weight.semibold, letterSpacing: tracking.title, overflowWrap: "anywhere" },
 	meta: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xs, marginTop: space.xxs },
 	statusText: { fontSize: font.xs, color: color.muted },
 	tools: { position: "relative", display: "flex", alignItems: "center", gap: space.xxs },

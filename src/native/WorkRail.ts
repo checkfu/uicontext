@@ -4,7 +4,7 @@ import { labels } from "../locale/labels.ts"
 import { workRailLabels } from "../locale/en/workRail.ts"
 import { a11yState } from "./AccessibilityState.ts"
 import { Icon, PathIcon } from "./Icon.ts"
-import { alpha, type Theme, themed, themeOf, pressFeedback } from "./Theme.ts"
+import { alpha, type Theme, themed, themeOf, pressFeedback, trackOf } from "./Theme.ts"
 
 const { t } = labels(workRailLabels)
 
@@ -89,7 +89,7 @@ const styles = themed((t) => ({
 	outputOn: { backgroundColor: t.color.selected },
 	outputPressed: { backgroundColor: t.color.hover, transform: [{ scale: t.motion.press }] },
 	tile: { width: 30, height: 30, borderRadius: t.corner.control, borderCurve: "continuous", alignItems: "center", justifyContent: "center" },
-	tileText: { fontSize: t.font.xxs, fontWeight: t.weight.bold, letterSpacing: 0.3 },
+	tileText: { fontSize: t.font.xxs, fontWeight: t.weight.bold, letterSpacing: trackOf(t, "caps", t.font.xxs) },
 	outputText: { flex: 1, minWidth: 0, gap: 1 },
 	name: { ...t.type.body, color: t.color.fg },
 	meta: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },

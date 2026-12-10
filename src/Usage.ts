@@ -8,7 +8,7 @@ import { Button, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import type { Style } from "./Sx.ts"
-import { color, corner, font, leading, space, weight } from "./tokens.stylex.ts"
+import { color, corner, font, leading, space, tracking, weight } from "./tokens.stylex.ts"
 import { labels } from "./Locale.ts"
 import { usageLabels } from "./locale/en/usage.ts"
 
@@ -31,7 +31,7 @@ export { amount, canClear, canEdit, CreditGrant, creditBalance, drawCredits, isP
 const styles = stylex.create({
 	root: { display: "flex", flexDirection: "column", gap: space.sm, minWidth: 0, color: color.fg, fontSize: font.base },
 	head: { display: "flex", alignItems: "baseline", gap: space.md, flexWrap: "wrap" },
-	label: { margin: 0, fontWeight: weight.medium, flexGrow: 1, letterSpacing: "-0.01em" },
+	label: { margin: 0, fontWeight: weight.medium, flexGrow: 1, letterSpacing: tracking.title },
 	scope: { color: color.muted, fontWeight: weight.regular },
 	figures: { color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	meter: {

@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../../Sx.ts"
-import { choice, color, corner, density, font, leading, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { choice, color, corner, density, font, leading, space, stroke, tracking, weight } from "../../../tokens.stylex.ts"
 import type { Page } from "../domain/Work.ts"
 
 // The sample sites the agent's browser shows: a shared folder, a vendor's pricing page, a team
@@ -24,7 +24,7 @@ const styles = stylex.create({
 	purple: { backgroundColor: choice.purple },
 	fake: { flexGrow: 1, maxWidth: 240, height: 26, borderRadius: corner.control, backgroundColor: "rgb(255 255 255 / 0.2)" },
 	body: { display: "flex", flexDirection: "column", gap: space.lg, padding: space.xl, minWidth: 0 },
-	h1: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.01em", lineHeight: leading.title },
+	h1: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: tracking.title, lineHeight: leading.title },
 	muted: { color: color.muted },
 	table: { width: "100%", borderCollapse: "collapse" },
 	th: { paddingBlock: space.sm, paddingInline: space.md, textAlign: "start", color: color.faint, fontSize: font.xs, fontWeight: weight.medium, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
@@ -32,7 +32,7 @@ const styles = stylex.create({
 	hideNarrow: { display: { default: "table-cell", [narrow]: "none" } },
 	open: { backgroundColor: `color-mix(in srgb, ${choice.blue} 10%, transparent)`, boxShadow: `inset 3px 0 0 ${choice.blue}` },
 	hero: { display: "flex", flexDirection: "column", gap: space.sm, paddingBlock: 28, paddingInline: space.xl, color: color.panel },
-	heroTitle: { margin: 0, fontSize: 26, fontWeight: weight.semibold, letterSpacing: "-0.02em", lineHeight: leading.title },
+	heroTitle: { margin: 0, fontSize: 26, fontWeight: weight.semibold, letterSpacing: tracking.display, lineHeight: leading.title },
 	plans: { display: "grid", gridTemplateColumns: { default: "repeat(3, minmax(0, 1fr))", [narrow]: "minmax(0, 1fr)" }, gap: space.md, padding: space.xl },
 	plan: { position: "relative", display: "flex", flexDirection: "column", gap: space.sm, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line },
 	popular: { borderColor: color.fg, borderWidth: 2 },

@@ -6,7 +6,7 @@ import { Button } from "../Button.ts"
 import { Dialog } from "../Dialog.ts"
 import { type Style, sx } from "../Sx.ts"
 import { tint } from "../tints.stylex.ts"
-import { color, corner, elevation, font, leading, motion, space, stroke, weight } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, leading, motion, space, stroke, tracking, weight } from "../tokens.stylex.ts"
 import { fieldId, type FormError } from "./Form.ts"
 import { safeArea } from "../safeArea.stylex.ts"
 import { countLabel, labels, localeSource } from "../Locale.ts"
@@ -45,7 +45,7 @@ const styles = stylex.create({
 		minInlineSize: 0,
 	},
 	sectionHead: { display: "grid", gap: space.xs, alignContent: "start", minInlineSize: 0 },
-	sectionTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.005em", color: color.fg },
+	sectionTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: tracking.title, color: color.fg },
 	sectionText: { margin: 0, fontSize: font.sm, lineHeight: leading.body, color: color.muted, maxInlineSize: "65ch" },
 	sectionBody: { display: "grid", gap: space.xl, minInlineSize: 0 },
 	// two fields to a row once there's room for both; one when there isn't

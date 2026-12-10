@@ -4,7 +4,7 @@ import { Markdown, MarkdownParser } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Option } from "effect"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, font, leading, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
+import { color, corner, font, leading, motion, space, stroke, tracking, weight, family } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { proseLabels } from "./locale/en/prose.ts"
 
@@ -26,7 +26,7 @@ const styles = stylex.create({
 		paddingTop: { default: "0.5em", ":first-child": 0 },
 		fontSize: font.lg,
 		fontWeight: weight.semibold,
-		letterSpacing: "-0.01em",
+		letterSpacing: tracking.title,
 		lineHeight: leading.label,
 	},
 	// inline code: a quiet gray chip, no border

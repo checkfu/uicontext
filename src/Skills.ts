@@ -8,7 +8,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Button, buttonStyle, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
-import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, family, state } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, tracking, weight, family, state } from "./tokens.stylex.ts"
 import { PaneSwitcher } from "./Shell.ts"
 import { EmptyState } from "./EmptyState.ts"
 import { SkeletonList } from "./Skeleton.ts"
@@ -137,7 +137,7 @@ const styles = stylex.create({
 	head: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap" },
 	// with its heading hidden, the actions keep to the end
 	headEnd: { justifyContent: "flex-end" },
-	h: { margin: 0, flexGrow: 1, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
+	h: { margin: 0, flexGrow: 1, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: tracking.title },
 	count: { fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	full: { fontSize: font.xs, color: color.muted },
 	// one card of hairline-separated rows

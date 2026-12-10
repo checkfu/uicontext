@@ -6,7 +6,7 @@ import { Button } from "../../Button.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input, Select, Textarea } from "../../FormControls.ts"
 import { sx, liveRegion, visuallyHidden } from "../../Sx.ts"
-import { color, corner, font, leading, space, stroke, weight } from "../../tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, tracking, weight } from "../../tokens.stylex.ts"
 import { emailProblem, errorOf, isPending, outcomeOf, requiredProblem } from "../saas/form.ts"
 import { PathIcon, alertIcon, checkIcon } from "../saas/Icons.ts"
 import { Section, SectionHeader } from "./Section.ts"
@@ -121,7 +121,7 @@ const styles = stylex.create({
 	alert: { margin: 0, display: "flex", gap: space.sm, padding: space.lg, borderRadius: `calc(${corner.card} - 4px)`, fontSize: font.sm, color: color.danger, backgroundColor: `color-mix(in srgb, ${color.danger} 8%, ${color.panel})` },
 	done: { display: "grid", gap: space.lg, justifyItems: "start", textAlign: "start" },
 	doneIcon: { display: "grid", placeItems: "center", inlineSize: 40, blockSize: 40, borderRadius: corner.pill, backgroundColor: `color-mix(in srgb, ${color.success} 14%, ${color.panel})`, color: color.success },
-	doneTitle: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
+	doneTitle: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: tracking.title, overflowWrap: "anywhere" },
 	doneText: { margin: 0, fontSize: font.base, lineHeight: leading.prose, color: color.muted, overflowWrap: "anywhere" },
 })
 
