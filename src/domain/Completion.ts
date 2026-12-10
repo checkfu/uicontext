@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import { addDays, addMonths, type IsoDate } from "../dates/DateMath.ts"
+import { addDays, addMonths, deviceToday, type IsoDate } from "../dates/DateMath.ts"
 import { CompletedWindow, type Item, type View } from "./Record.ts"
 
 // Finished records: which of them a view shows, and in what order. The app says what finished means
@@ -32,8 +32,6 @@ const dayOf = (item: Item, completion: Completion): IsoDate | null => {
 	return typeof value === "string" && value.length >= 10 ? value.slice(0, 10) : null
 }
 
-const pad = (n: number) => String(n).padStart(2, "0")
-const deviceToday = (now = new Date()): IsoDate => `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 
 /** The first day a window keeps: a day, a week or a month before today. */
 export const windowStart = (span: "day" | "week" | "month", today: IsoDate): IsoDate =>

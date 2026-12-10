@@ -1135,6 +1135,7 @@ export const ja: Translation = {
 	"csvImport.requiredPickItsColumn": "必須：列を選択してください",
 	"csvImport.tryName": "{name} を試す",
 	"datePicker.chooseLabel": "{label}を選択",
+	"datePicker.clear": "クリア",
 	"datePicker.day": "日",
 	"datePicker.done": "完了",
 	"datePicker.earlier": "前へ",

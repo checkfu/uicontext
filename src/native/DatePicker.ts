@@ -41,6 +41,9 @@ const { t } = labels({ ...datePickerLabels, ...segmentFieldLabels })
 // "May 2027"; the value is the span's last day and the change says which span. `presets` adds quick
 // picks such as "End of this week".
 //
+// Opened from another control (`openedFrom`, such as a record's date field), it draws only the sheet,
+// open at once, and asks to close after a pick or a dismissal.
+//
 //   DatePicker(h, {
 //     props: { label: "Due date", value: model.due, today: model.today },
 //     onEmit: { RequestedChange: ({ value }) => Msg.PickedDue({ value }) },
@@ -145,7 +148,7 @@ const viewKey = { day: "datePicker.day", month: "datePicker.month", quarter: "da
 export const DatePicker = Native.component({
 	name: "DatePicker",
 	props: DatePickerProps,
-	model: Schema.Struct({ open: Schema.Boolean, month: Schema.NullOr(IsoDate), text: Schema.String, view: Schema.NullOr(DatePeriod) }),
+	model: Schema.Struct({ open: Schema.Boolean, month: Schema.NullOr(IsoDate), text: Schema.String, view: Schema.NullOr(DatePeriod), shut: Schema.optional(Schema.Boolean) }),
 	message: DatePickerMessage,
 	events: DatePickerEvents,
 	reads: { theme: themeSource, locale: localeSource },
@@ -155,10 +158,12 @@ export const DatePicker = Native.component({
 		const props = localized($, $.props)
 		const locked = props.disabled === true || props.readOnly === true
 		const spans = (props.periods ?? []).length > 0
+		// opened from another control, a shut sheet asks that control to take over again
+		const borrowed = props.openedFrom !== undefined
 		const pick = (value: IsoDate | null, period: DatePeriod = "day") => {
-			const closed = $.set({ open: false, month: null, text: "", view: null })
-			if (value === props.value && (!spans || period === (props.period ?? "day"))) return closed
-			return closed.emit(DatePickerEvents.RequestedChange(spans ? { value, period } : { value }))
+			const closed = $.set({ open: false, month: null, text: "", view: null, ...(borrowed ? { shut: true } : {}) })
+			const changed = value === props.value && (!spans || period === (props.period ?? "day")) ? closed : closed.emit(DatePickerEvents.RequestedChange(spans ? { value, period } : { value }))
+			return borrowed ? changed.emit(DatePickerEvents.RequestedClose()) : changed
 		}
 		const shown = $.model.month ?? openingMonth(props)
 		const parse = (text: string) => parseDate(text, { locale: props.locale, today: props.today, firstDay: props.firstDayOfWeek })
@@ -166,7 +171,7 @@ export const DatePicker = Native.component({
 			case "Opened":
 				return props.disabled === true ? $.model : $.set({ open: true, month: openingMonth(props), text: "", view: null })
 			case "Closed":
-				return $.set({ ...$.model, open: false })
+				return borrowed ? $.set({ ...$.model, open: false, shut: true }).emit(DatePickerEvents.RequestedClose()) : $.set({ ...$.model, open: false })
 			case "MovedMonth":
 				return $.set({ ...$.model, month: addMonths(shown, message.by * spanStep[$.model.view ?? props.period ?? "day"]) })
 			case "PickedDay":
@@ -204,7 +209,7 @@ export const DatePicker = Native.component({
 		const first = props.firstDayOfWeek ?? firstDayOfWeek(props.locale)
 		const periods = props.periods ?? []
 		const valuePeriod = props.period ?? "day"
-		const wanted = (model.open ? model.view : null) ?? valuePeriod
+		const wanted = (model.open || (h.props.openedFrom !== undefined && model.shut !== true) ? model.view : null) ?? valuePeriod
 		const shownPeriod = periods.length === 0 || periods.includes(wanted) ? wanted : periods[0]!
 		const spanName = (value: IsoDate, period: DatePeriod) => {
 			const { year } = partsOf(value)!
@@ -289,10 +294,11 @@ export const DatePicker = Native.component({
 				.prop("accessibilityState", can ? {} : { disabled: true })
 				.children(Icon(h, by < 0 ? "back" : "forward", 20))
 
+		const borrowed = props.openedFrom !== undefined
 		return h.view.style({ ...s.root, ...(props.disabled === true ? s.disabled : {}) }).children(
-			props.hideLabel !== true &&
+			!borrowed && props.hideLabel !== true &&
 				h.text.style(s.label).prop("importantForAccessibility", "no").children(props.label, props.required === true && h.text.style(s.mark).children(" *")),
-			h.view.style({ ...s.field, ...(locked ? s.quiet : {}), ...(problem === null ? {} : s.invalid) }).children(
+			!borrowed && h.view.style({ ...s.field, ...(locked ? s.quiet : {}), ...(problem === null ? {} : s.invalid) }).children(
 				Pressable(h, props.disabled === true ? {} : { onPress: DatePickerMessage.Opened() })
 					.style({ flex: 1, flexDirection: "row", alignItems: "center", gap: theme.space.md, minHeight: theme.density.control })
 					.prop("role", "button")
@@ -312,10 +318,10 @@ export const DatePicker = Native.component({
 						.prop("accessibilityLabel", t(h, "segmentField.clearLabel", { label: props.label.toLowerCase() }))
 						.children(Icon(h, "close", { size: 16, color: theme.color.muted })),
 			),
-			props.description !== undefined && h.text.style(s.description).prop("importantForAccessibility", "no").children(props.description),
-			problem !== null && h.text.style(s.error).prop("accessibilityLiveRegion", "polite").children(problem),
+			!borrowed && props.description !== undefined && h.text.style(s.description).prop("importantForAccessibility", "no").children(props.description),
+			!borrowed && problem !== null && h.text.style(s.error).prop("accessibilityLiveRegion", "polite").children(problem),
 			Sheet(h, {
-				open: model.open,
+				open: borrowed ? model.shut !== true : model.open,
 				title: props.label,
 				onOpenChange: (open) => (open ? DatePickerMessage.Opened() : DatePickerMessage.Closed()),
 				children: [
@@ -384,6 +390,8 @@ export const DatePicker = Native.component({
 					...(shownPeriod === "day" ? weeksOf(month, first).map((week, w) => h.view.key(`week-${w}`).style(s.week).children(week.map(day))) : []),
 				],
 				footer: [
+					// with no field of its own, the sheet clears the value itself
+					borrowed && props.value !== null && props.clearable !== false && !locked && Button(h, { label: t(h, "datePicker.clear"), emphasis: "ghost", onPress: DatePickerMessage.Cleared() }),
 					dateProblem(props.today, rulesOf(props), props.locale) === null && props.readOnly !== true && Button(h, { label: t(h, "datePicker.today"), onPress: DatePickerMessage.PickedToday() }),
 					Button(h, { label: t(h, "datePicker.done"), tone: "accent", onPress: DatePickerMessage.Closed() }),
 				],

@@ -40,6 +40,9 @@ import { labels, localeOf, localeSource } from "./Locale.ts"
 import { ChoicePicker, type ChoicePickerItem, choicePickerStyle, digitPick, NEW_CHOICE, newChoiceItem } from "./ChoicePicker.ts"
 import { choiceItems, DetailEvents, DetailProps, lockedReason, menuKind, NONE, panelOf, pickedValue, propertyOf, shownValue } from "./Detail.core.ts"
 import { detailLabels } from "./locale/en/detail.ts"
+import { isPlainDay } from "./DatePicker.core.ts"
+import { anchorName } from "./Anchor.ts"
+import { deviceToday } from "./dates/DateMath.ts"
 
 const { t } = labels(detailLabels)
 
@@ -95,6 +98,8 @@ export const DetailMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PressedEditorEscape: {},
 	BlurredEditor: {},
 	RequestedCloseEditor: {},
+	/** a day picked (or cleared) in a date field's calendar */
+	PickedDate: { value: Schema.NullOr(Schema.String) },
 	PickedEditorOption: { value: Schema.String, checked: Schema.optional(Schema.Boolean) },
 	RequestedEditorQuery: { query: Schema.String },
 	ClickedDismissRefusal: { request: Schema.String },
@@ -111,6 +116,8 @@ export const DetailMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 export type DetailMessage = typeof DetailMessage.Type
 
 const Field = /* @__PURE__ */ Html.ref("Detail.field", "button")
+/** A date field's calendar, loaded with the first one opened. */
+const DatePicker = /* @__PURE__ */ Component.lazy("DatePicker", () => import("./DatePicker.ts").then((module) => module.DatePicker))
 const Editor = /* @__PURE__ */ Html.ref("Detail.editor", "input")
 const TitleEditor = /* @__PURE__ */ Html.ref("Detail.title", "textarea")
 
@@ -543,6 +550,8 @@ export const Detail = /* @__PURE__ */ Html.component({
 				if (editorOf(property) === "none") return $.model
 				if (editorOf(property) === "toggle") return commit(key, shownValue(model, props, key) !== true)
 				if (menuKind(property)) return $.evolve({ editing: key, query: "" })
+				// a day opens the calendar beside the field; a date-time keeps its text box
+				if (property.kind === "date" && isPlainDay(shownValue(model, props, key))) return $.evolve({ editing: key })
 				return $.evolve({ editing: key, draft: inputText(shownValue(model, props, key)) }).run(
 					HtmlCommand.focus(Editor, silent),
 				)
@@ -580,6 +589,7 @@ export const Detail = /* @__PURE__ */ Html.component({
 				return model.editing === TITLE && value === "" ? $.evolve(closed) : commit(model.editing, value)
 			},
 			RequestedCloseEditor: () => (model.editing === null ? $.model : $.evolve(closed).run(back(model.editing))),
+			PickedDate: ({ value }) => (model.editing === null ? $.model : commit(model.editing, value).run(back(model.editing))),
 			PickedEditorOption: ({ value, checked }) => pickOption(value, checked),
 			RequestedEditorQuery: ({ query }) => {
 				// a digit typed into the empty search picks that choice: 1 is the first, 0 the empty one
@@ -655,6 +665,11 @@ export const Detail = /* @__PURE__ */ Html.component({
 		const multi = editingProperty !== undefined && picksMany(editingProperty)
 		const menuOptions = menuOpen ? choicesOf(editingProperty) : []
 		const menuItems: ReadonlyArray<ChoicePickerItem> = menuOpen ? [...choiceItems(editingProperty, editingValue, NONE), ...newChoiceItem(editingProperty, model.query)] : []
+		/** a date field's calendar is open, hanging from the field */
+		const dateEditing = editingProperty?.kind === "date" && editorOf(editingProperty) === "input" && isPlainDay(editingValue)
+			? { property: editingProperty, value: editingValue }
+			: undefined
+		const dateAnchor = h.id("date-field")
 
 		if (props.loading === true) {
 			return h.div
@@ -715,13 +730,17 @@ export const Detail = /* @__PURE__ */ Html.component({
 					)
 
 		const hintPrefix = h.id("hint")
-		const triggerButton = (key: string, name: string, style: Record<string, string | undefined>) =>
-			h.button.ref(Field.at(key)).attrs({
+		const triggerButton = (key: string, name: string, style: Record<string, string | undefined>) => {
+			const dated = dateEditing !== undefined && model.editing === key
+			return h.button.ref(Field.at(key)).attrs({
 				type: "button",
 				id: model.editing === key ? editorTriggerId : undefined,
 				"aria-label": name,
+				"aria-expanded": dated ? "true" : undefined,
+				"data-field-control": dated ? dateAnchor : undefined,
 				...style,
 			})
+		}
 
 		const position = props.position
 		const stepper =
@@ -772,6 +791,22 @@ export const Detail = /* @__PURE__ */ Html.component({
 						? model.undone ?? ""
 						: `${propertyOf(props, refused.at(-1)!.key)?.label ?? ""}: ${refused.at(-1)!.message}`,
 				),
+			dateEditing !== undefined &&
+				DatePicker(h, {
+					key: `date:${dateEditing.property.key}`,
+					props: {
+						label: dateEditing.property.label,
+						value: dateEditing.value,
+						today: props.today ?? deviceToday(),
+						openedFrom: dateAnchor,
+						...(props.locale === undefined ? {} : { locale: props.locale }),
+						...(dateEditing.property.presets === undefined ? {} : { presets: dateEditing.property.presets }),
+					},
+					onEmit: {
+						RequestedChange: ({ value }) => DetailMessage.PickedDate({ value }),
+						RequestedClose: () => DetailMessage.RequestedCloseEditor(),
+					},
+				}),
 			h.div.attrs(sx(styles.layout)).children(
 			h.div.attrs(sx(styles.main)).children(
 				props.trail !== undefined &&
@@ -907,9 +942,10 @@ export const Detail = /* @__PURE__ */ Html.component({
 							shown._tag === "Pending" && styles.fieldPending,
 							shown._tag === "Refused" && styles.fieldRefused,
 							editing && styles.fieldOpen,
+							editing && dateEditing !== undefined && anchorName(dateAnchor),
 						)
 						const field =
-							editing && editorOf(property) === "input"
+							editing && editorOf(property) === "input" && dateEditing === undefined
 								? h.form
 										.attrs(sx(styles.form))
 										.on("submit", DetailMessage.SubmittedDraft())
@@ -944,7 +980,7 @@ export const Detail = /* @__PURE__ */ Html.component({
 											.attrs({
 												"aria-disabled": locked === undefined ? undefined : "true",
 												"aria-busy": shown._tag === "Pending" ? "true" : undefined,
-												"aria-haspopup": menuKind(property) && locked === undefined ? "menu" : undefined,
+												"aria-haspopup": locked !== undefined ? undefined : menuKind(property) ? "menu" : property.kind === "date" ? "dialog" : undefined,
 												"aria-pressed": editorOf(property) === "toggle" ? `${value === true}` : undefined,
 												"aria-describedby": hint,
 											})

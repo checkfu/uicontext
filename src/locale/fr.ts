@@ -1135,6 +1135,7 @@ export const fr: Translation = {
 	"csvImport.requiredPickItsColumn": "Requis : choisissez sa colonne",
 	"csvImport.tryName": "Essayer {name}",
 	"datePicker.chooseLabel": "Choisir {label}",
+	"datePicker.clear": "Effacer",
 	"datePicker.day": "Jour",
 	"datePicker.done": "OK",
 	"datePicker.earlier": "Avant",

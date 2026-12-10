@@ -63,6 +63,8 @@ export const DetailProps = /* @__PURE__ */ Schema.Struct({
 	panelLabel: Schema.optional(Schema.String),
 	/** the locale numbers and dates are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
+	/** today in the reader's time zone, an ISO day, where a date field's calendar starts; the device's by default */
+	today: Schema.optional(Schema.String),
 	/**
 	 * where the record sits in the list it was opened from, with its neighbours' ids: the header
 	 * shows "3 of 40" and steps to them, by its buttons or j and k
