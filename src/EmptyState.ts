@@ -47,7 +47,7 @@ export interface EmptyStateOptions<C, A = never> {
 	readonly icon?: string
 	/**
 	 * a drawing over the title, decorative: one of the kit's (`tray`, `views`, `statuses`, `drafts`,
-	 * `docs`), in the theme's colors, or the app's own
+	 * `docs`, `review`), in the theme's colors, or the app's own
 	 */
 	readonly art?: EmptyArtName | A
 	/** the one thing to do about it: usually a single Button */

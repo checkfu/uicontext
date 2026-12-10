@@ -32,6 +32,7 @@ export const IllustratedEmpty = <M>(h: Html.H<M>) =>
 		),
 		h.div.attrs(sx(styles.panel)).children(EmptyState(h, { art: "drafts", title: "No drafts", hint: "Issues you start and don't send wait here." })),
 		h.div.attrs(sx(styles.panel)).children(EmptyState(h, { art: "docs", title: "No documents yet", hint: "Specs and notes for this team." })),
+		h.div.attrs(sx(styles.panel)).children(EmptyState(h, { art: "review", title: "Nothing to review", hint: "Changes waiting on you show here." })),
 	)
 
 export const example = { title: "With a drawing", description: "The kit's line art, in the theme's colors, over the title of a screen that's empty the first time.", uses: "kbd", stage: "fill" }
