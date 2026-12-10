@@ -37,6 +37,8 @@ export const IssueTrackerRoute = Route.union({
 	Favorites: Route.make("/favorites"),
 	/** what the AI drafted for you from a page and you haven't settled */
 	Drafts: Route.make("/ai-drafts"),
+	/** one team's week, written up: what shipped, what's in flight, what needs attention */
+	Digest: Route.make("/digest", { search: { team: Schema.optional(Schema.String) } }),
 	/** the customers, with what they pay and how many requests they made */
 	Customers: Route.make("/customers"),
 	/** what customers keep asking for, grouped into themes */
