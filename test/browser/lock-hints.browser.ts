@@ -122,7 +122,7 @@ const DetailHost = Html.component({ name: "LockHintDetailHost", model: Schema.St
 	view: (h) =>
 		Detail(h, {
 			props: { record: records[0]!, fields: [{ ...fields[0]!, readOnly: REASON }, fields[1]!] },
-			onEmit: { RequestedOpen: () => undefined, RequestedEdit: () => undefined, RequestedAction: () => undefined },
+			onEmit: { RequestedNewChoice: () => undefined, RequestedOpen: () => undefined, RequestedEdit: () => undefined, RequestedAction: () => undefined },
 		}),
 })
 

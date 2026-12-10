@@ -334,6 +334,7 @@ const Page = Html.component({
 					agentId: "tasks",
 				},
 				onEmit: {
+					RequestedNewChoice: () => undefined,
 					RequestedEdit: (e) => PageMessage.RequestedEditList(e),
 					Selected: ({ items }) => PageMessage.SelectedList({ items }),
 					RequestedAction: ({ action, items }) => PageMessage.RequestedActionList({ action, items }),

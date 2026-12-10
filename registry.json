@@ -19756,6 +19756,11 @@
           "target": "~/src/ui/uicontext/components/CellHint.ts"
         },
         {
+          "path": "src/ChoicePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChoicePicker.core.ts"
+        },
+        {
           "path": "src/ChoicePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/ChoicePicker.ts"
@@ -20012,6 +20017,11 @@
           "path": "src/CellHint.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/CellHint.ts"
+        },
+        {
+          "path": "src/ChoicePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChoicePicker.core.ts"
         },
         {
           "path": "src/ChoicePicker.ts",
@@ -21697,6 +21707,11 @@
           "path": "src/CellHint.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/CellHint.ts"
+        },
+        {
+          "path": "src/ChoicePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChoicePicker.core.ts"
         },
         {
           "path": "src/ChoicePicker.ts",
@@ -44637,6 +44652,11 @@
           "path": "src/Chip.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Chip.ts"
+        },
+        {
+          "path": "src/ChoicePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChoicePicker.core.ts"
         },
         {
           "path": "src/ChoicePicker.ts",
@@ -70044,6 +70064,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/ChoicePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChoicePicker.core.ts"
+        },
+        {
           "path": "src/Detail.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Detail.core.ts"
@@ -90343,6 +90368,11 @@
           "target": "~/src/ui/uicontext/components/Channel.core.ts"
         },
         {
+          "path": "src/ChoicePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChoicePicker.core.ts"
+        },
+        {
           "path": "src/Clipboard.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Clipboard.ts"
@@ -95212,6 +95242,11 @@
           "path": "src/Calendar.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Calendar.core.ts"
+        },
+        {
+          "path": "src/ChoicePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChoicePicker.core.ts"
         },
         {
           "path": "src/Composer.core.ts",

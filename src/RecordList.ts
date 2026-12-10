@@ -29,7 +29,7 @@ import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { RestoreCollectionFocus } from "./CollectionFocus.ts"
 import { Peek } from "./Peek.ts"
 import { SelectionBar } from "./SelectionBar.ts"
-import { ChoicePicker, type ChoicePickerItem, choicePickerStyle, digitPick } from "./ChoicePicker.ts"
+import { ChoicePicker, type ChoicePickerItem, choicePickerStyle, digitPick, NEW_CHOICE, newChoiceItem } from "./ChoicePicker.ts"
 import { ContextMenu, type ContextMenuArea, contextMenuClosed, ContextMenuState } from "./ContextMenu.ts"
 import { MenuEvents } from "./Menu.core.ts"
 import { choiceEdits, recordMenuEntries, recordMenuPick } from "./RecordMenu.core.ts"
@@ -1099,6 +1099,13 @@ export const RecordList = /* @__PURE__ */ Html.component({
 			const focused = layout.byId.get(itemId)
 			if (focused === undefined || property === undefined) return $.evolve(closed)
 			const rows = editTargets()
+			if (value === NEW_CHOICE) {
+				// the typed name, as a new choice for the rows: the app adds it and gives it to them
+				const label = model.query.trim()
+				if (label === "") return $.model
+				const ask = RecordListEvents.RequestedNewChoice({ key, label, items: rows })
+				return (picksMany(property) ? $.evolve({ query: "" }) : $.evolve(closed).run(focusBack())).emit(ask)
+			}
 			if (picksMany(property)) {
 				// every row gains the choice, or every row loses it, as the focused row's box now says
 				const adding = checked ?? !holds(shownValue(model, props, focused, key), value)
@@ -1400,7 +1407,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 				: shownValue(model, props, editingItem, editingProperty.key)
 		const multi = editingProperty !== undefined && picksMany(editingProperty)
 		const bulk = model.targets.length
-		const menuItems = menuOpen ? pickerItems(editingProperty, editingValue, bulk, t(h, "recordList.noLabel", { label: editingProperty.label.toLowerCase() })) : []
+		const menuItems = menuOpen ? [...pickerItems(editingProperty, editingValue, bulk, t(h, "recordList.noLabel", { label: editingProperty.label.toLowerCase() })), ...newChoiceItem(editingProperty, model.query)] : []
 
 		// the right-click menu: each row's area is named by the row's id after this prefix
 		const rowMenuPrefix = `${h.id("row-menu")}-`

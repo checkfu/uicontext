@@ -425,18 +425,18 @@ describe("native lists and records", () => {
 
 	const DetailScreen = Native.component({
 		name: "DetailScreen",
-		props: Schema.Struct({ titleEditable: Schema.Boolean }),
+		props: Schema.Struct({ titleEditable: Schema.Boolean, create: Schema.optional(Schema.String) }),
 		model: Schema.Struct({ heard: Schema.Array(Schema.String) }),
 		message: UiSchema.TaggedEnum({ Heard: { event: DetailEvents } }),
 		reads: { theme: themeSource },
 	}).make({
 		init: () => ({ heard: [] }),
-		update: { Heard: ($, { event }) => $.evolve({ heard: (all) => [...all, event._tag === "RequestedEdit" ? `${event.key}=${JSON.stringify(event.value)}` : event._tag === "RequestedOpen" ? `open ${event.item}` : event.action] }) },
+		update: { Heard: ($, { event }) => $.evolve({ heard: (all) => [...all, event._tag === "RequestedEdit" ? `${event.key}=${JSON.stringify(event.value)}` : event._tag === "RequestedOpen" ? `open ${event.item}` : event._tag === "RequestedNewChoice" ? `new ${event.label}` : event.action] }) },
 		view: (h, model) =>
 			h.view.children(
 				h.text.prop("testID", "heard").children(model.heard.join(", ")),
 				Detail(h, {
-					props: { record: task, fields, titleEditable: h.props.titleEditable, position: { index: 2, count: 40, previous: "t0", next: null } },
+					props: { record: task, fields: h.props.create === undefined ? fields : fields.map((f) => (f.key === "labels" ? { ...f, create: h.props.create! } : f)), titleEditable: h.props.titleEditable, position: { index: 2, count: 40, previous: "t0", next: null } },
 					onEmit: (event) => ({ _tag: "Heard", event }) as const,
 					slots: { body: h.text.children("Users get sent back to sign in.") },
 				}),
@@ -456,6 +456,25 @@ describe("native lists and records", () => {
 				yield* play.fire(role("switch", { name: "Urgent" }), "change", { checked: true })
 				yield* play.fire(role("button", { name: "Previous record" }), "press", press)
 				yield* play.expect(Locator.testId("heard").pipe(Locator.and(Locator.text('status="done", urgent=true, open t0')))).toExist()
+			}),
+		))
+
+	it("Detail: a field that takes new choices finds one as you type, or adds the typed name", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DetailScreen, { titleEditable: false, create: "New label" })
+				yield* play.fire(role("button", { name: /^Labels/ }), "press", press)
+				const find = Locator.testId("detail-find")
+				yield* play.fire(find, "input", { value: "i" })
+				yield* play.expect(role("checkbox", { name: "UI" })).toExist()
+				yield* play.expect(role("checkbox", { name: "Bug" })).toBeAbsent()
+				yield* play.fire(find, "input", { value: "ui" })
+				yield* play.expect(role("button", { name: /^New label/ })).toBeAbsent()
+				yield* play.fire(find, "input", { value: "Slow pages " })
+				yield* play.fire(role("button", { name: "New label: Slow pages" }), "press", press)
+				yield* play.expect(Locator.testId("heard").pipe(Locator.and(Locator.text("new Slow pages")))).toExist()
+				// the sheet stays open for more, its field cleared
+				yield* play.expect(role("checkbox", { name: "Bug" })).toExist()
 			}),
 		))
 

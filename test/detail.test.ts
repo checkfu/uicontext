@@ -166,7 +166,7 @@ describe("Detail edits every field kind", () => {
 						},
 					},
 					slots: { body: h.p.children("Body"), footer: h.p.children("Footer") },
-					onEmit: { RequestedEdit: () => undefined, RequestedAction: () => undefined, RequestedOpen: () => undefined },
+					onEmit: { RequestedNewChoice: () => undefined, RequestedEdit: () => undefined, RequestedAction: () => undefined, RequestedOpen: () => undefined },
 				}),
 		})
 		const { html } = await Effect.runPromise(HtmlServer.renderToHtml(KindsPage, {}))
@@ -295,6 +295,7 @@ const Page = Html.component({
 				props: { ...props({ record: model.item, outcomes: model.outcomes }) },
 				slots: { body: h.p.children("The body"), footer: h.p.children("The footer") },
 				onEmit: {
+					RequestedNewChoice: () => undefined,
 					RequestedOpen: () => undefined,
 					RequestedEdit: (e) => PageMessage.RequestedEditDetail(e),
 					RequestedAction: (e) => PageMessage.RequestedActionDetail(e),

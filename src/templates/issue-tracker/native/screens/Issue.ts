@@ -311,7 +311,7 @@ export const IssueScreen = Native.component({
 					...(canArchive(workspace.states, issue) ? { actions: [{ id: "archive", label: "Archive" }] } : {}),
 				},
 				// the screen shows no previous and next
-				onEmit: { RequestedEdit: (e) => IssueMessage.RequestedEdit(e), RequestedAction: ({ action }) => acted(action), RequestedOpen: () => undefined },
+				onEmit: { RequestedNewChoice: () => undefined, RequestedEdit: (e) => IssueMessage.RequestedEdit(e), RequestedAction: ({ action }) => acted(action), RequestedOpen: () => undefined },
 				slots: {
 					body: h.view.style(s.section).onMount(SaveDescriptionOnLeave({ id: issue.id, blocks: model.unsaved ? model.description : null })).children(
 						sla !== null && SlaBadge(h, { clock: sla, now: h.props.now, long: true, testID: `sla-${issue.id}` }),

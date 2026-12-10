@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { Outcome } from "./domain/Outcome.ts"
-import { FieldShortcut, Item, Property, RecordViewEvents, type Value } from "./domain/Record.ts"
+import { FieldShortcut, Item, NewChoice, Property, RecordViewEvents, type Value } from "./domain/Record.ts"
 import { choicesOf, choiceValue, type Edit, editorOf, fieldLocked, isEmpty, ItemAction, picksMany, readValue, shownEdit, TITLE } from "./domain/RecordQuery.ts"
 
 // What a record's detail page is, on any host: its props, the edits and actions it asks for, and
@@ -79,6 +79,8 @@ export const DetailEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedAction: RecordViewEvents.RequestedAction,
 	/** the previous or next record, from `position`: open it */
 	RequestedOpen: RecordViewEvents.RequestedOpen,
+	/** a choice named in a field's picker that the field doesn't have yet (its `create`) */
+	RequestedNewChoice: NewChoice,
 })
 export type DetailEvents = typeof DetailEvents.Type
 

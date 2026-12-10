@@ -44,6 +44,7 @@ const Host = Html.component({
 					fields: [status],
 				},
 				onEmit: {
+					RequestedNewChoice: () => undefined,
 					RequestedOpen: () => undefined,
 					RequestedEdit: () => undefined,
 					RequestedAction: () => undefined,
@@ -59,7 +60,7 @@ const Wide = Html.component({ name: "DetailWideHost", model: Schema.Struct({}), 
 	view: (h) =>
 		Detail(h, {
 			props: { record: { id: "issue", title: "Fix the export", values: { status: "backlog", priority: "high" } }, fields: [status, priority] },
-			onEmit: { RequestedOpen: () => undefined, RequestedEdit: () => undefined, RequestedAction: () => undefined },
+			onEmit: { RequestedNewChoice: () => undefined, RequestedOpen: () => undefined, RequestedEdit: () => undefined, RequestedAction: () => undefined },
 		}),
 })
 
@@ -122,6 +123,7 @@ const Editable = Html.component({
 		Detail(h, {
 			props: { record: { id: "issue", title: "Fix the export", values: model.values }, fields: [status], outcomes: model.outcomes },
 			onEmit: {
+				RequestedNewChoice: () => undefined,
 				RequestedOpen: () => undefined,
 				RequestedEdit: ({ request, key, value }) => EditMessage.Edited({ request, key, value }),
 				RequestedAction: () => undefined,

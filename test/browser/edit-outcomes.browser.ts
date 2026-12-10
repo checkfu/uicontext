@@ -65,6 +65,7 @@ const Host = Html.component({
 				Detail(h, {
 					props: { record: panelItem, fields: [property], outcomes: model.outcomes },
 					onEmit: {
+						RequestedNewChoice: () => undefined,
 						RequestedOpen: () => undefined,
 						RequestedEdit: (edit) => Message.Edited({ source: "panel", edit }),
 						RequestedAction: () => undefined,

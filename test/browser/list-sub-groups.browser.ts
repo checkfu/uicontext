@@ -36,6 +36,7 @@ const Host = Html.component({
 		RecordList(h, {
 			props: { label: "Issues", records, fields, create: "New issue", view: { groupBy: "status", subGroupBy: "priority" } },
 			onEmit: {
+				RequestedNewChoice: () => undefined,
 				RequestedCreate: (e) => HostMessage.RequestedCreateIssue({ request: JSON.stringify(e) }),
 				RequestedEdit: () => undefined, RequestedOpen: () => undefined, RequestedAction: () => undefined,
 				RequestedReorder: () => undefined, RequestedView: () => undefined, Selected: () => undefined,
