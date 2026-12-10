@@ -7591,11 +7591,6 @@
           "target": "~/src/ui/uicontext/components/themeSpec.stylex.ts"
         },
         {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -8346,11 +8341,6 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
-        },
-        {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -10612,11 +10602,6 @@
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
         },
         {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -10791,11 +10776,6 @@
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
         },
         {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -10902,11 +10882,6 @@
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
         },
         {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -10982,11 +10957,6 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
-        },
-        {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -12523,11 +12493,6 @@
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
         },
         {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -12990,11 +12955,6 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
-        },
-        {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -13838,11 +13798,6 @@
           "path": "src/safeArea.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -15018,11 +14973,6 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
-        },
-        {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -17579,11 +17529,6 @@
           "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -18295,11 +18240,6 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
-        },
-        {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -21718,11 +21658,6 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
-        },
-        {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -27579,11 +27514,6 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
-        },
-        {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -37696,11 +37626,6 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
-        },
-        {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -77292,11 +77217,6 @@
           "target": "~/src/ui/uicontext/components/locale/key.ts"
         },
         {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -77387,11 +77307,6 @@
           "target": "~/src/ui/uicontext/components/locale/key.ts"
         },
         {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -77477,11 +77392,6 @@
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
-        },
-        {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",

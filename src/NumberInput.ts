@@ -2,7 +2,6 @@ import type { Html } from "effect/ui/html"
 import { NumberField } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { given, labels, localeOf, localeSource } from "./Locale.ts"
@@ -36,18 +35,18 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: {
 			default: color.controlLine,
-			":focus-within": color.fg,
+			":has(:focus-visible)": color.focusRing,
 			":is([data-invalid])": color.danger,
 			":is([data-disabled], [data-readonly]):not(:focus-within)": color.lineStrong,
 		},
 		borderRadius: corner.control,
 		backgroundColor: { default: color.panel, ":is([data-disabled], [data-readonly])": color.raised },
 		overflow: "hidden",
-		boxShadow: { default: "none", ":focus-within": `0 0 0 3px ${tint.focusRingStrong}` },
-		transitionProperty: "border-color, box-shadow",
+		transitionProperty: "border-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-within": "2px solid transparent" },
+		outline: { default: "none", ":has(:focus-visible)": `${stroke.focus} solid ${color.focusRing}` },
+		outlineOffset: 0,
 	},
 	input: {
 		flexGrow: 1,

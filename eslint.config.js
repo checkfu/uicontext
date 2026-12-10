@@ -63,6 +63,13 @@ const FOCUS_GAP = {
 	message: "Use stroke.focusGap for a focus ring's offset, or `calc(-1 * ${stroke.focusGap})` to draw it inward.",
 }
 
+// Focus on a field is the shared ring (`${stroke.focus} solid ${color.focusRing}` at offset 0, on its
+// border), not a wide soft glow, so a focused field reads the same as every other focused control.
+const FOCUS_HALO = {
+	selector: "Property[key.name='boxShadow'] Property[key.value=/focus/] TemplateLiteral:has(> MemberExpression[object.name='tint'])",
+	message: "Show focus with the shared outline: outline `${stroke.focus} solid ${color.focusRing}`, outlineOffset 0, not a glow.",
+}
+
 // A disabled control fades to the theme's state.disabled, so every disabled thing looks alike.
 const DISABLED = [
 	"Property[key.value=/disabled/] > ObjectExpression > Property[key.name='opacity'] > Literal[raw=/^0?\\.\\d+$/]",
@@ -700,11 +707,11 @@ export default [
 	},
 	{
 		files: ["src/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN, ON_FILL, FOCUS_WIDTH, FOCUS_GAP, ...DISABLED, LOOP_SPEED] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN, ON_FILL, FOCUS_WIDTH, FOCUS_GAP, FOCUS_HALO, ...DISABLED, LOOP_SPEED] },
 	},
 	{
 		files: ["src/templates/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, DOCUMENT_QUERY, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN, ON_FILL, FOCUS_WIDTH, FOCUS_GAP, ...DISABLED, LOOP_SPEED] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, DOCUMENT_QUERY, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN, ON_FILL, FOCUS_WIDTH, FOCUS_GAP, FOCUS_HALO, ...DISABLED, LOOP_SPEED] },
 	},
 	{
 		files: ["src/**/*.ts"],

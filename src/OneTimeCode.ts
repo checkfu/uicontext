@@ -3,7 +3,6 @@ import { OTPField } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Redacted } from "effect"
 import { type Style, sx } from "./Sx.ts"
-import { tint } from "./tints.stylex.ts"
 import { color, corner, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
 
@@ -37,7 +36,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: {
 			default: color.controlLine,
-			":focus": color.fg,
+			":focus-visible": color.focusRing,
 			":is([aria-invalid=true])": color.danger,
 			":is(:disabled, [readonly])": color.lineStrong,
 		},
@@ -50,13 +49,13 @@ const styles = stylex.create({
 		fontVariantNumeric: "tabular-nums",
 		textAlign: "center",
 		caretColor: color.fg,
-		outline: { default: "none", ":focus": "2px solid transparent" },
-		boxShadow: {
+		outline: {
 			default: "none",
-			":focus": `0 0 0 3px ${tint.focusRingStrong}`,
-			":is([aria-invalid=true]):focus": `0 0 0 3px ${tint.dangerStrong}`,
+			":focus-visible": `${stroke.focus} solid ${color.focusRing}`,
+			":is([aria-invalid=true]):focus-visible": `${stroke.focus} solid ${color.danger}`,
 		},
-		transitionProperty: "border-color, box-shadow",
+		outlineOffset: 0,
+		transitionProperty: "border-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 	},

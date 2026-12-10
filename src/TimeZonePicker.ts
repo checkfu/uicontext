@@ -6,7 +6,6 @@ import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { keyedChange, motionStyles } from "./Motion.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
-import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { describeZone, describeZones, instantMillis, isTimeZone, searchZones, TimeZoneId, type ZoneOption } from "./dates/DateMath.ts"
 import { iconStroke } from "./IconStroke.ts"
@@ -43,7 +42,7 @@ const styles = stylex.create({
 		borderColor: {
 			default: color.controlLine,
 			":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.controlLine} 50%, ${color.fg})` },
-			":focus-visible": color.fg,
+			":focus-visible": color.focusRing,
 		},
 		borderRadius: corner.control,
 		backgroundColor: { default: color.panel, ":disabled": color.raised },
@@ -52,9 +51,9 @@ const styles = stylex.create({
 		fontSize: font.base,
 		textAlign: "start",
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
-		outline: { default: "none", ":focus-visible": "2px solid transparent" },
-		boxShadow: { default: "none", ":focus-visible": `0 0 0 3px ${tint.focusRingStrong}` },
-		transitionProperty: "border-color, box-shadow",
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
+		outlineOffset: 0,
+		transitionProperty: "border-color",
 		transitionDuration: motion.fast,
 	},
 	globe: { flexShrink: 0, color: color.muted, display: "grid" },

@@ -11,7 +11,6 @@ import { field } from "./FormControls.ts"
 import { Dialog } from "./Dialog.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
-import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { labels } from "./Locale.ts"
 import { refusalOf } from "./domain/Outcome.ts"
@@ -275,14 +274,14 @@ const styles = stylex.create({
 		paddingInline: space.sm,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
-		borderColor: { default: color.controlLine, ":focus-within": color.fg },
+		borderColor: { default: color.controlLine, ":has(:focus-visible)": color.focusRing },
 		borderRadius: corner.control,
 		backgroundColor: color.panel,
-		boxShadow: { default: "none", ":focus-within": `0 0 0 3px ${tint.fgWash}` },
 		cursor: "text",
-		transitionProperty: "border-color, box-shadow",
+		transitionProperty: "border-color",
 		transitionDuration: motion.fast,
-		outline: { default: "none", ":focus-within": "2px solid transparent" },
+		outline: { default: "none", ":has(:focus-visible)": `${stroke.focus} solid ${color.focusRing}` },
+		outlineOffset: 0,
 	},
 	tokensInvalid: { borderColor: { default: color.danger, ":focus-within": color.danger } },
 	chip: {
@@ -387,16 +386,16 @@ const styles = stylex.create({
 		paddingInline: space.sm,
 		borderWidth: stroke.control,
 		borderStyle: "solid",
-		borderColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.line }, ":focus-visible": color.fg },
-		boxShadow: { default: "none", ":focus-visible": `0 0 0 3px ${tint.fgWash}` },
+		borderColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.line }, ":focus-visible": color.focusRing },
 		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
-		outline: { default: "none", ":focus": "2px solid transparent" },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
+		outlineOffset: 0,
 		cursor: "pointer",
-		transitionProperty: "background-color, border-color, box-shadow",
+		transitionProperty: "background-color, border-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 	},

@@ -6,7 +6,6 @@ import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { keyedChange, motionStyles } from "./Motion.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
-import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { IsoTime, minutesOf, parseTime } from "./dates/DateMath.ts"
 import { makeSegmentField } from "./dates/SegmentField.ts"
@@ -54,18 +53,18 @@ const styles = stylex.create({
 		borderColor: {
 			default: color.controlLine,
 			":hover:not(:focus-within)": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.controlLine} 50%, ${color.fg})` },
-			":focus-within": color.fg,
+			":has(:focus-visible)": color.focusRing,
 		},
 		borderRadius: corner.control,
 		backgroundColor: color.panel,
-		boxShadow: { default: "none", ":focus-within": `0 0 0 3px ${tint.focusRingStrong}` },
-		transitionProperty: "border-color, box-shadow",
+		transitionProperty: "border-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-within": "2px solid transparent" },
+		outline: { default: "none", ":has(:focus-visible)": `${stroke.focus} solid ${color.focusRing}` },
+		outlineOffset: 0,
 	},
 	groupInvalid: { borderColor: { default: color.danger, ":hover:not(:focus-within)": { default: null, "@media (hover: hover) and (pointer: fine)": color.danger }, ":focus-within": color.danger } },
-	groupQuiet: { backgroundColor: color.raised, borderColor: { default: color.lineStrong, ":hover:not(:focus-within)": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong }, ":focus-within": color.fg } },
+	groupQuiet: { backgroundColor: color.raised, borderColor: { default: color.lineStrong, ":hover:not(:focus-within)": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong }, ":has(:focus-visible)": color.focusRing } },
 	icon: { flexShrink: 0, color: color.muted, display: "grid" },
 	input: {
 		flexGrow: 1,

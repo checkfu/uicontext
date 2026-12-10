@@ -26,7 +26,6 @@ import { Menu, type MenuEntry } from "./Menu.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, icon, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { viewPill } from "./ViewPill.ts"
 import {
@@ -429,14 +428,14 @@ const styles = stylex.create({
 		borderRadius: corner.control,
 		borderWidth: stroke.control,
 		borderStyle: "solid",
-		borderColor: { default: color.controlLine, ":focus": color.fg },
+		borderColor: { default: color.controlLine, ":focus-visible": color.focusRing },
 		backgroundColor: color.panel,
-		boxShadow: { default: "none", ":focus": `0 0 0 3px ${tint.fgWash}` },
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
-		outline: { default: "none", ":focus": "2px solid transparent" },
-		transitionProperty: "border-color, box-shadow",
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
+		outlineOffset: 0,
+		transitionProperty: "border-color",
 		transitionDuration: motion.fast,
 	},
 	choices: { display: "flex", flexDirection: "column", maxHeight: 240, overflowY: "auto", overscrollBehavior: "contain" },
@@ -1372,13 +1371,13 @@ const bar = stylex.create({
 		borderRadius: corner.control,
 		borderWidth: stroke.control,
 		borderStyle: "solid",
-		borderColor: { default: color.controlLine, ":focus": color.fg },
+		borderColor: { default: color.controlLine, ":focus-visible": color.focusRing },
 		backgroundColor: color.panel,
-		boxShadow: { default: "none", ":focus": `0 0 0 3px ${tint.fgWash}` },
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
-		outline: { default: "none", ":focus": "2px solid transparent" },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
+		outlineOffset: 0,
 	},
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
 	row: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: space.sm },

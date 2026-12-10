@@ -7,7 +7,6 @@ import { DateTime, Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { DateField } from "./DateField.ts"
 import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
-import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { anchorToField, calendarIconPath, chevronPath, focusById, focusInto, fromCalendarDay, pickerStyles, sheetBackdrop, toCalendarDay, todayMark } from "./dates/CalendarParts.ts"
 import { safeArea } from "./safeArea.stylex.ts"
@@ -66,7 +65,7 @@ const styles = stylex.create({
 		borderColor: {
 			default: color.controlLine,
 			":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.controlLine} 50%, ${color.fg})` },
-			":focus-visible": color.fg,
+			":focus-visible": color.focusRing,
 		},
 		borderRadius: corner.control,
 		backgroundColor: { default: color.panel, ":is([aria-expanded=true])": color.hover },
@@ -76,10 +75,10 @@ const styles = stylex.create({
 		textAlign: "start",
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
 		opacity: { default: 1, ":disabled": state.disabled },
-		outline: { default: "none", ":focus-visible": "2px solid transparent" },
-		boxShadow: { default: "none", ":focus-visible": `0 0 0 3px ${tint.focusRingStrong}` },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
+		outlineOffset: 0,
 		transform: { default: null, ":active:not(:disabled)": `scale(${motion.press})` },
-		transitionProperty: "border-color, box-shadow, transform",
+		transitionProperty: "border-color, transform",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,
 	},
