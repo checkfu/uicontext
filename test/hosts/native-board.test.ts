@@ -44,6 +44,20 @@ const lay = (play: Play.Play<any, any, any, any>) =>
 	})
 
 describe("board on native", () => {
+	it("hides a column from its menu, and the rail after the last column shows it again", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Board, { ...props, hiddenColumns: ["done"] })
+				yield* play.expect(role("heading", { name: "Done" })).toBeAbsent()
+				yield* play.expect(role("heading", { name: "Hidden columns" })).toExist()
+				yield* play.fire(role("button", { name: "Show Done, 0" }), "press", { x: 0, y: 0 })
+				expect(play.root.emitted).toContainEqual(BoardEvents.RequestedColumnVisibility({ group: "done", hidden: false }))
+				yield* play.fire(role("button", { name: "Doing options" }), "press", { x: 0, y: 0 })
+				yield* play.fire(role("menuitem", { name: "Hide column" }), "press", { x: 0, y: 0 })
+				expect(play.root.emitted).toContainEqual(BoardEvents.RequestedColumnVisibility({ group: "doing", hidden: true }))
+			}),
+		))
+
 	it("carries a card to another column with a long press and a pan, and asks for the edit", () =>
 		run(
 			Effect.gen(function* () {

@@ -56,7 +56,7 @@ export const RestyledBoard = Html.component({
 export const example = {
 	title: "Restyled",
 	description: "A variant, a token group and a slot: compact cards, narrower tinted columns, and an empty state of its own.",
-	order: 3,
+	order: 4,
 	stage: "fill",
 	uses: "button empty-state",
 }

@@ -39,6 +39,6 @@ export const SharedBoard = Html.component({
 export const example = {
 	title: "Read only",
 	description: "A board people can view but not change, with the Done column left out.",
-	order: 2,
+	order: 3,
 	stage: "fill",
 }

@@ -3,7 +3,8 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
-import { type BoardCardProperty, BoardEvents, BoardProps, type BoardLayout, layoutOf, lockedReason, planMove, shortTotal, shownValue, sumOf } from "../Board.core.ts"
+import { type BoardCardProperty, BoardEvents, BoardProps, type BoardLayout, columnMenuEntries, columnMenuPick, hiddenColumnsOf, layoutOf, lockedReason, planMove, shortTotal, shownValue, sumOf } from "../Board.core.ts"
+import { Menu } from "./Menu.ts"
 import { type Item, viewOf, visibleFields } from "../domain/Record.ts"
 import { Edit, formatValue, isEmpty, prunePending, recordName, shownEdit } from "../domain/RecordQuery.ts"
 import { labels, localeRead } from "../locale/labels.ts"
@@ -53,6 +54,8 @@ const BoardMessage = UiSchema.TaggedEnum({
 	PickedColumn: { group: Schema.String },
 	ClickedCreate: { group: Schema.String },
 	PressedShowMore: { group: Schema.String },
+	PickedColumnMenu: { group: Schema.String, event: MenuEvents },
+	PressedHiddenColumn: { group: Schema.String },
 	ClickedDismissRefusal: { request: Schema.String },
 	/** the finger left a card: after a long press with no move, its menu opens */
 	ReleasedCard: { item: Schema.String },
@@ -150,6 +153,10 @@ const styles = themed((t) => ({
 	over: { color: t.color.warning },
 	total: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	spacer: { flex: 1 },
+	rail: { width: 200, flexShrink: 0, gap: t.space.xxs, paddingTop: t.space.xs },
+	railTitle: { ...t.type.meta, color: t.color.muted, paddingHorizontal: t.space.sm, paddingBottom: t.space.xs },
+	railItem: { flexDirection: "row", alignItems: "center", gap: t.space.sm, minHeight: t.density.row, paddingHorizontal: t.space.sm, borderRadius: t.corner.control },
+	railLabel: { ...t.type.control, color: t.color.fg, flex: 1, minWidth: 0 },
 	add: { width: t.density.control, height: t.density.control, alignItems: "center", justifyContent: "center", borderRadius: t.corner.control },
 	pressed: { backgroundColor: t.color.hover },
 	cards: { flex: 1 },
@@ -277,6 +284,12 @@ export const Board = Native.component({
 			ClosedMove: () => $.evolve({ moving: null }),
 			PickedColumn: ({ group }) => (model.moving === null ? $.model : move(model.moving, group, undefined)),
 			ClickedCreate: ({ group }) => $.emit(BoardEvents.RequestedCreate({ group })),
+			PickedColumnMenu: ({ group, event }) => {
+				const pick = columnMenuPick(props, event)
+				if (pick === null || pick._tag === "Collapse") return $.model
+				return pick._tag === "Hide" ? $.emit(BoardEvents.RequestedColumnVisibility({ group, hidden: true })) : $.emit(BoardEvents.RequestedView({ view: pick.view }))
+			},
+			PressedHiddenColumn: ({ group }) => $.emit(BoardEvents.RequestedColumnVisibility({ group, hidden: false })),
 			PressedShowMore: ({ group }) => $.evolve({ shown: { ...model.shown, [group]: shownIn(model, group) + COLUMN_PAGE } }),
 			ClickedDismissRefusal: ({ request }) => $.evolve({ dismissed: [...model.dismissed, request].slice(-50) }),
 			// a card lifted and let go where it was opens its menu; the card stays up under it
@@ -416,6 +429,33 @@ export const Board = Native.component({
 
 		const marker = (key: string) => h.view.key(key).style(s.drop).prop("importantForAccessibility", "no")
 
+		const columnWords = {
+			collapse: t(h, "board.collapseColumn"),
+			hide: t(h, "board.hideColumn"),
+			sortBy: t(h, "board.sortBy"),
+			manual: t(h, "board.manualOrder"),
+			ascending: t(h, "board.ascending"),
+			descending: t(h, "board.descending"),
+		}
+		const hiddenColumns = hiddenColumnsOf(props)
+		// the columns the app hides wait after the last one, with their counts, to be shown again
+		const rail =
+			hiddenColumns.length > 0 &&
+			h.view.key("hidden-columns").style(s.rail).children(
+				h.text.style(s.railTitle).prop("role", "heading").children(t(h, "board.hiddenColumns")),
+				...hiddenColumns.map((g) =>
+					Pressable(h, { onPress: BoardMessage.PressedHiddenColumn({ group: g.value }), props: { ...pressFeedback(s.pressed) } })
+						.key(g.value || "none")
+						.style(s.railItem)
+						.prop("role", "button")
+						.prop("accessibilityLabel", t(h, "board.showLabel", { label: g.label }) + `, ${g.items.length}`)
+						.children(
+							g.glyph !== undefined && h.view.prop("importantForAccessibility", "no-hide-descendants").children(GlyphView(h, g.glyph)),
+							h.text.style(s.railLabel).prop("numberOfLines", 1).children(g.label),
+							h.text.style(s.headCount).children(String(g.items.length)),
+						),
+				),
+			)
 		const column = (c: BoardLayout["columns"][number]) => {
 			const group = c.group.value
 			const limit = props.limits?.[group]
@@ -444,6 +484,15 @@ export const Board = Native.component({
 							.children(limit === undefined ? String(c.items.length) : `${c.items.length}/${limit}`),
 						total !== undefined && h.text.style(s.total).children(total),
 						h.view.style(s.spacer),
+						Menu(h, {
+							key: `column-menu-${group}`,
+							props: { label: t(h, "board.columnOptions", { label: c.group.label }), iconOnly: true, size: "xs", emphasis: "ghost", entries: columnMenuEntries(props, columnWords, { collapse: false }) },
+							onEmit: {
+								RequestedPick: (event) => BoardMessage.PickedColumnMenu({ group, event: MenuEvents.RequestedPick(event) }),
+								RequestedToggle: (event) => BoardMessage.PickedColumnMenu({ group, event: MenuEvents.RequestedToggle(event) }),
+								RequestedPickRadio: (event) => BoardMessage.PickedColumnMenu({ group, event: MenuEvents.RequestedPickRadio(event) }),
+							},
+						}),
 						props.create !== undefined &&
 							props.readOnly === undefined &&
 							Pressable(h, { onPress: BoardMessage.ClickedCreate({ group }), props: { ...pressFeedback(s.pressed), hitSlop: 4 } })
@@ -522,7 +571,7 @@ export const Board = Native.component({
 						.on("layout", ({ layout: box }) => BoardMessage.MeasuredRow({ y: box.y }))
 						.on("scrollEndDrag", ({ x }) => BoardMessage.ScrolledRow({ x }))
 						.on("momentumScrollEnd", ({ x }) => BoardMessage.ScrolledRow({ x }))
-						.children(...layout.columns.map(column)),
+						.children(...layout.columns.map(column), rail),
 			carried(),
 			Sheet(h, {
 				key: "move",

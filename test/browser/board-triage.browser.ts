@@ -90,6 +90,7 @@ const Host = Html.component({
 						},
 						onEmit: {
 							RequestedNewChoice: () => undefined,
+							RequestedColumnVisibility: () => undefined,
 							RequestedEdit: (e) => Message.RequestedEditBoard(e),
 							RequestedOpen: ({ item }) => Message.RequestedOpenBoard({ item }),
 							RequestedCreate: () => undefined,

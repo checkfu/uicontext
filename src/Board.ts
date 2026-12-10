@@ -27,6 +27,7 @@ import { SelectionBar } from "./SelectionBar.ts"
 import { ChoicePicker, type ChoicePickerItem, choicePickerStyle, digitPick, NEW_CHOICE, newChoiceItem } from "./ChoicePicker.ts"
 import { ContextMenu, type ContextMenuArea, contextMenuClosed, ContextMenuState } from "./ContextMenu.ts"
 import { MenuEvents } from "./Menu.core.ts"
+import { Menu as ActionMenu } from "./Menu.ts"
 import { choiceEdits, recordMenuEntries, recordMenuPick } from "./RecordMenu.core.ts"
 import {
 	BusyMark,
@@ -69,7 +70,10 @@ import {
 	BoardEvents,
 	boardGroupBy,
 	BoardProps,
+	columnMenuEntries,
+	columnMenuPick,
 	heldPlacements,
+	hiddenColumnsOf,
 	layoutOf,
 	lockedReason,
 	planMove,
@@ -168,6 +172,9 @@ export const BoardMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ChangedCardMenu: { menu: ContextMenuState },
 	/** a pick in the right-click menu opened on `item` */
 	PickedCardMenu: { item: Schema.String, event: MenuEvents },
+	PickedColumnMenu: { group: Schema.String, event: MenuEvents },
+	/** a column in the hidden-columns rail was pressed: ask to show it */
+	ClickedHiddenColumn: { group: Schema.String },
 	RefusedEdits: { requests: Schema.Array(Schema.String) },
 	CompletedFocus: { found: Schema.Boolean, item: Schema.String, retry: Schema.Number },
 	CompletedWaitForPaint: { item: Schema.String, retry: Schema.Number },
@@ -425,6 +432,35 @@ const styles = stylex.create({
 		scrollPaddingInline: space.md,
 	},
 	boardCompact: { gap: space.md, padding: { default: space.md, [NARROW]: space.sm } },
+	// the hidden columns, after the last one
+	rail: {
+		display: "flex",
+		flexDirection: "column",
+		gap: space.xxs,
+		flexShrink: 0,
+		width: { default: 200, [NARROW]: "calc(100cqi - 56px)" },
+		scrollSnapAlign: "start",
+		paddingTop: space.xs,
+	},
+	railTitle: { margin: 0, paddingInline: space.sm, paddingBottom: space.xs, fontSize: font.sm, fontWeight: weight.medium, color: color.muted },
+	railItem: {
+		display: "flex",
+		alignItems: "center",
+		gap: space.sm,
+		minHeight: density.navRow,
+		paddingInline: space.sm,
+		borderWidth: 0,
+		borderRadius: corner.control,
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		textAlign: "start",
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
+		outlineOffset: { default: null, ":focus-visible": `calc(-1 * ${stroke.focus})` },
+	},
+	railLabel: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	column: {
 		display: "flex",
 		flexDirection: "column",
@@ -1131,6 +1167,19 @@ export const Board = /* @__PURE__ */ Html.component({
 			OpenedPeekRecord: () =>
 				model.peek === null ? $.model : $.emit(BoardEvents.RequestedOpen({ item: model.peek })),
 			ChangedCardMenu: ({ menu }) => $.evolve({ cardMenu: menu }),
+			PickedColumnMenu: ({ group, event }) => {
+				const pick = columnMenuPick(props, event)
+				if (pick === null) return $.model
+				switch (pick._tag) {
+					case "Collapse":
+						return $.evolve({ collapsed: model.collapsed.includes(group) ? model.collapsed : [...model.collapsed, group] })
+					case "Hide":
+						return $.emit(BoardEvents.RequestedColumnVisibility({ group, hidden: true }))
+					case "View":
+						return $.emit(BoardEvents.RequestedView({ view: pick.view }))
+				}
+			},
+			ClickedHiddenColumn: ({ group }) => $.emit(BoardEvents.RequestedColumnVisibility({ group, hidden: false })),
 			PickedCardMenu: ({ item, event }) => {
 				const cards = shortcutTargets(item, visibleSelection(model, layout)).flatMap((id) => layout.byId.get(id) ?? [])
 				const pick = recordMenuPick(event)
@@ -1434,6 +1483,14 @@ export const Board = /* @__PURE__ */ Html.component({
 					}
 
 					const totalField = props.total === undefined ? undefined : props.fields.find((f) => f.key === props.total)
+					const columnWords = {
+						collapse: t(h, "board.collapseColumn"),
+						hide: t(h, "board.hideColumn"),
+						sortBy: t(h, "board.sortBy"),
+						manual: t(h, "board.manualOrder"),
+						ascending: t(h, "board.ascending"),
+						descending: t(h, "board.descending"),
+					}
 					const columnView = (column: Column) => {
 						const { group, items } = column
 						const headingId = h.id("column", group.value)
@@ -1518,6 +1575,22 @@ export const Board = /* @__PURE__ */ Html.component({
 											})
 											.on("click", BoardMessage.ToggledColumn({ group: group.value }))
 											.children(h.span.attrs({ "aria-hidden": "true" }).children("⇤")),
+										ActionMenu(h, {
+											key: `column-menu-${group.value}`,
+											props: {
+												label: t(h, "board.columnOptions", { label: group.label }),
+												iconOnly: true,
+												size: "xs",
+												emphasis: "ghost",
+												align: "end",
+												entries: columnMenuEntries(props, columnWords, { collapse: true }),
+											},
+											onEmit: {
+												RequestedPick: (event) => BoardMessage.PickedColumnMenu({ group: group.value, event: MenuEvents.RequestedPick(event) }),
+												RequestedToggle: (event) => BoardMessage.PickedColumnMenu({ group: group.value, event: MenuEvents.RequestedToggle(event) }),
+												RequestedPickRadio: (event) => BoardMessage.PickedColumnMenu({ group: group.value, event: MenuEvents.RequestedPickRadio(event) }),
+											},
+										}),
 										canAdd &&
 											h.button
 												.attrs({
@@ -1566,10 +1639,32 @@ export const Board = /* @__PURE__ */ Html.component({
 							)
 					}
 
+					const hiddenColumns = hiddenColumnsOf(props)
+					// the columns the app hides wait here, with their counts, to be shown again
+					const rail =
+						hiddenColumns.length > 0 &&
+						h.aside.attrs({ "aria-labelledby": h.id("hidden-columns"), ...sx(styles.rail) }).children(
+							h.h3.attrs({ id: h.id("hidden-columns"), ...sx(styles.railTitle) }).children(t(h, "board.hiddenColumns")),
+							...hiddenColumns.map((group) =>
+								h.button
+									.key(group.value || ":none")
+									.attrs({
+										type: "button",
+										"aria-label": t(h, "board.showLabelCountlabel", { label: group.label, countLabel: countLabel(h, group.items.length, "card", localeOf(h, props.locale)) }),
+										...sx(styles.railItem),
+									})
+									.on("click", BoardMessage.ClickedHiddenColumn({ group: group.value }))
+									.children(
+										group.glyph !== undefined && GlyphView(h, group.glyph),
+										h.span.attrs(sx(styles.railLabel)).children(group.label),
+										h.span.attrs({ "aria-hidden": "true", ...sx(styles.count) }).children(String(group.items.length)),
+									),
+							),
+						)
 					const columns = h.div
 							.attrs({ role: "group", "aria-label": props.label, "data-board": "", ...sx(styles.board, compact && styles.boardCompact) })
 							.on("keydown", boardKeys, { preventDefault: true })
-							.children(...layout.columns.map(columnView))
+							.children(...layout.columns.map(columnView), rail)
 					return h.div.attrs(sx(styles.menuHost)).children(
 						// with no card to show, the caller's own empty state, when it passes `slots.empty`, replaces the columns
 						layout.order.length === 0 && h.div.attrs(sx(slot.box)).children(h.slots.empty),
