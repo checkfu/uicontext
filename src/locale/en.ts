@@ -153,6 +153,7 @@ import { meterLabels } from "./en/meter.ts"
 import { modePickerLabels } from "./en/modePicker.ts"
 import { agentPickerLabels } from "./en/agentPicker.ts"
 import { environmentPickerLabels } from "./en/environmentPicker.ts"
+import { settingCardLabels } from "./en/settingCard.ts"
 import { modelPickerLabels } from "./en/modelPicker.ts"
 import { multiSelectLabels } from "./en/multiSelect.ts"
 import { navLabels } from "./en/nav.ts"
@@ -430,6 +431,7 @@ export const en = {
 	...modePickerLabels,
 	...agentPickerLabels,
 	...environmentPickerLabels,
+	...settingCardLabels,
 	...modelPickerLabels,
 	...multiSelectLabels,
 	...navLabels,

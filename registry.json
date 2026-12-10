@@ -1425,6 +1425,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/sessionTimeout.ts"
         },
         {
+          "path": "src/locale/en/settingCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/settingCard.ts"
+        },
+        {
           "path": "src/locale/en/settings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/settings.ts"
@@ -2843,6 +2848,11 @@
           "path": "src/locale/en/sessionTimeout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sessionTimeout.ts"
+        },
+        {
+          "path": "src/locale/en/settingCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/settingCard.ts"
         },
         {
           "path": "src/locale/en/settings.ts",
@@ -4270,6 +4280,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/sessionTimeout.ts"
         },
         {
+          "path": "src/locale/en/settingCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/settingCard.ts"
+        },
+        {
           "path": "src/locale/en/settings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/settings.ts"
@@ -5693,6 +5708,11 @@
           "path": "src/locale/en/sessionTimeout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sessionTimeout.ts"
+        },
+        {
+          "path": "src/locale/en/settingCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/settingCard.ts"
         },
         {
           "path": "src/locale/en/settings.ts",
@@ -7123,6 +7143,11 @@
           "path": "src/locale/en/sessionTimeout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sessionTimeout.ts"
+        },
+        {
+          "path": "src/locale/en/settingCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/settingCard.ts"
         },
         {
           "path": "src/locale/en/settings.ts",
@@ -37227,6 +37252,113 @@
       ]
     },
     {
+      "name": "setting-card",
+      "type": "registry:item",
+      "title": "Setting Card",
+      "description": "A live setting inside an agent's answer: one switch or choice, how saving went, and a way to the full settings.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/menu",
+        "checkfu/uicontext/switch"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
+          "path": "src/SettingCard.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SettingCard.core.ts"
+        },
+        {
+          "path": "src/SettingCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SettingCard.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/settingCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/settingCard.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "flow-diagram",
       "type": "registry:item",
       "title": "Flow Diagram",
@@ -45399,6 +45531,16 @@
           "target": "~/src/ui/uicontext/components/SessionTimeout.ts"
         },
         {
+          "path": "src/SettingCard.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SettingCard.core.ts"
+        },
+        {
+          "path": "src/SettingCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SettingCard.ts"
+        },
+        {
           "path": "src/SettingList.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/SettingList.core.ts"
@@ -48047,6 +48189,11 @@
           "path": "src/locale/en/sessionTimeout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sessionTimeout.ts"
+        },
+        {
+          "path": "src/locale/en/settingCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/settingCard.ts"
         },
         {
           "path": "src/locale/en/settings.ts",
@@ -57305,6 +57452,169 @@
           "path": "src/native/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "setting-card-native",
+      "type": "registry:item",
+      "title": "Setting Card for Effect UI Native",
+      "description": "The setting card for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
+          "path": "src/SettingCard.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SettingCard.core.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/layout/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/settingCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/settingCard.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/BarActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/BarActions.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Menu.ts"
+        },
+        {
+          "path": "src/native/SettingCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SettingCard.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/Switch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Switch.ts"
         },
         {
           "path": "src/native/Theme.ts",
