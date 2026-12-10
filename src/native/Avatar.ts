@@ -127,7 +127,8 @@ export const Avatar = <M>(h: Native.H<M>, options: AvatarOptions) => {
 		.children(
 			agent
 				? PathIcon(h, `${agentMark}${agentSpark}`, { size: dims.mark, fill: ink })
-				: h.text.style({ ...s.initials, fontSize: dims.font, color: ink }).prop("numberOfLines", 1).children(initials(options.name)),
+				// initials fill a circle of a fixed size: the reader's text size would push them out of it
+				: h.text.style({ ...s.initials, fontSize: dims.font, color: ink }).prop("numberOfLines", 1).prop("allowFontScaling", false).children(initials(options.name)),
 			options.image === undefined ? null : (image as Native.Element<M, never, {}, "avatarImage">).style(s.image).prop("source", [{ uri: options.image }]),
 		)
 	const root = h.view

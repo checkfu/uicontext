@@ -50,6 +50,9 @@ export interface SegmentedControlOptions<M> {
 	readonly testID?: string
 }
 
+// segments share one row's width: past this text size their words would be cut short
+const SEGMENT_TEXT_MAX = 1.3
+
 const styles = themed((t) => ({
 	root: {
 		flexDirection: "row",
@@ -210,9 +213,9 @@ const Segments = Native.component({
 						.prop("testID", p.testID === undefined ? undefined : `${p.testID}-${segment.value}`)
 						.on("layout", ({ layout }) => SegmentsMessage.Measured({ value: segment.value, x: layout.x, width: layout.width }))
 						.children(
-							segment.icon !== undefined && h.text.style(s.icon).prop("importantForAccessibility", "no").children(segment.icon),
-							h.text.style({ ...s.text, ...(p.small ? s.textSmall : {}), ...(picked ? s.textPicked : {}) }).prop("numberOfLines", 1).children(segment.label),
-							counted && h.text.style(s.count).children(formatNumber(segment.count!)),
+							segment.icon !== undefined && h.text.style(s.icon).prop("importantForAccessibility", "no").prop("maxFontSizeMultiplier", SEGMENT_TEXT_MAX).children(segment.icon),
+							h.text.style({ ...s.text, ...(p.small ? s.textSmall : {}), ...(picked ? s.textPicked : {}) }).prop("numberOfLines", 1).prop("maxFontSizeMultiplier", SEGMENT_TEXT_MAX).children(segment.label),
+							counted && h.text.style(s.count).prop("maxFontSizeMultiplier", SEGMENT_TEXT_MAX).children(formatNumber(segment.count!)),
 						)
 				}),
 			)

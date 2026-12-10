@@ -184,6 +184,9 @@ describe("native form controls", () => {
 				expect(styleOf(fit.root.get(Locator.testId("view-list"))).paddingHorizontal).toBe(light.space.lg)
 				const full = yield* Play.make(Form, { full: true })
 				expect(styleOf(full.root.get(Locator.testId("view-list"))).paddingHorizontal).toBe(light.space.xs)
+				// and at a large text size their words grow only so far
+				const label = Locator.elements(full.root.get(Locator.testId("view-list"))).find((n) => n.tag === "text")!
+				expect(styleOf(label).maxFontSizeMultiplier).toBeLessThanOrEqual(1.3)
 			}),
 		))
 
