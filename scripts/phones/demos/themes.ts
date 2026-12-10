@@ -4,7 +4,7 @@ import { Schema } from "effect"
 import { Button } from "../../../src/native/Button.ts"
 import { SegmentedControl } from "../../../src/native/SegmentedControl.ts"
 import { Switch } from "../../../src/native/Switch.ts"
-import { defineTheme, themed, themeOf, ThemeProvider, themeSource } from "../../../src/native/Theme.ts"
+import { defineTheme, themed, themeOf, ThemeProvider, type ThemeProviderProps, themeSource } from "../../../src/native/Theme.ts"
 import { padded } from "../demo.ts"
 
 // One theme object, as the browser's createAppTheme takes it: an accent, or an accent and a feel.
@@ -15,8 +15,6 @@ const roomyTeal = defineTheme({
 	space: { md: "12px", lg: "16px", xl: "24px" },
 	typography: { bodySize: "15px", bodyLineHeight: "22px", controlSize: "15px", cardTitleSize: "17px" },
 })
-const themes = { default: undefined, teal, roomy: roomyTeal } as const
-type Pick = keyof typeof themes
 
 const styles = themed((t) => ({
 	stack: { gap: t.space.xl },
@@ -46,9 +44,17 @@ const Card = Native.component({ name: "ThemedCard", props: Schema.Struct({}), mo
 	},
 })
 
+// a provider is drawn by a component, as an app's root draws it; each theme its own, so a pick starts the card afresh
+const preview = (name: string, props: ThemeProviderProps) => Native.component({ name, model: Schema.Struct({}), message: Schema.Never }).make({
+	init: () => ({}),
+	update: ($) => $.model,
+	view: (h) => ThemeProvider(h, { props, view: () => Card(h, { props: {} }) }),
+})
+const previews = { default: preview("DefaultThemePreview", {}), teal: preview("TealThemePreview", { theme: teal }), roomy: preview("RoomyThemePreview", { theme: roomyTeal }) }
+type Pick = keyof typeof previews
+
 export default padded((h, s) => {
 	const pick = s.get("theme", "teal") as Pick
-	const theme = themes[pick]
 	return h.view.style(styles(themeOf(h)).stack).children(
 		SegmentedControl(h, {
 			label: "Theme",
@@ -56,6 +62,6 @@ export default padded((h, s) => {
 			options: [{ value: "default", label: "Default" }, { value: "teal", label: "Teal" }, { value: "roomy", label: "Teal, roomy" }],
 			onChange: s.set("theme"),
 		}),
-		ThemeProvider(h, { key: pick, props: theme === undefined ? {} : { theme }, view: () => Card(h, { key: pick, props: {} }) }),
+		previews[pick](h, {}),
 	)
 })

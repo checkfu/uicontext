@@ -9,7 +9,8 @@ import { Button, type ButtonOptions } from "../../src/native/Button.ts"
 import { Sheet, type SheetOptions } from "../../src/native/Sheet.ts"
 import { Switch, type SwitchOptions } from "../../src/native/Switch.ts"
 import { TextField, type TextFieldOptions } from "../../src/native/TextField.ts"
-import { themeFor, themeSource } from "../../src/native/Theme.ts"
+import { themeFor, type ThemeProviderProps, themeSource } from "../../src/native/Theme.ts"
+import type { AppThemeOptions } from "../../src/AppTheme.ts"
 import type { SheetOptions as WebSheetOptions } from "../../src/Sheet.ts"
 import type { SwitchOptions as WebSwitchOptions } from "../../src/Switch.ts"
 import type { TurnFooterOptions as WebTurnFooterOptions } from "../../src/TurnFooter.ts"
@@ -37,6 +38,8 @@ parity<Accepts<SwitchOptions<never>, Omit<WebSwitchOptions<never>, "name" | "val
 parity<Accepts<Omit<TextFieldOptions<never>, "value" | "onChange">, Omit<WebFieldOptions, "id" | "layout" | "group" | "labelStyle" | "style" | "status" | "reserveError">>>(true)
 // a phone opens its own sheet from a press, needs no direction for a swipe, and has no keyboard map or StyleX
 parity<Accepts<Omit<SheetOptions<never>, "children">, Omit<WebSheetOptions<never, [], []>, "trigger" | "direction" | "onKeyDown" | "style" | "children" | "footer">>>(true)
+// the theme a phone lays over its language is the object the browser's createAppTheme takes
+parity<Accepts<NonNullable<ThemeProviderProps["theme"]>, AppThemeOptions>>(true)
 
 // the same options on both
 parity<Accepts<TurnFooterOptions<never>, WebTurnFooterOptions<never>>>(true)
