@@ -30,7 +30,7 @@ import { changeOf, describeChange } from "../../../../domain/EditHistory.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { SaveOnLeave } from "../../../shared/leave.ts"
-import { commandId, commandOf, issueCommands, navigationCommands, relatedValue } from "../../commands.ts"
+import { commandId, commandOf, issueCommands, joinCommands, navigationCommands, relatedValue } from "../../commands.ts"
 import { changeToast, PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { commentCount, editSaid, unrelatedValue, type IssueDetail, issueCopyActions, issueFieldsFor, type IssueNotFound, issuePanel, type IssueRefused, IssuesTag, issueShortcuts, me, meActor, members, statusGlyph, TriageDecision } from "../../domain/Issue.ts"
@@ -678,7 +678,9 @@ export const IssuePageNoDeps = Html.component({
 			TrackerCommands(h, {
 				placeholder: issue === undefined ? "Jump to a view or an issue…" : "Change this issue, or jump anywhere…",
 				context: issue === undefined ? null : `${issue.id} ${issue.title}`,
-				commands: [...(issue === undefined ? [] : issueCommands(issue, fields, issues, canArchive(states, issue) ? "archive" : isArchived(issue) ? "unarchive" : null)), ...navigationCommands(issues, views, workspace, h.props.now)],
+				commands: issue === undefined
+					? navigationCommands(issues, views, workspace, h.props.now)
+					: joinCommands(issueCommands(issue, fields, issues, canArchive(states, issue) ? "archive" : isArchived(issue) ? "unarchive" : null), navigationCommands(issues, views, workspace, h.props.now)),
 				onCommand: (id) => IssuePageMessage.RequestedCommand({ id }),
 			}),
 		)] }))
