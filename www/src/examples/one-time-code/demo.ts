@@ -5,7 +5,7 @@ import { Effect, Redacted, Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
 import { OneTimeCode } from "../../../../src/OneTimeCode.ts"
 import { sx, liveRegion } from "../../../../src/Sx.ts"
-import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space, tracking } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	card: {
@@ -21,7 +21,7 @@ const styles = stylex.create({
 		borderRadius: corner.card,
 		backgroundColor: color.panel,
 	},
-	title: { margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em", color: color.fg },
+	title: { margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: tracking.title, color: color.fg },
 	text: { margin: 0, fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 	done: { margin: 0, fontSize: font.sm, color: color.success },
 	resend: { justifySelf: "start" },

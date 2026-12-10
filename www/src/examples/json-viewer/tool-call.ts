@@ -2,11 +2,11 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { JsonViewer } from "../../../../src/JsonViewer.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, font, space, tracking } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	grid: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 18rem), 1fr))", gap: space.lg, inlineSize: "100%" },
-	label: { margin: 0, marginBlockEnd: space.xs, fontSize: font.xs, fontWeight: 600, color: color.muted, textTransform: "uppercase", letterSpacing: "0.04em" },
+	label: { margin: 0, marginBlockEnd: space.xs, fontSize: font.xs, fontWeight: 600, color: color.muted, textTransform: "uppercase", letterSpacing: tracking.caps },
 })
 
 const input = { query: "status:open priority:high", project: "ENG", limit: 50, fields: ["id", "title", "assignee", "updated"] }

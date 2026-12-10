@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { RunSummary, type RunReceipt } from "../../../../src/RunSummary.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, font, leading, space } from "../../../../src/tokens.stylex.ts"
 
 export const example = {
 	title: "A finished run",
@@ -24,7 +24,7 @@ const Message = UiSchema.TaggedEnum({ ToggledRun: { open: Schema.Boolean } })
 
 const styles = stylex.create({
 	frame: { display: "flex", flexDirection: "column", gap: space.md, width: "min(100%, 36rem)" },
-	reply: { margin: 0, fontSize: font.base, lineHeight: 1.6, color: color.fg },
+	reply: { margin: 0, fontSize: font.base, lineHeight: leading.prose, color: color.fg },
 })
 
 export const FinishedRun = Html.component({

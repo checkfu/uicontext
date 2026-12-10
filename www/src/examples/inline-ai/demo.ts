@@ -6,7 +6,7 @@ import { Button } from "../../../../src/Button.ts"
 import { InlineAi, type InlineAiPreset, InlineAiStatus } from "../../../../src/InlineAi.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { tint } from "../../../../src/tints.stylex.ts"
-import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, leading, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	page: {
@@ -22,7 +22,7 @@ const styles = stylex.create({
 		borderColor: color.line,
 		backgroundColor: color.panel,
 	},
-	text: { margin: 0, fontSize: font.lg, lineHeight: 1.6, color: color.fg },
+	text: { margin: 0, fontSize: font.lg, lineHeight: leading.prose, color: color.fg },
 	selected: { backgroundColor: tint.accentStrong, borderRadius: corner.tag },
 	ask: { justifySelf: "start" },
 })

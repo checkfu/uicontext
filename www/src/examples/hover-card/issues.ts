@@ -5,10 +5,10 @@ import { Schema } from "effect"
 import { Badge } from "../../../../src/Badge.ts"
 import { HoverCard, hoverCardClosed, HoverCardState } from "../../../../src/HoverCard.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, font, leading, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	list: { margin: 0, paddingInlineStart: space.xl, display: "grid", gap: space.sm, maxInlineSize: "34rem", fontSize: font.base, lineHeight: 1.5 },
+	list: { margin: 0, paddingInlineStart: space.xl, display: "grid", gap: space.sm, maxInlineSize: "34rem", fontSize: font.base, lineHeight: leading.body },
 	card: { display: "grid", gap: space.sm },
 	top: { display: "flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	title: { fontWeight: 600, overflowWrap: "anywhere" },

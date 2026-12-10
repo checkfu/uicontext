@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { DatePicker } from "../../../../src/DatePicker.ts"
 import { DatePeriod } from "../../../../src/dates/Periods.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, font, space, tracking } from "../../../../src/tokens.stylex.ts"
 
 // A project's target: a day, or a looser month, quarter, half or year. The value is the span's last
 // day, so targets still sort; the period says how to show it.
@@ -15,7 +15,7 @@ const today = "2026-12-02"
 const styles = stylex.create({
 	card: { display: "grid", gap: space.lg, inlineSize: "min(100%, 22rem)" },
 	key: { margin: 0, fontSize: font.xs, color: color.muted },
-	title: { margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em" },
+	title: { margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: tracking.title },
 })
 
 const Message = UiSchema.TaggedEnum({ PickedTarget: { value: Schema.NullOr(Schema.String), period: Schema.optional(DatePeriod) } })

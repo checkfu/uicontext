@@ -8,7 +8,7 @@ import { addRow, fieldId, focusField, make, moveRow, removeRow } from "../../../
 import { FormActions } from "../../../../src/forms/FormLayout.ts"
 import { RepeatingFields, rowLabel } from "../../../../src/forms/RepeatingFields.ts"
 import { sx, liveRegion } from "../../../../src/Sx.ts"
-import { color, font, space, density } from "../../../../src/tokens.stylex.ts"
+import { color, font, space, density, tracking } from "../../../../src/tokens.stylex.ts"
 
 // An invoice's line items: a description, a quantity and a unit price each, with the amount per line
 // and the totals worked out as you type. Quantities and prices are typed as text and decoded to
@@ -52,7 +52,7 @@ const Message = UiSchema.TaggedEnum({
 const styles = stylex.create({
 	form: { display: "grid", gap: space.xl, inlineSize: "min(100%, 44rem)" },
 	head: { display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: space.md },
-	title: { margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em" },
+	title: { margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: tracking.title },
 	meta: { margin: 0, fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	// on a narrow card the amount reads as one line under the fields: "Amount   $4,800.00"
 	amount: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm, minInlineSize: 0 },

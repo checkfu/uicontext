@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Detail } from "../../../../src/Detail.ts"
 import { Item } from "../../../../src/Property.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color } from "../../../../src/tokens.stylex.ts"
+import { color, leading } from "../../../../src/tokens.stylex.ts"
 import { issueFields, issues } from "../_shared/issues.ts"
 import { only } from "../../../../src/Emit.ts"
 
@@ -14,7 +14,7 @@ import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
 	frame: { inlineSize: "100%" },
-	body: { margin: 0, color: color.muted, lineHeight: 1.6 },
+	body: { margin: 0, color: color.muted, lineHeight: leading.prose },
 })
 
 const Message = UiSchema.TaggedEnum({ RequestedRestore: {} })

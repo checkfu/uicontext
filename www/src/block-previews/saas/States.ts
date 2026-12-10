@@ -7,7 +7,7 @@ import { PathIcon, userIcon } from "../../../../src/blocks/saas/Icons.ts"
 import { type Notice, NotificationCenter } from "../../../../src/blocks/saas/NotificationCenter.ts"
 import { Mark } from "../../../../src/Glyph.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, font, space, family } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space, family, tracking } from "../../../../src/tokens.stylex.ts"
 import { previewState, worstCase } from "./sample.ts"
 
 // ---------------------------------------------------------------------------
@@ -77,7 +77,7 @@ const grid = stylex.create({
 	root: { containerType: "inline-size", padding: space.xl },
 	grid: { display: "grid", gap: space.xl, gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 760px)": "repeat(2, minmax(0, 1fr))" } },
 	cell: { display: "grid", gap: space.sm, minWidth: 0 },
-	caption: { margin: 0, fontSize: font.xs, fontWeight: 600, color: color.muted, letterSpacing: "0.04em", textTransform: "uppercase" },
+	caption: { margin: 0, fontSize: font.xs, fontWeight: 600, color: color.muted, letterSpacing: tracking.caps, textTransform: "uppercase" },
 	panel: { borderRadius: corner.modal, backgroundColor: color.panel, borderWidth: 1, borderStyle: "solid", borderColor: color.line, padding: space.lg },
 })
 

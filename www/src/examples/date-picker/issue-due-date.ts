@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { DatePicker } from "../../../../src/DatePicker.ts"
 import { epochDay } from "../../../../src/dates/DateMath.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, font, space, tracking } from "../../../../src/tokens.stylex.ts"
 
 // An issue's due date. Type it, pick it, or write "next fri" in the calendar's box. The hint under
 // the field says how far away it is, from the app's today.
@@ -15,7 +15,7 @@ const today = "2026-12-02"
 const styles = stylex.create({
 	card: { display: "grid", gap: space.lg, inlineSize: "min(100%, 22rem)" },
 	key: { margin: 0, fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
-	title: { margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em" },
+	title: { margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: tracking.title },
 })
 
 const Message = UiSchema.TaggedEnum({ PickedDue: { value: Schema.NullOr(Schema.String) } })

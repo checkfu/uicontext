@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Checklist } from "../../../../src/AgentPlan.ts"
 import { Thinking } from "../../../../src/Stream.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, leading, space } from "../../../../src/tokens.stylex.ts"
 
 export const example = {
 	title: "An assistant's live plan",
@@ -14,7 +14,7 @@ export const example = {
 
 const styles = stylex.create({
 	column: { display: "flex", flexDirection: "column", gap: space.md, width: "min(100%, 34rem)" },
-	text: { margin: 0, fontSize: font.base, lineHeight: 1.55, color: color.fg },
+	text: { margin: 0, fontSize: font.base, lineHeight: leading.body, color: color.fg },
 	card: { paddingBlock: space.sm, paddingInline: space.lg, borderRadius: corner.card, borderWidth: 1, borderStyle: "solid", borderColor: color.line },
 })
 

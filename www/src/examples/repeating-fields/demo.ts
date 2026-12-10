@@ -9,7 +9,7 @@ import { addRow, fieldId, focusField, make, moveRow, removeRow } from "../../../
 import { ErrorSummary, FormActions } from "../../../../src/forms/FormLayout.ts"
 import { RepeatingFields, rowLabel } from "../../../../src/forms/RepeatingFields.ts"
 import { sx, liveRegion } from "../../../../src/Sx.ts"
-import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space, tracking } from "../../../../src/tokens.stylex.ts"
 
 // Invite teammates: an email and a role for each, up to ten at a time. Rows are added, removed and
 // reordered; an address that's in the list twice is caught before sending, and one that's already
@@ -83,7 +83,7 @@ class SendInvites extends Command.Service<SendInvites>()("example/SendInvites", 
 
 const styles = stylex.create({
 	form: { display: "grid", gap: space.xl, inlineSize: "min(100%, 40rem)" },
-	title: { margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em" },
+	title: { margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: tracking.title },
 	lead: { margin: 0, marginBlockStart: space.xs, fontSize: font.sm, color: color.muted },
 	sent: { margin: 0, paddingBlock: space.sm, paddingInline: space.md, borderRadius: corner.control, backgroundColor: `color-mix(in srgb, ${color.success} 10%, ${color.panel})`, color: color.success, fontSize: font.sm },
 })

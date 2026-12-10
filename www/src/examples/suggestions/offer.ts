@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Suggest, SuggestStatus } from "../../../../src/Suggest.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, font, space, family } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, leading, space, family } from "../../../../src/tokens.stylex.ts"
 import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
@@ -16,7 +16,7 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 		fontFamily: family.mono,
 		fontSize: font.xs,
-		lineHeight: 1.6,
+		lineHeight: leading.prose,
 		overflowX: "auto",
 		whiteSpace: "pre",
 	},

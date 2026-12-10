@@ -26,7 +26,7 @@ import { waitAttrs } from "./stage.ts"
 import { PreviewSkeleton } from "./PreviewSkeleton.ts"
 import { pill } from "./controls.ts"
 import { whenAppearance } from "./appearance.ts"
-import { color, family, motion, weight } from "../../src/tokens.stylex.ts"
+import { color, family, leading, motion, tracking, weight } from "../../src/tokens.stylex.ts"
 import { tone } from "./site.stylex.ts"
 
 // While the next page's code loads, a thin bar over the top edge says the click registered. It is
@@ -76,7 +76,7 @@ const shell = stylex.create({
 		color: color.fg,
 		fontFamily: family.sans,
 		fontSize: "0.9375rem",
-		lineHeight: 1.6,
+		lineHeight: leading.prose,
 		fontFeatureSettings: '"cv11", "ss01"',
 		// for the few global rules in base.css: focus rings, selection, the block preview frame
 		"--ink": color.fg,
@@ -106,7 +106,7 @@ const shell = stylex.create({
 const notFound = stylex.create({
 	root: { display: "grid", justifyItems: "center", textAlign: "center", width: "min(100% - 2 * var(--gutter), var(--shell))", marginInline: "auto", gap: "1rem", paddingBlock: "6rem" },
 	code: { color: color.muted, fontFamily: family.mono, fontSize: "0.875rem", fontWeight: weight.medium, lineHeight: "normal" },
-	title: { fontSize: "2rem", lineHeight: 1.2, letterSpacing: "-0.025em", fontWeight: weight.semibold },
+	title: { fontSize: "2rem", lineHeight: leading.title, letterSpacing: tracking.display, fontWeight: weight.semibold },
 	text: { color: color.muted },
 })
 
@@ -135,8 +135,8 @@ const header = stylex.create({
 		gap: "0.5rem",
 		flexShrink: 0,
 		fontSize: "0.9375rem",
-		lineHeight: 1,
-		letterSpacing: "-0.02em",
+		lineHeight: leading.solid,
+		letterSpacing: tracking.display,
 		fontWeight: weight.semibold,
 		textDecoration: "none",
 	},
@@ -234,7 +234,7 @@ const sheet = stylex.create({
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 	},
-	title: { fontWeight: weight.semibold, fontSize: "0.9375rem", letterSpacing: "-0.01em" },
+	title: { fontWeight: weight.semibold, fontSize: "0.9375rem", letterSpacing: tracking.title },
 	body: {
 		flex: 1,
 		overflow: "auto",
@@ -279,7 +279,7 @@ const footer = stylex.create({
 		gap: "2rem",
 	},
 	brand: { display: "grid", gap: "0.75rem", alignContent: "start" },
-	line: { maxWidth: "22rem", color: color.muted, fontSize: "0.8125rem", lineHeight: 1.6 },
+	line: { maxWidth: "22rem", color: color.muted, fontSize: "0.8125rem", lineHeight: leading.prose },
 	links: { display: "grid", gap: "1.5rem" },
 	group: { display: "grid", gap: "0.5rem", alignContent: "start" },
 	heading: { fontSize: "0.75rem", fontWeight: weight.medium, color: color.muted, marginBottom: "0.25rem" },

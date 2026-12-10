@@ -870,6 +870,11 @@ export default [
 		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN, ON_FILL, FOCUS_WIDTH, FOCUS_GAP, FOCUS_HALO, ...DISABLED, LOOP_SPEED, LEADING, TRACKING] },
 	},
 	{
+		// the site and its examples set type from the same roles
+		files: ["www/src/**/*.ts"],
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, FOCUS_WIDTH, LEADING, TRACKING] },
+	},
+	{
 		files: ["src/templates/**/*.ts"],
 		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, DOCUMENT_QUERY, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN, ON_FILL, FOCUS_WIDTH, FOCUS_GAP, FOCUS_HALO, ...DISABLED, LOOP_SPEED, LEADING, TRACKING] },
 	},

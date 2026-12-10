@@ -16,7 +16,7 @@ import { Slider } from "../../../src/Slider.ts"
 import { sx } from "../../../src/Sx.ts"
 import { scheme } from "../../../src/themes.stylex.ts"
 import { tint } from "../../../src/tints.stylex.ts"
-import { color, corner, density, font, motion, space, family, stroke } from "../../../src/tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, family, stroke, tracking } from "../../../src/tokens.stylex.ts"
 import { CodeBlock } from "../CodeBlock.ts"
 import { Icon } from "../icons.ts"
 import { formatRatio, level, normalizeHex } from "./color.ts"
@@ -474,7 +474,7 @@ const styles = stylex.create({
 		outlineOffset: stroke.focusGap,
 	},
 	presetOn: { borderColor: color.fg, boxShadow: `inset 0 0 0 1px ${color.fg}` },
-	presetName: { maxWidth: "100%", lineHeight: 1.2, textAlign: "center", textWrap: "balance" },
+	presetName: { maxWidth: "100%", lineHeight: leading.title, textAlign: "center", textWrap: "balance" },
 	presetDots: { display: "flex" },
 	// an inner edge, so a dark dot still shows on a dark tile
 	dot: { width: 14, height: 14, borderRadius: corner.pill, boxShadow: `0 0 0 1.5px ${color.panel}, inset 0 0 0 1px ${tint.fgSoft}`, flexShrink: 0 },
@@ -589,8 +589,8 @@ const styles = stylex.create({
 	},
 	main: { display: "grid", gap: space.xl, minWidth: 0, padding: { default: space.xl, "@media (min-width: 901px)": space.xxl }, paddingBottom: { default: "88px", "@media (min-width: 901px)": space.xxl } },
 	intro: { display: "flex", flexWrap: "wrap", alignItems: "end", justifyContent: "space-between", gap: space.lg },
-	title: { margin: 0, fontSize: font.xxl, fontWeight: 600, letterSpacing: "-0.02em", color: color.fg },
-	lede: { margin: 0, marginTop: space.xs, maxWidth: "60ch", color: color.muted, fontSize: font.base, lineHeight: 1.5 },
+	title: { margin: 0, fontSize: font.xxl, fontWeight: 600, letterSpacing: tracking.display, color: color.fg },
+	lede: { margin: 0, marginTop: space.xs, maxWidth: "60ch", color: color.muted, fontSize: font.base, lineHeight: leading.body },
 	stagesFrame: { containerType: "inline-size", minWidth: 0 },
 	stages: {
 		display: "grid",
@@ -638,7 +638,7 @@ const styles = stylex.create({
 	sheet: { maxHeight: "72dvh" },
 	exportFrame: { minWidth: 0, paddingInline: space.xxl, paddingTop: space.lg, paddingBottom: space.xxl },
 	exportBody: { display: "grid", gap: space.lg, minWidth: 0, maxHeight: "min(62dvh, 600px)", overflowY: "auto", overscrollBehavior: "contain", paddingTop: space.lg },
-	exportLead: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5, maxWidth: "60ch" },
+	exportLead: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: leading.body, maxWidth: "60ch" },
 	steps: { display: "grid", gap: space.lg, margin: 0, paddingInlineStart: space.xl, color: color.fg, fontSize: font.sm },
 	step: { display: "grid", gap: space.sm, minWidth: 0 },
 	code: { fontFamily: family.mono, fontSize: "0.92em" },

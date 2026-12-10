@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../src/Sx.ts"
 import type { Style } from "../../src/Sx.ts"
-import { color } from "../../src/tokens.stylex.ts"
+import { color, leading } from "../../src/tokens.stylex.ts"
 import type { Line } from "./Highlight.ts"
 import { syntax } from "./site.stylex.ts"
 
@@ -19,7 +19,7 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 		color: color.fg,
 		fontSize: "0.8125rem",
-		lineHeight: 1.7,
+		lineHeight: leading.prose,
 		tabSize: 2,
 		counterReset: "line",
 		scrollbarWidth: "thin",

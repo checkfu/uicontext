@@ -4,11 +4,11 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Reaction, Reactions, toggleReaction } from "../../../../src/Reactions.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, font, leading, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	frame: { display: "grid", gap: space.md, inlineSize: "min(100%, 30rem)" },
-	text: { margin: 0, fontSize: font.base, lineHeight: 1.6, color: color.fg },
+	text: { margin: 0, fontSize: font.base, lineHeight: leading.prose, color: color.fg },
 	meta: { fontSize: font.sm, color: color.faint },
 })
 

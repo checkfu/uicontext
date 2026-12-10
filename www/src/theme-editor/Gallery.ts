@@ -10,7 +10,7 @@ import { FormField, Input } from "../../../src/FormControls.ts"
 import { SegmentedControl } from "../../../src/SegmentedControl.ts"
 import { Switch } from "../../../src/Switch.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, font, space, tracking } from "../../../src/tokens.stylex.ts"
 import { SignInPreview } from "../block-previews/saas/SignIn.ts"
 import { RevenueArea } from "../examples/area-chart/demo.ts"
 import { TicketsByDay } from "../examples/bar-chart/demo.ts"
@@ -57,7 +57,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 	},
 	bare: { display: "grid", gap: space.lg, minWidth: 0 },
-	label: { margin: 0, color: color.muted, fontSize: font.xs, fontWeight: 500, letterSpacing: "0.02em", textTransform: "uppercase" },
+	label: { margin: 0, color: color.muted, fontSize: font.xs, fontWeight: 500, letterSpacing: tracking.label, textTransform: "uppercase" },
 	row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md },
 	stack: { display: "grid", gap: space.lg },
 	grid: { blockSize: 360, inlineSize: "100%" },

@@ -8,7 +8,7 @@ import { closeTab, moveTab, StripTab, TabStrip } from "../../../../src/TabStrip.
 import { WorkspaceRail } from "../../../../src/WorkspaceRail.ts"
 import { only } from "../../../../src/Emit.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, font, space, stroke } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke } from "../../../../src/tokens.stylex.ts"
 import { christopher, germanLabel, longTitle, longUrl, worstActors } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
@@ -20,7 +20,7 @@ const styles = stylex.create({
 	},
 	rowCurrent: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	name: { minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	page: { padding: space.xxl, color: color.muted, fontSize: font.sm, lineHeight: 1.6, overflowWrap: "anywhere" },
+	page: { padding: space.xxl, color: color.muted, fontSize: font.sm, lineHeight: leading.prose, overflowWrap: "anywhere" },
 	title: { margin: 0, color: color.fg, fontSize: font.lg, fontWeight: 600, overflowWrap: "anywhere" },
 	details: { display: "grid", gap: space.sm, paddingInline: space.xl, paddingBlockEnd: space.xl, fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 })

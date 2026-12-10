@@ -6,7 +6,7 @@ import { Avatar } from "../../../../src/Avatar.ts"
 import { Skeleton, SkeletonGroup } from "../../../../src/Skeleton.ts"
 import { Switch } from "../../../../src/Switch.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, leading, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	stack: { display: "grid", gap: space.xl, inlineSize: "min(100%, 30rem)" },
@@ -33,9 +33,9 @@ const styles = stylex.create({
 		borderTopColor: color.line,
 	},
 	text: { display: "grid", minInlineSize: 0 },
-	name: { fontSize: font.base, lineHeight: 1.5, fontWeight: 500, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	email: { fontSize: font.sm, lineHeight: 1.4, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	role: { fontSize: font.sm, lineHeight: 1.4, color: color.muted },
+	name: { fontSize: font.base, lineHeight: leading.body, fontWeight: 500, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	email: { fontSize: font.sm, lineHeight: leading.label, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	role: { fontSize: font.sm, lineHeight: leading.label, color: color.muted },
 	// sizes taken from the real content: a name, an email, a role
 	nameBar: { inlineSize: "45%" },
 	emailBar: { inlineSize: "70%" },

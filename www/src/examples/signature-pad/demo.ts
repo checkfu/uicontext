@@ -5,11 +5,11 @@ import { Schema } from "effect"
 import { buttonStyle } from "../../../../src/Button.ts"
 import { SignaturePad } from "../../../../src/SignaturePad.ts"
 import { sx, liveRegion } from "../../../../src/Sx.ts"
-import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, font, leading, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	form: { display: "grid", gap: space.lg, inlineSize: "min(100%, 34rem)" },
-	terms: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
+	terms: { margin: 0, fontSize: font.sm, lineHeight: leading.body, color: color.muted },
 	submit: { justifySelf: "start" },
 	done: { margin: 0, fontSize: font.sm, color: color.success },
 })

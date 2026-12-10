@@ -10,7 +10,7 @@ import { LocaleDemo } from "./LocaleDemo.ts"
 import { documented } from "./generated/documented.ts"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../src/Sx.ts"
-import { color, corner, weight } from "../../src/tokens.stylex.ts"
+import { color, corner, leading, weight } from "../../src/tokens.stylex.ts"
 import { Paragraph, prose, spans } from "./prose.ts"
 import { waitAttrs } from "./stage.ts"
 import { pill } from "./controls.ts"
@@ -51,7 +51,7 @@ const styles = stylex.create({
 	terms: { display: "grid", gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@media (max-width: 48rem)": "minmax(0, 1fr)" }, gap: "0.75rem", margin: 0 },
 	term: { paddingBlock: "1rem", paddingInline: "1.125rem", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.raised },
 	termName: { fontWeight: weight.semibold, fontSize: "0.9375rem" },
-	termText: { marginTop: "0.25rem", marginInline: 0, marginBottom: 0, color: color.muted, fontSize: "0.875rem", lineHeight: 1.55 },
+	termText: { marginTop: "0.25rem", marginInline: 0, marginBottom: 0, color: color.muted, fontSize: "0.875rem", lineHeight: leading.body },
 })
 
 const Words = <M>(h: Html.H<M>, text: string): View.Content<M> => Paragraph(h, text)

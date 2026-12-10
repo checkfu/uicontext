@@ -6,7 +6,7 @@ import { Breadcrumbs } from "../../../../src/Breadcrumbs.ts"
 import { movePage, PageSection, PageTree, reverseMove, trailOf, TreePage } from "../../../../src/PageTree.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { Toaster } from "../../../../src/Toast.ts"
-import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, font, space, tracking } from "../../../../src/tokens.stylex.ts"
 import { only } from "../../../../src/Emit.ts"
 
 // A workspace's pages beside the page that's open. The breadcrumbs come from the same pages with
@@ -18,7 +18,7 @@ const styles = stylex.create({
 	frame: { display: "grid", gridTemplateColumns: { default: "15rem minmax(0, 1fr)", "@media (max-width: 639px)": "minmax(0, 1fr)" }, gap: space.xl, inlineSize: "100%" },
 	side: { minInlineSize: 0 },
 	page: { display: "flex", flexDirection: "column", gap: space.lg, minInlineSize: 0 },
-	title: { margin: 0, fontSize: font.xxl, fontWeight: 650, letterSpacing: "-0.02em", color: color.fg },
+	title: { margin: 0, fontSize: font.xxl, fontWeight: 650, letterSpacing: tracking.display, color: color.fg },
 	hint: { margin: 0, color: color.muted, fontSize: font.sm },
 })
 

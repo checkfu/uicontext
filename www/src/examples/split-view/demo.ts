@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { SplitView } from "../../../../src/SplitView.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../../../../src/tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	box: { inlineSize: "100%", blockSize: 420, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel, overflow: "hidden" },
@@ -36,7 +36,7 @@ const styles = stylex.create({
 	detail: { display: "grid", gap: space.md, paddingBlock: space.md, paddingInline: space.lg },
 	title: { margin: 0, fontSize: font.lg, fontWeight: 600, textWrap: "balance" },
 	meta: { margin: 0, fontSize: font.sm, color: color.muted },
-	body: { margin: 0, fontSize: font.sm, lineHeight: 1.6, whiteSpace: "pre-line" },
+	body: { margin: 0, fontSize: font.sm, lineHeight: leading.prose, whiteSpace: "pre-line" },
 	empty: { display: "grid", placeItems: "center", blockSize: "100%", padding: space.lg },
 })
 

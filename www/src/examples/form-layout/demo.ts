@@ -8,7 +8,7 @@ import { ErrorSummary, FieldGrid, FormBody, FormSection, LeaveDialog, LeaveGuard
 import { ShowText } from "../../../../src/ShowText.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { Switch } from "../../../../src/Switch.ts"
-import { color, corner, density, font, space, stroke } from "../../../../src/tokens.stylex.ts"
+import { color, corner, density, font, space, stroke, tracking } from "../../../../src/tokens.stylex.ts"
 
 // A workspace's settings page: sections with their heading beside the fields on a wide screen and
 // above them on a phone, two fields to a row where they fit, and a bar that rises once something
@@ -135,7 +135,7 @@ const styles = stylex.create({
 	},
 	current: { color: color.fg, fontWeight: 500, backgroundColor: color.selected },
 	main: { display: "grid", gap: space.xxl, padding: { default: space.xl, "@container (min-width: 760px)": space.xxl }, minInlineSize: 0 },
-	title: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.015em" },
+	title: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: tracking.title },
 	lead: { margin: 0, marginBlockStart: space.xs, fontSize: font.sm, color: color.muted },
 	other: { margin: 0, fontSize: font.sm, color: color.muted },
 	card: { display: "grid", gap: space.lg, padding: space.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control, backgroundColor: color.panel },

@@ -6,11 +6,11 @@ import { Block, fromMarkdown, plainText } from "../../../../src/Blocks.ts"
 import { alignBlocks, applyBlockChange, blockChanges } from "../../../../src/domain/BlockChanges.ts"
 import { ChangeDecision, SuggestedEdits } from "../../../../src/SuggestedEdits.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, font, leading, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	page: { display: "grid", gap: space.lg, inlineSize: "min(100%, 40rem)" },
-	text: { margin: 0, fontSize: font.base, lineHeight: 1.6, color: color.fg },
+	text: { margin: 0, fontSize: font.base, lineHeight: leading.prose, color: color.fg },
 })
 
 const page = fromMarkdown("Your laptop arrives at least 2 working days before you start.\n\nHave lunch with your buddy; it's on us.\n\nRead the handbook in your first week.")

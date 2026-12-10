@@ -16,7 +16,7 @@ import * as stylex from "@stylexjs/stylex"
 import { EmptyState } from "../../src/States.ts"
 import { sx } from "../../src/Sx.ts"
 import { preview } from "./previewLayout.ts"
-import { choice, color, corner, elevation, font, priority, space, status, family } from "../../src/tokens.stylex.ts"
+import { choice, color, corner, elevation, font, leading, priority, space, status, family, tracking } from "../../src/tokens.stylex.ts"
 
 // The Themes preview: the theme's tokens as swatches and a type ramp, so the theme dots above it
 // show what changes.
@@ -49,7 +49,7 @@ const tokenStyles = stylex.create({
 	},
 	name: { fontFamily: family.mono, fontSize: font.xs, color: color.muted },
 	ramp: { display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: space.lg, color: color.fg },
-	xxl: { fontSize: font.xxl, fontWeight: 600, letterSpacing: "-0.02em" },
+	xxl: { fontSize: font.xxl, fontWeight: 600, letterSpacing: tracking.display },
 	xl: { fontSize: font.xl, fontWeight: 600 },
 	lg: { fontSize: font.lg, fontWeight: 500 },
 	base: { fontSize: font.base },
@@ -84,7 +84,7 @@ const tokenStyles = stylex.create({
 	},
 	share: { display: "grid", gap: space.sm, width: "min(100%, 18rem)", padding: space.md, boxSizing: "border-box" },
 	shareTitle: { margin: 0, fontSize: font.base, fontWeight: 600 },
-	shareText: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.45 },
+	shareText: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: leading.body },
 	shareRow: { display: "flex", alignItems: "center", gap: space.sm, marginTop: space.xs },
 	shareLink: {
 		flexGrow: 1,

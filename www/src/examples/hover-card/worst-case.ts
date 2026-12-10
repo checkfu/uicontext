@@ -5,11 +5,11 @@ import { Schema } from "effect"
 import { Avatar } from "../../../../src/Avatar.ts"
 import { HoverCard, hoverCardClosed, HoverCardState } from "../../../../src/HoverCard.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, font, leading, space } from "../../../../src/tokens.stylex.ts"
 import { bot, christopher, j, longEmail, xiuying } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
-	comment: { margin: 0, maxInlineSize: "34rem", fontSize: font.base, lineHeight: 1.6, color: color.fg },
+	comment: { margin: 0, maxInlineSize: "34rem", fontSize: font.base, lineHeight: leading.prose, color: color.fg },
 	card: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", columnGap: space.md, rowGap: space.xs, alignItems: "center" },
 	name: { fontWeight: 600, overflowWrap: "anywhere" },
 	role: { fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },

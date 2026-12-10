@@ -20,7 +20,7 @@ import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 import { kitPages } from "./pieces/Piece.ts"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "../../src/Sx.ts"
-import { color, family, motion } from "../../src/tokens.stylex.ts"
+import { color, family, leading, motion } from "../../src/tokens.stylex.ts"
 import { Paragraph, prose } from "./prose.ts"
 import { waitAttrs } from "./stage.ts"
 
@@ -45,7 +45,7 @@ const code = stylex.create({
 		borderRadius: "0.625rem",
 		backgroundColor: color.raised,
 	},
-	commandText: { minWidth: 0, overflowWrap: "anywhere", color: color.fg, fontSize: "0.8125rem", lineHeight: 1.55 },
+	commandText: { minWidth: 0, overflowWrap: "anywhere", color: color.fg, fontSize: "0.8125rem", lineHeight: leading.body },
 	card: { position: "relative", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: "0.75rem", overflow: "hidden", backgroundColor: color.raised },
 	// the copy button keeps the code's background around it, so a long line scrolling under it on a
 	// phone fades out instead of running into the icon
@@ -190,7 +190,7 @@ const nativeLabel = stylex.create({
 		fontFamily: family.sans,
 		fontSize: "0.75rem",
 		fontWeight: 500,
-		lineHeight: 1,
+		lineHeight: leading.solid,
 		textDecorationLine: "underline",
 		textDecorationColor: color.lineStrong,
 		textUnderlineOffset: "0.2em",
@@ -255,7 +255,7 @@ const toc = stylex.create({
 		paddingBlock: "0.3125rem",
 		color: { default: color.muted, ":is([data-active])": color.fg, [HOVER]: { default: color.muted, ":is([data-active])": color.fg, ":hover": color.fg } },
 		fontSize: "0.8125rem",
-		lineHeight: 1.35,
+		lineHeight: leading.label,
 		textDecoration: "none",
 		transitionProperty: "color",
 		transitionDuration: motion.fast,

@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Resizable } from "../../../../src/Resizable.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, density, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, density, font, leading, space, tracking } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	frame: {
@@ -21,8 +21,8 @@ const styles = stylex.create({
 	from: { fontWeight: 600, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	subject: { color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	message: { padding: space.xl, display: "grid", gap: space.md, alignContent: "start" },
-	title: { margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em" },
-	body: { margin: 0, fontSize: font.base, lineHeight: 1.6, color: color.muted, maxInlineSize: "65ch" },
+	title: { margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: tracking.title },
+	body: { margin: 0, fontSize: font.base, lineHeight: leading.prose, color: color.muted, maxInlineSize: "65ch" },
 	folders: { padding: space.md, display: "grid", gap: space.xs, alignContent: "start", fontSize: font.sm },
 	// a finger gets a whole row
 	folder: { color: color.muted, textDecoration: "none", paddingBlock: { default: space.xs, "@media (pointer: coarse)": 0 }, lineHeight: { default: null, "@media (pointer: coarse)": density.control }, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
