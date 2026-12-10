@@ -914,6 +914,32 @@ describe("issue tracker: settings", () => {
 			expect((yield* issues.views).find((v) => v.id === "urgent-bugs")?.shared).toBeUndefined()
 		})))
 
+	it("keeps the description's versions, one per sitting, and lists them newest first", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const before = yield* issues.descriptionHistory("WEB-47")
+			const para = (id: string, text: string) => ({ id, type: "paragraph" as const, content: [{ text }] })
+			yield* issues.describe("WEB-47", [para("a", "First go")])
+			yield* issues.describe("WEB-47", [para("a", "First go, then more")])
+			const after = yield* issues.descriptionHistory("WEB-47")
+			// two saves in one sitting are one version
+			expect(after.length).toBe(before.length + 1)
+			expect(after[0]?.blocks).toEqual([para("a", "First go, then more")])
+			expect(after[1]?.id).toBe(before[0]?.id)
+		})))
+
+	it("makes a project of an issue: its sub-issues join it, and the issue goes to the trash", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const parent = (yield* issues.get("WEB-47")).issue
+			const project = yield* issues.convertToProject("WEB-47")
+			expect(project.name).toBe(parent.title.slice(0, 60))
+			const all = yield* issues.putAway
+			expect(all.issues.some((i) => i.id === "WEB-47")).toBe(true)
+			const children = (yield* issues.list).filter((i) => ["WEB-43", "WEB-44", "WEB-45"].includes(i.id))
+			expect(children.map((c) => [c.values["project"], c.values["parent"]])).toEqual(children.map(() => [project.id, null]))
+		})))
+
 	it("keeps the projects list's saved views apart from the issues'", () =>
 		run(Effect.gen(function* () {
 			const issues = yield* Issues

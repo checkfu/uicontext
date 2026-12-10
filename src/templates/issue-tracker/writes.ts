@@ -209,6 +209,16 @@ export class SaveProject extends Command.Service<SaveProject>()("issue-tracker/S
 	static readonly layer = this.toLayer(Issues.useSync((issues) => (save) => issues.saveProject(save)))
 }
 
+/** Makes a project of an issue; the issue goes to the trash. */
+export class ConvertToProject extends Command.Service<ConvertToProject>()("issue-tracker/ConvertToProject", {
+	args: { id: Schema.String },
+	success: Project,
+	error: Schema.Union([IssueRefused, IssueNotFound]),
+	invalidates: () => [WorkspaceTag, IssuesTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id }) => issues.convertToProject(id)))
+}
+
 /** Names a new project status. */
 export class DefineProjectStatus extends Command.Service<DefineProjectStatus>()("issue-tracker/DefineProjectStatus", {
 	args: { name: Schema.String, category: ProjectStatus },

@@ -520,6 +520,25 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("shows the description's history and puts an earlier version back, then makes a project of the issue", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* (yield* Router.Router).navigate("/issues/WEB-47")
+				yield* play.fire(role("button", { name: "More actions" }), "press", press)
+				yield* play.fire(role("menuitem", { name: "Show description history" }), "press", press)
+				yield* play.expect(Locator.text("Description history")).toExist()
+				yield* play.expect(Locator.text("Current version")).toExist()
+				yield* play.fire(role("button", { name: /^Autosave/ }), "press", press)
+				yield* play.fire(role("button", { name: "Restore" }), "press", press)
+				yield* play.expect(Locator.text("Restored an earlier description")).toExist()
+				yield* play.fire(role("button", { name: "More actions" }), "press", press)
+				yield* play.fire(role("menuitem", { name: "Convert to project" }), "press", press)
+				yield* play.expect(Locator.text("WEB-47 is now the project")).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("replies to a project's update, and says what changed since the last one", () =>
 		run(
 			Effect.gen(function* () {

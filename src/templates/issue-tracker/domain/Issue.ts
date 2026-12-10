@@ -120,6 +120,17 @@ export const IssueFile = /* @__PURE__ */ Schema.Struct({
 })
 export type IssueFile = typeof IssueFile.Type
 
+/** The description as someone left it: a session's edits by one person fold into one version. */
+export const DescriptionVersion = /* @__PURE__ */ Schema.Struct({
+	id: Schema.String,
+	/** a person's id */
+	author: Schema.String,
+	/** ISO time of the version's last edit */
+	at: Schema.String,
+	blocks: Schema.Array(Block),
+})
+export type DescriptionVersion = typeof DescriptionVersion.Type
+
 export const IssueDetail = /* @__PURE__ */ Schema.Struct({
 	issue: Item,
 	description: Schema.Array(Block),
