@@ -19,6 +19,7 @@ import {
 	shownEdit,
 	sortedDropValues,
 	sortItems,
+	valueKind,
 } from "./domain/RecordQuery.ts"
 
 // The board's shared rules, with no host: its props and events, the columns as the person sees them,
@@ -150,6 +151,19 @@ export interface BoardLayout {
 /** The field the columns come from: the view's `groupBy`, or the first select field. */
 export const boardGroupBy = (props: Pick<BoardProps, "view" | "fields">): string =>
 	props.view?.groupBy ?? props.fields.find((f) => f.kind === "select")?.key ?? ""
+
+/**
+ * How a sorted board takes a card from another column: it lands where the sort puts it. `placeable`
+ * when the person may choose its place instead (the browser: holding mod), which rewrites the sort
+ * field to fit its new neighbours; only a choice a person sets (a priority) can be rewritten.
+ * Undefined while the board keeps a manual order.
+ */
+export const sortedDrop = (props: Pick<BoardProps, "view" | "fields" | "reorderable">): { readonly field: Property; readonly placeable: boolean } | undefined => {
+	const lead = viewOf(props.view, "board").sort[0]
+	const field = lead === undefined ? undefined : props.fields.find((f) => f.key === lead.key)
+	if (field === undefined || field.key === boardGroupBy(props)) return undefined
+	return { field, placeable: props.reorderable === true && field.readOnly === undefined && valueKind(field) === "select" }
+}
 
 /** A card's value for `key`: the one asked for while its edit is pending, else the record's. */
 export const shownValue = (state: BoardState, props: BoardProps, item: Item, key: string): Value => {

@@ -106,6 +106,25 @@ describe("board on native", () => {
 			}),
 		))
 
+	it("takes a card into a sorted column in its own order, and says so while it's carried", () =>
+		run(
+			Effect.gen(function* () {
+				const sorted: BoardProps = { ...props, view: { groupBy: "status", sort: [{ key: "points", direction: "desc" }] } }
+				const play = yield* Play.make(Board, sorted)
+				yield* lay(play)
+				yield* play.fire(card("t1"), "longPress", press)
+				yield* play.fire(card("t1"), "pan", gesture(300, 60))
+				yield* play.expect(Locator.testId("sorted-hint-doing")).toExist()
+				yield* play.expect(Locator.text("Sorted by Points")).toExist()
+				yield* play.expect(Locator.text("It lands in sort order")).toExist()
+				yield* play.fire(card("t1"), "panEnd", gesture(300, 60))
+				yield* play.expect(Locator.testId("sorted-hint-doing")).toBeAbsent()
+				expect(play.root.emitted.find((e) => e._tag === "RequestedEdit")).toMatchObject({ item: "t1", key: "status", value: "doing" })
+				// no place asked for: the sort decides
+				expect(play.root.emitted.some((e) => e._tag === "RequestedReorder")).toBe(false)
+			}),
+		))
+
 	it("reorders within a column, and a refusal sends the card back with the reason", () =>
 		run(
 			Effect.gen(function* () {

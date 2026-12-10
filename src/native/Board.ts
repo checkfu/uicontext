@@ -3,7 +3,7 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
-import { type BoardCardProperty, BoardEvents, BoardProps, type BoardLayout, columnMenuEntries, columnMenuPick, hiddenColumnsOf, layoutOf, lockedReason, planMove, shortTotal, shownValue, sumOf } from "../Board.core.ts"
+import { type BoardCardProperty, BoardEvents, BoardProps, type BoardLayout, columnMenuEntries, columnMenuPick, hiddenColumnsOf, layoutOf, lockedReason, planMove, shortTotal, shownValue, sortedDrop, sumOf } from "../Board.core.ts"
 import { Menu } from "./Menu.ts"
 import { type Item, viewOf, visibleFields } from "../domain/Record.ts"
 import { Edit, formatValue, isEmpty, prunePending, recordName, shownEdit } from "../domain/RecordQuery.ts"
@@ -111,8 +111,14 @@ const shownIn = (model: Pick<BoardModel, "shown">, group: string) => model.shown
 /**
  * Where a carried card would land: the column under its middle, and the card it would sit before
  * there (null for the end). Columns and cards are where they last laid out, less each column's scroll.
+ * A sorted board takes a card from another column in its own order (`sorted`, no place): a phone has
+ * no key to hold for placing it, so only its own column's order can be changed by hand.
  */
-const dropTarget = (model: BoardModel, layout: BoardLayout): { readonly group: string; readonly before: string | null } | null => {
+const dropTarget = (
+	model: BoardModel,
+	layout: BoardLayout,
+	sorting: ReturnType<typeof sortedDrop>,
+): { readonly group: string; readonly before: string | null | undefined; readonly sorted: boolean } | null => {
 	const drag = model.drag
 	if (drag === null) return null
 	const at = layout.at.get(drag.item)
@@ -126,6 +132,8 @@ const dropTarget = (model: BoardModel, layout: BoardLayout): { readonly group: s
 		return box !== undefined && x >= box.x && x < box.x + box.width
 	}) ?? (x < source.x ? layout.columns[0] : layout.columns.at(-1))
 	if (column === undefined) return null
+	const across = column !== from
+	if (sorting !== undefined && (across || !sorting.placeable)) return { group: column.group.value, before: undefined, sorted: across }
 	// the card's middle, in the target column's own coordinates
 	const y = card.y - (model.offsets[from.group.value] ?? 0) + card.height / 2 + drag.dy + (model.offsets[column.group.value] ?? 0)
 	const before = column.items.find((i) => {
@@ -135,7 +143,7 @@ const dropTarget = (model: BoardModel, layout: BoardLayout): { readonly group: s
 	})
 	// below the last card drawn in a longer column: before the first it holds back, not at its very end
 	const next = before ?? column.items.slice(shownIn(model, column.group.value)).find((i) => i.id !== drag.item)
-	return { group: column.group.value, before: next?.id ?? null }
+	return { group: column.group.value, before: next?.id ?? null, sorted: false }
 }
 
 const styles = themed((t) => ({
@@ -147,6 +155,26 @@ const styles = themed((t) => ({
 	row: { paddingHorizontal: t.space.lg, gap: t.space.md, alignItems: "stretch" },
 	column: { backgroundColor: t.color.sidebar, borderRadius: t.corner.card, borderCurve: "continuous", paddingVertical: t.space.sm, flexShrink: 0 },
 	columnOver: { backgroundColor: t.color.selected },
+	// a sorted column a card is carried over: it says the card lands in order
+	sortedHint: {
+		position: "absolute",
+		top: 0,
+		end: 0,
+		bottom: 0,
+		start: 0,
+		zIndex: 5,
+		alignItems: "center",
+		justifyContent: "center",
+		gap: t.space.xs,
+		padding: t.space.xl,
+		borderRadius: t.corner.card,
+		borderCurve: "continuous",
+		borderWidth: t.stroke.hairline,
+		borderColor: t.color.lineStrong,
+		backgroundColor: alpha(t.color.panel, 0.92),
+	},
+	sortedTitle: { ...t.type.control, color: t.color.fg, textAlign: "center" },
+	sortedBody: { ...t.type.meta, color: t.color.muted, textAlign: "center" },
 	head: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.md, minHeight: t.density.control },
 	headText: { ...t.type.control, fontSize: t.font.base, fontWeight: t.weight.semibold, color: t.color.fg, flexShrink: 1 },
 	headCount: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },
@@ -275,7 +303,7 @@ export const Board = Native.component({
 					? $.model
 					: $.evolve({ drag: { ...model.drag, dx, dy }, ...(model.menu.open && Math.hypot(dx, dy) > STILL ? { menu: contextMenuClosed } : {}) }),
 			Dropped: () => {
-				const target = dropTarget(model, layout)
+				const target = dropTarget(model, layout, sortedDrop(props))
 				return model.drag === null || target === null ? $.evolve({ drag: null }) : move(model.drag.item, target.group, target.before)
 			},
 			CancelledDrag: () => $.evolve({ drag: null }),
@@ -328,7 +356,8 @@ export const Board = Native.component({
 		const groupBy = layout.groupBy
 		const width = WIDTH[props.columnWidth ?? "regular"]
 		const compact = props.density === "compact"
-		const target = dropTarget(model, layout)
+		const sorting = sortedDrop(props)
+		const target = dropTarget(model, layout, sorting)
 		const view = viewOf(props.view, "board")
 		const shown = visibleFields(props.fields, view)
 		const cardFields: ReadonlyArray<BoardCardProperty> = props.card ?? shown.filter((p) => p.key !== groupBy).map((p) => ({ key: p.key }))
@@ -522,6 +551,18 @@ export const Board = Native.component({
 							over && target.before === null && marker("drop-end"),
 							c.items.length === 0 && h.text.style(s.empty).children(model.drag === null ? t(h, "board.noCards") : t(h, "board.dropACardHere")),
 						),
+					over &&
+						target.sorted &&
+						sorting !== undefined &&
+						h.view
+							.key("sorted-hint")
+							.style(s.sortedHint)
+							.prop("pointerEvents", "none")
+							.prop("testID", `sorted-hint-${group || "none"}`)
+							.children(
+								h.text.style(s.sortedTitle).children(t(h, "board.sortedByLabel", { label: sorting.field.label })),
+								h.text.style(s.sortedBody).children(t(h, "board.landsInOrder")),
+							),
 				)
 		}
 

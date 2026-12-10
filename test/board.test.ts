@@ -5,7 +5,7 @@ import { Effect, Layer, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import * as Agent from "../src/agent/Agent.ts"
 import { makeTools } from "../src/agent/AgentPage.ts"
-import { Board, BoardEvents, BoardMessage, type BoardProps, boardColumns } from "../src/Board.ts"
+import { Board, BoardEvents, BoardMessage, type BoardProps, boardColumns, sortedDrop } from "../src/Board.ts"
 import { Item, Outcome, type Property, Value } from "../src/Property.ts"
 
 // K-BOARD: moves as requests (by key and by drop), refusals that send a card back, its agent
@@ -156,6 +156,61 @@ describe("Board logic", () => {
 			BoardEvents.RequestedReorder({ item: "i3", before: "i1" }),
 		)
 		expect(boardColumns(s.model, sorted)[0]!.items).toEqual(["i3", "i1", "i2"])
+	})
+
+	describe("sorted by a field", () => {
+		const priority: Property = { key: "priority", label: "Priority", kind: "select", options: [{ value: "high", label: "High" }, { value: "low", label: "Low" }] }
+		const sorted = (extra: Partial<BoardProps> = {}) =>
+			props({
+				fields: [...properties, priority],
+				records: [item(1, "todo", { values: { status: "todo", priority: "high" } }), item(2, "todo", { values: { status: "todo", priority: "low" } }), item(3, "doing", { values: { status: "doing", priority: "low" } })],
+				view: { groupBy: "status", sort: [{ key: "priority", direction: "asc" }] },
+				...extra,
+			})
+
+		it("takes a card from another column in its own order: only the column changes", () => {
+			const s = Story.start(Board, sorted())
+			s.send(BoardMessage.StartedDrag({ item: "i3" }))
+			s.send(BoardMessage.DraggedOverSortedColumn({ group: "todo" }))
+			expect(s.model.sortedOver).toBe("todo")
+			s.send(BoardMessage.DroppedCardInOrder({ item: "i3", group: "todo" }))
+			s.emitted(BoardEvents.RequestedEdit({ request: s.model.pending[0]!.request, item: "i3", key: "status", value: "todo" }))
+			expect(s.model.pending).toHaveLength(1)
+			expect(s.model.sortedOver).toBeNull()
+			// low priority: it sorts below the high one
+			expect(boardColumns(s.model, sorted())[0]!.items).toEqual(["i1", "i2", "i3"])
+		})
+
+		it("forgets the hint when the drag is put back", () => {
+			const s = Story.start(Board, sorted())
+			s.send(BoardMessage.StartedDrag({ item: "i3" }))
+			s.send(BoardMessage.DraggedOverSortedColumn({ group: "todo" }))
+			s.send(BoardMessage.EndedDrag())
+			expect(s.model.sortedOver).toBeNull()
+			// a late word from the mount, with nothing dragged, changes nothing
+			s.send(BoardMessage.DraggedOverSortedColumn({ group: "done" }))
+			expect(s.model.sortedOver).toBeNull()
+		})
+
+		it("lets a placed card be put among others only when the sort field can be rewritten", () => {
+			expect(sortedDrop(sorted())).toMatchObject({ field: { key: "priority" }, placeable: true })
+			expect(sortedDrop(sorted({ reorderable: false }))?.placeable).toBe(false)
+			expect(sortedDrop(sorted({ fields: [...properties, { ...priority, readOnly: "Set by the team" }] }))?.placeable).toBe(false)
+			expect(sortedDrop(sorted({ view: { groupBy: "status", sort: [{ key: "estimate", direction: "asc" }] } }))).toMatchObject({ field: { key: "estimate" }, placeable: false })
+			expect(sortedDrop(sorted({ view: { groupBy: "status", sort: [] } }))).toBeUndefined()
+			expect(sortedDrop(sorted({ view: { groupBy: "status", sort: [{ key: "status", direction: "asc" }] } }))).toBeUndefined()
+		})
+
+		it("marks its columns as sorting what comes in, placeable while mod is held", async () => {
+			const placeable = (await Effect.runPromise(HtmlServer.renderToHtml(Board, sorted()))).html
+			expect(placeable).toContain('data-drag-sorted="hold"')
+			expect(placeable).not.toContain("data-drag-unordered")
+			const fixed = (await Effect.runPromise(HtmlServer.renderToHtml(Board, sorted({ view: { groupBy: "status", sort: [{ key: "estimate", direction: "asc" }] } })))).html
+			expect(fixed).toMatch(/data-drag-sorted[ >]/u)
+			expect(fixed).toContain("data-drag-unordered")
+			const manual = (await Effect.runPromise(HtmlServer.renderToHtml(Board, props()))).html
+			expect(manual).not.toContain("data-drag-sorted")
+		})
 	})
 
 	it("reorders within a column with Alt+Arrow", () => {
