@@ -478,9 +478,9 @@ const styles = stylex.create({
 		transitionProperty: "scale",
 		transitionDuration: motion.fast,
 	},
-	count: { position: "absolute", top: 2, insetInlineEnd: 2, minWidth: 16, height: 16, paddingInline: 4, borderRadius: corner.pill, backgroundColor: color.accent, color: color.accentFg, fontSize: 10, lineHeight: "16px", fontVariantNumeric: "tabular-nums", textAlign: "center", pointerEvents: "none" },
+	count: { position: "absolute", top: 2, insetInlineEnd: 2, minWidth: 16, height: 16, paddingInline: space.xs, borderRadius: corner.pill, backgroundColor: color.accent, color: color.accentFg, fontSize: font.xxs, lineHeight: "16px", fontVariantNumeric: "tabular-nums", textAlign: "center", pointerEvents: "none" },
 	banner: { display: "flex", alignItems: "center", gap: space.sm, paddingBlock: space.xxs, paddingInlineStart: space.md, paddingInlineEnd: space.xxs, borderRadius: corner.pill, color: "#FFFFFF", fontSize: font.sm, fontWeight: weight.medium, pointerEvents: "auto", boxShadow: elevation.raised },
-	bannerButton: { height: `calc(${density.control} - 4px)`, paddingInline: space.sm, borderWidth: 0, borderRadius: corner.pill, backgroundColor: "rgb(255 255 255 / 0.22)", color: "#FFFFFF", fontFamily: "inherit", fontSize: font.xs, fontWeight: weight.semibold, cursor: "pointer", outline: { default: "none", ":focus-visible": "2px solid #FFFFFF" } },
+	bannerButton: { height: density.chip, paddingInline: space.sm, borderWidth: 0, borderRadius: corner.pill, backgroundColor: "rgb(255 255 255 / 0.22)", color: "#FFFFFF", fontFamily: "inherit", fontSize: font.xs, fontWeight: weight.semibold, cursor: "pointer", outline: { default: "none", ":focus-visible": "2px solid #FFFFFF" } },
 	slides: { display: "flex", alignItems: "center", gap: space.xs, paddingInline: space.xs, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	slideName: { minWidth: 0, maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingInline: space.xs },
 	notice: { paddingInline: space.md, paddingBlock: space.xs, borderRadius: corner.pill, backgroundColor: color.fg, color: color.panel, fontSize: font.sm, boxShadow: elevation.raised },
@@ -518,7 +518,7 @@ const styles = stylex.create({
 	emptyTitle: { margin: 0, fontSize: 44, color: color.muted },
 	emptyLine: { margin: 0, fontSize: 20 },
 	emptyActions: { display: "grid", gap: space.xxs, marginTop: space.md, pointerEvents: "auto", fontFamily: family.sans },
-	emptyHint: { position: "absolute", display: "grid", gap: 2, fontSize: 17, lineHeight: 1.2 },
+	emptyHint: { position: "absolute", display: "grid", gap: space.xxs, fontSize: 17, lineHeight: 1.2 },
 	hiddenInput: { position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" },
 })
 
