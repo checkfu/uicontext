@@ -7,6 +7,7 @@ import { allows, Can } from "./domain/Permission.ts"
 import { insertMention, mentionMatches, mentionQuery, mentionsIn } from "./Mention.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { localeSource } from "./locale/key.ts"
+import { MenuEntry } from "./Menu.core.ts"
 import { themeSource } from "./theme/key.ts"
 
 // The comments' core: threads, drafts and "@" mentions, posting, editing and deleting as requests
@@ -62,6 +63,11 @@ export const CommentsProps = /* @__PURE__ */ Schema.Struct({
 	 * plain text box stands in until it arrives. False keeps the plain box. True by default
 	 */
 	rich: Schema.optional(Schema.Boolean),
+	/**
+	 * each comment's "…" menu: "Copy link", "New issue from comment". A pick asks for
+	 * `RequestedAction` with its value, the comment and its thread. No menu when left out
+	 */
+	more: Schema.optional(Schema.Array(MenuEntry)),
 })
 export type CommentsProps = typeof CommentsProps.Type
 
@@ -132,6 +138,8 @@ export const CommentsMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PickedReaction: { comment: Schema.String, emoji: Schema.String, on: Schema.Boolean },
 	ToggledPicker: { comment: Schema.String, open: Schema.Boolean },
 	ClickedShowReplies: { thread: Schema.String },
+	/** an item of a comment's "…" menu */
+	PickedMore: { comment: Schema.String, action: Schema.String },
 })
 export type CommentsMessage = typeof CommentsMessage.Type
 
@@ -153,6 +161,8 @@ export const CommentsEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedResolve: { thread: Schema.String, resolved: Schema.Boolean },
 	/** stop an agent's reply that is still streaming */
 	RequestedStop: { comment: Schema.String },
+	/** an item of a comment's "…" menu (`more`), for that comment in that thread */
+	RequestedAction: { action: Schema.String, comment: Schema.String, thread: Schema.String },
 })
 export type CommentsEvents = typeof CommentsEvents.Type
 
@@ -380,6 +390,10 @@ export const CommentsLogic = CommentsDefinition.logic({
 				$.evolve({ picker: open ? comment : model.picker === comment ? null : model.picker }),
 			ClickedShowReplies: ({ thread }) =>
 				$.evolve({ unfolded: model.unfolded.includes(thread) ? model.unfolded : [...model.unfolded, thread] }),
+			PickedMore: ({ comment, action }) => {
+				const thread = props.threads.find((t) => t.comments.some((c) => c.id === comment))
+				return thread === undefined ? $.model : $.emit(CommentsEvents.RequestedAction({ action, comment, thread: thread.id }))
+			},
 			ClickedDismiss: ({ request }) => {
 				const refusedPost = model.pending.find((p) => p.request === request)
 				return $.evolve({

@@ -29327,6 +29327,7 @@
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/kbd",
         "checkfu/uicontext/markdown",
+        "checkfu/uicontext/menu",
         "checkfu/uicontext/reactions"
       ],
       "files": [
@@ -29384,6 +29385,11 @@
           "path": "src/Mention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Mention.ts"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
         },
         {
           "path": "src/RequestNonce.ts",
@@ -56655,6 +56661,11 @@
           "target": "~/src/ui/uicontext/components/Mention.ts"
         },
         {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
           "path": "src/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
@@ -56668,6 +56679,11 @@
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Message.ts",
@@ -56973,6 +56989,11 @@
           "target": "~/src/ui/uicontext/components/native/Editor.ts"
         },
         {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
+        },
+        {
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
@@ -56981,6 +57002,11 @@
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Menu.ts"
         },
         {
           "path": "src/native/Prose.ts",
@@ -93927,6 +93953,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/board.ts"
         },
         {
+          "path": "src/templates/issue-tracker/components/commentMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/commentMenu.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/components/rowMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/rowMenu.ts"
@@ -103252,6 +103283,11 @@
           "path": "src/templates/issue-tracker/components/board.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/board.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/components/commentMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/commentMenu.ts"
         },
         {
           "path": "src/templates/issue-tracker/components/rowMenu.ts",

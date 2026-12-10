@@ -3,6 +3,7 @@ import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Value } from "../../../../domain/Record.ts"
+import { NewIssueText } from "../../components/scope.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Chip, ChipList } from "../../../../native/Chip.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
@@ -59,6 +60,8 @@ const NewIssueProps = Schema.Struct({
 	values: Schema.Record(Schema.String, Value),
 	/** a draft to pick up where it was left */
 	draft: Schema.optional(Schema.NullOr(Draft)),
+	/** a title and description to start from, such as a comment's words */
+	text: Schema.optional(NewIssueText),
 })
 
 const NewIssueModel = Schema.Struct({
@@ -100,8 +103,8 @@ export const NewIssue = Native.component({
 		const draft = $.props.draft ?? null
 		const values = draft === null ? $.props.values : { ...$.props.values, ...draft.values }
 		return {
-			title: draft?.title ?? "",
-			description: draft?.body ?? "",
+			title: draft?.title ?? $.props.text?.title ?? "",
+			description: draft?.body ?? $.props.text?.description ?? "",
 			body: null,
 			fresh: 0,
 			team: typeof values["team"] === "string" ? values["team"] : (teams[0]?.id ?? "web"),

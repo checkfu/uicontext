@@ -26,7 +26,7 @@ import { NewIssueDialog } from "./components/NewIssueDialog.ts"
 import { TrackerCommands } from "./components/TrackerCommands.ts"
 import { RefetchChanged, trackerEvents } from "./queries/TrackerEvents.ts"
 import { commandOf, navigationCommands } from "./commands.ts"
-import { scopeIssues, viewOrder } from "./components/scope.ts"
+import { NewIssueText, scopeIssues, viewOrder } from "./components/scope.ts"
 import { issueFieldsFor, me } from "./domain/Issue.ts"
 import { emptyWorkspace, inTriage, teamOf, teams } from "./domain/Workspace.ts"
 import { firstOf, type WorkflowState } from "../../domain/Workflow.ts"
@@ -89,7 +89,7 @@ export const IssueTrackerMessage = UiSchema.TaggedEnum({
 	/** an agent shows a saved view by its id ("board") */
 	RequestedOpenView: { view: Schema.String },
 	/** c, the sidebar's New issue, or a page's request: open the dialog with these values */
-	RequestedCreate: { values: Schema.Record(Schema.String, Value) },
+	RequestedCreate: { values: Schema.Record(Schema.String, Value), text: Schema.optional(NewIssueText) },
 	/** an agent's shortcut to the dialog's submit */
 	RequestedCreateIssue: { title: Schema.String, team: Schema.optional(Schema.String), status: Schema.optional(Schema.String), priority: Schema.optional(Schema.String), assignee: Schema.optional(Schema.String) },
 	RequestedCloseNewIssue: {},
@@ -139,7 +139,7 @@ const IssueTrackerModel = Schema.Struct({
 	 * the one dialog open over the page, if any: the new-issue dialog with its starting values and which
 	 * opening it is (each starts fresh), or the shortcuts
 	 */
-	overlay: Schema.NullOr(UiSchema.TaggedEnum({ Creating: { opened: Schema.Number, values: Schema.Record(Schema.String, Value), draft: Schema.optional(Schema.String) }, Shortcuts: {} })),
+	overlay: Schema.NullOr(UiSchema.TaggedEnum({ Creating: { opened: Schema.Number, values: Schema.Record(Schema.String, Value), draft: Schema.optional(Schema.String), text: Schema.optional(NewIssueText) }, Shortcuts: {} })),
 	/** how many new-issue dialogs have opened */
 	opened: Schema.Number,
 	/** the issue just created, highlighted for a moment */
@@ -302,8 +302,8 @@ export const IssueTrackerNoDeps = Html.component({
 			const first = AsyncResult.getOrElse($.queries.views, () => [])[0]?.id
 			return $.run(push(view === first ? IssueTrackerRoute.Issues() : IssueTrackerRoute.View({ params: { view } })))
 		},
-		RequestedCreate: ($, { values }) => $.evolve({
-			overlay: { _tag: "Creating", opened: $.model.opened + 1, values: { ...newIssueDefaults($.model.route, AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).states), ...values } },
+		RequestedCreate: ($, { values, text }) => $.evolve({
+			overlay: { _tag: "Creating", opened: $.model.opened + 1, values: { ...newIssueDefaults($.model.route, AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).states), ...values }, ...(text === undefined ? {} : { text }) },
 			opened: (n) => n + 1,
 		}),
 		RequestedCreateIssue: ($, { title, ...values }) =>
@@ -385,7 +385,7 @@ export const IssueTrackerNoDeps = Html.component({
 		// a view's own mark, else its layout's
 		const icon = (saved: SavedView): FrameIconName => saved.icon ?? (saved.view.layout === "board" ? "board" : saved.view.layout === "timeline" ? "chart" : "issues")
 		const onCreate = {
-			RequestedCreate: ({ values }: { readonly values: Readonly<Record<string, Value>> }) => IssueTrackerMessage.RequestedCreate({ values }),
+			RequestedCreate: ({ values, text }: { readonly values: Readonly<Record<string, Value>>; readonly text?: NewIssueText | undefined }) => IssueTrackerMessage.RequestedCreate({ values, ...(text === undefined ? {} : { text }) }),
 			RequestedShortcuts: () => IssueTrackerMessage.RequestedShortcuts(),
 			Changed: ({ change, toast }: { readonly change: Change; readonly toast: string }) => IssueTrackerMessage.ChangedIssues({ change, toast }),
 		}
@@ -541,7 +541,7 @@ export const IssueTrackerNoDeps = Html.component({
 				model.overlay?._tag === "Creating" && NewIssueDialog(h, {
 					// a draft that arrives after the dialog opened starts it afresh, filled
 					key: `new:${model.overlay.opened}:${drafts.some((d) => d.id === draftId) ? "draft" : ""}`,
-					props: { initialValues: model.overlay.values, draft: drafts.find((d) => d.id === draftId) ?? null },
+					props: { initialValues: model.overlay.values, draft: drafts.find((d) => d.id === draftId) ?? null, ...(model.overlay.text === undefined ? {} : { text: model.overlay.text }) },
 					onEmit: {
 						RequestedCreate: ({ id, more }) => IssueTrackerMessage.CreatedNewIssue({ id, more }),
 						RequestedClose: () => IssueTrackerMessage.RequestedCloseNewIssue(),

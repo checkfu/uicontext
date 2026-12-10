@@ -1,3 +1,4 @@
+import * as Native from "@effect/ui-native/Native"
 import { TestDevice } from "@effect/ui-native/testing"
 import { Router, RouterStack } from "effect/ui"
 import { Locator, Play, TestHost } from "effect/ui/testing"
@@ -955,6 +956,29 @@ describe("issue tracker on native", () => {
 			}),
 			{ routes: IssueTrackerRoute, url: "/issues/WEB-40" },
 		))
+
+	it("copies a link to a comment, and starts a new issue from it", () => {
+		const copied: Array<string> = []
+		const device = Layer.succeed(Native.Device, { os: "ios", on: () => () => {}, module: (name: string) => (name === "Clipboard" ? { setString: (text: string) => copied.push(text) } : undefined), blur: () => {}, color: (c: unknown) => c } as Native.Device)
+		return run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				const more = role("button", { name: "Actions for Leo Martins's comment" })
+				yield* play.fire(more, "press", press)
+				yield* play.fire(role("menuitem", { name: "Copy link" }), "press", press)
+				yield* play.expect(Locator.text("Copied link to the comment")).toExist()
+				expect(copied).toEqual(["/issues/WEB-40#comment-c-web40-1"])
+				yield* play.fire(more, "press", press)
+				yield* play.fire(role("menuitem", { name: "New issue from comment" }), "press", press)
+				const title = Locator.make("the new issue's title", (root) => Locator.elements(root).filter((n) => n.props?.["testID"] === "new-issue-title" && n.props?.["value"] === "The disabled state comes from the old submit handler."))
+				yield* play.expect(title).toExist()
+				yield* play.fire(Locator.testId("new-issue-create"), "press", press)
+				yield* play.expect(Locator.text("Created WEB-69")).toExist()
+				yield* play.expect(Locator.testId("new-issue-title")).toBeAbsent()
+			}).pipe(Effect.provide(device)),
+			{ routes: IssueTrackerRoute, url: "/issues/WEB-40" },
+		)
+	})
 
 	it("summarizes an issue's discussion", () =>
 		run(

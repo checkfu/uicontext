@@ -32,6 +32,9 @@ import { mentionMatches, mentionQuery, mentionsIn } from "./Mention.ts"
 import { Reactions } from "./Reactions.ts"
 import { countLabel, labels, localeOf, timeZoneOf } from "./Locale.ts"
 import { commentsLabels } from "./locale/en/comments.ts"
+import { Menu as MenuButton } from "./Menu.ts"
+import type { MenuEntry } from "./Menu.core.ts"
+import { only } from "./Emit.ts"
 
 const { t } = labels(commentsLabels)
 
@@ -497,6 +500,8 @@ const lineIcon = (h: CommentsH, name: "check" | "chevronDown") =>
 		.attrs({ width: "14", height: "14", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })
 		.children(h.path.attr("d", iconPaths[name]))
 
+/** No "…" menu: one array, so a resting comment's `h.lazy` call matches render to render. */
+const NO_MORE: ReadonlyArray<MenuEntry> = []
 /** No one to mention: one array, so a resting comment's `h.lazy` call matches render to render. */
 const noActors: ReadonlyArray<Actor> = []
 
@@ -541,7 +546,7 @@ const commentBody = (h: CommentsH, text: string, actors: ReadonlyArray<Actor>) =
  * One comment. `state` is what's going on with it (an edit, a change on its way, a delete to confirm,
  * its picker open); null when it's at rest, as most are, and then `restingComment` builds it.
  */
-const commentArticle = (h: CommentsH, comment: Comment, state: CommentState | null, now: string | undefined, locale: string | undefined, timeZone: string | undefined, canReact: boolean, actors: ReadonlyArray<Actor>) => {
+const commentArticle = (h: CommentsH, comment: Comment, state: CommentState | null, now: string | undefined, locale: string | undefined, timeZone: string | undefined, canReact: boolean, actors: ReadonlyArray<Actor>, more: ReadonlyArray<MenuEntry>) => {
 	const editing = state !== null && state.draft !== null
 	const agentLike = comment.actor.kind !== "person"
 	const changed = state?.changed
@@ -566,9 +571,13 @@ const commentArticle = (h: CommentsH, comment: Comment, state: CommentState | nu
 	// empty row under every comment
 	const idleReactions = reactions.length === 0 && canReact && !editing
 	const ownTools = comment.mine === true && !editing && !deleting && !saving
+	// the app's actions on any comment, behind "…"
+	const moreTools = more.length > 0 && !editing && !saving
 	return h.article
 		.key(comment.id)
 		.attrs({
+			// a link to the comment ends in #comment-<id>
+			id: `comment-${comment.id}`,
 			"aria-label": t(h, "comments.nameSComment", { name: comment.actor.name }),
 			"aria-busy": saving ? "true" : undefined,
 			...sx(stylex.defaultMarker(), styles.comment, saving && changed.body === null && styles.commentPending),
@@ -593,7 +602,7 @@ const commentArticle = (h: CommentsH, comment: Comment, state: CommentState | nu
 						? h.span.attrs(sx(styles.meta)).children(changed.body === null ? t(h, "comments.deleting") : t(h, "comments.saving"))
 						: comment.edited && h.span.attrs(sx(styles.meta)).children(t(h, "comments.edited")),
 					// the picker and the tools stay together, as one group
-					(idleReactions || ownTools) &&
+					(idleReactions || ownTools || moreTools) &&
 						h.span.attrs(sx(styles.tools)).children(
 							idleReactions && h.span.attrs(sx(styles.idleReact)).children(reactionsView),
 							ownTools &&
@@ -608,6 +617,12 @@ const commentArticle = (h: CommentsH, comment: Comment, state: CommentState | nu
 									.attrs({ type: "button", "aria-label": t(h, "comments.deleteComment"), ...sx(styles.tool) })
 									.on("click", CommentsMessage.ClickedDelete({ comment: comment.id }))
 									.children(t(h, "comments.delete")),
+							moreTools &&
+								MenuButton(h, {
+									key: `more:${comment.id}`,
+									props: { label: t(h, "comments.actionsFor", { name: comment.actor.name }), iconOnly: true, emphasis: "ghost", size: "sm", align: "end", entries: more },
+									onEmit: only({ RequestedPick: ({ value }) => CommentsMessage.PickedMore({ comment: comment.id, action: value }) }),
+								}),
 						),
 				),
 				editing
@@ -846,8 +861,8 @@ const restingBox = (
 ) => commentBox(h, box, placeholder, alone, quietBox, quote, mac, rich, actors)
 
 /** A comment at rest: `h.lazy` builds it again only when it, or the time, locale or people it shows, changes. */
-const restingComment = (h: CommentsH, comment: Comment, now: string | undefined, locale: string | undefined, timeZone: string | undefined, canReact: boolean, actors: ReadonlyArray<Actor>) =>
-	commentArticle(h, comment, null, now, locale, timeZone, canReact, actors)
+const restingComment = (h: CommentsH, comment: Comment, now: string | undefined, locale: string | undefined, timeZone: string | undefined, canReact: boolean, actors: ReadonlyArray<Actor>, more: ReadonlyArray<MenuEntry>) =>
+	commentArticle(h, comment, null, now, locale, timeZone, canReact, actors, more)
 
 export const Comments = /* @__PURE__ */ Html.component(CommentsLogic).make({
 	subscriptions: ($) => [CommentsAgent($)],
@@ -886,6 +901,7 @@ export const Comments = /* @__PURE__ */ Html.component(CommentsLogic).make({
 		const locale = localeOf(h, props.locale)
 		const timeZone = timeZoneOf(h, props.timeZone)
 		const canReact = may(props, "react")
+		const more = props.more ?? NO_MORE
 		const commentView = (comment: Comment) => {
 			// settled when the app answers, or when the comment it sends back already has the new text
 			const changed = model.changes.findLast(
@@ -895,7 +911,7 @@ export const Comments = /* @__PURE__ */ Html.component(CommentsLogic).make({
 			const deleting = model.deleting === comment.id
 			const picker = model.picker === comment.id
 			if (!editing && changed === undefined && !deleting && !picker && comment.streaming !== true) {
-				return h.lazy(restingComment, comment, props.now, locale, timeZone, canReact, actors)
+				return h.lazy(restingComment, comment, props.now, locale, timeZone, canReact, actors, more)
 			}
 			const state: CommentState = {
 				draft: editing ? model.editing!.draft : null,
@@ -904,7 +920,7 @@ export const Comments = /* @__PURE__ */ Html.component(CommentsLogic).make({
 				deleting,
 				picker,
 			}
-			return commentArticle(h, comment, state, props.now, locale, timeZone, canReact, actors)
+			return commentArticle(h, comment, state, props.now, locale, timeZone, canReact, actors, more)
 		}
 
 		const boxView = (box: string, placeholder: string, alone: boolean) => {

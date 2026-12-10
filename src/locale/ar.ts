@@ -719,6 +719,7 @@ export const ar: Translation = {
 	"comments.dismiss": "تجاهل",
 	"comments.edit": "تعديل",
 	"comments.editAgain": "التعديل مجددًا",
+	"comments.actionsFor": "إجراءات تعليق {name}",
 	"comments.editComment": "تعديل التعليق",
 	"comments.edited": "(معدّل)",
 	"comments.escToCancel": "Esc للإلغاء",

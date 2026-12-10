@@ -718,6 +718,7 @@ export const fr: Translation = {
 	"comments.dismiss": "Ignorer",
 	"comments.edit": "Modifier",
 	"comments.editAgain": "Modifier à nouveau",
+	"comments.actionsFor": "Actions du commentaire de {name}",
 	"comments.editComment": "Modifier le commentaire",
 	"comments.edited": "(modifié)",
 	"comments.escToCancel": "Échap pour annuler",

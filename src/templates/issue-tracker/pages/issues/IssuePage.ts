@@ -32,6 +32,9 @@ import { frame, PageBar } from "../../../../AppFrame.ts"
 import { SaveOnLeave } from "../../../shared/leave.ts"
 import { ISSUE_GROUP, issueMore, commandId, commandOf, issueCommands, joinCommands, navigationCommands, relatedValue } from "../../commands.ts"
 import { changeToast, PageEvents } from "../../components/scope.ts"
+import { commentLink, commentMenu, findComment, issueFromComment } from "../../components/commentMenu.ts"
+import { copiedToast } from "../../components/rowMenu.ts"
+import { CopyText } from "../../../../Clipboard.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { subIssueStart, commentCount, editSaid, unrelatedValue, type IssueDetail, issueCopyActions, issueFieldsFor, type IssueNotFound, issuePanel, type IssueRefused, IssuesTag, issueShortcuts, me, meActor, members, statusGlyph, TriageDecision } from "../../domain/Issue.ts"
 import { canArchive, emptyWorkspace, inTriage, isArchived, isClosed, isDeleted, personName, teamIn } from "../../domain/Workspace.ts"
@@ -90,6 +93,9 @@ export const IssuePageMessage = UiSchema.TaggedEnum({
 	RequestedCommentReaction: { comment: Schema.String, emoji: Schema.String, on: Schema.Boolean },
 	RequestedEditComment: { request: Schema.String, comment: Schema.String, body: Schema.String },
 	RequestedDeleteComment: { request: Schema.String, comment: Schema.String },
+	/** an item of a comment's "…" menu */
+	PickedCommentAction: { action: Schema.String, comment: Schema.String },
+	CopiedCommentLink: { copied: Schema.Boolean },
 	SucceededComment: { request: Schema.String },
 	FailedComment: { request: Schema.String, reason: Schema.String },
 	RequestedCommand: { id: Schema.String },
@@ -339,6 +345,18 @@ export const IssuePageNoDeps = Html.component({
 			$.run(commented(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "Edit", comment, body } }))),
 		RequestedDeleteComment: ($, { request, comment }) =>
 			$.run(commented(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "Delete", comment } }))),
+		PickedCommentAction: ($, { action, comment }) => {
+			if (action === "copy-link") {
+				const origin = typeof location === "undefined" ? "" : location.origin
+				return $.run(CopyText.make({ text: commentLink(origin, $.props.id, comment) }).pipe(Command.map((copied) => IssuePageMessage.CopiedCommentLink({ copied }))))
+			}
+			const detail = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value : undefined
+			const said = detail === undefined ? undefined : findComment(detail.threads, comment)
+			if (action !== "new-issue" || detail === undefined || said === undefined) return $.model
+			const { title, description, values } = issueFromComment(detail.issue, said)
+			return $.emit(PageEvents.RequestedCreate({ values, text: { title, description } }))
+		},
+		CopiedCommentLink: ($, { copied }) => $.send(ToastProvider, showToast({ id: "comment-link", title: copiedToast(copied, "link to the comment") })),
 		SucceededComment: ($, { request }) => $.evolve({ reacting: (all) => all.filter((r) => r.request !== request), commentOutcomes: (o) => [...o.slice(-40).filter((x) => x.request !== request), accepted(request)] }),
 		FailedComment: ($, { request, reason }) => $.evolve({ reacting: (all) => all.filter((r) => r.request !== request), commentOutcomes: (o) => [...o.slice(-40).filter((x) => x.request !== request), refused(request, reason)] }),
 		RequestedOpen: ($, { item }) => $.run(push(IssueTrackerRoute.Issue({ params: { id: item } }))),
@@ -660,12 +678,14 @@ export const IssuePageNoDeps = Html.component({
 									now: h.props.now,
 									locale: localeOf(h, undefined) ?? "en-US",
 									empty: "",
+									more: commentMenu,
 								},
 								onEmit: only({
 									RequestedPost: ({ request, thread, body, mentions }) => IssuePageMessage.RequestedComment({ request, thread, body, mentions }),
 									RequestedReaction: ({ comment, emoji, on }) => IssuePageMessage.RequestedCommentReaction({ comment, emoji, on }),
 									RequestedEdit: ({ request, comment, body }) => IssuePageMessage.RequestedEditComment({ request, comment, body }),
 									RequestedDelete: ({ request, comment }) => IssuePageMessage.RequestedDeleteComment({ request, comment }),
+									RequestedAction: ({ action, comment }) => IssuePageMessage.PickedCommentAction({ action, comment }),
 								}),
 							}),
 						),

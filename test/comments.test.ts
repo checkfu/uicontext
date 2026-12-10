@@ -148,6 +148,20 @@ describe("Comments logic", () => {
 		expect(s.model.unfolded).toEqual(["t1"])
 	})
 
+	it("asks for a comment's menu action with the comment and its thread, and draws the menu only with `more`", async () => {
+		const more = [{ _tag: "Item" as const, value: "copy-link", label: "Copy link" }]
+		const s = Story.start(Comments, props({ more }))
+		s.send(CommentsMessage.PickedMore({ comment: "c1", action: "copy-link" }))
+		s.emitted(CommentsEvents.RequestedAction({ action: "copy-link", comment: "c1", thread: "t1" }))
+		s.send(CommentsMessage.PickedMore({ comment: "gone", action: "copy-link" }))
+		expect(s.current.emitted).toEqual([])
+		const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Comments, props({ more })))
+		expect(html).toContain("Actions for Alan Turing's comment")
+		expect(html).toContain('id="comment-c1"')
+		const { html: plain } = await Effect.runPromise(HtmlServer.renderToHtml(Comments, props()))
+		expect(plain).not.toContain("Actions for")
+	})
+
 	it("resolves a thread and stops a streaming reply", () => {
 		const s = Story.start(Comments, props())
 		s.send(CommentsMessage.ClickedResolve({ thread: "t1", resolved: true }))
