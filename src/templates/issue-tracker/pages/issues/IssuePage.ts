@@ -1,7 +1,7 @@
 import { Command, Component, Router, Subscription, UiSchema } from "effect/ui"
 import { RecordFile, RecordFiles } from "../../../../RecordFiles.ts"
 import { FavoriteStar } from "../../components/FavoriteStar.ts"
-import { Html, HtmlKeyboard } from "effect/ui/html"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -33,7 +33,7 @@ import { SaveOnLeave } from "../../../shared/leave.ts"
 import { commandId, commandOf, issueCommands, joinCommands, navigationCommands, relatedValue } from "../../commands.ts"
 import { changeToast, PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
-import { commentCount, editSaid, unrelatedValue, type IssueDetail, issueCopyActions, issueFieldsFor, type IssueNotFound, issuePanel, type IssueRefused, IssuesTag, issueShortcuts, me, meActor, members, statusGlyph, TriageDecision } from "../../domain/Issue.ts"
+import { subIssueStart, commentCount, editSaid, unrelatedValue, type IssueDetail, issueCopyActions, issueFieldsFor, type IssueNotFound, issuePanel, type IssueRefused, IssuesTag, issueShortcuts, me, meActor, members, statusGlyph, TriageDecision } from "../../domain/Issue.ts"
 import { canArchive, emptyWorkspace, inTriage, isArchived, isClosed, isDeleted, personName, teamIn } from "../../domain/Workspace.ts"
 import { deletedBanner } from "../../archive.ts"
 import type { WorkflowState } from "../../../../domain/Workflow.ts"
@@ -57,6 +57,7 @@ import { Reacting, withReacting } from "../../domain/Reacting.ts"
 import { ListSuggestions } from "../../queries/ListSuggestions.ts"
 import { issueValues } from "../../domain/IssueValues.ts"
 import { CopyActions } from "../../../../CopyActions.ts"
+import { InlineCreate } from "../../../../InlineCreate.ts"
 
 /** Who a comment can mention: everyone but the reader. One array, so the comments at rest aren't built again. */
 const mentionable = members.filter((m) => m.id !== meActor.id)
@@ -91,10 +92,9 @@ export const IssuePageMessage = UiSchema.TaggedEnum({
 	RequestedCommand: { id: Schema.String },
 	RequestedOpen: { item: Schema.String },
 	ClickedDetailAction: { action: Schema.String },
-	UpdatedSubIssueTitle: { title: Schema.String },
-	SubmittedSubIssue: {},
-	SucceededCreateSubIssue: { id: Schema.String },
-	FailedCreateSubIssue: { reason: Schema.String },
+	RequestedSubIssue: { request: Schema.String, title: Schema.String, description: Schema.String, values: Schema.Record(Schema.String, Schema.NullOr(Schema.String)) },
+	SucceededCreateSubIssue: { request: Schema.String },
+	FailedCreateSubIssue: { request: Schema.String, reason: Schema.String },
 	ClickedSubscribe: { subscribed: Schema.Boolean },
 	SucceededTriageIssue: {},
 	FailedTriageIssue: { reason: Schema.String },
@@ -128,14 +128,14 @@ const reasonOf = (error: { readonly _tag: string; readonly reason?: string }) =>
 
 /** A sub-issue: a new issue whose parent is this one, in its team, cycle and project. */
 export class CreateSubIssue extends Command.Service<CreateSubIssue>()("issue-tracker/CreateSubIssue", {
-	args: { title: Schema.String, values: Schema.Record(Schema.String, Value) },
+	args: { request: Schema.String, title: Schema.String, description: Schema.String, values: Schema.Record(Schema.String, Value) },
 	success: IssuePageMessage,
 	invalidates: () => [IssuesTag],
 }) {
-	static readonly layer = this.toLayer(Issues.useSync((issues) => (issue) =>
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ request, ...issue }) =>
 		issues.create(issue).pipe(Effect.match({
-			onSuccess: ({ id }) => IssuePageMessage.SucceededCreateSubIssue({ id }),
-			onFailure: ({ reason }) => IssuePageMessage.FailedCreateSubIssue({ reason }),
+			onSuccess: () => IssuePageMessage.SucceededCreateSubIssue({ request }),
+			onFailure: ({ reason }) => IssuePageMessage.FailedCreateSubIssue({ request, reason }),
 		}))))
 }
 
@@ -216,13 +216,6 @@ const styles = stylex.create({
 	},
 	subAvatar: { flexShrink: 0 },
 	glyph: { display: "inline-flex", flexShrink: 0 },
-	addSub: {
-		boxSizing: "border-box", width: "100%", minHeight: density.field, paddingInline: space.sm, borderWidth: 0, backgroundColor: "transparent",
-		color: color.fg, fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, borderRadius: corner.control,
-		"::placeholder": { color: color.faint },
-	},
-	subError: { margin: 0, color: color.danger, fontSize: font.xs },
 })
 
 const IssuePageModel = Schema.Struct({
@@ -238,11 +231,9 @@ const IssuePageModel = Schema.Struct({
 	edits: Schema.Number,
 	saveError: Schema.NullOr(Schema.String),
 	commentOutcomes: Schema.Array(Outcome),
-	/** the sub-issue being typed, and why the last one didn't save */
-	subTitle: Schema.String,
-	subError: Schema.NullOr(Schema.String),
-	/** sub-issues created here and not yet listed */
-	subPending: Schema.Array(Schema.String),
+	/** sub-issues created here and not yet listed, and the answers to each */
+	subPending: Schema.Array(Schema.Struct({ request: Schema.String, title: Schema.String })),
+	subOutcomes: Schema.Array(Outcome),
 	linksOutcome: Schema.NullOr(Outcome),
 	filesOutcome: Schema.NullOr(Outcome),
 	/** each pull request's last request and the app's answer, by its id */
@@ -287,9 +278,9 @@ export const IssuePageNoDeps = Html.component({
 		workspace: { query: GetWorkspace, args: () => ({}) },
 		suggestions: { query: ListSuggestions, args: () => ({}) },
 	},
-	restore: (model) => ({ ...model, outcomes: [], reacting: [], commentOutcomes: [], subPending: [], linksOutcome: null, filesOutcome: null, pullOutcomes: {}, summarizing: false, summaryError: null, notices: {}, viewers: [] }),
+	restore: (model) => ({ ...model, outcomes: [], reacting: [], commentOutcomes: [], subPending: [], subOutcomes: [], linksOutcome: null, filesOutcome: null, pullOutcomes: {}, summarizing: false, summaryError: null, notices: {}, viewers: [] }),
 }).make({
-	init: () => ({ outcomes: [], reacting: [], description: null, unsaved: false, edits: 0, saveError: null, commentOutcomes: [], subTitle: "", subError: null, subPending: [], linksOutcome: null, filesOutcome: null, pullOutcomes: {}, summarizing: false, summaryError: null, notices: {}, viewers: [] }),
+	init: () => ({ outcomes: [], reacting: [], description: null, unsaved: false, edits: 0, saveError: null, commentOutcomes: [], subPending: [], subOutcomes: [], linksOutcome: null, filesOutcome: null, pullOutcomes: {}, summarizing: false, summaryError: null, notices: {}, viewers: [] }),
 	// autosave while the description has unsaved changes; `edits` in the key makes it a debounce
 	subscriptions: ({ model, props }) => [
 		model.unsaved && Subscription.make("IssuePage/autosave", model.edits, () =>
@@ -346,18 +337,12 @@ export const IssuePageNoDeps = Html.component({
 			: $.model),
 		SucceededTriageIssue: ($) => $.model,
 		FailedTriageIssue: ($, { reason }) => $.evolve({ saveError: reason }),
-		UpdatedSubIssueTitle: ($, { title }) => $.evolve({ subTitle: title, subError: null }),
-		SubmittedSubIssue: ($) => {
-			const title = $.model.subTitle.trim()
-			const parent = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.issue : undefined
-			if (title === "" || parent === undefined) return $.model
-			const inherit = ["team", "cycle", "project", "milestone"].map((key) => [key, parent.values[key] ?? null] as const)
-			// the row shows at once, and settles when the list comes back
-			return $.evolve({ subTitle: "", subPending: (p) => [...p, title] })
-				.run(CreateSubIssue.make({ title, values: { ...Object.fromEntries(inherit), parent: parent.id, status: null } }).pipe(Command.afterRefetch("3 seconds")))
-		},
-		SucceededCreateSubIssue: ($) => $.evolve({ subPending: (p) => p.slice(1) }),
-		FailedCreateSubIssue: ($, { reason }) => $.evolve({ subPending: (p) => p.slice(1), subError: reason }),
+		// the row shows at once, and settles when the list comes back
+		RequestedSubIssue: ($, { request, title, description, values }) =>
+			$.evolve({ subPending: (p) => [...p, { request, title }], subOutcomes: (o) => [...o.slice(-20), pending(request)] })
+				.run(CreateSubIssue.make({ request, title, description, values }).pipe(Command.afterRefetch("3 seconds"))),
+		SucceededCreateSubIssue: ($, { request }) => $.evolve({ subPending: (p) => p.filter((s) => s.request !== request), subOutcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)] }),
+		FailedCreateSubIssue: ($, { request, reason }) => $.evolve({ subPending: (p) => p.filter((s) => s.request !== request), subOutcomes: (o) => [...o.filter((x) => x.request !== request), refused(request, reason)] }),
 		ClickedSubscribe: ($, { subscribed }) => {
 			const issue = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.issue : undefined
 			if (issue === undefined) return $.model
@@ -527,21 +512,18 @@ export const IssuePageNoDeps = Html.component({
 								children.length > 0 && ProgressCircle(h, { value: closed, max: children.length, size: "sm", label: "Sub-issues done", showLabel: false }),
 								children.length > 0 && h.span.attrs(sx(styles.headCount)).children(`${closed}/${children.length}`),
 							),
-							h.ul.attrs({ "aria-label": `Sub-issues of ${issue.id}`, ...sx(styles.subs) }).children(
+							(children.length > 0 || model.subPending.length > 0) && h.ul.attrs({ "aria-label": `Sub-issues of ${issue.id}`, ...sx(styles.subs) }).children(
 								...children.map((child) => SubIssueRow(h, child, states)),
-								...model.subPending.map((title, i) => h.li.key(`pending:${i}`).attrs({ "aria-busy": "true", ...sx(styles.sub) }).children(
+								...model.subPending.map((sub) => h.li.key(`pending:${sub.request}`).attrs({ "aria-busy": "true", ...sx(styles.sub) }).children(
 									h.span.attrs(sx(styles.subKey)).children("…"),
-									h.span.attrs(sx(styles.subTitle)).children(title),
+									h.span.attrs(sx(styles.subTitle)).children(sub.title),
 								)),
-								h.li.key("add").attrs(sx(styles.sub)).children(
-									h.input
-										.attrs({ type: "text", "aria-label": "Add a sub-issue", placeholder: "Add sub-issue…", autocomplete: "off", ...sx(styles.addSub) })
-										.value(model.subTitle)
-										.on("input", ({ value }) => IssuePageMessage.UpdatedSubIssueTitle({ title: value }))
-										.on("keydown", HtmlKeyboard.shortcuts([{ key: "Enter", whileTyping: true, message: IssuePageMessage.SubmittedSubIssue() }]), { preventDefault: true }),
-								),
 							),
-							model.subError !== null && h.p.attrs({ role: "alert", ...sx(styles.subError) }).children(model.subError),
+							InlineCreate(h, {
+								key: `sub:${issue.id}`,
+								props: { id: issue.id, label: "Add sub-issue", placeholder: "Sub-issue title", describe: true, ...subIssueStart(issue, fields, states), outcomes: model.subOutcomes },
+								onEmit: { RequestedCreate: (e) => IssuePageMessage.RequestedSubIssue(e) },
+							}),
 						),
 						h.section.attrs({ "aria-labelledby": `issue-${issue.id}-files`, ...sx(styles.section) }).children(
 							h.h2.attrs({ id: `issue-${issue.id}-files`, ...sx(styles.heading) }).children("Files"),

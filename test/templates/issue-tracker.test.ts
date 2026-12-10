@@ -21,7 +21,7 @@ import { defaultStates as S, emptyWorkspace } from "../../src/templates/issue-tr
 import { changeTemplates, defaultTemplates, templatesFor } from "../../src/templates/issue-tracker/domain/Team.ts"
 import { applyTemplate } from "../../src/templates/issue-tracker/issueTemplates.ts"
 import { commandId, commandOf, issueCommands, joinCommands, navigationCommands, relatedValue } from "../../src/templates/issue-tracker/commands.ts"
-import { branchName, editSaid, unrelatedValue } from "../../src/templates/issue-tracker/domain/Issue.ts"
+import { branchName, editSaid, subIssueStart, unrelatedValue } from "../../src/templates/issue-tracker/domain/Issue.ts"
 import { changeDrafts, draftHeading, draftPreview, isBlankDraft } from "../../src/domain/Drafts.ts"
 import { undoOf, undoToastId } from "../../src/templates/issue-tracker/native/screens/Issue.ts"
 import { rowAction, rowMenu, withColumn } from "../../src/templates/issue-tracker/components/rowMenu.ts"
@@ -120,6 +120,20 @@ describe("issue tracker: sample workspace", () => {
 			const issues = yield* Issues
 			const child = yield* issues.create({ title: "A part", values: { team: "web", parent: "WEB-40" } })
 			expect((yield* issues.list).filter((i) => i.values["parent"] === "WEB-40").map((i) => i.id)).toContain(child.id)
+		})))
+
+	it("starts a sub-issue from its parent: unstarted, the parent's priority and assignee, in its place", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const workspace = yield* issues.workspace
+			const all = yield* issues.list
+			const parent = all.find((i) => i.values["project"] != null && i.values["priority"] != null)!
+			const start = subIssueStart(parent, issueFieldsFor(workspace, all), workspace.states)
+			expect(start.fields.map((f) => f.key)).toEqual(["status", "priority", "assignee"])
+			expect(start.fields[0]!.options!.some((o) => o.value === "triage")).toBe(false)
+			expect(start.values).toMatchObject({ status: "todo", priority: parent.values["priority"], project: parent.values["project"], team: parent.values["team"], parent: parent.id })
+			const child = yield* issues.create({ title: "A part", description: "Two steps.", values: start.values })
+			expect(child.values).toMatchObject({ parent: parent.id, project: parent.values["project"], status: "todo" })
 		})))
 })
 

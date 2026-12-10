@@ -1060,6 +1060,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/inlineAi.ts"
         },
         {
+          "path": "src/locale/en/inlineCreate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/inlineCreate.ts"
+        },
+        {
           "path": "src/locale/en/inlineDatabase.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/inlineDatabase.ts"
@@ -2543,6 +2548,11 @@
           "path": "src/locale/en/inlineAi.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/inlineAi.ts"
+        },
+        {
+          "path": "src/locale/en/inlineCreate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/inlineCreate.ts"
         },
         {
           "path": "src/locale/en/inlineDatabase.ts",
@@ -4035,6 +4045,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/inlineAi.ts"
         },
         {
+          "path": "src/locale/en/inlineCreate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/inlineCreate.ts"
+        },
+        {
           "path": "src/locale/en/inlineDatabase.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/inlineDatabase.ts"
@@ -5523,6 +5538,11 @@
           "path": "src/locale/en/inlineAi.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/inlineAi.ts"
+        },
+        {
+          "path": "src/locale/en/inlineCreate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/inlineCreate.ts"
         },
         {
           "path": "src/locale/en/inlineDatabase.ts",
@@ -7018,6 +7038,11 @@
           "path": "src/locale/en/inlineAi.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/inlineAi.ts"
+        },
+        {
+          "path": "src/locale/en/inlineCreate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/inlineCreate.ts"
         },
         {
           "path": "src/locale/en/inlineDatabase.ts",
@@ -21606,6 +21631,148 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "inline-create",
+      "type": "registry:item",
+      "title": "Inline Create",
+      "description": "Add a record where it will live: a title, an optional description and a chip per field that starts from the parent’s values. Enter adds another.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/kbd",
+        "checkfu/uicontext/menu"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/InlineCreate.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/InlineCreate.core.ts"
+        },
+        {
+          "path": "src/InlineCreate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/InlineCreate.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/AiFill.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/inlineCreate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/inlineCreate.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/custom.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/custom.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -47524,6 +47691,16 @@
           "target": "~/src/ui/uicontext/components/InlineAi.ts"
         },
         {
+          "path": "src/InlineCreate.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/InlineCreate.core.ts"
+        },
+        {
+          "path": "src/InlineCreate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/InlineCreate.ts"
+        },
+        {
           "path": "src/InlineDatabase.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/InlineDatabase.core.ts"
@@ -50517,6 +50694,11 @@
           "path": "src/locale/en/inlineAi.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/inlineAi.ts"
+        },
+        {
+          "path": "src/locale/en/inlineCreate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/inlineCreate.ts"
         },
         {
           "path": "src/locale/en/inlineDatabase.ts",
@@ -56494,6 +56676,204 @@
           "path": "src/native/TrashList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TrashList.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/custom.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/custom.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "inline-create-native",
+      "type": "registry:item",
+      "title": "Inline Create for Effect UI Native",
+      "description": "The inline create for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/InlineCreate.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/InlineCreate.core.ts"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/AiFill.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/layout/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/inlineCreate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/inlineCreate.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/BarActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/BarActions.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/InlineCreate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/InlineCreate.ts"
+        },
+        {
+          "path": "src/native/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Menu.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
         },
         {
           "path": "src/native/tokens.ts",
@@ -88255,6 +88635,7 @@
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/goal-tree",
         "checkfu/uicontext/inbox",
+        "checkfu/uicontext/inline-create",
         "checkfu/uicontext/inline-notice",
         "checkfu/uicontext/input",
         "checkfu/uicontext/kbd",
@@ -96992,6 +97373,11 @@
           "target": "~/src/ui/uicontext/components/Inbox.core.ts"
         },
         {
+          "path": "src/InlineCreate.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/InlineCreate.core.ts"
+        },
+        {
           "path": "src/Members.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Members.core.ts"
@@ -97492,6 +97878,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/inbox.ts"
         },
         {
+          "path": "src/locale/en/inlineCreate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/inlineCreate.ts"
+        },
+        {
           "path": "src/locale/en/members.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/members.ts"
@@ -97795,6 +98186,11 @@
           "path": "src/native/Inbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Inbox.ts"
+        },
+        {
+          "path": "src/native/InlineCreate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/InlineCreate.ts"
         },
         {
           "path": "src/native/LargeTitle.ts",
