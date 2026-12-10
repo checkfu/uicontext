@@ -17499,6 +17499,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyState.ts"
+        },
+        {
           "path": "src/IconStroke.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
@@ -18207,6 +18212,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyState.ts"
         },
         {
           "path": "src/Locale.ts",
@@ -19179,6 +19189,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyState.ts"
+        },
+        {
           "path": "src/EnterNew.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/EnterNew.ts"
@@ -20000,6 +20015,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyState.ts"
+        },
+        {
           "path": "src/EnterNew.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/EnterNew.ts"
@@ -20482,6 +20502,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyState.ts"
+        },
+        {
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
@@ -20632,6 +20657,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyState.ts"
         },
         {
           "path": "src/Gallery.core.ts",
@@ -24623,6 +24653,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyState.ts"
+        },
+        {
           "path": "src/EnterNew.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/EnterNew.ts"
@@ -27374,6 +27409,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyState.ts"
+        },
+        {
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
@@ -27977,6 +28017,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyState.ts"
         },
         {
           "path": "src/IconStroke.ts",
@@ -28659,6 +28704,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyState.ts"
         },
         {
           "path": "src/Locale.ts",
@@ -35346,6 +35396,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyState.ts"
+        },
+        {
           "path": "src/FileList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FileList.ts"
@@ -35449,6 +35504,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyState.ts"
         },
         {
           "path": "src/IconStroke.ts",
@@ -35567,6 +35627,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyState.ts"
         },
         {
           "path": "src/Locale.ts",
@@ -35709,6 +35774,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyState.ts"
         },
         {
           "path": "src/Locale.ts",
@@ -36720,6 +36790,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyState.ts"
+        },
+        {
           "path": "src/IconStroke.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
@@ -37380,6 +37455,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyState.ts"
+        },
+        {
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
@@ -37846,6 +37926,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyState.ts"
         },
         {
           "path": "src/EnterNew.ts",
@@ -39042,6 +39127,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyState.ts"
+        },
+        {
           "path": "src/EnterNew.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/EnterNew.ts"
@@ -39141,6 +39231,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyState.ts"
         },
         {
           "path": "src/EnterNew.ts",
@@ -39683,6 +39778,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyState.ts"
         },
         {
           "path": "src/Locale.ts",
@@ -40692,6 +40792,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyState.ts"
         },
         {
           "path": "src/Locale.ts",
@@ -42210,6 +42315,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyState.ts"
+        },
+        {
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
@@ -43214,6 +43324,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyState.ts"
+        },
+        {
           "path": "src/KeepFocus.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/KeepFocus.ts"
@@ -43444,6 +43559,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyState.ts"
         },
         {
           "path": "src/Locale.ts",
@@ -43690,6 +43810,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyState.ts"
+        },
+        {
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
@@ -43807,6 +43932,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyState.ts"
+        },
+        {
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
@@ -43920,6 +44050,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyState.ts"
         },
         {
           "path": "src/Locale.ts",

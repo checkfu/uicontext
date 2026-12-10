@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { formatBytes } from "./domain/Upload.ts"
-import { EmptyState } from "./States.ts"
+import { EmptyState } from "./EmptyState.ts"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { choice, color, corner, font, motion, space, stroke, density, weight } from "./tokens.stylex.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"

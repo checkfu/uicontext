@@ -12,7 +12,7 @@ import { Button, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, elevation, font, space, stroke, weight, family } from "./tokens.stylex.ts"
-import { EmptyState } from "./States.ts"
+import { EmptyState } from "./EmptyState.ts"
 import { labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
 import { secretLabels } from "./locale/en/secret.ts"
 
