@@ -178,6 +178,18 @@ describe("issue tracker: sample workspace", () => {
 			expect(refused.reason).toBe("This update no longer exists.")
 		})))
 
+	it("adds a project's resources and takes them off, refusing what isn't a new web address", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			yield* issues.changeResources("checkout", { _tag: "Attach", url: "docs.example/launch-plan", title: " Launch plan " })
+			const added = (yield* issues.workspace).projects.find((p) => p.id === "checkout")!.resources!.at(-1)!
+			expect(added).toMatchObject({ url: "https://docs.example/launch-plan", title: "Launch plan" })
+			expect((yield* Effect.flip(issues.changeResources("checkout", { _tag: "Attach", url: "https://docs.example/launch-plan", title: "" }))).reason).toBe("That link is already on Checkout redesign.")
+			expect((yield* Effect.flip(issues.changeResources("checkout", { _tag: "Attach", url: "not a link", title: "" }))).reason).toBe("That isn’t a web address.")
+			yield* issues.changeResources("checkout", { _tag: "Detach", link: added.id })
+			expect((yield* issues.workspace).projects.find((p) => p.id === "checkout")!.resources!.map((l) => l.id)).toEqual(["res-checkout-1", "res-checkout-2"])
+		})))
+
 	it("finds issue keys in text, not inside words or addresses", () => {
 		expect(issueRefsIn("WEB-1, (PLT-22) and xWEB-3 /issues/WEB-4 WEB-5", ["WEB", "PLT"])).toEqual(["WEB-1", "PLT-22", "WEB-5"])
 		const issue = { id: "WEB-1", values: { related: ["WEB-2"] } }

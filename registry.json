@@ -98696,6 +98696,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Preferences.ts"
         },
         {
+          "path": "src/templates/issue-tracker/native/screens/ProjectExtras.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/ProjectExtras.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/native/screens/ProjectSheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/ProjectSheet.ts"

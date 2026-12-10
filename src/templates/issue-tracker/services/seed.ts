@@ -310,6 +310,10 @@ export const seedProjects = (time: SampleTime): ReadonlyArray<Project> => [
 		summary: "A faster, calmer checkout on web and phones: saved cards first, one page, fewer surprises at the total.",
 		lead: "priya", members: ["priya", "kwame", "leo", "sam", "jonas"], teams: ["web", "mob"],
 		start: time.day("2026-10-19"), target: time.day("2027-01-29"),
+		resources: [
+			{ id: "res-checkout-1", url: "https://docs.northwind.dev/specs/one-page-checkout", title: "One-page checkout spec" },
+			{ id: "res-checkout-2", url: "https://www.design.example/file/n7Kx2/checkout-states", title: "Checkout states" },
+		],
 		milestones: [
 			{ id: "checkout-design", name: "Design review", target: time.day("2026-11-13") },
 			{ id: "checkout-beta", name: "Beta", target: time.day("2026-12-18") },

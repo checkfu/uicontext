@@ -40,7 +40,7 @@ import {
 } from "../domain/Issue.ts"
 import { changeTemplates, defaultTemplates, type TemplateChange } from "../domain/Team.ts"
 import { newlyMentioned } from "../rich-text.ts"
-import { activeTeams, blockerChoices, projectProgress, projectStatusName, type UpdateChange, byTarget, changeCycle, people, type Cycle, type CycleChange, cycleName, defaultStates, inTriage, isArchived, isClosed, isDeleted, liveProjects, liveTeams, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, startingTeams, statusCategory, teamOf, defaultLabels, defaultProjectLabels, type ProjectStatus, type ProjectStatusDef, projectStatusProblem, type PutAway, seedProjectStatuses, type Workspace } from "../domain/Workspace.ts"
+import { activeTeams, blockerChoices, projectProgress, projectStatusName, type ResourceChange, type UpdateChange, byTarget, changeCycle, people, type Cycle, type CycleChange, cycleName, defaultStates, inTriage, isArchived, isClosed, isDeleted, liveProjects, liveTeams, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, startingTeams, statusCategory, teamOf, defaultLabels, defaultProjectLabels, type ProjectStatus, type ProjectStatusDef, projectStatusProblem, type PutAway, seedProjectStatuses, type Workspace } from "../domain/Workspace.ts"
 import { changeLabels, keepLabels, type Label, labelChoices, type LabelChange, labelTones } from "../../../domain/Labels.ts"
 import { changeDrafts, type Draft, type DraftSave } from "../../../domain/Drafts.ts"
 import { changeFavorites, type Favorite, type FavoriteChange } from "../../../domain/Favorites.ts"
@@ -141,6 +141,8 @@ export class Issues extends Context.Service<Issues, {
 	readonly postUpdate: (update: NewUpdate) => Effect.Effect<ProjectUpdate, IssueRefused>
 	/** a reply to a project update, a reaction to the update (`comment` null) or to a reply, a reply reworded or taken back */
 	readonly changeUpdate: (project: string, update: string, change: UpdateChange) => Effect.Effect<void, IssueRefused>
+	/** a link added to a project's resources, or one taken off */
+	readonly changeResources: (project: string, change: ResourceChange) => Effect.Effect<void, IssueRefused>
 	/** renames a cycle, moves its dates or capacity, or starts or ends it today, by `changeCycle`'s rules */
 	readonly changeCycle: (id: string, change: CycleChange) => Effect.Effect<Cycle, IssueRefused>
 	/** creates a project (`id` null) or changes one, by `projectProblem`'s rules */
@@ -600,6 +602,19 @@ export class Issues extends Context.Service<Issues, {
 				const update: ProjectUpdate = { id: yield* freshId("update"), health, body: body.trim(), author: meActor.id, at: yield* now, snapshot }
 				yield* Ref.update(workspace, (w) => ({ ...w, projects: w.projects.map((p) => (p.id === project ? { ...p, updates: [...p.updates, update] } : p)) }))
 				return update
+			})),
+			changeResources: (project, change) => roundTrip(Effect.gen(function* () {
+				const found = (yield* Ref.get(workspace)).projects.find((p) => p.id === project)
+				if (found === undefined) return yield* new IssueRefused({ reason: "This project no longer exists." })
+				const mine = found.resources ?? []
+				let resources = mine.filter((l) => change._tag !== "Detach" || l.id !== change.link)
+				if (change._tag === "Attach") {
+					const url = normalizeUrl(change.url)
+					if (url === null) return yield* new IssueRefused({ reason: "That isn’t a web address." })
+					if (mine.some((l) => l.url === url)) return yield* new IssueRefused({ reason: `That link is already on ${found.name}.` })
+					resources = [...mine, { id: yield* freshId("link"), url, ...(change.title.trim() === "" ? {} : { title: change.title.trim() }) }]
+				}
+				yield* Ref.update(workspace, (w) => ({ ...w, projects: w.projects.map((p) => (p.id === project ? { ...p, resources } : p)) }))
 			})),
 			changeUpdate: (project, update, change) => roundTrip(Effect.gen(function* () {
 				const found = (yield* Ref.get(workspace)).projects.find((p) => p.id === project)?.updates.find((u) => u.id === update)

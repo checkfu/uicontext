@@ -5,6 +5,7 @@ import { closesLoop } from "../../../domain/Dependency.ts"
 import { Health } from "../../../domain/Goals.ts"
 import { addDays as addIsoDays, type IsoDate } from "../../../dates/DateMath.ts"
 import { Item } from "../../../domain/Record.ts"
+import { RecordLink } from "../../../RecordLinks.core.ts"
 import { Comment, Reaction } from "../../../domain/Comment.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { categoryOf, isClosedCategory, isStartedCategory, WorkflowState } from "../../../domain/Workflow.ts"
@@ -203,6 +204,8 @@ export const Project = /* @__PURE__ */ Schema.Struct({
 	priority: Schema.optional(ProjectPriority),
 	/** when it was last marked completed; unset while it isn't */
 	completedAt: Schema.optional(Schema.String),
+	/** the spec, designs and docs it works from */
+	resources: Schema.optional(Schema.Array(RecordLink)),
 })
 export type Project = typeof Project.Type
 
@@ -384,6 +387,13 @@ export const activeTeams = (workspace: Pick<Workspace, "teams">): ReadonlyArray<
 
 /** A project update to post. */
 export const NewUpdate = /* @__PURE__ */ Schema.Struct({ project: Schema.String, health: Health, body: Schema.String })
+
+/** A link added to a project's resources, or one taken off. */
+export const ResourceChange = /* @__PURE__ */ Schema.Union([
+	Schema.TaggedStruct("Attach", { url: Schema.String, title: Schema.String }),
+	Schema.TaggedStruct("Detach", { link: Schema.String }),
+])
+export type ResourceChange = typeof ResourceChange.Type
 
 /** What someone does with an update: reply, react to it (`comment` null) or to a reply, reword a reply or take it back. */
 export const UpdateChange = /* @__PURE__ */ Schema.Union([

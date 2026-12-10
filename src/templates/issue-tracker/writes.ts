@@ -8,7 +8,7 @@ import { Draft, DraftSave } from "../../domain/Drafts.ts"
 import { Block, toMarkdown } from "../../Blocks.ts"
 import { RecordFile } from "../../RecordFiles.core.ts"
 import { SuggestionsTag } from "./domain/Suggestions.ts"
-import { Cycle, CycleChange, Project, ProjectDraft, ProjectStatus, ProjectStatusDef, UpdateChange, WorkspaceTag } from "./domain/Workspace.ts"
+import { Cycle, CycleChange, Project, ProjectDraft, ProjectStatus, ProjectStatusDef, Health, ResourceChange, UpdateChange, WorkspaceTag } from "./domain/Workspace.ts"
 import { Issues } from "./services/Issues.ts"
 import { Item, Value, View } from "../../domain/Record.ts"
 import { IssueDraftsTag, IssueNotFound, IssueRefused, IssuesTag, NewIssue, TriageDecision, ViewsTag } from "./domain/Issue.ts"
@@ -344,6 +344,25 @@ export class ArchiveIssues extends Command.Service<ArchiveIssues>()("issue-track
 		const at = new Date(yield* Clock.currentTimeMillis).toISOString()
 		yield* Effect.forEach(ids, (id) => Effect.ignore(issues.update({ id, key: "archivedAt", value: at })), { discard: true })
 	})))
+}
+
+/** A link added to a project's resources, or one taken off. */
+export class ChangeResources extends Command.Service<ChangeResources>()("issue-tracker/ChangeResources", {
+	args: { project: Schema.String, change: ResourceChange },
+	error: IssueRefused,
+	mode: "queue",
+	invalidates: () => [WorkspaceTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ project, change }) => issues.changeResources(project, change)))
+}
+
+/** A project update, posted from a phone: how it's going and the health. */
+export class PostProjectUpdate extends Command.Service<PostProjectUpdate>()("issue-tracker/PostProjectUpdate", {
+	args: { project: Schema.String, health: Health, body: Schema.String },
+	error: IssueRefused,
+	invalidates: () => [WorkspaceTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => (update) => issues.postUpdate(update).pipe(Effect.asVoid)))
 }
 
 /** A reply to a project update, or a reaction to it or to a reply. */
