@@ -550,6 +550,7 @@ export class Docs extends Context.Service<Docs, {
 				recent: s.recent.filter((id) => s.pages.some((p) => p.id === id && p.row === undefined)),
 				asked: s.asked,
 				databases: Object.entries(s.collections).flatMap(([id, c]) => (c.source === undefined ? [{ id, title: c.title }] : [])),
+				linkedViews: Object.entries(s.collections).flatMap(([id, c]) => (c.source === undefined ? [] : [{ id, title: c.title }])),
 				synced: s.pages.flatMap((p) => syncedRuns(p.blocks).map((r) => ({ id: r.id, page: p.id, blocks: p.blocks.slice(r.start, r.end) })))
 					.filter((r, i, all) => all.findIndex((o) => o.id === r.id) === i),
 			}))),

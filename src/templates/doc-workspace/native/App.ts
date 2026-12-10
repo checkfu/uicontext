@@ -137,9 +137,10 @@ const currentLink = (route: DocWorkspaceRoute, pages: ReadonlyArray<TreePage>, h
 interface Names {
 	readonly spaces: ReadonlyArray<{ readonly id: string; readonly name: string }>
 	readonly databases: ReadonlyArray<{ readonly id: string; readonly title: string }>
+	readonly linkedViews: ReadonlyArray<{ readonly id: string; readonly title: string }>
 }
 
-const titleOf = (route: DocWorkspaceRoute, pages: ReadonlyArray<TreePage>, home: string, { spaces, databases }: Names): string => {
+const titleOf = (route: DocWorkspaceRoute, pages: ReadonlyArray<TreePage>, home: string, { spaces, databases, linkedViews }: Names): string => {
 	switch (route._tag) {
 		case "Home": return pages.find((p) => p.id === home)?.title || "Home"
 		// a page the person can't open names nothing
@@ -154,8 +155,8 @@ const titleOf = (route: DocWorkspaceRoute, pages: ReadonlyArray<TreePage>, home:
 		case "Settings": return "Settings"
 		case "SettingsTab": return route.params.tab === "agents" ? "Agents" : "Settings"
 		case "Import": return "Import"
-		// a linked view isn't listed: it goes by its kind
-		case "Database": return databases.find((d) => d.id === route.params.id)?.title || "Database"
+		// a linked view goes by its own name, not its database's
+		case "Database": return [...databases, ...linkedViews].find((d) => d.id === route.params.id)?.title || "Untitled"
 		case "Public": return "On the web"
 		case "Form": return "Form"
 		default: return "Page not found"
@@ -254,7 +255,7 @@ const DocShell = Native.component({
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => null)
 		const pages = workspace?.pages ?? []
 		const home = homeOf(pages)
-		const names: Names = { spaces: workspace?.teamspaces ?? [], databases: workspace?.databases ?? [] }
+		const names: Names = { spaces: workspace?.teamspaces ?? [], databases: workspace?.databases ?? [], linkedViews: workspace?.linkedViews ?? [] }
 		// the lists draw their large titles and scroll them away
 		// a page heads itself with its path, icon and title; the bar's title waits until that title is under it
 		const headed = (entry: RouterStack.Entry<DocWorkspaceRoute>): Page | undefined => {
