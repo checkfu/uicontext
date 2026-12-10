@@ -10,7 +10,6 @@ import { Button } from "../../../../native/Button.ts"
 import { DatePicker } from "../../../../native/DatePicker.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
-import { Meter } from "../../../../native/Meter.ts"
 import { NumberInput } from "../../../../native/NumberInput.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
@@ -22,8 +21,7 @@ import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/
 import { QueryView } from "../../../../native/QueryView.ts"
 import { pushTo } from "../../../../layout/stack.ts"
 import { issueFieldsFor } from "../../domain/Issue.ts"
-import type { WorkflowState } from "../../../../domain/Workflow.ts"
-import { blockerChoices, capacityUse, changeCycle, type Cycle, type CycleChange, cycleDates, cycleName, cycleState, cycleTotals, cycleWhen, healthColor, healthLabel, latestUpdate, personName, type Project, projectLabelsOf, projectProgress, projectStatusName, shortDate, type Workspace, emptyWorkspace } from "../../domain/Workspace.ts"
+import { blockerChoices, burnUp, changeCycle, type CycleChange, cycleName, cycleState, healthColor, healthLabel, latestUpdate, personName, type Project, projectLabelsOf, projectProgress, projectStatusName, shortDate, type Workspace, emptyWorkspace } from "../../domain/Workspace.ts"
 import { Pill } from "../../../../native/Fields.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
@@ -32,7 +30,8 @@ import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { ChangeCycle, SetBlockers } from "../../writes.ts"
 import { ProjectSheet } from "./ProjectSheet.ts"
 import { IssueRow } from "./rows.ts"
-import { formatCount } from "../../../../domain/Format.ts"
+import { CyclePanel, CycleTimeline, timelineOrder } from "../../../../native/Cycles.ts"
+import { cycleBreakdowns, cycleEntry } from "../../components/CycleProgress.ts"
 
 // Cycles and projects on a phone. Each list is a column of cards with what to know at a glance (a
 // cycle's dates, days left and how much is done; a project's status, health, lead and target), and a
@@ -92,7 +91,6 @@ type S = ReturnType<typeof styles>
 const doneOf = (done: number, all: number) => `${done} of ${all} done`
 
 /** "4 of 9 points done", as the web counts a cycle. */
-const pointsDone = (done: number, all: number) => `${done} of ${formatCount(all, "point")} done`
 
 /** The issues as rows under their status headings. */
 const issuesByStatus = <M>(h: Native.H<M>, s: S, issues: ReadonlyArray<Item>, all: ReadonlyArray<Item>, workspace: Workspace, open: (id: string) => M) => {
@@ -109,26 +107,6 @@ const issuesByStatus = <M>(h: Native.H<M>, s: S, issues: ReadonlyArray<Item>, al
 }
 
 // --- cycles ---------------------------------------------------------------------------------------
-
-const cycleCard = <M>(h: Native.H<M>, s: S, cycle: Cycle, issues: ReadonlyArray<Item>, states: ReadonlyArray<WorkflowState>, now: string, onPress: M) => {
-	const totals = cycleTotals(cycle, issues, states)
-	const capacity = capacityUse(cycle.capacity, totals.scope)
-	return Pressable(h, { onPress, props: { ...pressFeedback(s.pressed) } })
-		.key(cycle.id)
-		.style(s.card)
-		.prop("role", "button")
-		.prop("accessibilityLabel", `${cycleName(cycle)}, ${cycleDates(cycle)}. ${cycleWhen(cycle, now)}. ${pointsDone(totals.completed, totals.scope)}. Capacity ${capacity.text}`)
-		.prop("testID", `cycle-${cycle.id}`)
-		.children(
-			h.view.style(s.top).children(
-				h.text.style(s.name).children(cycleName(cycle)),
-				h.text.style(s.meta).children(cycleWhen(cycle, now)),
-			),
-			h.text.style(s.meta).children(cycleDates(cycle)),
-			Progress(h, { label: "Done", value: totals.scope === 0 ? 0 : (totals.completed / totals.scope) * 100, valueText: `${totals.completed} of ${totals.scope} points`, size: "sm", tone: "success" }),
-			Meter(h, { key: "capacity", label: "Capacity", value: totals.scope, max: Math.max(cycle.capacity, 1), valueText: capacity.text, warn: 0.9, critical: 1, thin: true }),
-		)
-}
 
 export const CyclesScreen = Native.component({
 	name: "TrackerCycles",
@@ -155,19 +133,15 @@ export const CyclesScreen = Native.component({
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const { cycles, states } = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		if (cycles.length === 0) return h.view.style(s.screen).children(LargeTitle(h, page), EmptyState(h, { title: "No cycles yet", hint: "Cycles plan the team's next weeks." }))
-		const order = ["current", "upcoming", "completed"] as const
-		const heading = { current: "Current", upcoming: "Upcoming", completed: "Completed" } as const
 		return h.scroll.style(s.list).pipe(pageScroll(h, page)).children(
 			LargeTitle(h, page),
-			h.view.key("cycles").style(s.content).children(
-				order.flatMap((state) => {
-					const these = cycles.filter((c) => cycleState(c, now) === state).sort((a, b) => (state === "completed" ? b.number - a.number : a.number - b.number))
-					return these.length === 0 ? [] : [
-						h.text.key(`h-${state}`).style(s.section).prop("role", "heading").children(heading[state]),
-						...these.map((c) => cycleCard(h, s, c, issues, states, now, PlansMessage.PressedCycle({ id: c.id }))),
-					]
-				}),
-			),
+			h.view.key("cycles").style(s.content).children(CycleTimeline(h, {
+				label: "Cycles",
+				cycles: timelineOrder(cycles.map((c) => cycleEntry(c, issues, states))),
+				now,
+				onOpen: (id) => PlansMessage.PressedCycle({ id }),
+				testID: "cycles",
+			})),
 		)
 	},
 })
@@ -177,6 +151,7 @@ const CycleMessage = UiSchema.TaggedEnum({
 	...plansFields,
 	PressedEdit: {},
 	ClosedEdit: {},
+	PickedBreakdown: { id: Schema.String },
 	ChangedName: { value: Schema.String },
 	PickedStart: { value: Schema.NullOr(Schema.String) },
 	PickedEnd: { value: Schema.NullOr(Schema.String) },
@@ -199,7 +174,7 @@ const changeCommand = (id: string, change: CycleChange, said: string) =>
 export const CycleScreen = Native.component({
 	name: "TrackerCycle",
 	props: Schema.Struct({ id: Schema.String, now: Schema.String, page: Schema.optional(PageProp) }),
-	model: Schema.Struct({ editing: Schema.NullOr(CycleDraft), changing: Schema.Boolean }),
+	model: Schema.Struct({ editing: Schema.NullOr(CycleDraft), changing: Schema.Boolean, breakdown: Schema.NullOr(Schema.String) }),
 	message: CycleMessage,
 	reads: { theme: themeSource },
 	queries: {
@@ -207,7 +182,7 @@ export const CycleScreen = Native.component({
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ editing: null, changing: false }),
+	init: () => ({ editing: null, changing: false, breakdown: null }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadIssues.make()),
 		PressedCycle: ($, { id }) => $.run(push(IssueTrackerRoute.Cycle({ params: { id } }))),
@@ -218,6 +193,7 @@ export const CycleScreen = Native.component({
 			return cycle === undefined ? $.model : $.evolve({ editing: { name: cycle.name ?? "", start: cycle.start, end: cycle.end, capacity: cycle.capacity, problem: null, saving: false } })
 		},
 		ClosedEdit: ($) => $.evolve({ editing: null }),
+		PickedBreakdown: ($, { id }) => $.evolve({ breakdown: id }),
 		ChangedName: ($, { value }) => $.evolve({ editing: (d) => (d === null ? null : { ...d, name: value, problem: null }) }),
 		PickedStart: ($, { value }) => $.evolve({ editing: (d) => (d === null || value === null ? d : { ...d, start: value, problem: null }) }),
 		PickedEnd: ($, { value }) => $.evolve({ editing: (d) => (d === null || value === null ? d : { ...d, end: value, problem: null }) }),
@@ -247,20 +223,22 @@ export const CycleScreen = Native.component({
 		const cycle = workspace.cycles.find((c) => c.id === id)
 		if (cycle === undefined) return EmptyState(h, { title: "This cycle isn't here", hint: "It may have been removed." })
 		const all = AsyncResult.getOrElse(h.queries.issues, () => [])
-		const totals = cycleTotals(cycle, all, workspace.states)
 		const mine = all.filter((i) => i.values["cycle"] === cycle.id)
 		const state = cycleState(cycle, now)
-		const capacity = capacityUse(cycle.capacity, totals.scope)
 		const d = model.editing
 		const today = now.slice(0, 10)
 		return h.view.style(s.screen).children(
 			h.scroll.style(s.list).contentContainerStyle(s.issues).pipe(pageScroll(h, h.props.page)).children(
 				h.view.style(s.head).children(
-					h.text.style(s.title).prop("role", "heading").children(cycleName(cycle)),
-					h.text.style(s.meta).children(`${cycleDates(cycle)} · ${cycleWhen(cycle, now)}`),
-					Progress(h, { label: "Points done", value: totals.scope === 0 ? 0 : (totals.completed / totals.scope) * 100, valueText: `${totals.completed} of ${totals.scope} points`, tone: "success" }),
-					Meter(h, { key: "capacity", label: "Capacity", value: totals.scope, max: Math.max(cycle.capacity, 1), valueText: capacity.text, warn: 0.9, critical: 1, advice: "Move issues out, or raise the capacity." }),
-					h.text.style(s.meta).children(`${totals.started} points in progress`),
+					CyclePanel(h, {
+						cycle: cycleEntry(cycle, all, workspace.states),
+						now,
+						days: burnUp(cycle, all, now, workspace.states),
+						breakdowns: cycleBreakdowns(cycle, all, workspace),
+						breakdown: model.breakdown,
+						onBreakdown: (id) => CycleMessage.PickedBreakdown({ id }),
+						testID: "cycle-panel",
+					}),
 					h.view.style(s.actions).children(
 						Button(h, { label: "Edit cycle", emphasis: "outline", size: "sm", onPress: CycleMessage.PressedEdit(), testID: "edit-cycle" }),
 						state === "upcoming" && Button(h, { label: "Start now", emphasis: "outline", size: "sm", busy: model.changing, onPress: CycleMessage.PressedStartNow(), testID: "start-cycle" }),

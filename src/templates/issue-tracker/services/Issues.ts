@@ -675,7 +675,7 @@ export class Issues extends Context.Service<Issues, {
 				// who's here is for owners and admins to change
 				const manager = mayChange("managers", standingOfRole(current.members.find((m) => m.id === meActor.id)?.role ?? "member"))
 				if (!manager && ["Invite", "Role", "Remove", "Suspend", "Resend", "Revoke"].includes(change._tag)) return yield* refuse("Only owners and admins can change who's here.")
-				if (!manager && ["CreateTeam", "RenameTeam", "ArchiveTeam", "TeamMember"].includes(change._tag)) return yield* refuse("Only owners and admins manage teams.")
+				if (!manager && ["CreateTeam", "RenameTeam", "ArchiveTeam", "TeamMember", "TeamCycles"].includes(change._tag)) return yield* refuse("Only owners and admins manage teams.")
 				const editTeam = (id: string, f: (t: KitTeam) => KitTeam) =>
 					current.teams.some((t) => t.id === id) ? set({ teams: current.teams.map((t) => (t.id === id ? f(t) : t)) }) : refuse("This team no longer exists.")
 				switch (change._tag) {
@@ -749,6 +749,10 @@ export class Issues extends Context.Service<Issues, {
 					}
 					case "ArchiveTeam":
 						yield* editTeam(change.team, (t) => (change.archived ? { ...t, archived: true } : (({ archived: _, ...rest }) => rest)(t)))
+						return null
+					case "TeamCycles":
+						if (!current.teams.some((t) => t.id === change.team)) return yield* refuse("That team doesn’t exist.")
+						yield* set({ cycles: { ...current.cycles, [change.team]: change.cycles } })
 						return null
 					case "TeamMember":
 						yield* editTeam(change.team, (t) => ({ ...t, members: change.member ? [...t.members.filter((p) => p !== change.person), change.person] : t.members.filter((p) => p !== change.person) }))

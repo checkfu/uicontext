@@ -32,9 +32,10 @@ import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { IssueTemplates } from "./TeamRules.ts"
 import { WorkflowStates } from "./Workflow.ts"
+import { CycleSettings } from "./CycleSettings.ts"
 import { LabelSettings } from "./Labels.ts"
 
-// Settings on a phone: members and invitations, the team's workflow, labels and templates, notifications, appearance and API keys, one tab at a time as in
+// Settings on a phone: members and invitations, the team's workflow, cycles, labels and templates, notifications, appearance and API keys, one tab at a time as in
 // the browser. A new key shows once in its sheet, with the system's share sheet to send it where it's
 // needed; revoking one asks first. Importing from a spreadsheet is on the web.
 
@@ -156,7 +157,7 @@ export const SettingsScreenNoDeps = Native.component({
 		// the team's rules read the workspace, not the settings
 		if (tab === "workflow") {
 			return h.view.style(s.screen).prop("testID", "settings").children(SettingsBody(h, { title: "Settings", titleInBar: true, page: h.props.page, children: [
-				header, WorkflowStates(h, { key: "workflow" }), LabelSettings(h, { key: "labels" }), IssueTemplates(h, { key: "templates" }),
+				header, WorkflowStates(h, { key: "workflow" }), CycleSettings(h, { key: "cycles" }), LabelSettings(h, { key: "labels" }), IssueTemplates(h, { key: "templates" }),
 			] }))
 		}
 		if (!AsyncResult.isSuccess(result)) {

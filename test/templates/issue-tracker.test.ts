@@ -7,11 +7,11 @@ import { sampleClock } from "../../src/templates/shared/clock.ts"
 import { scopeIssues, viewOrder } from "../../src/templates/issue-tracker/components/scope.ts"
 import { issueFieldsFor } from "../../src/templates/issue-tracker/domain/Issue.ts"
 import { issueValues } from "../../src/templates/issue-tracker/domain/IssueValues.ts"
-import { addDays, blankProject, blockerChoices, burnUp, capacityUse, changeCycle, draftOf, projectProblem, projectStatusName, cycleName, cycleState, cycleTotals, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
+import { addDays, blankProject, blockerChoices, burnUp, changeCycle, draftOf, projectProblem, projectStatusName, cycleName, cycleState, cycleTotals, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { IssueTrackerRoute, viewRoute } from "../../src/templates/issue-tracker/routes.ts"
 import { Issues } from "../../src/templates/issue-tracker/services/Issues.ts"
 import { likeness } from "../../src/templates/issue-tracker/domain/Suggestions.ts"
-import { importedIssue } from "../../src/templates/issue-tracker/domain/Settings.ts"
+import { autoAddItems, importedIssue, teamCycles, withAutoAdd } from "../../src/templates/issue-tracker/domain/Settings.ts"
 import { defaultStates as S, emptyWorkspace } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { changeTemplates, defaultTemplates, templatesFor } from "../../src/templates/issue-tracker/domain/Team.ts"
 import { applyTemplate } from "../../src/templates/issue-tracker/issueTemplates.ts"
@@ -613,7 +613,6 @@ describe("issue tracker: changing a cycle", () => {
 			expect(renamed.capacity).toBe(120)
 			const ended = yield* issues.changeCycle(current.id, { _tag: "EndToday" })
 			expect(ended.end).toBe(today)
-			expect(capacityUse(10, 12)).toEqual({ over: true, text: "12 of 10 points, 2 over" })
 		})))
 })
 
@@ -675,6 +674,20 @@ describe("issue tracker: settings", () => {
 		expect(bare.values).toMatchObject({ team: "mob", status: "triage", priority: null, assignee: null, labels: [], estimate: null })
 		expect(bare.description).toBe("As CSV")
 	})
+
+	it("keeps a team's cycles: on, a schedule, and where issues go on their own", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const web = teamCycles(yield* issues.settings, "web")
+			expect(web.enabled).toBe(true)
+			expect(autoAddItems(web).map((i) => [i.id, i.value])).toEqual([["started", "current"], ["completed", "current"]])
+			expect(withAutoAdd(web, "completed", "sometime")).toBe(web)
+			const next = { ...withAutoAdd(web, "started", "next"), schedule: { ...web.schedule, weeks: 3 } }
+			yield* issues.changeSettings({ _tag: "TeamCycles", team: "web", cycles: next })
+			expect(teamCycles(yield* issues.settings, "web")).toEqual(next)
+			const gone = yield* Effect.flip(issues.changeSettings({ _tag: "TeamCycles", team: "nope", cycles: next }))
+			expect(gone.reason).toBe("That team doesn’t exist.")
+		})))
 
 	it("invites, keeps an owner, makes a key once and revokes it", () =>
 		run(Effect.gen(function* () {
