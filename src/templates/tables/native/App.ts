@@ -174,7 +174,7 @@ const TablesShell = Native.component({
 			switch (value) {
 				case "open": return $.evolve({ linkMenu: contextMenuClosed, drawer: false }).run(Router.replace(TablesRoute, viewRoute(table, view, views[0]?.id)).pipe(Command.asNoop))
 				case "rename": return $.evolve({ linkMenu: contextMenuClosed, drawer: false, renaming: { view, name: picked.label } })
-				case "duplicate": return closed.run(SaveView.make({ table, id: null, label: `${picked.label} copy`, view: picked.view }).pipe(Command.match({ onSuccess: saved, onFailure: saved })))
+				case "duplicate": return closed.run(SaveView.make({ table, id: null, label: `${picked.label} copy`, view: picked.view }).pipe(Command.map(saved)))
 				case "delete": return $.evolve({ linkMenu: contextMenuClosed, drawer: false, deleting: view })
 				default: return closed
 			}
@@ -187,7 +187,7 @@ const TablesShell = Native.component({
 			const closed = $.evolve({ renaming: null })
 			const picked = AsyncResult.getOrElse($.queries.views, () => []).find((v) => v.id === r.view)
 			return picked === undefined || picked.label === name ? closed
-				: closed.run(SaveView.make({ table: tableAt(topOf($.model.stack)), id: r.view, label: name, view: picked.view }).pipe(Command.match({ onSuccess: saved, onFailure: saved })))
+				: closed.run(SaveView.make({ table: tableAt(topOf($.model.stack)), id: r.view, label: name, view: picked.view }).pipe(Command.map(saved)))
 		},
 		ClosedRename: ($) => $.evolve({ renaming: null }),
 		// the shown view deleted, the table's first view shows
@@ -196,7 +196,7 @@ const TablesShell = Native.component({
 			if (view === null) return $.model
 			const top = topOf($.model.stack)
 			const table = tableAt(top)
-			const closed = $.evolve({ deleting: null }).run(DeleteView.make({ table, id: view }).pipe(Command.match({ onSuccess: saved, onFailure: saved })))
+			const closed = $.evolve({ deleting: null }).run(DeleteView.make({ table, id: view }).pipe(Command.map(saved)))
 			return top._tag === "View" && top.params.view === view ? closed.run(Router.replace(TablesRoute, TablesRoute.Table({ params: { table: tableSlug(table) } })).pipe(Command.asNoop)) : closed
 		},
 		ClosedDeleteView: ($) => $.evolve({ deleting: null }),
