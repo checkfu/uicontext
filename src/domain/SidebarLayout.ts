@@ -71,3 +71,14 @@ export const withMove = <L extends Link>(layout: SidebarLayout, section: Section
 	ids.splice(to, 0, moved!)
 	return { ...layout, order: { ...layout.order, [sectionKey(section, index)]: ids } }
 }
+
+/** The layout after a frame's drag: `item` dropped before `before` (or last) in the section with id `section`. */
+export const withDrop = <L extends Link>(layout: SidebarLayout, sections: ReadonlyArray<Section<L>>, move: { readonly section: string; readonly item: string; readonly before: string | null }): SidebarLayout => {
+	const index = sections.findIndex((s) => s.id === move.section)
+	if (index === -1) return layout
+	const ids = orderedLinks(sections[index]!, index, layout).map((l) => l.id)
+	const from = ids.indexOf(move.item)
+	const at = move.before === null ? ids.length : ids.indexOf(move.before)
+	if (from === -1 || at === -1) return layout
+	return withMove(layout, sections[index]!, index, from, at > from ? at - 1 : at)
+}
