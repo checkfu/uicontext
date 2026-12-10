@@ -2,6 +2,7 @@ import { Component, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { localeSource } from "./locale/key.ts"
 import { themeSource } from "./theme/key.ts"
+import { Glyph } from "./domain/Glyph.ts"
 
 // The menu button with no view: its entries, what it asks of the caller, and whether it's open. The
 // browser's Menu draws it as a dropdown, native's as a sheet of rows.
@@ -16,6 +17,8 @@ const ItemFields = {
 	disabled: Schema.optional(Schema.Boolean),
 	/** a second, quieter line under the label: what the item does */
 	description: Schema.optional(Schema.String),
+	/** a 14px mark before the label: a status ring, a person's face */
+	glyph: Schema.optional(Glyph),
 }
 
 /** An action. */
@@ -37,6 +40,10 @@ export const MenuRadio = /* @__PURE__ */ Schema.TaggedStruct("Radio", {
 		disabled: Schema.optional(Schema.Boolean),
 		/** a second, quieter line under the label: what the choice means */
 		description: Schema.optional(Schema.String),
+		/** a 14px mark before the label */
+		glyph: Schema.optional(Glyph),
+		/** shown on the right: the digit that picks it, "1" */
+		shortcut: Schema.optional(Schema.String),
 	})),
 })
 export const MenuSeparator = /* @__PURE__ */ Schema.TaggedStruct("Separator", {})
@@ -49,6 +56,10 @@ export const MenuSubmenu = /* @__PURE__ */ Schema.TaggedStruct("Submenu", {
 	value: Schema.String,
 	label: Schema.String,
 	disabled: Schema.optional(Schema.Boolean),
+	/** shown before the chevron: the key that opens the same choices elsewhere, "s" */
+	shortcut: Schema.optional(Schema.String),
+	/** a 14px mark before the label */
+	glyph: Schema.optional(Glyph),
 	entries: Schema.Array(FlatEntry),
 })
 

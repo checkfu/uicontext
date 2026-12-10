@@ -15168,6 +15168,7 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/button",
+        "checkfu/uicontext/glyphs",
         "checkfu/uicontext/kbd"
       ],
       "files": [
@@ -15227,6 +15228,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
@@ -15274,6 +15280,7 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/button",
+        "checkfu/uicontext/glyphs",
         "checkfu/uicontext/kbd"
       ],
       "files": [
@@ -15336,6 +15343,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -16257,6 +16269,7 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/button",
+        "checkfu/uicontext/glyphs",
         "checkfu/uicontext/kbd"
       ],
       "files": [
@@ -16319,6 +16332,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -19582,6 +19600,7 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/button",
+        "checkfu/uicontext/context-menu",
         "checkfu/uicontext/empty-state",
         "checkfu/uicontext/fields",
         "checkfu/uicontext/glyphs",
@@ -19631,6 +19650,11 @@
           "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
           "path": "src/Motion.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Motion.ts"
@@ -19649,6 +19673,11 @@
           "path": "src/RecordList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RecordList.ts"
+        },
+        {
+          "path": "src/RecordMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RecordMenu.core.ts"
         },
         {
           "path": "src/RequestNonce.ts",
@@ -19771,6 +19800,11 @@
           "target": "~/src/ui/uicontext/components/slot.stylex.ts"
         },
         {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
           "path": "src/tints.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tints.stylex.ts"
@@ -19793,6 +19827,7 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/button",
+        "checkfu/uicontext/context-menu",
         "checkfu/uicontext/fields",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/kbd",
@@ -19847,6 +19882,11 @@
           "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
           "path": "src/Motion.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Motion.ts"
@@ -19855,6 +19895,11 @@
           "path": "src/RecordKeys.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RecordKeys.ts"
+        },
+        {
+          "path": "src/RecordMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RecordMenu.core.ts"
         },
         {
           "path": "src/RequestNonce.ts",
@@ -19960,6 +20005,11 @@
           "path": "src/slot.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/slot.stylex.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/tints.stylex.ts",
@@ -26817,6 +26867,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Permission.ts",
@@ -36756,6 +36811,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
@@ -38607,6 +38667,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
@@ -39789,6 +39854,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -44785,6 +44855,11 @@
           "target": "~/src/ui/uicontext/components/RecordList.ts"
         },
         {
+          "path": "src/RecordMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RecordMenu.core.ts"
+        },
+        {
           "path": "src/RecurrenceEditor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RecurrenceEditor.ts"
@@ -48791,6 +48866,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -48884,6 +48964,11 @@
           "path": "src/native/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
         },
         {
           "path": "src/native/Icon.ts",
@@ -49430,6 +49515,11 @@
           "path": "src/native/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
         },
         {
           "path": "src/native/Icon.ts",
@@ -50213,6 +50303,16 @@
           "target": "~/src/ui/uicontext/components/Board.core.ts"
         },
         {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
+          "path": "src/RecordMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RecordMenu.core.ts"
+        },
+        {
           "path": "src/domain/AiFill.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
@@ -50251,6 +50351,16 @@
           "path": "src/domain/RecordQuery.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         }
       ]
     },
@@ -50274,6 +50384,16 @@
           "path": "src/Board.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Board.core.ts"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
+          "path": "src/RecordMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RecordMenu.core.ts"
         },
         {
           "path": "src/RequestNonce.ts",
@@ -50346,6 +50466,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/board.ts"
         },
         {
+          "path": "src/locale/en/commandMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/commandMenu.ts"
+        },
+        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
@@ -50381,6 +50506,16 @@
           "target": "~/src/ui/uicontext/components/native/Board.ts"
         },
         {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/ContextMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ContextMenu.ts"
+        },
+        {
           "path": "src/native/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Direction.ts"
@@ -50399,6 +50534,11 @@
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Menu.ts"
         },
         {
           "path": "src/native/Sheet.ts",
@@ -50424,6 +50564,11 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
         }
       ]
     },
@@ -55688,6 +55833,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/icons/agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/agent.ts"
@@ -55746,6 +55896,11 @@
           "path": "src/native/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
         },
         {
           "path": "src/native/Icon.ts",
@@ -55831,6 +55986,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/icons/agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/agent.ts"
@@ -55889,6 +56049,11 @@
           "path": "src/native/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
         },
         {
           "path": "src/native/Icon.ts",
@@ -57202,6 +57367,11 @@
           "target": "~/src/ui/uicontext/components/Menu.core.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -57243,6 +57413,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/icons/agent.ts",
@@ -57298,6 +57473,11 @@
           "path": "src/native/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
         },
         {
           "path": "src/native/Icon.ts",
@@ -57373,6 +57553,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/icons/agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/agent.ts"
@@ -57436,6 +57621,11 @@
           "path": "src/native/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
         },
         {
           "path": "src/native/Icon.ts",
@@ -58094,6 +58284,11 @@
           "target": "~/src/ui/uicontext/components/domain/Database.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
@@ -58155,6 +58350,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Permission.ts",
@@ -58225,6 +58425,11 @@
           "path": "src/native/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
         },
         {
           "path": "src/native/Icon.ts",
@@ -63458,6 +63663,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/icons/agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/agent.ts"
@@ -63546,6 +63756,11 @@
           "path": "src/native/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
         },
         {
           "path": "src/native/Icon.ts",
@@ -63712,6 +63927,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Notice.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Notice.ts"
@@ -63845,6 +64065,11 @@
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
         },
         {
           "path": "src/native/Icon.ts",
@@ -65929,6 +66154,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -66017,6 +66247,11 @@
           "path": "src/native/FilePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/FilePicker.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
         },
         {
           "path": "src/native/Icon.ts",
@@ -67150,6 +67385,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -67238,6 +67478,11 @@
           "path": "src/native/FilePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/FilePicker.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
         },
         {
           "path": "src/native/Icon.ts",
@@ -68187,6 +68432,11 @@
           "target": "~/src/ui/uicontext/components/native/Direction.ts"
         },
         {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
+        },
+        {
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
@@ -68793,9 +69043,19 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
           "path": "src/RecordList.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RecordList.core.ts"
+        },
+        {
+          "path": "src/RecordMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RecordMenu.core.ts"
         },
         {
           "path": "src/domain/AiFill.ts",
@@ -68836,6 +69096,16 @@
           "path": "src/domain/RecordTree.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RecordTree.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         }
       ]
     },
@@ -68856,9 +69126,19 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
           "path": "src/RecordList.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RecordList.core.ts"
+        },
+        {
+          "path": "src/RecordMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RecordMenu.core.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -68926,6 +69206,11 @@
           "target": "~/src/ui/uicontext/components/layout/key.ts"
         },
         {
+          "path": "src/locale/en/commandMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/commandMenu.ts"
+        },
+        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
@@ -68966,6 +69251,11 @@
           "target": "~/src/ui/uicontext/components/native/Button.ts"
         },
         {
+          "path": "src/native/ContextMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ContextMenu.ts"
+        },
+        {
           "path": "src/native/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Direction.ts"
@@ -68989,6 +69279,11 @@
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Menu.ts"
         },
         {
           "path": "src/native/PullToRefresh.ts",
@@ -70802,6 +71097,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
@@ -70970,6 +71270,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
@@ -71058,6 +71363,11 @@
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
         },
         {
           "path": "src/native/Icon.ts",
@@ -74379,6 +74689,11 @@
           "path": "src/native/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
         },
         {
           "path": "src/native/Icon.ts",
@@ -89917,6 +90232,11 @@
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
         },
         {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
+        },
+        {
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
@@ -90284,6 +90604,11 @@
           "path": "src/RecordLinks.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RecordLinks.core.ts"
+        },
+        {
+          "path": "src/RecordMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RecordMenu.core.ts"
         },
         {
           "path": "src/RequestNonce.ts",
@@ -92193,6 +92518,11 @@
           "path": "src/RecordList.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RecordList.core.ts"
+        },
+        {
+          "path": "src/RecordMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RecordMenu.core.ts"
         },
         {
           "path": "src/RequestNonce.ts",
@@ -95132,6 +95462,11 @@
           "target": "~/src/ui/uicontext/components/RecordList.core.ts"
         },
         {
+          "path": "src/RecordMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RecordMenu.core.ts"
+        },
+        {
           "path": "src/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
@@ -95868,6 +96203,11 @@
           "path": "src/RecordList.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RecordList.core.ts"
+        },
+        {
+          "path": "src/RecordMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RecordMenu.core.ts"
         },
         {
           "path": "src/RequestNonce.ts",
@@ -96913,6 +97253,11 @@
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
         },
         {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
+        },
+        {
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
@@ -97469,6 +97814,11 @@
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
         },
         {
           "path": "src/native/Icon.ts",
@@ -98047,6 +98397,11 @@
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
         },
         {
           "path": "src/native/GroupedList.ts",
@@ -101925,6 +102280,11 @@
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
         },
         {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
+        },
+        {
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
@@ -102274,6 +102634,11 @@
           "path": "src/RecordList.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RecordList.core.ts"
+        },
+        {
+          "path": "src/RecordMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RecordMenu.core.ts"
         },
         {
           "path": "src/RequestNonce.ts",
@@ -106456,6 +106821,11 @@
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
         },
         {
           "path": "src/native/Icon.ts",

@@ -24,6 +24,9 @@ import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { Peek } from "./Peek.ts"
+import { ContextMenu, type ContextMenuArea, contextMenuClosed, ContextMenuState } from "./ContextMenu.ts"
+import { MenuEvents } from "./Menu.core.ts"
+import { choiceEdits, recordMenuEntries, recordMenuPick } from "./RecordMenu.core.ts"
 import {
 	BusyMark,
 	CellMarks,
@@ -126,6 +129,8 @@ export const BoardModel = /* @__PURE__ */ Schema.Struct({
 	/** the column whose quick-add field is open, and what's typed in it */
 	adding: Schema.NullOr(Schema.String),
 	draft: Schema.String,
+	/** the right-click menu: open, and on which card */
+	cardMenu: ContextMenuState,
 })
 export type BoardModel = typeof BoardModel.Type
 
@@ -156,6 +161,10 @@ export const BoardMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClosedPeek: {},
 	SteppedPeek: { by: Schema.Literals([1, -1]) },
 	OpenedPeekRecord: {},
+	/** the right-click menu asks to open, close or show a submenu */
+	ChangedCardMenu: { menu: ContextMenuState },
+	/** a pick in the right-click menu opened on `item` */
+	PickedCardMenu: { item: Schema.String, event: MenuEvents },
 	RefusedEdits: { requests: Schema.Array(Schema.String) },
 	CompletedFocus: { found: Schema.Boolean, item: Schema.String, retry: Schema.Number },
 	CompletedWaitForPaint: { item: Schema.String, retry: Schema.Number },
@@ -602,6 +611,7 @@ const styles = stylex.create({
 	},
 	cardCompact: { gap: space.sm, padding: space.md },
 	cardPeeked: { boxShadow: `0 0 0 2px ${color.focusRing}` },
+	cardMenuOpen: { backgroundColor: color.hover },
 	cardSelected: {
 		borderColor: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		boxShadow: `0 0 0 3px ${tint.fgWash}`,
@@ -813,6 +823,7 @@ export const Board = /* @__PURE__ */ Html.component({
 		query: "",
 		adding: null,
 		draft: "",
+		cardMenu: contextMenuClosed,
 	}),
 }).make({
 	init: () => ({
@@ -835,6 +846,7 @@ export const Board = /* @__PURE__ */ Html.component({
 		collapsed: [],
 		adding: null,
 		draft: "",
+		cardMenu: contextMenuClosed,
 	}),
 	subscriptions: ($) => [
 		BoardAgent($),
@@ -1163,6 +1175,21 @@ export const Board = /* @__PURE__ */ Html.component({
 			},
 			OpenedPeekRecord: () =>
 				model.peek === null ? $.model : $.emit(BoardEvents.RequestedOpen({ item: model.peek })),
+			ChangedCardMenu: ({ menu }) => $.evolve({ cardMenu: menu }),
+			PickedCardMenu: ({ item, event }) => {
+				const cards = shortcutTargets(item, visibleSelection(model, layout)).flatMap((id) => layout.byId.get(id) ?? [])
+				const pick = recordMenuPick(event)
+				// a choice from a field that holds one, or an action, is done; ticking labels goes on
+				const done = pick._tag === "Action" || pick.checked === undefined ? { cardMenu: contextMenuClosed } : {}
+				if (pick._tag === "Action") {
+					return cards.length === 0 ? $.evolve(done) : $.evolve(done).emit(BoardEvents.RequestedAction({ action: pick.action, items: cards.map((c) => c.id) }))
+				}
+				const field = props.fields.find((f) => f.key === pick.key)
+				if (field === undefined) return $.evolve(done)
+				const values = new Map(choiceEdits(field, cards, (card, key) => shownValue(model, props, card, key), pick).map((e) => [e.item, e.value]))
+				const { seq, edits } = editMany([...values.keys()], field.key, (card) => values.get(card.id) ?? null)
+				return edits.reduce((step, edit) => step.emit(BoardEvents.RequestedEdit(edit)), $.evolve({ ...done, seq, pending: [...pending, ...edits] }))
+			},
 			RefusedEdits: ({ requests }) => {
 				const base = $.evolve({
 					toasted: [...model.toasted, ...requests.filter((r) => !model.toasted.includes(r))].slice(-50),
@@ -1214,6 +1241,18 @@ export const Board = /* @__PURE__ */ Html.component({
 		const pickingCount =
 			model.picking === null ? 0 : shortcutTargets(model.picking.item, [...selected]).length
 		const peeked = model.peek === null ? undefined : layout.byId.get(model.peek)
+		// the right-click menu: each card's area is named by the card's id after this prefix
+		const cardMenuPrefix = `${h.id("card-menu")}-`
+		const cardMenuItem = model.cardMenu.target?.startsWith(cardMenuPrefix) === true ? model.cardMenu.target.slice(cardMenuPrefix.length) : null
+		const cardMenuEntries = props.menu === undefined
+			? []
+			: recordMenuEntries({
+					fields: props.fields,
+					shortcuts: usableShortcuts(props.shortcuts, props.fields),
+					menu: props.menu,
+					targets: cardMenuItem === null ? [] : shortcutTargets(cardMenuItem, [...selected]).flatMap((id) => layout.byId.get(id) ?? []),
+					shown: (card, key) => shownValue(model, props, card, key),
+				})
 
 		const actionBar =
 			selectable && selected.size > 0
@@ -1297,6 +1336,7 @@ export const Board = /* @__PURE__ */ Html.component({
 					Picked: ({ value, checked }) => BoardMessage.PickedShortcutMenuChoice({ value, checked }),
 				}),
 				view: (menu) => {
+					const content = (area: ContextMenuArea | undefined) => {
 					const cardView = (item: Item, column: Column) => {
 						const isFocus = item.id === focusId
 						const isSelected = selected.has(item.id)
@@ -1329,7 +1369,21 @@ export const Board = /* @__PURE__ */ Html.component({
 						// read-only reason shows once, not on every card)
 						const lockNote = locked !== undefined && locked !== props.readOnly ? locked : undefined
 						const lockHint = lockNote === undefined ? undefined : cellHintId(hintId, item.id)
-						const card = h.div
+						const cardStyle = [
+							...cellHintHost,
+							styles.card,
+							compact && styles.cardCompact,
+							isSelected && styles.cardSelected,
+							item.attention && styles.cardAttention,
+							model.peek === item.id && styles.cardPeeked,
+							draggable && styles.cardMovable,
+							moving._tag === "Pending" && styles.cardPending,
+							cardRefusals.length > 0 && styles.cardRefused,
+							locked !== undefined && draggable && styles.cardLocked,
+							// the card a right-click menu is open on stays marked, with the selection it applies to
+							model.cardMenu.open && !isSelected && cardMenuItem === item.id && styles.cardMenuOpen,
+						]
+						const base = h.div
 							.ref(Card.at(item.id))
 							.onMount(FollowFocus({ want: model.following === item.id }))
 							.attrs({
@@ -1345,19 +1399,9 @@ export const Board = /* @__PURE__ */ Html.component({
 								"data-card": "",
 								...(draggable ? dragSortAttrs.item(item.id, locked !== undefined) : {}),
 								tabindex: isFocus ? "0" : "-1",
-								...sx(
-									...cellHintHost,
-									styles.card,
-									compact && styles.cardCompact,
-									isSelected && styles.cardSelected,
-									item.attention && styles.cardAttention,
-									model.peek === item.id && styles.cardPeeked,
-									draggable && styles.cardMovable,
-									moving._tag === "Pending" && styles.cardPending,
-									cardRefusals.length > 0 && styles.cardRefused,
-									locked !== undefined && draggable && styles.cardLocked,
-								),
+								...(area === undefined ? sx(cardStyle) : {}),
 							})
+						const card = (area === undefined ? base : area(base, `${cardMenuPrefix}${item.id}`, cardStyle))
 							.on("focusin", BoardMessage.FocusedCard({ item: item.id }))
 							.on("click", ({ shift, ctrl, meta }) => BoardMessage.ClickedCard({ item: item.id, shift, mod: ctrl || meta }))
 							.children(
@@ -1639,6 +1683,18 @@ export const Board = /* @__PURE__ */ Html.component({
 									),
 							),
 					)
+					}
+					// with the app's `menu`, a right click (a long press by touch) on a card opens it; without, the browser's own
+					return props.menu === undefined
+						? content(undefined)
+						: ContextMenu(h, {
+								key: "card-menu",
+								state: model.cardMenu,
+								onStateChange: (cardMenu) => BoardMessage.ChangedCardMenu({ menu: cardMenu }),
+								entries: cardMenuEntries,
+								onSelect: (event) => (cardMenuItem === null ? undefined : BoardMessage.PickedCardMenu({ item: cardMenuItem, event })),
+								view: (area) => content(area),
+							})
 				},
 			}),
 			Peek(h, {

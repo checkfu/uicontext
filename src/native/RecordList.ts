@@ -5,7 +5,7 @@ import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { formatNumber } from "../domain/Format.ts"
 import { type Item, type Property, RecordViewEvents, type Value } from "../domain/Record.ts"
-import { Edit, fieldLocked, formatValue, isEmpty, optionOf, shownEdit } from "../domain/RecordQuery.ts"
+import { Edit, fieldLocked, formatValue, isEmpty, optionOf, recordName, shownEdit } from "../domain/RecordQuery.ts"
 import { labels, localeRead } from "../locale/labels.ts"
 import { localeSource } from "../locale/key.ts"
 import { recordListLabels } from "../locale/en/recordList.ts"
@@ -20,6 +20,9 @@ import { Sheet } from "./Sheet.ts"
 import { SkeletonList } from "./Skeleton.ts"
 import { alpha, themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
+import { ContextMenu, contextMenuClosed, ContextMenuState } from "./ContextMenu.ts"
+import { type MenuEntry, MenuEvents } from "../Menu.core.ts"
+import { choiceEdits, recordMenuEntries, recordMenuPick } from "../RecordMenu.core.ts"
 
 export { RecordListColumn, RecordListEvents, RecordListProps } from "../RecordList.core.ts"
 
@@ -46,7 +49,14 @@ const RecordListMessage = UiSchema.TaggedEnum({
 	PickedValue: { value: Schema.NullOr(Schema.Union([Schema.String, Schema.Boolean])) },
 	ClosedPicker: {},
 	PulledList: {},
+	/** the long-press menu asks to open, close or show a submenu */
+	ChangedRowMenu: { menu: ContextMenuState },
+	/** a pick in the long-press menu opened on `item` */
+	PickedRowMenu: { item: Schema.String, event: MenuEvents },
 })
+
+/** The long-press menu's first row, which starts picking rows. */
+const SELECT = ":select"
 
 /**
  * The browser's props, and one a phone adds: `refreshing` turns on pull to refresh. A pull sends
@@ -65,6 +75,8 @@ const RecordListModel = Schema.Struct({
 	/** edits asked for and not yet answered: the chips show them meanwhile */
 	pending: Schema.Array(Edit),
 	seq: Schema.Number,
+	/** the long-press menu, with the app's `menu`: open, and on which row */
+	menu: ContextMenuState,
 })
 
 /** Kinds a chip changes in place: a choice from a sheet, or a tick. */
@@ -155,7 +167,7 @@ export const RecordList = Native.component({
 	events: RecordListNativeEvents,
 	reads: { locale: localeSource, theme: themeSource },
 }).make({
-	init: () => ({ selected: [], selecting: false, collapsed: [], picking: null, pending: [], seq: 0 }),
+	init: () => ({ selected: [], selecting: false, collapsed: [], picking: null, pending: [], seq: 0, menu: contextMenuClosed }),
 	update: ($, message) => {
 		const props = $.props
 		const model = $.model
@@ -166,12 +178,14 @@ export const RecordList = Native.component({
 			return $.evolve({ selected: items, selecting: items.length > 0 }).emit(RecordListNativeEvents.Selected({ items }))
 		}
 		/** Asks for `value` in `key` on each row that doesn't hold it already; the picker closes. */
-		const ask = (rows: ReadonlyArray<Item>, key: string, value: Value) => {
+		const ask = (rows: ReadonlyArray<Item>, key: string, value: Value) => askEach(rows.map((record) => ({ record, value })), key)
+		/** Asks for each row's own value in `key`, when it differs; the picker closes. */
+		const askEach = (rows: ReadonlyArray<{ readonly record: Item; readonly value: Value }>, key: string) => {
 			const property = props.fields.find((f) => f.key === key)
 			const asks: Array<Edit> = []
 			let seq = model.seq
-			for (const record of rows) {
-				if (property === undefined || !editable(props, record, property) || (record.values[key] ?? null) === value) continue
+			for (const { record, value } of rows) {
+				if (property === undefined || !editable(props, record, property) || JSON.stringify(record.values[key] ?? null) === JSON.stringify(value)) continue
 				asks.push({ request: `list.${record.id}.${key}.${seq}`, item: record.id, key, value })
 				seq += 1
 			}
@@ -187,7 +201,29 @@ export const RecordList = Native.component({
 				if (!model.selecting) return $.emit(RecordListNativeEvents.RequestedOpen({ item }))
 				return select(model.selected.includes(item) ? model.selected.filter((id) => id !== item) : [...model.selected, item])
 			},
-			LongPressedRow: ({ item }) => (!selectable || !layout.byId.has(item) || model.selected.includes(item) ? $.model : select([...model.selected, item])),
+			// with the app's menu, a long press opens it on the row; without, it starts picking rows
+			LongPressedRow: ({ item }) =>
+				!layout.byId.has(item)
+					? $.model
+					: props.menu !== undefined
+						? $.evolve({ menu: { open: true, target: item, submenu: null } })
+						: !selectable || model.selected.includes(item) ? $.model : select([...model.selected, item]),
+			ChangedRowMenu: ({ menu }) => $.evolve({ menu }),
+			PickedRowMenu: ({ item, event }) => {
+				const closed = { menu: contextMenuClosed }
+				if (event._tag === "RequestedPick" && event.value === SELECT) {
+					return !selectable || model.selected.includes(item) ? $.evolve(closed) : select([...model.selected, item]).evolve(closed)
+				}
+				// a pick on a selected row applies to every selected row
+				const rows = (model.selected.includes(item) ? model.selected : [item]).flatMap((id) => layout.byId.get(id) ?? [])
+				const pick = recordMenuPick(event)
+				const done = pick._tag === "Action" || pick.checked === undefined ? closed : {}
+				if (pick._tag === "Action") return $.evolve(done).emit(RecordListNativeEvents.RequestedAction({ action: pick.action, items: rows.map((r) => r.id) }))
+				const property = props.fields.find((f) => f.key === pick.key)
+				if (property === undefined) return $.evolve(done)
+				const edits = choiceEdits(property, rows, (record, key) => record.values[key] ?? null, pick)
+				return askEach(edits.flatMap((e) => { const record = layout.byId.get(e.item); return record === undefined ? [] : [{ record, value: e.value }] }), pick.key).evolve(done)
+			},
 			ToggledGroup: ({ group }) =>
 				$.evolve({ collapsed: model.collapsed.includes(group) ? model.collapsed.filter((g) => g !== group) : [...model.collapsed, group] }),
 			PressedAction: ({ action }) => {
@@ -412,7 +448,22 @@ export const RecordList = Native.component({
 
 		const drawn = (entry: Entry) => (entry._tag === "Group" ? group(entry) : row(entry))
 
-		return h.view.style(s.root).children(
+		// the long-press menu: "Select" first, then the fields' choices and the app's entries
+		const menuRecord = model.menu.target === null ? undefined : layout.byId.get(model.menu.target)
+		const menuEntries: ReadonlyArray<MenuEntry> = props.menu === undefined || menuRecord === undefined
+			? []
+			: [
+					...(props.selectable === false || selected.includes(menuRecord.id) ? [] : [{ _tag: "Item" as const, value: SELECT, label: t(h, "recordList.select") }, { _tag: "Separator" as const }]),
+					...recordMenuEntries({
+						fields: props.fields,
+						shortcuts: props.shortcuts ?? [],
+						menu: props.menu,
+						targets: (selected.includes(menuRecord.id) ? selected : [menuRecord.id]).flatMap((id) => layout.byId.get(id) ?? []),
+						shown: (record, key) => record.values[key] ?? null,
+					}),
+				]
+
+		const screen = h.view.style(s.root).children(
 			model.selecting &&
 				h.view.style(s.bar).prop("role", "toolbar").prop("accessibilityLabel", t(h, "recordList.labelSelectedRows", { label: props.label })).children(
 					h.text.style(s.barText).prop("accessibilityLiveRegion", "polite").children(t(h, "recordList.sizeSelected", { size: formatNumber(selected.length, locale) })),
@@ -436,5 +487,17 @@ export const RecordList = Native.component({
 			}),
 			picker(),
 		)
+		return props.menu === undefined
+			? screen
+			: ContextMenu(h, {
+					key: "row-menu",
+					state: model.menu,
+					onStateChange: (menu) => RecordListMessage.ChangedRowMenu({ menu }),
+					entries: menuEntries,
+					title: menuRecord === undefined ? undefined : selected.includes(menuRecord.id) && selected.length > 1 ? t(h, "recordList.sizeSelected", { size: formatNumber(selected.length, locale) }) : recordName(menuRecord),
+					onSelect: (event, target) => (target === null ? undefined : RecordListMessage.PickedRowMenu({ item: target, event })),
+					fill: true,
+					view: () => screen,
+				})
 	},
 })

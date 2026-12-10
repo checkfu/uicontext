@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { buttonStyle } from "./Button.ts"
 import { mirrorInRtl } from "./Direction.ts"
 import { formatKeys } from "./Kbd.ts"
+import { type Glyph, GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
 import { color, corner, density, elevation, font, icon, space, stroke, weight } from "./tokens.stylex.ts"
@@ -127,6 +128,8 @@ const styles = stylex.create({
 	},
 	danger: { color: color.danger },
 	gutter: { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 16, flexShrink: 0, color: color.fg },
+	// a row's mark: a status ring, a face; the label after it says what it is
+	glyph: { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 16, flexShrink: 0 },
 	entryLabel: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	// a row with a description grows to two lines
 	entryTall: { height: "auto", minHeight: density.control, alignItems: "flex-start", paddingBlock: space.sm },
@@ -210,6 +213,10 @@ const Tick = <M>(h: Html.H<M>) =>
 		h.path.attrs({ d: "M2.25 6.25l2.5 2.5 5-5.5", ...sx(styles.stroke) }),
 	)
 
+/** A row's mark, hidden from assistive technology: its label says the same. */
+const GlyphMark = <M>(h: Html.H<M>, glyph: Glyph | undefined) =>
+	glyph !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.glyph) }).children(GlyphView(h, glyph, 16))
+
 /** A row's label, with its description under it when it has one. */
 const EntryLabel = <M>(h: Html.H<M>, label: string, description: string | undefined) =>
 	description === undefined
@@ -243,7 +250,7 @@ const Rows = <M>(
 						"aria-keyshortcuts": entry.shortcut === undefined ? undefined : ariaShortcut(entry.shortcut),
 						...sx(styles.entry, entry.description !== undefined && styles.entryTall, entry.tone === "danger" && styles.danger),
 					})
-					.children(blank, EntryLabel(h, entry.label, entry.description), shortcut(entry.shortcut))
+					.children(blank, GlyphMark(h, entry.glyph), EntryLabel(h, entry.label, entry.description), shortcut(entry.shortcut))
 			case "Checkbox":
 				return menu
 					.checkboxItem({ element: h.div, value: entry.value })
@@ -255,6 +262,7 @@ const Rows = <M>(
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.gutter) }).children(
 							menu.checkboxItemIndicator({ element: h.span, value: entry.value })?.children(Tick(h)),
 						),
+						GlyphMark(h, entry.glyph),
 						EntryLabel(h, entry.label, entry.description),
 						shortcut(entry.shortcut),
 					)
@@ -274,7 +282,9 @@ const Rows = <M>(
 									h.span.attrs({ "aria-hidden": "true", ...sx(styles.gutter) }).children(
 										menu.radioItemIndicator({ element: h.span, value })?.attrs(sx(styles.dot)),
 									),
+									GlyphMark(h, option.glyph),
 									EntryLabel(h, option.label, option.description),
+									shortcut(option.shortcut),
 								)
 						}),
 					)
@@ -315,6 +325,8 @@ export const menuRows = <M>(h: Html.H<M>, menu: KitMenuParts<M>, entries: Readon
 				open: options.submenu === entry.value,
 				items: itemsOf(entry.entries),
 				parentItem: entry.value,
+				// resting on the row opens it: a pointer passing over on its way down doesn't
+				delay: 150,
 			},
 			onEmit: {
 				...onEmit,
@@ -328,7 +340,9 @@ export const menuRows = <M>(h: Html.H<M>, menu: KitMenuParts<M>, entries: Readon
 						.attrs(sx(styles.entry))
 						.children(
 							gutter && h.span.attrs({ "aria-hidden": "true", ...sx(styles.gutter) }),
+							GlyphMark(h, entry.glyph),
 							h.span.attrs(sx(styles.entryLabel)).children(entry.label),
+							entry.shortcut !== undefined && h.kbd.attrs({ "aria-hidden": "true", dir: "ltr", ...sx(styles.shortcut) }).children(formatKeys(entry.shortcut)),
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.more, mirrorInRtl) }).children("›"),
 						),
 					submenu

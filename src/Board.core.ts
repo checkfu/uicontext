@@ -2,6 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { formatNumber } from "./domain/Format.ts"
 import { Outcome } from "./domain/Outcome.ts"
+import { RecordMenu } from "./RecordMenu.core.ts"
 import { FieldShortcut, Item, Property, RecordViewEvents, type Value, ViewInput, viewOf } from "./domain/Record.ts"
 import {
 	type Edit,
@@ -78,6 +79,11 @@ export const BoardProps = /* @__PURE__ */ Schema.Struct({
 	actions: Schema.optional(Schema.Array(ItemAction)),
 	/** single keys that open a field's picker on the focused card: `{ key: "s", field: "status" }` */
 	shortcuts: Schema.optional(Schema.Array(FieldShortcut)),
+	/**
+	 * what a right click (a long press by touch) on a record opens: its fields' choices, then the app's
+	 * entries. It applies to the selection when the record is in it. Without it, the browser's own menu
+	 */
+	menu: Schema.optional(RecordMenu),
 	/** why cards can't be moved here: "You can view this board, not edit it" */
 	readOnly: Schema.optional(Schema.String),
 	/** show placeholder rows while the records load */

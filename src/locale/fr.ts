@@ -2887,6 +2887,7 @@ export const fr: Translation = {
 	"recordList.noMatches": "Aucun résultat",
 	"recordList.peekAtName": "Aperçu de {name}",
 	"recordList.peekSpace": "Aperçu (Espace)",
+	"recordList.select": "Sélectionner",
 	"recordList.selectTitle": "Sélectionner {title}",
 	"recordList.showSubItems": "Afficher les sous-éléments ({count})",
 	"recordList.hideSubItems": "Masquer les sous-éléments ({count})",
