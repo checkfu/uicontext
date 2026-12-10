@@ -484,6 +484,21 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("shows what loops did on an issue, and runs a failed one again", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* (yield* Router.Router).navigate("/issues/WEB-40")
+				const section = Locator.testId("automations-WEB-40")
+				yield* play.expect(Locator.text("Couldn't reach the repository to look for the same bug.").pipe(Locator.inside(section))).toExist()
+				yield* play.fire(Locator.testId("loop-retry-seed-3"), "press", press)
+				yield* play.expect(Locator.text("Followed its instructions on WEB-40.").pipe(Locator.inside(section))).toExist()
+				yield* play.fire(role("button", { name: "Copy branch name" }), "press", press)
+				yield* play.expect(Locator.text("web-40-", { exact: false }).pipe(Locator.inside(section))).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("asks about an issue from its bar, and changes it only after Confirm", () =>
 		run(
 			Effect.gen(function* () {

@@ -10,7 +10,8 @@ import { personName, teams } from "./Workspace.ts"
 // schedule, when an issue starts to match its conditions, when a project is created or when a cycle
 // starts or ends. It acts as its owner inside one team or the whole workspace, reaching only what that
 // person can. Each edit publishes the next version; a run keeps the version it started with. A failed
-// run can run again. No host: the page and the phone screen draw these.
+// run can run again. Each run draws on its owner's AI credits; refused, the run fails and says why.
+// No host: the page and the phone screen draw these.
 
 export const LoopTrigger = /* @__PURE__ */ Schema.Literals(["schedule", "issue", "project", "cycle"])
 export type LoopTrigger = typeof LoopTrigger.Type
@@ -45,6 +46,8 @@ export const LoopRun = /* @__PURE__ */ Schema.Struct({
 	status: Schema.Literals(["running", "succeeded", "failed"]),
 	/** what started it: "Schedule", "Run now", "WEB-12 matched" */
 	cause: Schema.String,
+	/** the issue it ran on, when an issue started it */
+	issue: Schema.optional(Schema.String),
 	/** what it did, or why it failed */
 	note: Schema.String,
 	/** ISO 8601 */
@@ -104,6 +107,23 @@ export const matches = (loop: Loop, issue: Item): boolean =>
 	(loop.scope === "workspace" || issue.values["team"] === loop.scope)
 	&& (loop.priority === ANY || issue.values["priority"] === loop.priority)
 	&& (loop.label === ANY || (Array.isArray(issue.values["labels"]) && issue.values["labels"].includes(loop.label)))
+
+/** Whether an edit made the issue match: it matches now and didn't before (or is new). */
+export const startsMatching = (loop: Loop, issue: Item, before: Item | null): boolean =>
+	loop.trigger === "issue" && !loop.paused && matches(loop, issue) && (before === null || !matches(loop, before))
+
+/** What the issue page shows of loops: what ran on the issue, newest first, and the loops watching it. */
+export const IssueLoops = /* @__PURE__ */ Schema.Struct({
+	runs: Schema.Array(Schema.Struct({ run: LoopRun, name: Schema.String })),
+	watching: Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String, when: Schema.String })),
+})
+export type IssueLoops = typeof IssueLoops.Type
+
+/** The loops on one issue: its runs, and the issue loops whose conditions it meets. */
+export const issueLoops = (book: Loops, issue: Item): IssueLoops => ({
+	runs: book.runs.filter((r) => r.issue === issue.id).map((run) => ({ run, name: book.loops.find((l) => l.id === run.loop)?.name ?? "A deleted loop" })),
+	watching: book.loops.filter((l) => l.trigger === "issue" && !l.paused && matches(l, issue)).map((l) => ({ id: l.id, name: l.name, when: triggerText(l) })),
+})
 
 /** Why a new loop can't be made, or null. */
 export const loopProblem = (name: string, instructions: string): string | null =>
