@@ -1188,7 +1188,7 @@ export const Board = /* @__PURE__ */ Html.component({
 				})
 
 		const selection = [...selected].flatMap((id) => layout.byId.get(id) ?? [])
-		const boardShortcuts = usableShortcuts(props.shortcuts, props.fields)
+		const shortcuts = usableShortcuts(props.shortcuts, props.fields)
 		const actionBar =
 			selectable && selected.size > 0
 				? SelectionBar(h, {
@@ -1201,7 +1201,7 @@ export const Board = /* @__PURE__ */ Html.component({
 							: {
 									more: {
 										label: t(h, "board.moreActions"),
-										entries: recordMenuEntries({ fields: props.fields, shortcuts: boardShortcuts, menu: props.menu, targets: selection, shown: (card, key) => shownValue(model, props, card, key) }),
+										entries: recordMenuEntries({ fields: props.fields, shortcuts, menu: props.menu, targets: selection, shown: (card, key) => shownValue(model, props, card, key) }),
 										onSelect: (event) => BoardMessage.PickedCardMenu({ item: selection[0]!.id, event }),
 									},
 								}),

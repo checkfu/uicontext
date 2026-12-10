@@ -59,7 +59,8 @@ const box = (root: ParentNode, id: string) => root.querySelector(`[data-block="$
 /** Hovers a block and marks its handle for `dragBy`; returns where the handle is. */
 const handleOf = async (root: ParentNode, id: string) => {
 	for (const old of Array.from(document.querySelectorAll("[data-test-handle]"))) old.removeAttribute("data-test-handle")
-	await userEvent.hover(root.querySelector(`[data-block="${id}"] [data-text]`)!)
+	// the block redraws after a drop; wait for its line
+	await userEvent.hover(await find(root, `[data-block="${id}"] [data-text]`))
 	const handle = await find(document, "[data-block-handle] button")
 	handle.setAttribute("data-test-handle", "")
 	return handle.getBoundingClientRect()
