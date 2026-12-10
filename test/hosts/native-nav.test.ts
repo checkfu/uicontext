@@ -596,6 +596,23 @@ const LinkMenuApp = Native.component({
 })
 
 describe("native drawer and links: long press, toasts", () => {
+	it("a drawer link with actions lists them on a long press, and a pick reaches the app with the link", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(LinkMenuApp, RouterStack.props(AppRoute))
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", tap)
+				const marked = () => styleOf(play.root.get(role("link", { name: "Triage" }))).backgroundColor
+				const resting = marked()
+				yield* play.fire(role("link", { name: "Triage" }), "longPress", tap)
+				yield* play.expect(role("menuitem", { name: "Open" })).toExist()
+				// the held row stays marked while its actions are open
+				expect(marked()).not.toBe(resting)
+				yield* play.fire(role("menuitem", { name: "Copy link" }), "press", tap)
+				yield* play.expect(role("menuitem", { name: "Copy link" })).toBeAbsent()
+				yield* play.expect(Locator.text("copy view:triage")).toExist()
+			}),
+		))
+
 	it("the open drawer covers the page, so the toasts move onto it, and back as it closes", () =>
 		run(
 			Effect.gen(function* () {
@@ -606,6 +623,27 @@ describe("native drawer and links: long press, toasts", () => {
 				expect(play.root.all(Locator.text("a toast"))).toHaveLength(1)
 				yield* play.fire(role("button", { name: "Close" }), "press", tap)
 				yield* play.expect(Locator.text("a toast").pipe(Locator.inside(role("main")))).toExist()
+			}),
+		))
+
+	it("a drawer link without actions takes no long press", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(LinkMenuApp, RouterStack.props(AppRoute))
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", tap)
+				const props = (play.root.get(role("link", { name: "Inbox, 2" })) as { readonly props?: Record<string, unknown> }).props ?? {}
+				expect(props["onLongPress"]).toBeUndefined()
+				expect(play.root.model()?.menu.open).toBe(false)
+			}),
+		))
+
+	it("a link in text sends its long press, and a tap still opens it", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(LinkMenuApp, RouterStack.props(AppRoute))
+				yield* play.fire(role("link", { name: "Ada" }), "longPress", tap)
+				yield* play.fire(role("link", { name: "Ada" }), "press", tap)
+				yield* play.expect(Locator.text("held mention, opened mention")).toExist()
 			}),
 		))
 })
