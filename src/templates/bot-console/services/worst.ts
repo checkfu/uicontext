@@ -1,4 +1,4 @@
-import type { Entry, MemoryEntry } from "../domain/Bot.ts"
+import type { ChannelThread, Entry, MemoryEntry } from "../domain/Bot.ts"
 import { seed, type State } from "./seed.ts"
 
 // The edge cases and an empty team, beside the sample in seed.ts: names and roles far longer than a
@@ -38,15 +38,50 @@ const remembered = (now: number): ReadonlyArray<MemoryEntry> => {
 	]
 }
 
-/** The edge cases: the sample, with long, emoji and right-to-left names, messages and memory. */
+/** Team chat at its worst: a post that's one long word and a link, one in Arabic, an app with an emoji name, and a full channel name. */
+const threads = (now: number): ReadonlyArray<ChannelThread> => {
+	const at = (minutes: number) => new Date(now - minutes * 60_000).toISOString()
+	const ran = { state: "ran" as const, label: "Ran with nobody to ask", why: "An app posted it, so nobody could answer a card. Your team doesn't require review, so Otto went ahead." }
+	return [
+		{
+			id: "w-thread-long", channel: "roastery", at: at(5), from: `Roastery sheet ${family}`, app: true, text: `@Otto ${longWord} is under 20 kg. Reorder from ${longUrl} before Friday.`,
+			reply: `Ordered from ${longUrl}: 6 bags, $3,920.40, arriving Monday. ${longWord} is set for all three cities.`,
+			action: { title: `Order 6 bags of ${longWord}`, tool: "supplier.order", fields: [{ label: "Supplier", value: longWord }, { label: "Link", value: longUrl }, { label: "Total", value: "$3,920.40" }] },
+			outcome: ran,
+		},
+		{
+			id: "w-thread-rtl", channel: "roastery", at: at(25), from: "ليلى حداد", text: "@Otto اطلب ٤ أكياس من البن الإثيوبي للمقاهي، من فضلك.",
+			reply: "٤ أكياس من البن الإثيوبي بسعر 2,184.00 دولار. وافقي على الطلب هنا وسأرسله.",
+			action: { title: "طلب ٤ أكياس من البن الإثيوبي", tool: "supplier.order", fields: [{ label: "Total", value: "$2,184.00" }] },
+			outcome: { state: "waiting", label: "Waiting on ليلى حداد", why: "The card waits in the thread for ليلى حداد, who asked." },
+		},
+	]
+}
+
+/** The edge cases: the sample, with long, emoji and right-to-left names, messages, memory, team chat, routines, reports, pages, members and activity. */
 export const worstSeed = (now: number): State => {
 	const base = seed(now)
 	const juno = base.sessions["juno"]!
+	const [routine, ...routines] = base.routines
+	const [report, ...reports] = base.reports
+	const [page, ...pages] = base.pages
+	const [entry, ...activity] = base.activity
 	return {
 		...base,
-		bots: base.bots.map((b) => (renamed[b.id] === undefined ? b : { ...b, ...renamed[b.id] })),
+		bots: base.bots.map((b) => {
+			const named = renamed[b.id] === undefined ? b : { ...b, ...renamed[b.id] }
+			return b.id === "otto" ? { ...named, threads: [...threads(now), ...(b.threads ?? [])] } : named
+		}),
 		sessions: { ...base.sessions, juno: { ...juno, entries: [...juno.entries, ...said(now)] } },
 		memory: { ...base.memory, juno: [...remembered(now), ...(base.memory["juno"] ?? [])] },
+		routines: routine === undefined ? routines : [{ ...routine, name: `Every weekday morning before the cafés open, check ${longWord}`, instruction: `Check ${longWord} at ${longUrl} and tell me ${family} what changed, in English and العربية.` }, ...routines],
+		reports: report === undefined ? reports : [{ ...report, title: `${longWord}: what changed overnight across the wholesale, retail, café and online-shop teams`, summary: `${longUrl} ${family} The export works; ${longWord} is set.` }, ...reports],
+		pages: page === undefined ? pages : [{ ...page, title: `${longWord} ${family}`, summary: `Kept from ${longUrl}.` }, ...pages],
+		activity: entry === undefined ? activity : [{ ...entry, target: { label: `${longWord} · ${longUrl}` } }, ...activity],
+		admin: {
+			...base.admin,
+			members: [...base.admin.members, { id: "w-long", name: "Maximiliane Alexandra von Hohenzollern-Sigmaringen", kind: "person", email: `maximiliane.alexandra.von.hohenzollern-sigmaringen@${longWord.toLowerCase()}.example`, role: "member" }, { id: "w-rtl", name: "ليلى حداد", kind: "person", email: "layla@northfield.example", role: "admin" }],
+		},
 	}
 }
 

@@ -98,7 +98,8 @@ export const Bubble = <M, C extends View.Input<M, unknown> = []>(h: Html.H<M>, o
 	const mine = options.mine === true
 	const tone = mine ? (options.tone ?? "ink") : "theirs"
 	const parts = options.text === undefined ? [] : splitMentions(options.text, options.mentions ?? [])
-	return h.div.attrs(sx(styles.bubble, styles[tone], options.wide && styles.wide, options.text !== undefined && styles.text, options.style)).children(
+	// dir="auto": a message in Arabic or Hebrew reads right to left, its punctuation on the right side
+	return h.div.attrs({ ...(options.text === undefined ? {} : { dir: "auto" }), ...sx(styles.bubble, styles[tone], options.wide && styles.wide, options.text !== undefined && styles.text, options.style) }).children(
 		parts.map((part, index) => part.mention
 			? h.strong.key(`m${index}`).attrs(sx(styles.mention, tone === "ink" && styles.mentionInk)).children(part.text)
 			: part.text),
