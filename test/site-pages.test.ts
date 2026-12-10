@@ -19,13 +19,13 @@ describe("site pages", () => {
 	})
 
 	it("serves a screen inside a template's full preview as that preview, keeping its fixtures' own pages", () => {
-		expect(pageAt("/blocks/crm/preview/deals/42")).toMatchObject({ path: "/blocks/crm", kind: "preview", index: false })
+		expect(pageAt("/blocks/email/preview/mail/inbox/42")).toMatchObject({ path: "/blocks/email", kind: "preview", index: false })
 		const rules = redirectsFile().trim().split("\n")
-		expect(rules).toContain("/blocks/crm/preview/* /blocks/crm/preview 200")
+		expect(rules).toContain("/blocks/email/preview/* /blocks/email/preview 200")
 		expect(rules).toContain("/docs/components/testing /docs/testing 301")
 		expect(rules).toContain("/templates /blocks#starters 301")
-		expect(rules.indexOf("/blocks/crm/preview/worst /blocks/crm/preview/worst 200")).toBeLessThan(rules.indexOf("/blocks/crm/preview/* /blocks/crm/preview 200"))
-		expect(templateRouteAt("crm", "/deals/42")).toMatchObject({ _tag: "Deal", params: { id: "42" } })
+		expect(rules.indexOf("/blocks/email/preview/worst /blocks/email/preview/worst 200")).toBeLessThan(rules.indexOf("/blocks/email/preview/* /blocks/email/preview 200"))
+		expect(templateRouteAt("email", "/mail/inbox/42")).toMatchObject({ _tag: "Thread", params: { box: "inbox", id: "42" } })
 		expect(templateRouteAt("issue-tracker", "/")).toMatchObject({ _tag: "Issues" })
 	})
 

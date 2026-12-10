@@ -70,7 +70,6 @@ const checks: ReadonlyArray<Check> = [
 		},
 	},
 	{ name: "issue tracker template", path: "/blocks/issue-tracker/preview" },
-	{ name: "crm template", path: "/blocks/crm/preview" },
 	{ name: "themes", path: "/themes" },
 ]
 

@@ -10,7 +10,7 @@ const route = (path: string) => Option.getOrThrow(SiteRoute.parse(path))
 describe("site navigation", () => {
 	it("draws the guides at once, and waits only for pages with code to load", () => {
 		for (const path of ["/docs", "/docs/installation", "/docs/updating", "/docs/testing"]) expect(loadsCode(route(path)), path).toBe(false)
-		for (const path of ["/", "/docs/components/button", "/blocks/crm", "/themes"]) expect(loadsCode(route(path)), path).toBe(true)
+		for (const path of ["/", "/docs/components/button", "/blocks/email", "/themes"]) expect(loadsCode(route(path)), path).toBe(true)
 	})
 
 	it("keeps a preview's fixture when its link ends in a slash", () => {

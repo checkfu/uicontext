@@ -7,7 +7,7 @@ import { blocks } from "./blocks.ts"
 import { starters } from "./starters.ts"
 
 // Screenshots every template and block for the catalog and the landing page, in light and dark:
-// `bun run previews` for all of them, `bun run previews crm sign-in` for some.
+// `bun run previews` for all of them, `bun run previews email sign-in` for some.
 
 // the size the catalog and landing page show them at
 const previewSize = { width: 864, height: 486 } as const

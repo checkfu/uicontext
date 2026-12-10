@@ -30,9 +30,6 @@ import { BotConsoleNative } from "../../src/templates/bot-console/native/App.ts"
 import { BotsRoute } from "../../src/templates/bot-console/routes.ts"
 import { DocWorkspaceNative } from "../../src/templates/doc-workspace/native/App.ts"
 import { DocWorkspaceRoute } from "../../src/templates/doc-workspace/routes.ts"
-import { CrmNative } from "../../src/templates/crm/native/App.ts"
-import { CrmRoute } from "../../src/templates/crm/routes.ts"
-import { Crm } from "../../src/templates/crm/services/Crm.ts"
 import { SchedulingNative } from "../../src/templates/scheduling/native/App.ts"
 import { SchedulingRoute } from "../../src/templates/scheduling/routes.ts"
 import { EmailNative } from "../../src/templates/email/native/App.ts"
@@ -145,72 +142,6 @@ describe("team chat at each size", () => {
 				yield* play.fire(channel, "press", tap)
 				yield* play.expect(open).toExist()
 				yield* play.expect(role("heading", { name: "Northwind Labs" })).toExist()
-			})))
-})
-
-const [company, other] = await Effect.gen(function* () {
-	const crm = yield* Crm
-	const [first, second] = [...(yield* crm.companies)].sort((a, b) => a.name.localeCompare(b.name))
-	return [first!, second!] as const
-}).pipe(Effect.provide(Crm.sample.pipe(Layer.provide(Layer.succeed(SampleLatency, 0)))), Effect.runPromise)
-
-describe("crm at each size", () => {
-	const row = Locator.testId(`record-${company.id}`)
-
-	it("on a phone: the company pushes over the list, with the way back", () =>
-		at("phone", CrmNative, CrmRoute, (play) =>
-			Effect.gen(function* () {
-				yield* play.fire(role("button", { name: /^Companies/u }), "press", tap)
-				yield* play.fire(row, "press", tap)
-				yield* play.expect(role("heading", { name: "Company" })).toExist()
-				yield* play.expect(role("heading", { name: "Companies" })).toBeAbsent()
-				yield* play.expect(role("button", { name: "Back" })).toExist()
-			})))
-
-	it("on a tablet: the company opens beside the list", () =>
-		at("tablet", CrmNative, CrmRoute, (play) =>
-			Effect.gen(function* () {
-				yield* play.expect(sidebar).toExist()
-				yield* play.fire(role("link", { name: "Companies" }), "press", tap)
-				yield* play.expect(Locator.text("Nothing open")).toExist()
-				yield* play.fire(row, "press", tap)
-				yield* play.expect(role("heading", { name: "Company" })).toExist()
-				yield* play.expect(role("heading", { name: "Companies" })).toExist()
-				yield* play.expect(role("button", { name: "Back" })).toBeAbsent()
-			})))
-
-	it("on a tablet, a second company takes the first one's place", () =>
-		at("tablet", CrmNative, CrmRoute, (play) =>
-			Effect.gen(function* () {
-				const router = yield* Router.Router
-				yield* play.fire(role("link", { name: "Companies" }), "press", tap)
-				yield* play.fire(row, "press", tap)
-				yield* play.expect(role("heading", { name: "Company" })).toExist()
-				const opened = router.location().index
-				yield* play.fire(Locator.testId(`record-${other.id}`), "press", tap)
-				yield* play.expect(role("heading", { name: "Company" })).toExist()
-				expect(router.location().url).toContain(other.id)
-				expect(router.location().index).toBe(opened)
-			})))
-
-	it("across a foldable's two screens, a second company takes the first one's place too", () =>
-		at("foldable", CrmNative, CrmRoute, (play) =>
-			Effect.gen(function* () {
-				const router = yield* Router.Router
-				yield* play.fire(role("link", { name: "Companies" }), "press", tap)
-				yield* play.fire(row, "press", tap)
-				yield* play.expect(role("heading", { name: "Company" })).toExist()
-				const opened = router.location().index
-				yield* play.fire(Locator.testId(`record-${other.id}`), "press", tap)
-				expect(router.location().url).toContain(other.id)
-				expect(router.location().index).toBe(opened)
-			})))
-
-	it("on a tablet, the pipeline keeps the width: a deal goes over it", () =>
-		at("tablet", CrmNative, CrmRoute, (play) =>
-			Effect.gen(function* () {
-				yield* play.expect(role("heading", { name: "Pipeline" })).toExist()
-				yield* play.expect(Locator.text("Nothing open")).toBeAbsent()
 			})))
 })
 

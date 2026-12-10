@@ -9,7 +9,6 @@ import type { AppIconName } from "./icons.ts"
 // template in the grid.
 
 const icons: Readonly<Record<string, AppIconName>> = {
-	crm: "people",
 	analytics: "chart",
 	email: "mail",
 	scheduling: "calendar",

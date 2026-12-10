@@ -322,9 +322,9 @@ export const SiteRoute = Route.union({
 	Block: Route.make("/blocks/:slug", { params: { slug: Schema.String } }),
 	/** `?fixture=` starts a template on a sample of its own in development; declared, a link ending in a slash keeps it through the redirect */
 	BlockPreview: Route.make("/blocks/:slug/preview", { params: { slug: Schema.String }, search: { fixture: Schema.optional(Schema.String) } }),
-	/** a template's full preview on its stress case or an empty workspace: `/blocks/crm/preview/worst` */
+	/** a template's full preview on its stress case or an empty workspace: `/blocks/email/preview/worst` */
 	BlockPreviewFixture: Route.make("/blocks/:slug/preview/:fixture", { params: { slug: Schema.String, fixture: Fixture } }),
-	/** a screen inside a template's full preview, where the links of an embedded template lead: `/blocks/crm/preview/deals/42` */
+	/** a screen inside a template's full preview, where the links of an embedded template lead: `/blocks/email/preview/mail/inbox/42` */
 	BlockPreviewAt: Route.make("/blocks/:slug/preview/*", { params: { slug: Schema.String }, search: { fixture: Schema.optional(Schema.String) } }),
 	/** `?theme=` is a theme editor link from before the gallery, and opens the editor */
 	Themes: Route.make("/themes", { search: { theme: Schema.optional(Schema.String) } }),

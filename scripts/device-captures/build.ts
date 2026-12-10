@@ -6,7 +6,7 @@ import { makeNativeApp, pickerEntry, run } from "../native-app.ts"
 import { bundleId, scheme } from "../../www/src/deviceCaptures.ts"
 
 // Builds the capture app for one platform: every template's native app in one release build,
-// picking the template from the link that opens it (`uicapture://crm`). Writes the built app and
+// picking the template from the link that opens it (`uicapture://email`). Writes the built app and
 // the template list to --out.
 
 const { values } = parseArgs({ options: { platform: { type: "string" }, out: { type: "string" }, work: { type: "string" } } })
@@ -22,7 +22,7 @@ const { app, templates } = await makeNativeApp(work)
 // one entry holds every template and opens the one it's asked for, with the sample data it's asked
 // for. iOS asks through the app's defaults (`captureTemplate`, `captureFixture`), since the simulator
 // puts up a prompt before any link opens an app; Android through the link that starts it
-// (`uicapture://crm`, `uicapture://team-chat?fixture=huge`)
+// (`uicapture://email`, `uicapture://team-chat?fixture=huge`)
 await writeFile(join(app, "index.js"), await pickerEntry(app, templates, [
 	`Native.Device.useSync((d) => d.module("SettingsManager")?.getConstants?.()?.settings ?? {}).pipe(`,
 	`Effect.flatMap((settings) => typeof settings.captureTemplate === "string" ? Effect.succeed(\`\${settings.captureTemplate}?fixture=\${settings.captureFixture ?? ""}\`) :`,

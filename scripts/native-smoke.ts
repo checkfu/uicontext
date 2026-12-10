@@ -15,8 +15,8 @@ import { pickerEntry } from "./native-app.ts"
 // template, asks this script which one to open, and sends its console here; Metro bundles once,
 // so switching costs a relaunch. index.js comes back when it's done.
 //
-//   bun scripts/native-smoke.ts --app ~/my-app --udid <simulator> [--templates crm,work] [--out shots]
-//   bun scripts/native-smoke.ts --app ~/my-app --udid <simulator> --open crm   (stays open, printing the console)
+//   bun scripts/native-smoke.ts --app ~/my-app --udid <simulator> [--templates email,work] [--out shots]
+//   bun scripts/native-smoke.ts --app ~/my-app --udid <simulator> --open email   (stays open, printing the console)
 //
 // Needs Xcode's simctl and AXe (`axe`). Starts Metro on 8081 unless one is running, and stops it.
 

@@ -44,11 +44,6 @@ describe("template family", () => {
 		expect(readFileSync("src/templates/agent-studio/App.ts", "utf8")).toMatch(/main: \{[^}]*marginBlock: \{ default: space\.md/u)
 	})
 
-	it("CRM dates use the kit's date picker", () => {
-		const native = files("src/templates/crm").filter((file) => /type: "date"/u.test(readFileSync(file, "utf8")))
-		expect(native).toEqual([])
-	})
-
 	it("view counts name what they count, and wait for the records", () => {
 		for (const file of files("src/templates")) {
 			const source = readFileSync(file, "utf8")
