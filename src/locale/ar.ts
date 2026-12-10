@@ -4477,6 +4477,8 @@ export const ar: Translation = {
 	"viewMark.color": "اللون",
 	"viewMark.noIcon": "بلا أيقونة",
 	"viewMark.noColor": "بلا لون",
+	"viewMark.shared": "مشتركة",
+	"viewMark.yours": "أنت فقط",
 	"viewMark.icon.issues": "قائمة",
 	"viewMark.icon.board": "لوحة",
 	"viewMark.icon.timeline": "خط زمني",

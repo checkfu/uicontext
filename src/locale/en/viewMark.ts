@@ -4,6 +4,8 @@ export const viewMarkLabels = {
 	"viewMark.color": "Color",
 	"viewMark.noIcon": "No icon",
 	"viewMark.noColor": "No color",
+	"viewMark.shared": "Shared",
+	"viewMark.yours": "Only you",
 	"viewMark.icon.issues": "List",
 	"viewMark.icon.board": "Board",
 	"viewMark.icon.timeline": "Timeline",

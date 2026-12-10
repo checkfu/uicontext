@@ -1,6 +1,7 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
-import { type OptionTone, type ViewIcon, type ViewMark, OptionTone as Tones, ViewIcon as Icons } from "../domain/Record.ts"
+import { layoutIcon, type OptionTone, type SavedView, type ViewIcon, type ViewMark, OptionTone as Tones, ViewIcon as Icons } from "../domain/Record.ts"
+import { layoutNames } from "../ViewToolbar.core.ts"
 import { viewIconPaths } from "../icons/paths.ts"
 import { labels } from "../locale/labels.ts"
 import { viewMarkLabels } from "../locale/en/viewMark.ts"
@@ -13,6 +14,7 @@ import { type Theme, themed, themeOf, pressFeedback } from "./Theme.ts"
 //
 //   Chip(h, { label: view.label, icon: ViewMarkGlyph(h, view), ... })
 //   ViewMarkPicker(h, { mark: markOf(view), onChange: (mark) => Msg.PickedMark({ mark }) })
+//   ViewList(h, { label: "Issue views", views, onOpen: (id) => Msg.PressedView({ id }) })
 
 const { t } = labels(viewMarkLabels)
 
@@ -36,6 +38,11 @@ const styles = themed((t) => ({
 	swatchChosen: { borderWidth: t.stroke.focus, borderColor: t.color.fg },
 	none: { ...t.type.control, color: t.color.faint },
 	pressed: { backgroundColor: t.color.hover },
+	item: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.listRow, paddingHorizontal: t.space.lg },
+	itemPressed: { backgroundColor: t.color.pressed },
+	lead: { width: t.space.xl, alignItems: "center" },
+	name: { ...t.type.control, flex: 1, color: t.color.fg },
+	meta: { ...t.type.meta, color: t.color.faint },
 } as const))
 
 /** A view's mark: its icon in its color, a dot for a color alone, or nothing for a view with neither. */
@@ -87,5 +94,34 @@ export const ViewMarkPicker = <M>(h: Native.H<M>, options: ViewMarkPickerOptions
 					h.view.style({ ...s.swatch, ...(mark.tone === tone ? s.swatchChosen : {}), backgroundColor: toneColor(theme, tone) })),
 			),
 		),
+	)
+}
+
+export interface ViewListOptions<M> {
+	/** what the views are, for the list's accessible name: "Issue views" */
+	readonly label: string
+	readonly views: ReadonlyArray<SavedView>
+	readonly onOpen: (id: string) => M
+}
+
+/** Saved views as rows: each with its mark (its layout's icon when it has none), name, and who sees it and how. */
+export const ViewList = <M>(h: Native.H<M>, options: ViewListOptions<M>) => {
+	const theme = themeOf(h)
+	const s = styles(theme)
+	return h.view.prop("role", "list").prop("accessibilityLabel", options.label).children(
+		options.views.map((v) => {
+			const meta = `${t(h, v.shared === true ? "viewMark.shared" : "viewMark.yours")} · ${layoutNames[v.view.layout]}`
+			return Pressable(h, { onPress: options.onOpen(v.id), props: { ...pressFeedback(s.itemPressed) } })
+				.key(v.id)
+				.style(s.item)
+				.prop("role", "link")
+				.prop("accessibilityLabel", `${v.label}, ${meta}`)
+				.prop("testID", `view-${v.id}`)
+				.children(
+					h.view.style(s.lead).children(ViewMarkGlyph(h, { icon: v.icon ?? layoutIcon[v.view.layout], tone: v.tone ?? null }, 18)),
+					h.text.style(s.name).prop("numberOfLines", 1).children(v.label),
+					h.text.style(s.meta).prop("numberOfLines", 1).children(meta),
+				)
+		}),
 	)
 }

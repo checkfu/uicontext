@@ -48,6 +48,7 @@ import { IssueDraftsScreen } from "./screens/IssueDrafts.ts"
 import { ListIssueDrafts } from "../queries/IssueDrafts.ts"
 import { FavoritesScreen } from "./screens/Favorites.ts"
 import { ArchiveScreen } from "./screens/Archive.ts"
+import { ViewsScreen } from "./screens/Views.ts"
 import { FavoriteStar } from "./FavoriteStar.ts"
 import { favoriteKey, isFavorite } from "../../../domain/Favorites.ts"
 import { type FavoriteKind, favoriteHref, favoriteIcon } from "../domain/Favorites.ts"
@@ -158,6 +159,7 @@ const currentLink = (route: IssueTrackerRoute): string | undefined => {
 		case "Projects": case "Project": return "projects"
 		case "IssueDrafts": return "issue-drafts"
 		case "Favorites": return "favorites"
+		case "Views": return "views"
 		case "Archive": case "Deleted": return "archive"
 		case "Search": return "search"
 		case "Settings": case "SettingsTab": return "settings"
@@ -176,6 +178,7 @@ const titleOf = (route: IssueTrackerRoute, workspace: Workspace): string => {
 		case "Projects": case "Project": return "Projects"
 		case "IssueDrafts": return "Drafts"
 		case "Favorites": return "Favorites"
+		case "Views": return "Views"
 		case "Archive": case "Deleted": return "Archive"
 		case "Search": return "Search"
 		case "Settings": case "SettingsTab": return "Settings"
@@ -218,7 +221,7 @@ const favoriteOn = (route: IssueTrackerRoute, workspace: Workspace, issues: Read
 const scrollsTitle = (route: IssueTrackerRoute) => {
 	switch (route._tag) {
 		case "Issues": case "View": case "Team": case "TeamView": case "MyIssues": case "MyView":
-		case "Triage": case "Cycles": case "Projects": case "IssueDrafts": case "Favorites": case "Archive": case "Deleted": case "Settings": case "SettingsTab":
+		case "Triage": case "Cycles": case "Projects": case "IssueDrafts": case "Favorites": case "Views": case "Archive": case "Deleted": case "Settings": case "SettingsTab":
 			return true
 		default: return false
 	}
@@ -247,6 +250,7 @@ const screen = (s: Native.H<never>, route: IssueTrackerRoute, now: string, page?
 		Project: ({ params }) => ProjectScreen(s, { key: `project:${params.id}`, props: { id: params.id, now, ...withPage(page) } }),
 		IssueDrafts: () => IssueDraftsScreen(s, { key: "issue-drafts", props: { now, ...withPage(page) } }),
 		Favorites: () => FavoritesScreen(s, { key: "favorites", props: { ...withPage(page) } }),
+		Views: ({ search }) => ViewsScreen(s, { key: "views", props: { tab: search.tab ?? "issues", ...withPage(page) } }),
 		Archive: () => ArchiveScreen(s, { key: "archive", props: { tab: "archived", now, ...withPage(page) } }),
 		Deleted: () => ArchiveScreen(s, { key: "archive", props: { tab: "deleted", now, ...withPage(page) } }),
 		Search: ({ search }) => SearchScreen(s, { key: "search", props: { query: search.q ?? "" } }),
@@ -436,6 +440,7 @@ const TrackerShell = Native.component({
 				...(drafts.length > 0 || current === "issue-drafts" ? [{ id: "issue-drafts", label: "Drafts", href: link(IssueTrackerRoute.IssueDrafts()), icon: "pencil" as const, ...(drafts.length > 0 ? { count: drafts.length } : {}) }] : []),
 				{ id: "cycles", label: "Cycles", href: link(IssueTrackerRoute.Cycles()), icon: "clock" },
 				{ id: "projects", label: "Projects", href: link(IssueTrackerRoute.Projects()), icon: "target" },
+				{ id: "views", label: "Views", href: link(IssueTrackerRoute.Views()), icon: "grid" },
 				{ id: "archive", label: "Archive", href: link(IssueTrackerRoute.Archive()), icon: "archive" },
 				{ id: "settings", label: "Settings", href: link(IssueTrackerRoute.Settings()), icon: "settings" },
 			] },

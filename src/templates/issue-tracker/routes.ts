@@ -21,6 +21,8 @@ export const IssueTrackerRoute = Route.union({
 	/** every project, in the projects list's first saved view or `view` */
 	Projects: Route.make("/projects", { search: { view: Schema.optional(Schema.String) } }),
 	Project: Route.make("/projects/:id", { params: { id: Schema.String } }),
+	/** every saved view, the issues' or (`tab`) the projects' */
+	Views: Route.make("/views", { search: { tab: Schema.optional(Schema.Literals(["projects"])) } }),
 	/** what the person starred, to reorder or take off */
 	Favorites: Route.make("/favorites"),
 	/** new issues closed before they were created, kept to pick up again */

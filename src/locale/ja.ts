@@ -4176,6 +4176,8 @@ export const ja: Translation = {
 	"viewMark.color": "色",
 	"viewMark.noIcon": "アイコンなし",
 	"viewMark.noColor": "色なし",
+	"viewMark.shared": "共有",
+	"viewMark.yours": "自分のみ",
 	"viewMark.icon.issues": "リスト",
 	"viewMark.icon.board": "ボード",
 	"viewMark.icon.timeline": "タイムライン",
