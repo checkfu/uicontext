@@ -18,6 +18,12 @@ const commands: ReadonlyArray<CommandItem> = [
 
 
 describe("command menu core", () => {
+	it("opens on the focused thing's first command", () => {
+		const s = Story.start(CommandMenuLogic, { commands: [...commands, { id: "copy", label: "Copy link", group: "WEB-12 Sign-in loops" }], focusGroup: "WEB-12 Sign-in loops" })
+		s.send(CommandMenuMessage.PressedOpenShortcut())
+		expect(s.model.active).toBe("copy")
+	})
+
 	it("runs with no host: opens, finds a command inside a page, and runs it", () => {
 		const s = Story.start(CommandMenuLogic, { commands })
 		s.send(CommandMenuMessage.PressedOpenShortcut()).emitted(CommandMenuEvents.RequestedOpen())

@@ -86,7 +86,7 @@ export const CommandMenu = Native.component(CommandMenuLogic).make({
 		const props = h.props
 		const theme = themeOf(h)
 		const s = styles(theme)
-		const shown = shownCommands(props.commands, model.page, model.query, props.recent)
+		const shown = shownCommands(props.commands, model.page, model.query, props.recent, props.focusGroup)
 		const activeId = activeIn(shown, model.active)
 		const loading = props.loading === true
 		const pages = model.page.map((id) => props.commands.find((c) => c.id === id)?.label ?? id)

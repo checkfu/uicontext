@@ -131,8 +131,8 @@ const CommandMenuAgent = Agent.contract({
 		}),
 		from: (model, props) => {
 			const shown = model.open
-				? shownCommands(props.commands, model.page, model.query, props.recent)
-				: shownCommands(props.commands, [], "", props.recent)
+				? shownCommands(props.commands, model.page, model.query, props.recent, props.focusGroup)
+				: shownCommands(props.commands, [], "", props.recent, props.focusGroup)
 			return {
 				open: model.open,
 				context: props.context ?? null,
@@ -397,7 +397,7 @@ export const CommandMenu = /* @__PURE__ */ Html.component(CommandMenuLogic).make
 		ClickedBack: ($) => $.run(HtmlCommand.focus(Input, silent)),
 		PressedKey: ($, { key }) => {
 			const active = $.model.active
-			const listed = shownCommands($.props.commands, $.model.page, $.model.query, $.props.recent)
+			const listed = shownCommands($.props.commands, $.model.page, $.model.query, $.props.recent, $.props.focusGroup)
 			if (key === "Enter" && !$.model.open) return $.run(FocusPageHeading.make())
 			return MOVE_KEYS.has(key) && active !== null && listed.some((s) => s.command.id === active && s.command.disabled === undefined)
 				? $.run(HtmlCommand.scrollIntoView(Option.at(active), silent, { block: "nearest" }))
@@ -409,7 +409,7 @@ export const CommandMenu = /* @__PURE__ */ Html.component(CommandMenuLogic).make
 	},
 	view: (h, model) => {
 		const props = h.props
-		const shown = shownCommands(props.commands, model.page, model.query, props.recent)
+		const shown = shownCommands(props.commands, model.page, model.query, props.recent, props.focusGroup)
 		const activeId = activeIn(shown, model.active)
 		const loading = props.loading === true
 		const listId = h.id("list")
