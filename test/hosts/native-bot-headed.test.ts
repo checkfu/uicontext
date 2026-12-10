@@ -44,4 +44,17 @@ describe("records that head themselves on native", () => {
 			yield* play.expect(Locator.text("Support this week")).toExist()
 			expect(headedBar(play.root)?.title).toBe("Support this week")
 		})))
+
+	// the composer sat over the tab bar: two bars of chrome under the chat on a phone
+	it("gives the tab bar's room to a bot's composer on a phone", () =>
+		run(Effect.gen(function* () {
+			const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+			const tabs = Locator.make("tab bar", (root) => Locator.elements(root).filter((n) => n.props?.role === "tablist" && n.props?.accessibilityLabel === undefined))
+			yield* play.expect(Locator.text("Needs input · 4")).toExist()
+			const before = Locator.all(play.root.container, tabs).length
+			expect(before).toBeGreaterThan(0)
+			yield* (yield* Router.Router).navigate("/bots/sol")
+			yield* play.expect(Locator.testId("composer-field")).toExist()
+			expect(Locator.all(play.root.container, tabs).length).toBe(before - 1)
+		})))
 })

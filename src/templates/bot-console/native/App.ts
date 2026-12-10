@@ -8,7 +8,7 @@ import { Button } from "../../../native/Button.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
 import { headedPage, type Page, pageOf, pastPageTitle, withPage } from "../../../native/LargeTitle.ts"
 import { Icon } from "../../../native/Icon.ts"
-import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
+import { LayoutProvider, layoutOf, layoutSource, type ServicesOf, sidebarShows, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeOf, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { pushTo, topOf, switchTab, SwitchTab } from "../../../layout/stack.ts"
@@ -258,6 +258,9 @@ const BotsShell = Native.component({
 			empty: EmptyState(h, { title: "No bot open", hint: "Pick a bot or a report from the list." }),
 		})
 		const top = topOf(panes.list)
+		// on a phone a bot's or a group's chat runs down to its composer, without the tabs under it
+		const shown = topOf(model.stack)
+		const composing = !sidebarShows(layoutOf(h)) && (shown._tag === "Bot" || shown._tag === "Group")
 		return Toaster(h, {
 			action: (toast) => (toast.id.startsWith("created:") ? { label: "Open", message: BotsMessage.PressedOpenBot({ bot: toast.id.slice("created:".length) }) } : undefined),
 			// one view around the frame and the sheet, so the toaster sees what both need
@@ -266,8 +269,8 @@ const BotsShell = Native.component({
 					overlay: toasts,
 					app: { name: company, mark: "B", href: todayHref() },
 					sections,
-					tabBar: places.items,
-					current: currentLink(topOf(model.stack)),
+					...(composing ? { bottomBar: true } : { tabBar: places.items }),
+					current: currentLink(shown),
 					title: titleOf(top),
 					// a list's large title on a first screen; a record's own title on any
 					page: panes.list.length === 1 ? pageFor(panes.list[0]!) : (panes.list.length === 0 ? undefined : headed(panes.list.at(-1)!)),
