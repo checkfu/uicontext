@@ -8,6 +8,7 @@ import { Approval } from "../../../../native/Approval.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Callout } from "../../../../native/Callout.ts"
 import { Chip, ChipList } from "../../../../native/Chip.ts"
+import { SourceList } from "../../../../native/Cite.ts"
 import { Composer } from "../../../../native/Composer.ts"
 import { ChatScreen, ConversationView } from "../../../../native/Conversation.ts"
 import { ConversationList } from "../../../../native/ConversationList.ts"
@@ -16,7 +17,7 @@ import { Sheet } from "../../../../native/Sheet.ts"
 import { SkeletonList } from "../../../../native/Skeleton.ts"
 import { themed, themeOf } from "../../../../native/Theme.ts"
 import { timeZone } from "../../../shared/clock.ts"
-import { aboutLine, AskLogic, AskMessage, askOn, chatOf, messagesOf } from "../../ask.ts"
+import { aboutLine, answering, AskLogic, AskMessage, askOn, chatOf, citationsOf, messagesOf } from "../../ask.ts"
 import { starters, writeApproval } from "../../domain/Ask.ts"
 import { me } from "../../domain/Issue.ts"
 import { AskWorkspace, ChangeChat, ListChats } from "../../queries/Ask.ts"
@@ -62,7 +63,7 @@ const AskScreenNoDeps = Native.component(AskLogic).make({
 				: ConversationView(h, {
 					key: `chat:${chat?.id ?? "new"}`,
 					props: { messages: messagesOf(chat, model.asking, model.rated, h.props.now), me: me.id, label: "Chat", actionsBelow: true, timeZone },
-					onEmit: only({ RequestedAction: ({ message, action }) => AskMessage.Acted({ message, action }) }),
+					onEmit: only({ RequestedAction: ({ message, action, choice }) => AskMessage.Acted({ message, action, ...(choice === undefined ? {} : { choice }) }) }),
 				})
 		return h.view.style(s.screen).prop("testID", "ask").children(
 			ChatScreen(h, {
@@ -83,7 +84,7 @@ const AskScreenNoDeps = Native.component(AskLogic).make({
 				composer: h.view.style(s.composer).children(
 					AiInputs(h, {
 						key: "inputs",
-						props: { inputs: model.inputs, disabled: model.asking !== null || !on },
+						props: { inputs: model.inputs, disabled: answering(model.asking) || !on },
 						onEmit: { Added: ({ inputs }) => AskMessage.Attached({ inputs }), Removed: ({ id }) => AskMessage.Detached({ id }) },
 					}),
 					Composer(h, {
@@ -93,8 +94,9 @@ const AskScreenNoDeps = Native.component(AskLogic).make({
 							placeholder: scope.kind === "workspace" ? "Ask about the workspace" : `Ask about this ${scope.kind}`,
 							disabledReason: on ? null : "Ask is switched off.",
 							outcome: model.send,
+							running: answering(model.asking) && model.asking?.turn !== null,
 						},
-						onEmit: only({ RequestedSend: ({ text, request }) => AskMessage.Sent({ text, request: request ?? "send" }) }),
+						onEmit: only({ RequestedSend: ({ text, request }) => AskMessage.Sent({ text, request: request ?? "send" }), RequestedStop: () => AskMessage.PressedStop() }),
 					}),
 				),
 			}),
@@ -108,6 +110,13 @@ const AskScreenNoDeps = Native.component(AskLogic).make({
 					props: { conversations: chats.map((c) => ({ id: c.id, title: c.title, updatedAt: c.at })), ...(model.chat === null ? {} : { current: model.chat }), now: h.props.now, timeZone, share: false },
 					onEmit: only({ RequestedOpen: ({ id }) => AskMessage.Opened({ chat: id }), RequestedDelete: ({ id }) => AskMessage.Deleted({ chat: id }) }),
 				}),
+			}),
+			Sheet(h, {
+				key: "sources",
+				open: model.sources !== null,
+				title: "Sources",
+				onOpenChange: (open) => (open ? undefined : AskMessage.ShowedSources({ turn: null })),
+				children: SourceList(h, { citations: citationsOf(chat, model.asking, model.sources), onOpen: (id) => AskMessage.OpenedCitation({ turn: model.sources ?? "", citation: id }) }),
 			}),
 		)
 	},

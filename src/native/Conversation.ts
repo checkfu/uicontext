@@ -60,6 +60,8 @@ const ConversationViewMessage = UiSchema.TaggedEnum({
 	PressedBranch: { message: Schema.String, direction: Schema.Literals(["previous", "next"]) },
 	PressedArtifact: { message: Schema.String, artifact: Schema.String },
 	PressedSources: { message: Schema.String },
+	/** a `[n]` in a reply was pressed: the source it names */
+	PressedCitation: { message: Schema.String, citation: Schema.String },
 })
 
 const ConversationViewModel = Schema.Struct({
@@ -211,6 +213,8 @@ export const ConversationView = Native.component({
 				messageOf(props, id)?.artifacts?.some((a) => a.id === artifact) === true ? $.emit(ask({ message: id, action: "open-artifact", choice: artifact })) : $.model,
 			PressedSources: ({ message: id }) =>
 				(messageOf(props, id)?.citations ?? []).length > 0 ? $.emit(ask({ message: id, action: "sources" })) : $.model,
+			PressedCitation: ({ message: id, citation }) =>
+				messageOf(props, id)?.citations?.some((c) => c.id === citation && c.unavailable !== true) === true ? $.emit(ask({ message: id, action: "open-citation", choice: citation })) : $.model,
 		})
 	},
 	view: (h, model) => {
@@ -314,7 +318,11 @@ export const ConversationView = Native.component({
 					h.text.key("reasoning").style(s.meta).children(thinking ? stream(h, "stream.thinking") : m.reasoning.seconds === undefined ? "Thought" : thoughtFor(m.reasoning.seconds)),
 				empty
 					? m.actor.kind !== "person" && !thinking && m.end === undefined && h.text.key("thinking").style(s.thinking).children(stream(h, "stream.thinking"))
-					: Prose(h, { key: `body:${m.id}`, props: { text: m.body, size: "reading", streaming: m.streaming === true } }),
+					: Prose(h, {
+						key: `body:${m.id}`,
+						props: { text: m.body, size: "reading", streaming: m.streaming === true, ...(citations.length === 0 ? {} : { citations }) },
+						onEmit: { RequestedOpenCitation: ({ id }) => ConversationViewMessage.PressedCitation({ message: m.id, citation: id }) },
+					}),
 				...(m.artifacts ?? []).map((a) =>
 					Pressable(h, { onPress: ConversationViewMessage.PressedArtifact({ message: m.id, artifact: a.id }), props: { ...pressFeedback(s.cardPressed) } })
 						.key(`artifact:${a.id}`)

@@ -1,6 +1,6 @@
 import { Command, Component, Query } from "effect/ui"
 import { Effect, Schema } from "effect"
-import { AskChange, AskChat, AskQuestion, AskTag } from "../domain/Ask.ts"
+import { AskChange, AskChat, AskChunk, AskQuestion, AskTag } from "../domain/Ask.ts"
 import { CreditsTag } from "../domain/Credits.ts"
 import { IssueRefused, IssuesTag } from "../domain/Issue.ts"
 import { Ask } from "../services/Ask.ts"
@@ -16,17 +16,18 @@ export class ListChats extends Query.Service<ListChats>()("issue-tracker/ListCha
 	static readonly layer = this.toLayer(Ask.useSync((ask) => () => ask.chats))
 }
 
-/** Asks a question; answers with the chat's id. */
+/** Asks a question; the answer arrives as it's written. */
 export class AskWorkspace extends Command.Service<AskWorkspace>()("issue-tracker/AskWorkspace", {
 	args: AskQuestion.fields,
-	success: Schema.String,
+	success: AskChunk,
 	error: IssueRefused,
+	stream: true,
 	invalidates: () => [AskTag, CreditsTag],
 }) {
 	static readonly layer = this.toLayer(Ask.useSync((ask) => (question) => ask.ask(question)))
 }
 
-/** Confirms or declines a proposed change, rates an answer, deletes a chat. */
+/** Confirms or declines a proposed change, rates an answer, deletes a chat, stops an answer. */
 export class ChangeChat extends Command.Service<ChangeChat>()("issue-tracker/ChangeChat", {
 	args: { change: AskChange },
 	error: IssueRefused,

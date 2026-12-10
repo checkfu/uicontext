@@ -64,6 +64,8 @@ export const DelegationProps = /* @__PURE__ */ Schema.Struct({
 	session: Schema.NullOr(DelegationSession),
 	/** what the reader may ask for: hand it over, write to the agent, stop it */
 	can: Can(["delegate", "prompt", "stop"]),
+	/** the button that hands it over again once a session is over; "Delegate again" by default */
+	againLabel: Schema.optional(Schema.String),
 	/** the app's answers to the requests, by their `request` */
 	outcome: Schema.optional(Schema.NullOr(Outcome)),
 })

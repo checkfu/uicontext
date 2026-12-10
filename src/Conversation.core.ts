@@ -217,7 +217,8 @@ export const ConversationViewEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/**
 	 * The person picked an action on a message, such as Copy or Retry. An "edit" of the reader's own
 	 * message (ConversationView) arrives once they save, with the new `body`. Paging through versions
-	 * arrives as "previous-branch" or "next-branch".
+	 * arrives as "previous-branch" or "next-branch". On a phone, a pressed `[n]` arrives as
+	 * "open-citation" with the citation's id as `choice`; the browser's follow their `href`.
 	 */
 	RequestedAction: {
 		message: Schema.String,

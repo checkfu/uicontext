@@ -112,7 +112,7 @@ export const Delegation = /* @__PURE__ */ Html.component(DelegationLogic).make({
 						.attrs({ "aria-busy": travelling?.kind === "delegate" ? "true" : undefined })
 						.disabled(travelling !== null)
 						.on("click", DelegationMessage.ClickedDelegate())
-						.children(session === null ? t(h, "delegation.delegateTo", { name: agent.name }) : t(h, "delegation.delegateAgain")),
+						.children(session === null ? t(h, "delegation.delegateTo", { name: agent.name }) : (h.props.againLabel ?? t(h, "delegation.delegateAgain"))),
 				live && can.includes("stop") &&
 					Button(h, { size: "sm", emphasis: "ghost" })
 						.disabled(session?.stopping === true || travelling?.kind === "stop")

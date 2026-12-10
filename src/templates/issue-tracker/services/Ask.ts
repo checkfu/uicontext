@@ -1,10 +1,10 @@
-import { Context, Effect, Layer, Ref } from "effect"
+import { Context, Duration, Effect, Layer, Ref, Stream } from "effect"
 import { toMarkdown } from "../../../Blocks.ts"
 import type { Item } from "../../../domain/Record.ts"
 import { stateOf } from "../../../domain/Workflow.ts"
 import { sampleClock } from "../../shared/clock.ts"
-import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
-import { type AskChange, type AskChat, type AskQuestion, type AskScope, type AskSource, type AskTurn, answerOver, chatTitle, questionProblem } from "../domain/Ask.ts"
+import { read, roundTrip, SampleLatency, type Unreachable } from "../../shared/sample.ts"
+import { type AskChange, type AskChat, type AskChunk, type AskQuestion, type AskScope, type AskSource, type AskTurn, answerOver, chatTitle, piecesOf, questionProblem } from "../domain/Ask.ts"
 import { IssueRefused, me } from "../domain/Issue.ts"
 import { cycleName, healthLabel, personName, type Workspace } from "../domain/Workspace.ts"
 import { IssueTrackerRoute, issueHref } from "../routes.ts"
@@ -20,15 +20,21 @@ import { Issues, IssuesLive } from "./Issues.ts"
 export class Ask extends Context.Service<Ask, {
 	/** the reader's chats, newest first */
 	readonly chats: Effect.Effect<ReadonlyArray<AskChat>, Unreachable>
-	/** answers a question; the chat's id comes back (a new one when `chat` is null) */
-	readonly ask: (question: AskQuestion) => Effect.Effect<string, IssueRefused>
-	/** confirm or decline a proposed change, rate an answer, delete a chat */
+	/**
+	 * Answers a question as it's written: the chat it went to (a new one when `chat` is null), then the
+	 * answer a few words at a time. It's stored whole when it ends, or as far as it got when stopped
+	 * (`change` Stop) or left.
+	 */
+	readonly ask: (question: AskQuestion) => Stream.Stream<AskChunk, IssueRefused>
+	/** confirm or decline a proposed change, rate an answer, delete a chat, stop an answer */
 	readonly change: (change: AskChange) => Effect.Effect<void, IssueRefused>
 }>()("issue-tracker/Ask") {
 	static readonly sample = Layer.effect(Ask, Effect.gen(function* () {
 		const issues = yield* Issues
 		const credits = yield* Credits
 		const store = yield* Ref.make<{ readonly chats: ReadonlyArray<AskChat>; readonly n: number }>({ chats: [], n: 0 })
+		/** answers still arriving, by turn: storing one as far as it got */
+		const writing = yield* Ref.make<ReadonlyMap<string, Effect.Effect<boolean>>>(new Map())
 		const now = Effect.map(sampleClock, (ms) => new Date(ms).toISOString())
 
 		/** What a chat about `scope` reads, and what to call it. */
@@ -83,7 +89,7 @@ export class Ask extends Context.Service<Ask, {
 
 		return {
 			chats: read(Effect.map(Ref.get(store), (s) => s.chats)),
-			ask: (q) => roundTrip(Effect.gen(function* () {
+			ask: (q) => Stream.unwrap(roundTrip(Effect.gen(function* () {
 				const problem = questionProblem(q.question)
 				if (problem !== null) return yield* new IssueRefused({ reason: problem })
 				const existing = q.chat === null ? null : yield* find(q.chat)
@@ -95,14 +101,44 @@ export class Ask extends Context.Service<Ask, {
 				const s = yield* Ref.updateAndGet(store, (s) => ({ ...s, n: s.n + 1 }))
 				const answered = answerOver(q.question, about, sources, states, me.id)
 				const turn: AskTurn = { id: `turn-${s.n}`, question: q.question.trim(), at, files: q.files, answer: answered.answer, citations: answered.citations, write: answered.write, rating: null }
-				const chat: AskChat = existing === null
-					? { id: `chat-${s.n}`, title: chatTitle(q.question), scope, about, turns: [turn], at }
-					: { ...existing, turns: [...existing.turns, turn], at }
-				yield* put(chat)
-				return chat.id
-			})),
+				const chatId = existing?.id ?? `chat-${s.n}`
+				const live = yield* Ref.make({ written: "", settled: false })
+				// stores the turn once: whole, or stopped as far as it got, proposing nothing
+				const settle = (whole: boolean) => Effect.gen(function* () {
+					const was = yield* Ref.getAndUpdate(live, (l) => ({ ...l, settled: true }))
+					yield* Ref.update(writing, (all) => new Map([...all].filter(([id]) => id !== turn.id)))
+					if (was.settled) return false
+					const answer = was.written.trimEnd()
+					// stopped, it cites only what it got to
+					const end: AskTurn = whole ? turn : { ...turn, answer, citations: turn.citations.filter((c) => answer.includes(`[${c.label}]`)), write: null, stopped: true }
+					const current = (yield* Ref.get(store)).chats.find((c) => c.id === chatId)
+					// a follow-up whose chat was deleted meanwhile goes with it
+					if (existing !== null && current === undefined) return false
+					yield* put(current === undefined ? { id: chatId, title: chatTitle(q.question), scope, about, turns: [end], at } : { ...current, turns: [...current.turns, end], at })
+					return true
+				})
+				yield* Ref.update(writing, (all) => new Map([...all, [turn.id, settle(false)]]))
+				const pause = yield* Effect.service(SampleLatency)
+				const words = Stream.fromIterable(piecesOf(answered.answer)).pipe(
+					Stream.mapEffect((text) => (pause <= 0 ? Effect.succeed(text) : Effect.as(Effect.sleep(Duration.millis(40)), text))),
+					Stream.takeWhileEffect(() => Effect.map(Ref.get(live), (l) => !l.settled)),
+					Stream.tap((text) => Ref.update(live, (l) => ({ ...l, written: l.written + text }))),
+					Stream.map((text): AskChunk => ({ _tag: "Wrote", text })),
+				)
+				const finished = Stream.unwrap(Effect.map(settle(true), (stored) => (stored ? Stream.succeed<AskChunk>({ _tag: "Finished" }) : Stream.empty)))
+				return Stream.succeed<AskChunk>({ _tag: "Started", chat: chatId, turn: turn.id, citations: answered.citations }).pipe(
+					Stream.concat(words),
+					Stream.concat(finished),
+					Stream.ensuring(settle(false)),
+				)
+			}))),
 			change: (change) => roundTrip(Effect.gen(function* () {
 				switch (change._tag) {
+					case "Stop": {
+						const stop = (yield* Ref.get(writing)).get(change.turn)
+						if (stop === undefined) return yield* new IssueRefused({ reason: "That answer is already in." })
+						return yield* Effect.asVoid(stop)
+					}
 					case "Delete": {
 						yield* find(change.chat)
 						return yield* Ref.update(store, (s) => ({ ...s, chats: s.chats.filter((c) => c.id !== change.chat) }))

@@ -106,7 +106,7 @@ export const Delegation = Native.component(DelegationLogic).make({
 				h.text.style(s.name).prop("role", "heading").children(agent.name),
 				!live && can.includes("delegate") &&
 					Button(h, {
-						label: session === null ? t(h, "delegation.delegateTo", { name: agent.name }) : t(h, "delegation.delegateAgain"),
+						label: session === null ? t(h, "delegation.delegateTo", { name: agent.name }) : (h.props.againLabel ?? t(h, "delegation.delegateAgain")),
 						size: "sm",
 						emphasis: session === null ? "outline" : "ghost",
 						busy: travelling?.kind === "delegate",

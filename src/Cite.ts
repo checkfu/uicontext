@@ -338,7 +338,7 @@ const sourceStyles = stylex.create({
 
 /**
  * An answer's sources in full, for a panel beside it: each one's number, where it lives, its title
- * and the passage used. A source with a link opens it in a new tab.
+ * and the passage used. A source with a link opens it in a new tab, or in place with `inApp`.
  */
 export const SourceList = <M>(
 	h: Html.H<M>,
@@ -346,6 +346,8 @@ export const SourceList = <M>(
 		readonly citations: ReadonlyArray<Citation>
 		/** the list's accessible name; "Sources" by default */
 		readonly label?: string
+		/** sources inside the app open in place, not in a new tab */
+		readonly inApp?: boolean
 	},
 ) =>
 	h.ol.attrs({ "aria-label": options.label ?? t(h, "cite.sources"), ...sx(sourceStyles.list) }).children(
@@ -363,7 +365,7 @@ export const SourceList = <M>(
 			return h.li.key(c.id).children(
 				c.href === undefined || c.unavailable === true
 					? h.div.attrs(sx(sourceStyles.item, c.unavailable && sourceStyles.gone)).children(...inner)
-					: h.a.attrs({ href: c.href, target: "_blank", rel: "noopener noreferrer", ...sx(sourceStyles.item) }).children(...inner),
+					: h.a.attrs({ href: c.href, ...(options.inApp === true ? {} : { target: "_blank", rel: "noopener noreferrer" }), ...sx(sourceStyles.item) }).children(...inner),
 			)
 		}),
 	)

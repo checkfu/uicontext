@@ -8,16 +8,18 @@ import { frame, PageBar } from "../../../../AppFrame.ts"
 import { Approval } from "../../../../Approval.ts"
 import { buttonStyle } from "../../../../Button.ts"
 import { Callout } from "../../../../Callout.ts"
+import { SourceList } from "../../../../Cite.ts"
 import { ConversationList } from "../../../../chat/ConversationList.ts"
 import { PromptSuggestions } from "../../../../chat/PromptSuggestions.ts"
 import { Composer } from "../../../../Composer.ts"
 import { ConversationView } from "../../../../Conversation.ts"
 import { only } from "../../../../Emit.ts"
 import { Menu } from "../../../../Menu.ts"
+import { Sheet } from "../../../../Sheet.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
-import { aboutLine, AskLogic, AskMessage, askOn, chatOf, messagesOf } from "../../ask.ts"
+import { aboutLine, answering, AskLogic, AskMessage, askOn, chatOf, citationsOf, messagesOf } from "../../ask.ts"
 import { starters, workspaceScope, writeApproval } from "../../domain/Ask.ts"
 import { me } from "../../domain/Issue.ts"
 import { AskWorkspace, ChangeChat, ListChats } from "../../queries/Ask.ts"
@@ -76,7 +78,7 @@ const AskPageNoDeps = Html.component(AskLogic).make({
 				: ConversationView(h, {
 					key: `chat:${chat?.id ?? "new"}`,
 					props: { messages: messagesOf(chat, model.asking, model.rated, h.props.now), me: me.id, label: "Chat", actionsBelow: true, timeZone },
-					onEmit: only({ RequestedAction: ({ message, action }) => AskMessage.Acted({ message, action }) }),
+					onEmit: only({ RequestedAction: ({ message, action, choice }) => AskMessage.Acted({ message, action, ...(choice === undefined ? {} : { choice }) }) }),
 				}),
 			...approvals.map((a) => Approval(h, {
 				key: `approval:${a.id}`,
@@ -116,7 +118,7 @@ const AskPageNoDeps = Html.component(AskLogic).make({
 					h.div.attrs(sx(styles.composer)).children(
 						AiInputs(h, {
 							key: "inputs",
-							props: { inputs: model.inputs, disabled: model.asking !== null || !on },
+							props: { inputs: model.inputs, disabled: answering(model.asking) || !on },
 							onEmit: { Added: ({ inputs }) => AskMessage.Attached({ inputs }), Removed: ({ id }) => AskMessage.Detached({ id }) },
 						}),
 						Composer(h, {
@@ -128,12 +130,21 @@ const AskPageNoDeps = Html.component(AskLogic).make({
 								hints: false,
 								disabledReason: on ? null : "Ask is switched off.",
 								outcome: model.send,
+								running: answering(model.asking) && model.asking?.turn !== null,
 							},
-							onEmit: only({ RequestedSend: ({ text, request }) => AskMessage.Sent({ text, request: request ?? "send" }) }),
+							onEmit: only({ RequestedSend: ({ text, request }) => AskMessage.Sent({ text, request: request ?? "send" }), RequestedStop: () => AskMessage.PressedStop() }),
 						}),
 					),
 				),
 			),
+			Sheet(h, {
+				key: "sources",
+				open: model.sources !== null,
+				title: "Sources",
+				size: "sm",
+				onOpenChange: (open) => (open ? undefined : AskMessage.ShowedSources({ turn: null })),
+				children: SourceList(h, { citations: citationsOf(chat, model.asking, model.sources), inApp: true }),
+			}),
 		)
 	},
 })

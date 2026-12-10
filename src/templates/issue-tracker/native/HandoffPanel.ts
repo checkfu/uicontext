@@ -42,7 +42,7 @@ const HandoffPanelView = Native.component(HandoffPanelLogic).make({
 						})
 					: Delegation(h, {
 						key: `handed:${issue}:${work.session.id}`,
-						props: { id: `${issue}-handoff`, agent: work.agent, session: work.session, can: ["delegate", "prompt", "stop"], outcome: model.outcome },
+						props: { id: `${issue}-handoff`, agent: work.agent, session: work.session, can: ["delegate", "prompt", "stop"], againLabel: "Hand again", outcome: model.outcome },
 						onEmit: {
 							RequestedDelegate: () => HandoffPanelMessage.PressedAgain(),
 							RequestedPrompt: ({ request, body }) => HandoffPanelMessage.RequestedChange({ request, change: "Prompt", body }),

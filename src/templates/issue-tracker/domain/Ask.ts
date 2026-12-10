@@ -58,8 +58,20 @@ export const AskTurn = /* @__PURE__ */ Schema.Struct({
 	citations: Schema.Array(Citation),
 	write: Schema.NullOr(AskWrite),
 	rating: Schema.NullOr(Schema.Literals(["good", "bad"])),
+	/** the asker stopped it: `answer` is as far as it got */
+	stopped: Schema.optional(Schema.Boolean),
 })
 export type AskTurn = typeof AskTurn.Type
+
+/** An answer as it arrives: what it is and what it cites, its words a few at a time, then all in. */
+export const AskChunk = /* @__PURE__ */ Schema.Union([
+	/** the chat it went to (a new one's id) and the turn, with what the answer cites */
+	Schema.TaggedStruct("Started", { chat: Schema.String, turn: Schema.String, citations: Schema.Array(Citation) }),
+	Schema.TaggedStruct("Wrote", { text: Schema.String }),
+	/** stored whole, with any change it proposes */
+	Schema.TaggedStruct("Finished", {}),
+])
+export type AskChunk = typeof AskChunk.Type
 
 export const AskChat = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
@@ -89,6 +101,8 @@ export const AskChange = /* @__PURE__ */ Schema.Union([
 	/** a thumb on an answer, or none */
 	Schema.TaggedStruct("Rate", { chat: Schema.String, turn: Schema.String, rating: Schema.NullOr(Schema.Literals(["good", "bad"])) }),
 	Schema.TaggedStruct("Delete", { chat: Schema.String }),
+	/** Stop on an answer still arriving: what came so far is the answer, with nothing proposed */
+	Schema.TaggedStruct("Stop", { chat: Schema.String, turn: Schema.String }),
 ])
 export type AskChange = typeof AskChange.Type
 
@@ -250,6 +264,14 @@ export const answerOver = (question: string, about: string, sources: ReadonlyArr
 		write: null, citations,
 		answer: `The closest match is ${line(best!, marker)}.${quote}${rest.length === 0 ? "" : `\n\nAlso related:\n\n${rest.map((s) => `- ${line(s, marker)}`).join("\n")}`}`,
 	}
+}
+
+/** An answer in the pieces it arrives in: a few words at a time, each with its trailing space. */
+export const piecesOf = (answer: string, size = 3): ReadonlyArray<string> => {
+	const words = answer.match(/\S+\s*/gu) ?? []
+	const out: Array<string> = []
+	for (let i = 0; i < words.length; i += size) out.push(words.slice(i, i + size).join(""))
+	return out
 }
 
 /** A chat's title: its first question, short. */
