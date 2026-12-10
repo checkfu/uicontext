@@ -33,8 +33,7 @@ import { SaveOnLeave } from "../../../shared/leave.ts"
 import { commandId, commandOf, issueCommands, navigationCommands, relatedValue } from "../../commands.ts"
 import { changeToast, PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
-import { branchName, commentCount, editSaid, unrelatedValue, type IssueDetail, issueFieldsFor, type IssueNotFound, issuePanel, type IssueRefused, IssuesTag, issueShortcuts, me, meActor, members, slaOf, statusGlyph, TriageDecision, withSla } from "../../domain/Issue.ts"
-import { SlaBadge } from "../../../../SlaBadge.ts"
+import { branchName, commentCount, editSaid, unrelatedValue, type IssueDetail, issueFieldsFor, type IssueNotFound, issuePanel, type IssueRefused, IssuesTag, issueShortcuts, me, meActor, members, statusGlyph, TriageDecision } from "../../domain/Issue.ts"
 import { canArchive, emptyWorkspace, inTriage, isArchived, isClosed, personName, teamIn } from "../../domain/Workspace.ts"
 import type { WorkflowState } from "../../../../domain/Workflow.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
@@ -192,7 +191,6 @@ const narrow = "@container (max-width: 639px)"
 const styles = stylex.create({
 	body: { width: "100%", maxWidth: 1080, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, [narrow]: space.lg }, boxSizing: "border-box" },
 	section: { display: "grid", gap: space.md, paddingTop: space.lg },
-	sla: { marginBlockEnd: space.md },
 	sectionHead: { display: "flex", alignItems: "center", gap: space.md, minHeight: density.control },
 	heading: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	headCount: { color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
@@ -449,7 +447,7 @@ export const IssuePageNoDeps = Html.component({
 		const views = AsyncResult.getOrElse(h.queries.views, () => [])
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const { states } = workspace
-		const fields = withSla(issueFieldsFor(workspace, issues), issues, h.props.now, states)
+		const fields = issueFieldsFor(workspace, issues)
 		const issue = AsyncResult.isSuccess(result) ? result.value.issue : undefined
 		const team = teamIn(workspace, issue === undefined ? "" : (issueValues(issue).team ?? ""))
 		const teamHref = team === undefined ? IssueTrackerRoute.print(IssueTrackerRoute.Issues()) : IssueTrackerRoute.print(IssueTrackerRoute.Team({ params: { team: team.id } }))
@@ -467,11 +465,10 @@ export const IssuePageNoDeps = Html.component({
 				: inTriage(states, issue)
 				? { tone: "warning" as const, text: `Waiting in triage${issueValues(issue).source == null ? "" : `, from ${issueValues(issue).source}`}.`, action: { id: "accept", label: "Accept" } }
 				: duplicate !== null ? { tone: "neutral" as const, text: `Closed as a duplicate of ${duplicate}.`, action: { id: commandId({ _tag: "unrelate", key: "duplicateOf", target: duplicate }), label: "Remove duplicate" } } : null
-			const sla = slaOf(issue, states)
 			return Detail(h, {
 				key: issue.id,
 				props: {
-					record: issue, fields, panel: issuePanel(issue, states), outcomes, titleEditable: true, undoKeys: false, shortcuts: issueShortcuts, banner,
+					record: issue, fields, panel: issuePanel(issue), outcomes, titleEditable: true, undoKeys: false, shortcuts: issueShortcuts, banner,
 					...(canArchive(states, issue) ? { actions: [{ id: commandId({ _tag: "archive", on: true }), label: "Archive" }] } : {}),
 					agentId: `issue-tracker-issue:${issue.id}`, locale: localeOf(h, undefined) ?? "en-US",
 					...(position === null ? {} : { position: { index: position.index, count: position.count, previous: position.previous, next: position.next } }),
@@ -479,7 +476,6 @@ export const IssuePageNoDeps = Html.component({
 				slots: {
 					body: h.div.onMount(SaveDescriptionOnLeave({ id: issue.id, blocks: model.unsaved ? model.description : null })).children(
 						ViewingNow(h, { viewers: model.viewers }),
-						sla !== null && h.div.attrs(sx(styles.sla)).children(SlaBadge(h, { clock: sla, now: h.props.now, long: true })),
 						RichEditor(h, {
 							key: `description:${issue.id}`,
 							id: `issue-${issue.id}-description`,

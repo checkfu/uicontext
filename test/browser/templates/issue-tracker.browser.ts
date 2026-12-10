@@ -187,15 +187,6 @@ describe("issue tracker template", () => {
 		expect(page.querySelector("[data-similar]")).toBeNull()
 	})
 
-	it("shows an urgent issue's SLA clock on its page, and in the list", async () => {
-		const root = start(IssueTrackerRoute.Issue({ params: { id: "MOB-41" } }))
-		await until(() => root.querySelector('[role="img"][aria-label^="SLA: Due in"]') !== null, "the page shows the clock")
-		await dispose()
-		// urgent and high bugs only: rows with a clock, whatever earlier tests left in the full list
-		const list = start(IssueTrackerRoute.View({ params: { view: "urgent-bugs" } }))
-		await until(() => [...list.querySelectorAll("span")].some((chip) => /^−?\d+[dhm]( \d+[hm])?$/u.test(chip.textContent ?? "")), "a row's chip shows the time left")
-	})
-
 	it("attaches a link to an issue, and refuses the same link twice", async () => {
 		const root = start(IssueTrackerRoute.Issue({ params: { id: "WEB-40" } }))
 		const section = () => root.querySelector<HTMLElement>('section[aria-labelledby="issue-WEB-40-links"]')

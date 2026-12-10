@@ -15,7 +15,7 @@ import { IssueTrackerNative } from "../../src/templates/issue-tracker/native/App
 import { IssueTrackerRoute } from "../../src/templates/issue-tracker/routes.ts"
 import { Issues } from "../../src/templates/issue-tracker/services/Issues.ts"
 import { scopeIssues, viewOrder } from "../../src/templates/issue-tracker/components/scope.ts"
-import { issueFieldsFor, slaOf, statusOptions } from "../../src/templates/issue-tracker/domain/Issue.ts"
+import { issueFieldsFor, statusOptions } from "../../src/templates/issue-tracker/domain/Issue.ts"
 import { defaultStates } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { MINE } from "../../src/templates/issue-tracker/routes.ts"
 import { groupItems } from "../../src/domain/RecordQuery.ts"
@@ -373,16 +373,6 @@ const firstIssue = await Effect.gen(function* () {
 	const status = fields.find((f) => f.key === "status")!
 	const [first, second] = groupItems(shown, fields.find((f) => f.key === (view.groupBy ?? "status")) ?? status, {})[0]!.items
 	return { ...first!, second: second!.id, status: statusOptions.find((o) => o.value === first!.values["status"])!.label }
-}).pipe(Effect.provide(Issues.sample.pipe(Layer.provide(fast))), Effect.runPromise)
-
-/** The first issue in the first group whose SLA clock runs. */
-const slaIssue = await Effect.gen(function* () {
-	const issues = yield* Issues
-	const all = yield* issues.list
-	const fields = issueFieldsFor(yield* issues.workspace, all)
-	const view = (yield* issues.views).find((v) => !v.id.startsWith(MINE))!.view
-	const groups = groupItems(viewOrder(scopeIssues(all, { _tag: "All" }, defaultStates), view, fields), fields.find((f) => f.key === (view.groupBy ?? "status"))!, {})
-	return groups.flatMap((g) => g.items).find((i) => slaOf(i, defaultStates) !== null)!
 }).pipe(Effect.provide(Issues.sample.pipe(Layer.provide(fast))), Effect.runPromise)
 
 /** The newest issue waiting in triage, and the first cycle, as the sample service starts. */
@@ -763,23 +753,6 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
-	it("shows an urgent or high issue's SLA clock", () =>
-		run(
-			Effect.gen(function* () {
-				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
-				// a tall screen, so the list draws past its first rows; the tab row in its header scrolls
-				// sideways and draws nothing more
-				for (const [i] of Locator.all(play.root.container, Locator.tag("scroll")).entries()) {
-					const scroll = Locator.make(`scroll view ${i}`, (root) => Locator.all(root, Locator.tag("scroll")).slice(i, i + 1))
-					yield* play.fire(scroll, "layout", { layout: { x: 0, y: 0, width: 390, height: 4000 } })
-					yield* Effect.exit(play.expectIgnored())
-				}
-				yield* play.fire(Locator.testId(`issue-row-${slaIssue.id}`), "press", press)
-				yield* play.expect(Locator.testId(`sla-${slaIssue.id}`)).toExist()
-			}),
-			{ routes: IssueTrackerRoute },
-		))
-
 	it("lists an issue's pull requests, with what stops a merge", () =>
 		run(
 			Effect.gen(function* () {
@@ -807,7 +780,6 @@ describe("issue tracker on native", () => {
 			Effect.gen(function* () {
 				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
 				yield* play.fire(Locator.testId(`issue-row-${firstIssue.id}`), "press", press)
-				yield* play.expect(Locator.testId(`sla-${firstIssue.id}`)).toBeAbsent()
 				yield* play.fire(role("button", { name: "Add link" }), "press", press)
 				yield* play.fire(Locator.testId(`record-links-${firstIssue.id}-url`), "input", { value: "code.example/northwind/web/pull/501" })
 				yield* play.fire(Locator.testId(`record-links-${firstIssue.id}-title`), "input", { value: "The fix" })

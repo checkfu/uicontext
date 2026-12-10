@@ -16,7 +16,6 @@ import { IssueDraftsTag, IssueNotFound, IssueRefused, IssuesTag, NewIssue, Triag
 import { Unreachable } from "../shared/sample.ts"
 import { SettingsChange, SettingsTag } from "./domain/Settings.ts"
 import { WorkflowChange } from "../../domain/Workflow.ts"
-import { SlaLength } from "../../domain/Sla.ts"
 import { TemplateChange } from "./domain/Team.ts"
 
 // The writes both hosts make, over the `Issues` service. One that answers does so with the service's
@@ -358,16 +357,6 @@ export class ChangeLabels extends Command.Service<ChangeLabels>()("issue-tracker
 	invalidates: () => [WorkspaceTag, IssuesTag],
 }) {
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ change }) => issues.changeLabels(change)))
-}
-
-/** Sets how long a priority gives a team's issues before they're late, or clears its SLA. */
-export class ChangeSla extends Command.Service<ChangeSla>()("issue-tracker/ChangeSla", {
-	args: { team: Schema.String, priority: Schema.String, length: Schema.NullOr(SlaLength) },
-	error: IssueRefused,
-	mode: "queue",
-	invalidates: () => [WorkspaceTag],
-}) {
-	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ team, priority, length }) => issues.changeSla(team, priority, length)))
 }
 
 /** Saves or removes an issue template. */

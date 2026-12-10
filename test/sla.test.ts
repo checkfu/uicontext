@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { slaDue, slaSpan, slaStage } from "../src/domain/Sla.ts"
+import { slaClockFor, slaDue, slaLengthLabel, slaPresetOf, slaSpan, slaStage } from "../src/domain/Sla.ts"
 import { SlaBadge } from "../src/SlaBadge.ts"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
@@ -35,6 +35,19 @@ describe("SLA clocks", () => {
 
 	it("says how long in a few characters, and never rounds a breach to nothing", () => {
 		expect([0, 20_000, -20_000, 45 * 60_000, 185 * 60_000, 11 * 3_600_000, 52 * 3_600_000].map(slaSpan)).toEqual(["<1m", "1m", "1m", "45m", "3h 05m", "11h", "2d 4h"])
+	})
+
+	it("starts a clock from the rule for its key, and none for a key without one", () => {
+		const rules = { urgent: { amount: 24, unit: "hours" as const }, high: { amount: 3, unit: "businessDays" as const } }
+		expect(slaClockFor(rules, "urgent", "2026-12-04T15:00:00.000Z")).toEqual({ start: "2026-12-04T15:00:00.000Z", due: "2026-12-05T15:00:00.000Z" })
+		expect(slaClockFor(rules, "high", "2026-12-04T15:00:00.000Z")?.due).toBe("2026-12-09T15:00:00.000Z")
+		expect([slaClockFor(rules, "low", now), slaClockFor(rules, null, now)]).toEqual([null, null])
+	})
+
+	it("names a length, preset or not", () => {
+		expect([slaLengthLabel(undefined), slaLengthLabel({ amount: 3, unit: "businessDays" }), slaLengthLabel({ amount: 1, unit: "days" }), slaLengthLabel({ amount: 14, unit: "days" })])
+			.toEqual(["No SLA", "3 business days", "1 day", "2 weeks"])
+		expect([slaPresetOf({ amount: 24, unit: "hours" }), slaPresetOf({ amount: 7, unit: "hours" }), slaPresetOf(undefined)]).toEqual(["24h", undefined, undefined])
 	})
 
 	it("draws a pill named by its sentence", async () => {

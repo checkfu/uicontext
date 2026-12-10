@@ -5,8 +5,7 @@ import { defaultView } from "../../src/domain/Record.ts"
 import { SampleLatency, sampleTimeAt } from "../../src/templates/shared/sample.ts"
 import { sampleClock } from "../../src/templates/shared/clock.ts"
 import { scopeIssues, viewOrder } from "../../src/templates/issue-tracker/components/scope.ts"
-import { issueFieldsFor, slaOf } from "../../src/templates/issue-tracker/domain/Issue.ts"
-import { slaDue, slaStage } from "../../src/domain/Sla.ts"
+import { issueFieldsFor } from "../../src/templates/issue-tracker/domain/Issue.ts"
 import { issueValues } from "../../src/templates/issue-tracker/domain/IssueValues.ts"
 import { addDays, blankProject, blockerChoices, burnUp, capacityUse, changeCycle, draftOf, projectProblem, projectStatusName, cycleName, cycleState, cycleTotals, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { IssueTrackerRoute, viewRoute } from "../../src/templates/issue-tracker/routes.ts"
@@ -17,7 +16,7 @@ import { daysToDone, insightsOf } from "../../src/templates/issue-tracker/domain
 import { likeness } from "../../src/templates/issue-tracker/domain/Suggestions.ts"
 import { importedIssue } from "../../src/templates/issue-tracker/domain/Settings.ts"
 import { defaultStates as S, emptyWorkspace } from "../../src/templates/issue-tracker/domain/Workspace.ts"
-import { changeTemplates, defaultTemplates, slaLabel, templatesFor } from "../../src/templates/issue-tracker/domain/Team.ts"
+import { changeTemplates, defaultTemplates, templatesFor } from "../../src/templates/issue-tracker/domain/Team.ts"
 import { applyTemplate } from "../../src/templates/issue-tracker/issueTemplates.ts"
 import { commandId, commandOf, issueCommands, navigationCommands, relatedValue } from "../../src/templates/issue-tracker/commands.ts"
 import { branchName, editSaid, unrelatedValue } from "../../src/templates/issue-tracker/domain/Issue.ts"
@@ -227,45 +226,6 @@ describe("issue tracker: live events", () => {
 			expect(thread.comments.at(-1)).toMatchObject({ actor: { id: "priya" }, mine: false })
 			expect((yield* issues.notifications)[0]).toMatchObject({ issue: "WEB-41", actor: "priya", read: false })
 		})), 10_000)
-})
-
-describe("issue tracker: SLA", () => {
-	it("starts a clock for urgent and high issues, keeps its start through a priority change, and stops when done", () =>
-		run(Effect.gen(function* () {
-			const issues = yield* Issues
-			const created = yield* issues.create({ title: "Checkout is down", values: { priority: "urgent", estimate: "1" } })
-			const urgent = slaOf(created, S)!
-			expect(Date.parse(urgent.due) - Date.parse(urgent.start)).toBe(24 * 3_600_000)
-			const high = slaOf(yield* issues.update({ id: created.id, key: "priority", value: "high" }), S)!
-			expect(high.start).toBe(urgent.start)
-			expect(high.due).toBe(slaDue(urgent.start, { amount: 3, unit: "businessDays" }))
-			expect(slaOf(yield* issues.update({ id: created.id, key: "priority", value: "low" }), S)).toBeNull()
-			yield* issues.update({ id: created.id, key: "priority", value: "urgent" })
-			const done = slaOf(yield* issues.update({ id: created.id, key: "status", value: "done" }), S)!
-			expect(slaStage(done, done.metAt!)).toBe("met")
-			// the sample's open urgent and high issues stand at more than one stage
-			const now = new Date(yield* sampleClock).toISOString()
-			const stages = new Set((yield* issues.list).flatMap((i) => { const c = slaOf(i, S); return c === null || c.metAt != null ? [] : [slaStage(c, now)] }))
-			expect(stages.size).toBeGreaterThan(1)
-		})))
-
-	it("follows the team's rules: a new rule times new issues, and a cleared one gives none", () =>
-		run(Effect.gen(function* () {
-			const issues = yield* Issues
-			yield* issues.changeSla("web", "medium", { amount: 2, unit: "days" })
-			yield* issues.changeSla("web", "urgent", null)
-			const medium = slaOf(yield* issues.create({ title: "Slow search", values: { priority: "medium" } }), S)!
-			expect(Date.parse(medium.due) - Date.parse(medium.start)).toBe(2 * 86_400_000)
-			expect(slaOf(yield* issues.create({ title: "Outage", values: { priority: "urgent" } }), S)).toBeNull()
-			expect((yield* issues.workspace).slaRules["web"]).toEqual({ high: { amount: 3, unit: "businessDays" }, medium: { amount: 2, unit: "days" } })
-			// another team keeps its own rules
-			expect(slaOf(yield* issues.create({ title: "Outage", values: { team: "plat", priority: "urgent" } }), S)).not.toBeNull()
-			expect(slaOf(yield* issues.create({ title: "Slow build", values: { team: "plat", priority: "medium" } }), S)).toBeNull()
-			const refused = yield* Effect.flip(issues.changeSla("web", "someday", { amount: 1, unit: "days" }))
-			expect(refused.reason).toBe("That priority doesn’t exist.")
-			expect((yield* Effect.flip(issues.changeSla("ops", "urgent", null))).reason).toBe("That team doesn’t exist.")
-			expect([slaLabel(undefined), slaLabel({ amount: 3, unit: "businessDays" }), slaLabel({ amount: 1, unit: "days" })]).toEqual(["No SLA", "3 business days", "1 day"])
-		})))
 })
 
 describe("issue tracker: branch name", () => {

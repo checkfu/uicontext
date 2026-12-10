@@ -74,7 +74,6 @@ export const notifyGroups: ReadonlyArray<NotifyGroup> = [
 		{ id: "mentioned", label: "Mentioned", hint: "In a comment or a description" },
 		{ id: "commented", label: "Comments on issues I subscribe to" },
 		{ id: "status", label: "Status changes on issues I created" },
-		{ id: "sla", label: "SLA about to breach", hint: "On issues assigned to me" },
 	] },
 	{ name: "Planning", events: [
 		{ id: "triage", label: "New issues in triage", hint: "For teams I'm in" },
@@ -89,7 +88,6 @@ export const defaultNotify: WorkspaceSettings["notify"] = {
 		mentioned: ["inbox", "email", "push"],
 		commented: ["inbox"],
 		status: ["inbox"],
-		sla: ["inbox", "email", "push"],
 		triage: ["inbox"],
 		"project-update": ["inbox", "email"],
 		cycle: [],

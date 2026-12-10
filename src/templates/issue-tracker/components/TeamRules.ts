@@ -10,14 +10,11 @@ import { SettingsBody, SettingsSection } from "../../../Settings.ts"
 import { sx } from "../../../Sx.ts"
 import { color, density, font, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { labelChoices } from "../../../domain/Labels.ts"
-import { activeTeams, emptyWorkspace } from "../domain/Workspace.ts"
+import { emptyWorkspace } from "../domain/Workspace.ts"
 import { fieldChoice, fieldChoices, priorityChoice, priorityChoices, templateMenu, TemplatesLogic, TemplatesMessage, templatesLead, templateSummary } from "../issueTemplates.ts"
-import { SlaLogic, SlaMessage, slaLead, slaRows } from "../sla.ts"
-import { slaRulesOf } from "../domain/Team.ts"
-import { SegmentedControl } from "../../../SegmentedControl.ts"
 
-// SLA rules and issue templates in the browser's Settings. What they do is in ../sla.ts and
-// ../issueTemplates.ts, shared with the phone.
+// Issue templates in the browser's Settings. What they do is in ../issueTemplates.ts, shared with
+// the phone.
 
 const styles = stylex.create({
 	list: { listStyle: "none", margin: 0, padding: 0 },
@@ -46,39 +43,6 @@ const fieldMenu = (h: Html.H<TemplatesMessage>, field: keyof typeof fieldNames, 
 		},
 		onEmit: only({ RequestedPickRadio: ({ value }) => TemplatesMessage.PickedField({ field, value }) }),
 	})
-
-export const SlaRules = Html.component(SlaLogic).make({
-	view: (h, model) => {
-		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
-		const rules = slaRulesOf(workspace.slaRules, model.team)
-		const teams = activeTeams(workspace).map((t) => ({ value: t.id, label: t.name }))
-		const team = teams.find((t) => t.value === model.team)?.label ?? "the team"
-		return SettingsBody(h, {
-			title: "SLAs",
-			headingLevel: 1,
-			lead: slaLead,
-			children: [
-				model.problem !== null && h.p.attrs({ role: "alert", ...sx(styles.problem) }).children(model.problem),
-				SettingsSection(h, {
-					title: "By priority",
-					description: "Issues without a priority have no SLA.",
-					aside: SegmentedControl(h, { key: "sla-team", label: "Team", size: "sm", value: model.team, options: teams, onChange: (team) => SlaMessage.PickedTeam({ team }) }),
-					card: "flush",
-					children: h.ul.attrs({ "aria-label": `${team} SLA by priority`, ...sx(styles.list) }).children(
-						...slaRows(rules).map((row) => h.li.key(row.priority).attrs(sx(styles.row)).children(
-							h.span.attrs(sx(styles.name)).children(row.label),
-							Menu(h, {
-								key: `sla:${row.priority}`,
-								props: { label: row.length, entries: row.entries, size: "sm", emphasis: "ghost", align: "end" },
-								onEmit: only({ RequestedPickRadio: ({ group, value }) => SlaMessage.PickedLength({ priority: group, value }) }),
-							}),
-						)),
-					),
-				}),
-			],
-		})
-	},
-})
 
 export const IssueTemplates = Html.component(TemplatesLogic).make({
 	view: (h, model) => {

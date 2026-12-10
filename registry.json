@@ -82600,7 +82600,6 @@
         "checkfu/uicontext/settings",
         "checkfu/uicontext/similar-list",
         "checkfu/uicontext/skeleton",
-        "checkfu/uicontext/sla-badge",
         "checkfu/uicontext/stat",
         "checkfu/uicontext/suggestions",
         "checkfu/uicontext/switch",
@@ -82926,11 +82925,6 @@
           "path": "src/domain/Saas.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Saas.ts"
-        },
-        {
-          "path": "src/domain/Sla.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Sla.ts"
         },
         {
           "path": "src/domain/Team.ts",
@@ -83371,11 +83365,6 @@
           "path": "src/templates/issue-tracker/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/seed.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/sla.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/sla.ts"
         },
         {
           "path": "src/templates/issue-tracker/workflow.ts",
@@ -91470,11 +91459,6 @@
           "target": "~/src/ui/uicontext/components/domain/Similarity.ts"
         },
         {
-          "path": "src/domain/Sla.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Sla.ts"
-        },
-        {
           "path": "src/domain/Team.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Team.ts"
@@ -91728,11 +91712,6 @@
           "path": "src/locale/en/similarList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/similarList.ts"
-        },
-        {
-          "path": "src/locale/en/sla.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/sla.ts"
         },
         {
           "path": "src/locale/en/sparkline.ts",
@@ -92058,11 +92037,6 @@
           "path": "src/native/Skeleton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
-        },
-        {
-          "path": "src/native/SlaBadge.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/SlaBadge.ts"
         },
         {
           "path": "src/native/Sparkline.ts",
@@ -92438,11 +92412,6 @@
           "path": "src/templates/issue-tracker/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/seed.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/sla.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/sla.ts"
         },
         {
           "path": "src/templates/issue-tracker/workflow.ts",
