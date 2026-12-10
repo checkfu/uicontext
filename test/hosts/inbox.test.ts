@@ -1,13 +1,15 @@
 import { OpenTuiPlay } from "@effect/ui-opentui/testing"
 import { Locator, Play, Story, TestHost } from "effect/ui/testing"
+import { TestDevice } from "@effect/ui-native/testing"
 import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
-import { Effect, Schema, type Scope } from "effect"
+import { Effect, Layer, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import { InboxCoreMessage, InboxEvents, type InboxItem, InboxLogic, InboxProps } from "../../src/Inbox.core.ts"
 import { Inbox as NativeInbox } from "../../src/native/Inbox.ts"
 import { Inbox as TuiInbox } from "../../src/tui/Inbox.ts"
 import { role } from "./native.ts"
+import { ThemeProvider } from "../../src/native/Theme.ts"
 
 const row = (n: number, extra: Partial<InboxItem> = {}): InboxItem => ({
 	id: `n${n}`,
@@ -79,7 +81,30 @@ const Host = Native.component({ name: "Host", props: InboxProps, model: Schema.S
 	view: (h) => NativeInbox(h, { props: h.props, onEmit: (event) => Heard.Heard({ event }), slots: { trailing: h.text.prop("testID", "inbox-tools").children("Tools") } }),
 })
 
+// the host under the app's theme, which follows the device's text size
+const Themed = Native.component({ name: "Themed", props: InboxProps, model: Schema.Null, message: Schema.Never }).make({
+	init: () => null,
+	update: ($) => $.model,
+	view: (h) => ThemeProvider(h, { view: () => Host(h, { key: "host", props: h.props }) }),
+})
+
 describe("inbox on native", () => {
+	// at the largest text sizes a time beside the title left it a word or two
+	it("puts the time under the summary at the largest text sizes, so the title keeps the width", async () => {
+		const layout = (fontScale: number) =>
+			Effect.gen(function* () {
+				;(yield* TestDevice.TestDevice).setFontScale(fontScale)
+				const play = yield* Play.make(Themed, props)
+				yield* play.expect(Locator.testId("inbox-time-n1")).toExist()
+				const body = play.root.get(Locator.testId("inbox-row-n1"))
+				const time = play.root.get(Locator.testId("inbox-time-n1"))
+				const title = play.root.get(Locator.text("ENG-1  Issue 1"))
+				return { under: (body.children ?? []).includes(time), lines: title.props?.["numberOfLines"] }
+			}).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"))), Effect.runPromise)
+		expect(await layout(1)).toEqual({ under: false, lines: 1 })
+		expect(await layout(1.65)).toEqual({ under: true, lines: 2 })
+	})
+
 	it("draws pressable rows; a tap opens one, and Done asks for that row", () =>
 		run(
 			Effect.gen(function* () {

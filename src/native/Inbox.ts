@@ -16,7 +16,7 @@ import { labels, localeRead } from "../locale/labels.ts"
 import { inboxLabels } from "../locale/en/inbox.ts"
 import { Button } from "./Button.ts"
 import { Icon } from "./Icon.ts"
-import { themed, themeOf, pressFeedback } from "./Theme.ts"
+import { LARGE_TEXT, themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState, tabRole } from "./AccessibilityState.ts"
 
 const { t } = labels(inboxLabels)
@@ -74,6 +74,8 @@ export const Inbox = Native.component(InboxLogic).make({
 		const locale = props.locale ?? localeRead(h)?.locale
 		const timeZone = props.timeZone ?? localeRead(h)?.timeZone
 
+		// at the largest text sizes the time goes under the summary, so the title keeps the row's width
+		const stacked = themeOf(h).textScale >= LARGE_TEXT
 		const row = (item: InboxItem) => {
 			const closed = item.closed !== undefined
 			const needs = item.needsYou === true && !closed
@@ -105,14 +107,15 @@ export const Inbox = Native.component(InboxLogic).make({
 								h.view.style(s.titleRow).children(
 									h.text
 										.style({ ...s.title, ...(item.read ? {} : s.titleUnread), ...(closed ? s.titleClosed : {}) })
-										.prop("numberOfLines", 1)
+										.prop("numberOfLines", stacked ? 2 : 1)
 										.children(item.prefix === undefined ? item.title : `${item.prefix}  ${item.title}`),
-									h.text.style(s.time).children(when),
+									!stacked && h.text.style(s.time).prop("testID", `inbox-time-${item.id}`).children(when),
 								),
 								h.text
 									.style({ ...s.summary, ...(needs ? s.needs : {}) })
 									.prop("numberOfLines", props.preview === "two-lines" ? 2 : 1)
 									.children(needs ? `${t(h, "inbox.needsYou2")} · ${item.summary}` : (item.closed ?? item.summary)),
+								stacked && h.text.style(s.time).prop("testID", `inbox-time-${item.id}`).children(when),
 							),
 						canDone(props) &&
 							// a check, not the word: on a phone the title needs the width
