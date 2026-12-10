@@ -552,6 +552,7 @@ export const WorkspaceScreen = Native.component({
 					{ _tag: "Item" as const, value: "copy", label: "Copy text" },
 				],
 				onSelect: (event, part) => event._tag !== "RequestedPick" ? undefined : event.value === "quote" ? WorkspaceScreenMessage.PickedQuote({ part }) : WorkspaceScreenMessage.PickedCopy({ part }),
+				fill: true,
 				view: (area) => {
 					quotable.area = area
 					return h.view.key(`chat-${w.id}`).style(s.body).children(

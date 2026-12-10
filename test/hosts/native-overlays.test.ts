@@ -225,6 +225,36 @@ describe("native menus", () => {
 	})
 })
 
+// a screen whose list scrolls inside its context menu
+const ScrollingMenu = Native.component({
+	name: "ScrollingMenu",
+	model: Schema.Struct({ menu: ContextMenuState }),
+	message: UiSchema.TaggedEnum({ ChangedMenu: { menu: ContextMenuState } }),
+	reads: { theme: themeSource },
+}).make({
+	init: () => ({ menu: contextMenuClosed }),
+	update: { ChangedMenu: ($, { menu }) => $.evolve({ menu }) },
+	view: (h, model) =>
+		h.view.style({ flex: 1 }).children(ContextMenu(h, {
+			state: model.menu,
+			entries,
+			fill: true,
+			onStateChange: (menu) => ({ _tag: "ChangedMenu", menu }) as const,
+			onSelect: () => undefined,
+			view: (area) => h.scroll.style({ flex: 1 }).prop("testID", "list").children(area(h.view.children(h.text.children("Website")), "website")),
+		})),
+})
+
+describe("native context menu around a screen", () => {
+	it("fills the screen, so a list that scrolls inside it has a height", () => {
+		const s = Scene.start(ScrollingMenu, {})
+		const list = s.get(Locator.testId("list"))
+		const all = Locator.elements(s.root)
+		const wrapper = all.find((n) => n.children?.includes(list))!
+		expect(styleOf(wrapper).flex).toBe(1)
+	})
+})
+
 const Poster = Native.component({
 	name: "Poster",
 	model: Schema.Struct({}),

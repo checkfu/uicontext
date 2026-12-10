@@ -451,6 +451,7 @@ export const WorkflowScreen = Native.component({
 			key: "bar",
 			props: { actions: publishable ? [{ id: "publish", label: "Publish", tone: "primary", disabled: model.busy }] : [] },
 			onEmit: { Pressed: () => WorkflowMessage.PressedPublish() },
+			fill: true,
 			view: () => h.scroll.style(s.screen).contentContainerStyle(s.content).children(
 				// the bar above names the workflow, and holds Publish
 				h.view.style(s.head).children(
