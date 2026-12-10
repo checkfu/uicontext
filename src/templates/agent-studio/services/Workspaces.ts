@@ -1658,7 +1658,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				yield* SubscriptionRef.update(ref, (list) => [workspace, ...list])
 				return workspace
 			})),
-			budget: read(SubscriptionRef.get(budgetRef)),
+			budget: SubscriptionRef.get(budgetRef),
 			setBudgetAlerts: (alerts) => roundTrip(Effect.gen(function* () {
 				const problem = alertsProblem(alerts)
 				if (problem !== null) return yield* refuse(problem)

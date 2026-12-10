@@ -1090,7 +1090,7 @@ describe("agent studio: settings", () => {
 	it("keeps a repository's branch rules: adds, changes and removes one where you're an admin", () =>
 		run(Effect.gen(function* () {
 			const ws = yield* Workspaces
-			const web = (settings: { readonly access?: ReadonlyArray<RepoAccess> }) => settings.access!.find((a) => a.repo === "fieldwork/web")!.rules!
+			const web = (settings: { readonly access?: ReadonlyArray<RepoAccess> | undefined }) => settings.access!.find((a) => a.repo === "fieldwork/web")!.rules!
 			const added = web(yield* ws.changeAccess!({ repo: "fieldwork/web", change: { _tag: "SaveRule", rule: { ...newBranchRule("new-1"), pattern: " hotfix/* " } } }))
 			expect(added.at(-1)).toMatchObject({ pattern: "hotfix/*", reviews: 1, agents: "pullRequest" })
 			expect(added.at(-1)!.id).not.toBe("new-1")
