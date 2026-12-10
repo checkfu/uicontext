@@ -523,11 +523,13 @@ export const Budget = /* @__PURE__ */ Schema.Struct({
 	resets: Schema.optional(Schema.String),
 	/** what happens at the budget: "New turns wait until it resets." */
 	atLimit: Schema.optional(Schema.String),
+	/** the shares of it, in percent, at which owners hear about spend: [50, 90, 100] */
+	alerts: Schema.optional(Schema.Array(Schema.Number)),
 })
 export type Budget = typeof Budget.Type
 
 /** The sample plan's monthly budget. */
-export const sampleBudget: Budget = { dollars: 400, period: "this month", resets: "Resets Jan 1", atLimit: "At the budget, new turns wait until it resets. Running turns finish." }
+export const sampleBudget: Budget = { dollars: 400, period: "this month", resets: "Resets Jan 1", atLimit: "At the budget, new turns wait until it resets. Running turns finish.", alerts: [75, 100] }
 
 /** The files a turn changed, from its edit and create calls, summed per path. */
 export const turnFiles = (turn: Turn) => {

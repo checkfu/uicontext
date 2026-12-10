@@ -98094,6 +98094,7 @@
         "checkfu/uicontext/env-editor",
         "checkfu/uicontext/environment-picker",
         "checkfu/uicontext/fact-grid",
+        "checkfu/uicontext/inline-notice",
         "checkfu/uicontext/input",
         "checkfu/uicontext/kbd",
         "checkfu/uicontext/locale",
@@ -98118,6 +98119,7 @@
         "checkfu/uicontext/skeleton",
         "checkfu/uicontext/switch",
         "checkfu/uicontext/terminal",
+        "checkfu/uicontext/toggle-group",
         "checkfu/uicontext/tool-call-group",
         "checkfu/uicontext/turn-footer",
         "checkfu/uicontext/usage",
@@ -98491,6 +98493,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Share.ts"
         },
         {
+          "path": "src/templates/agent-studio/domain/Usage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Usage.ts"
+        },
+        {
           "path": "src/templates/agent-studio/domain/Workspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Workspace.ts"
@@ -98644,6 +98651,11 @@
           "path": "src/templates/agent-studio/queries/SaveDefaultAgent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/SaveDefaultAgent.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/queries/SetBudgetAlerts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/SetBudgetAlerts.ts"
         },
         {
           "path": "src/templates/agent-studio/routes.ts",
@@ -110491,6 +110503,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/branchRules.ts"
         },
         {
+          "path": "src/locale/en/callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/callout.ts"
+        },
+        {
           "path": "src/locale/en/changeSummary.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/changeSummary.ts"
@@ -110744,6 +110761,11 @@
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Callout.ts"
         },
         {
           "path": "src/native/ChangeSummary.ts",
@@ -111096,6 +111118,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Share.ts"
         },
         {
+          "path": "src/templates/agent-studio/domain/Usage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Usage.ts"
+        },
+        {
           "path": "src/templates/agent-studio/domain/Workspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Workspace.ts"
@@ -111269,6 +111296,11 @@
           "path": "src/templates/agent-studio/queries/SaveDefaultAgent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/SaveDefaultAgent.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/queries/SetBudgetAlerts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/SetBudgetAlerts.ts"
         },
         {
           "path": "src/templates/agent-studio/routes.ts",

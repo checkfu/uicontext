@@ -25,6 +25,7 @@ import { type Artifact, type ArtifactAct, commentProblem, latestOf, looksSecret,
 import { afterRun, draftProblem, eventNote, eventWords, type HostEvent, mayChange, mayStop, type Routine, type RoutineAct, type RoutineDraft, type RoutineRun, runningOf, type RunCause, takes, triggerOf } from "../domain/Routine.ts"
 import { nextCron } from "../../../domain/Cron.ts"
 import { type AccessChange, accessProblem, applyAccess } from "../domain/Access.ts"
+import { alertsProblem } from "../domain/Usage.ts"
 import { ACTIONS_ADMIN_ONLY, type Connection, decide, DEFAULTS_ADMIN_ONLY, holdProblem, type Permission, PERMISSIONS_ADMIN_ONLY, ruleProblem, editsActions, grantProblem, promptNameProblem, type RepoSettings, type SavedPrompt, type StudioSettings, withPrompts } from "../domain/Settings.ts"
 import { type AgentChoice, choiceProblem, hasFast, withDefault } from "../../../domain/AgentDefault.ts"
 
@@ -188,6 +189,8 @@ export interface WorkspacesShape {
 	readonly catchUp?: (input: { readonly id: string; readonly chat: string; readonly since: number }) => Effect.Effect<CatchUp, WorkspaceRefused | WorkspaceNotFound>
 	/** what the agents may spend, for the usage page's meter; null, or left out, for no budget */
 	readonly budget?: Effect.Effect<Budget | null> | undefined
+	/** sets the shares of the budget at which owners hear about spend; absent when the runner sends no alerts */
+	readonly setBudgetAlerts?: (alerts: ReadonlyArray<number>) => Effect.Effect<Budget, WorkspaceRefused>
 	/** where a person connects a repository; with none connected, the studio links here */
 	readonly connectHref?: string | undefined
 	/** searches a repository's branches as the person types in New workspace; without it the branch is a plain select */
@@ -809,6 +812,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		let trackerIssues: ReadonlyArray<TrackerIssue> = sampleIssues
 		// invitations made here, for their ids
 		let invited = 0
+		const budgetRef = yield* SubscriptionRef.make<Budget>(sampleBudget)
 		const tracking = (st: StudioSettings) => st.connections.some((c) => c.id === ISSUES_APP && c.status === "connected")
 		const arrangementRef = yield* SubscriptionRef.make<Arrangement>(fixture === "sample" ? sampleArrangement : emptyArrangement)
 		const routinesRef = yield* SubscriptionRef.make<ReadonlyArray<Routine>>(fixture === "sample" ? sampleRoutines(repos) : fixture === "worst" ? worstRoutines() : [])
@@ -1654,7 +1658,12 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				yield* SubscriptionRef.update(ref, (list) => [workspace, ...list])
 				return workspace
 			})),
-			budget: Effect.succeed(sampleBudget),
+			budget: read(SubscriptionRef.get(budgetRef)),
+			setBudgetAlerts: (alerts) => roundTrip(Effect.gen(function* () {
+				const problem = alertsProblem(alerts)
+				if (problem !== null) return yield* refuse(problem)
+				return yield* SubscriptionRef.updateAndGet(budgetRef, (b) => ({ ...b, alerts: [...new Set(alerts)].sort((x, y) => x - y) }))
+			})),
 			routines: Stream.unwrap(read(Effect.succeed(SubscriptionRef.changes(routinesRef)))),
 			saveRoutine: (draft) => roundTrip(Effect.gen(function* () {
 				const problem = draftProblem(draft, Date.parse(yield* now))
