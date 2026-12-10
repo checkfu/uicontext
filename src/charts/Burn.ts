@@ -145,10 +145,11 @@ export interface BurnChartOptions {
 const styles = stylex.create({
 	root: { display: "grid", gap: space.lg, minInlineSize: 0 },
 	stats: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(7.5rem, 1fr))", gap: space.md, margin: 0 },
-	stat: { display: "grid", gap: space.xxs, margin: 0, minInlineSize: 0 },
+	stat: { display: "grid", alignContent: "start", gap: space.xxs, margin: 0, minInlineSize: 0 },
 	statLabel: { display: "flex", alignItems: "center", gap: space.sm, color: color.muted, fontSize: font.sm },
-	statValue: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
-	statNote: { color: color.muted, fontSize: font.sm, fontWeight: weight.regular },
+	// a note too long for its column ("+83 since the start") goes under the number, not into the next column
+	statValue: { display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: space.xs, margin: 0, fontSize: font.lg, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+	statNote: { minInlineSize: 0, color: color.muted, fontSize: font.sm, fontWeight: weight.regular, whiteSpace: "normal" },
 	swatch: { inlineSize: 8, blockSize: 8, borderRadius: corner.tag, flexShrink: 0 },
 	scope: { backgroundColor: chart.quiet },
 	completed: { backgroundColor: chart.s1 },
@@ -215,14 +216,14 @@ export const BurnChart = <M>(h: Html.H<M>, options: BurnChartOptions) => {
 			{ id: "pace", label: t(h, "burn.steadyPace"), color: "quiet", line: "dashed", points: ideal },
 		]
 	if (forecast.length > 1) series.push({ id: "forecast", label: t(h, "burn.forecast"), color: 1, line: "dashed", points: forecast })
-	const share = f.scope === 0 ? "" : ` · ${formatNumber(f.completed / f.scope, locale, { style: "percent" })}`
+	const share = f.scope === 0 ? "" : `· ${formatNumber(f.completed / f.scope, locale, { style: "percent" })}`
 	// a swatch only where the number is a line on the chart
 	const stat = (label: string, swatch: stylex.StyleXStyles | null, value: string, note: string) =>
 		h.div.key(label).attrs(sx(styles.stat)).children(
 			h.dt.attrs(sx(styles.statLabel)).children(swatch !== null && h.span.attrs({ "aria-hidden": "true", ...sx(styles.swatch, swatch) }), label),
 			h.dd.attrs(sx(styles.statValue)).children(value, note !== "" && h.span.attrs(sx(styles.statNote)).children(note)),
 		)
-	const changed = f.scopeChange === 0 ? "" : ` · ${f.scopeChange > 0 ? "+" : "−"}${formatNumber(Math.abs(f.scopeChange), locale)} since the start`
+	const changed = f.scopeChange === 0 ? "" : `${f.scopeChange > 0 ? "+" : "−"}${formatNumber(Math.abs(f.scopeChange), locale)} since the start`
 	return h.div.attrs({ "data-burn-chart": options.key ?? options.label, ...sx(styles.root, options.style) }).children(
 		h.dl.key("stats").attrs(sx(styles.stats)).children(
 			stat("Scope", down ? null : styles.scope, formatNumber(f.scope, locale), changed),
