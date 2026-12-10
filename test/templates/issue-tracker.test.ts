@@ -9,6 +9,8 @@ import { issueFieldsFor } from "../../src/templates/issue-tracker/domain/Issue.t
 import { issueValues } from "../../src/templates/issue-tracker/domain/IssueValues.ts"
 import { addDays, blankProject, blockerChoices, burnUp, changeCycle, targetLabel, draftOf, projectProblem, projectStatusName, cycleName, cycleState, cycleTotals, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { IssueTrackerRoute, viewRoute } from "../../src/templates/issue-tracker/routes.ts"
+import { isOverdue, nextMilestone } from "../../src/templates/issue-tracker/domain/ProjectBoard.ts"
+import { seedProjects } from "../../src/templates/issue-tracker/services/seed.ts"
 import { Issues } from "../../src/templates/issue-tracker/services/Issues.ts"
 import { likeness } from "../../src/templates/issue-tracker/domain/Suggestions.ts"
 import { autoAddItems, importedIssue, teamCycles, withAutoAdd } from "../../src/templates/issue-tracker/domain/Settings.ts"
@@ -834,4 +836,18 @@ describe("issue tracker: row menus", () => {
 			const labels = issueFieldsFor(yield* issues.workspace, yield* issues.list).find((f) => f.key === "labels")
 			expect(labels?.create).toBe("New label")
 		})))
+})
+
+describe("projects list", () => {
+	const signup = seedProjects(sampleTimeAt(Date.parse("2027-03-10T09:00:00.000Z"))).find((p) => p.id === "onboarding")!
+	const milestone = signup.milestones[0]!
+	it("names the next milestone until its date passes", () => {
+		expect(nextMilestone(signup, milestone.target)?.name).toBe("Invite flow")
+		expect(nextMilestone(signup, addDays(milestone.target, 1))).toBeUndefined()
+	})
+	it("calls a project overdue past its target, unless it's completed", () => {
+		expect(isOverdue(signup, signup.target)).toBe(false)
+		expect(isOverdue(signup, addDays(signup.target, 1))).toBe(true)
+		expect(isOverdue({ ...signup, status: "completed" }, addDays(signup.target, 1))).toBe(false)
+	})
 })

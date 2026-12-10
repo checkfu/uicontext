@@ -26,7 +26,7 @@ import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { personOptions } from "../../domain/Issue.ts"
 import { addDays, draftOf, latestUpdate, personName, ProjectDraft, projectLabelsOf, projectProgress, projectStatusName, emptyWorkspace, withStatus } from "../../domain/Workspace.ts"
 import { SaveProject } from "../../writes.ts"
-import { projectBoardCard, projectBoardFields, projectBoardRecords } from "../../domain/ProjectBoard.ts"
+import { isOverdue, nextMilestone, projectBoardCard, projectBoardFields, projectBoardRecords } from "../../domain/ProjectBoard.ts"
 import { Pill } from "../../../../Property.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
@@ -40,7 +40,7 @@ import { ColorDot } from "../../../../ColorDot.ts"
 
 // `/projects`: every project with its health, lead, target date and progress, as a list, on a board
 // by status (drag a card to change it), or on a timeline with its milestones. A project's name opens
-// its page.
+// its page. A row's name carries the next milestone; a target already past shows in red.
 
 export const ProjectsPageMessage = UiSchema.TaggedEnum({
 	PickedLayout: { layout: Schema.Literals(["list", "board", "timeline"]) },
@@ -76,6 +76,8 @@ const styles = stylex.create({
 	labels: { display: "flex", flexWrap: "wrap", gap: space.xs },
 	cell: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, color: color.muted, fontSize: font.sm, whiteSpace: "nowrap" },
 	hideNarrow: { display: { default: "flex", [narrow]: "none" } },
+	late: { color: color.danger },
+	lateNote: { fontSize: font.xs, fontWeight: weight.medium },
 	timeline: { display: "flex", flexDirection: "column", height: 360 },
 	board: { display: "flex", flexDirection: "column", minHeight: 420 },
 	loading: { padding: space.xl },
@@ -195,6 +197,8 @@ export const ProjectsPageNoDeps = Html.component({
 								h.ul.attrs({ "aria-label": "Projects", ...sx(styles.table) }).children(...projects.map((p) => {
 									const progress = projectProgress(p.id, issues, workspace.states)
 									const update = latestUpdate(p)
+									const next = nextMilestone(p, now)
+									const late = isOverdue(p, now)
 									return h.li.key(p.id).attrs(sx(styles.row)).children(
 										h.div.attrs(sx(styles.name)).children(
 											h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Project({ params: { id: p.id } })), ...sx(styles.nameLink) }).children(
@@ -202,14 +206,18 @@ export const ProjectsPageNoDeps = Html.component({
 												h.span.attrs(sx(styles.nameText)).children(p.name),
 											),
 											h.span.attrs(sx(styles.summary)).children(p.summary === "" ? projectStatusName(p, workspace.projectStatuses) : `${projectStatusName(p, workspace.projectStatuses)} · ${p.summary}`),
+											next !== undefined && h.span.attrs(sx(styles.summary)).children(`◇ ${next.name} · ${shortDate(next.target, undefined, localeOf(h, undefined) ?? "en-US")}`),
 											(p.labels?.length ?? 0) > 0 && h.span.attrs({ role: "list", "aria-label": "Labels", ...sx(styles.labels) }).children(...projectLabelsOf(p, workspace.projectLabels).map((l) => h.span.key(l.value).attrs({ role: "listitem" }).children(Pill(h, l)))),
 										),
 										h.span.attrs(sx(styles.cell)).children(update === undefined ? "No updates" : HealthBadge(h, update.health)),
 										h.span.attrs(sx(styles.cell, styles.hideNarrow)).children(Avatar(h, { id: p.lead, name: personName(p.lead), size: "xs", decorative: true }), personName(p.lead)),
-										h.span.attrs(sx(styles.cell, styles.hideNarrow)).children(shortDate(p.target, undefined, localeOf(h, undefined) ?? "en-US")),
+										h.span.attrs(sx(styles.cell, styles.hideNarrow, late && styles.late)).children(
+											shortDate(p.target, undefined, localeOf(h, undefined) ?? "en-US"),
+											late && h.span.attrs(sx(styles.lateNote)).children("Overdue"),
+										),
 										h.span.attrs(sx(styles.cell, styles.hideNarrow)).children(Progress(h, {
 											key: `progress:${p.id}`, value: Math.round(progress.share * 100), label: `${p.name} progress`, hideLabel: true, size: "sm",
-											valueText: `${progress.done} of ${progress.issues} issues done`,
+											valueText: progress.issues === 0 ? "No issues yet" : `${progress.done} of ${progress.issues} issues done`,
 										})),
 									)
 								})),
