@@ -47,8 +47,7 @@ import { ListIssues } from "./queries/ListIssues.ts"
 import { ListNotifications } from "./queries/ListNotifications.ts"
 import { ListViews } from "./queries/ListViews.ts"
 import { GetSettings } from "./queries/Settings.ts"
-import { askHref, type IssueScope, IssueTrackerRoute, MINE, searchRoute, SIDEBAR, viewHref } from "./routes.ts"
-import { scopeOf, workspaceScope } from "./domain/Ask.ts"
+import { type IssueScope, IssueTrackerRoute, MINE, searchRoute, SIDEBAR, viewHref } from "./routes.ts"
 import { Issues, IssuesLive } from "./services/Issues.ts"
 import { pageKeys } from "../../PageKeys.ts"
 import { labels, localeOf, localeSource } from "../../Locale.ts"
@@ -74,8 +73,6 @@ import { CreditsLive } from "./services/Credits.ts"
 // docs page, and takes the route to start on.
 
 /** Sign-in by email over a sample backend: any address, then 123456. Swap `sampleAuth()` for the app's `Auth`. */
-const AskPage = Component.lazy("AskPage", () => import("./pages/ask/AskPage.ts").then((module) => module.AskPage))
-
 const SignInScreen = EmailSignIn.pipe(Component.provide(emailSignInLayer.pipe(Layer.provide(sampleAuth()))))
 
 export const IssueTrackerMessage = UiSchema.TaggedEnum({
@@ -203,7 +200,7 @@ const goKeys: ReadonlyArray<readonly [string, string, IssueTrackerRoute]> = [
 ]
 
 /** Screens with no command menu of their own: the root mounts the shared one there, so Mod+K works everywhere. */
-const menuless: ReadonlySet<IssueTrackerRoute["_tag"]> = new Set(["Documents", "Document", "Insights", "Drafts", "IssueDrafts", "Favorites", "Ask", "Settings", "SettingsTab"])
+const menuless: ReadonlySet<IssueTrackerRoute["_tag"]> = new Set(["Documents", "Document", "Insights", "Drafts", "IssueDrafts", "Favorites", "Settings", "SettingsTab"])
 
 /** The keyboard shortcut sheet's groups: what each key does, where. */
 const sheet: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, ReadonlyArray<string>]>]> = [
@@ -364,7 +361,6 @@ export const IssueTrackerNoDeps = Html.component({
 				case "IssueDrafts": return "issue-drafts"
 				case "Favorites": return "favorites"
 				case "Search": return "search"
-				case "Ask": return "ask"
 				case "Settings": case "SettingsTab": return "settings"
 				default: return undefined
 			}
@@ -407,7 +403,6 @@ export const IssueTrackerNoDeps = Html.component({
 			Drafts: () => DraftsPage(h, { key: "drafts", props: { now } }),
 			IssueDrafts: () => IssueDraftsPage(h, { key: "issue-drafts", props: { now }, onEmit: { RequestedOpenDraft: ({ id }) => IssueTrackerMessage.RequestedOpenDraft({ id }) } }),
 			Favorites: () => FavoritesPage(h, { key: "favorites", props: {} }),
-			Ask: (r) => AskPage(h, { key: `ask:${r.search.chat ?? ""}:${r.search.scope ?? ""}:${r.search.ref ?? ""}`, props: { scope: scopeOf(r.search.scope, r.search.ref), chat: r.search.chat ?? null, now } }),
 			Search: (r) => SearchPage(h, { key: "search", props: { query: r.search.q ?? "", now }, onEmit: onCreate }),
 			Settings: () => SettingsPage(h, { key: "settings", props: { tab: "members", now } }),
 			SettingsTab: (r) => SettingsPage(h, { key: "settings", props: { tab: r.params.tab, now } }),
@@ -425,7 +420,6 @@ export const IssueTrackerNoDeps = Html.component({
 			{ id: "inbox", label: "Inbox", href: IssueTrackerRoute.print(IssueTrackerRoute.Inbox()), icon: "inbox", count: loaded && unread > 0 ? unread : undefined },
 			{ id: "mine", label: "My issues", href: IssueTrackerRoute.print(IssueTrackerRoute.MyIssues()), icon: "person" },
 			{ id: "triage", label: "Triage", href: IssueTrackerRoute.print(IssueTrackerRoute.Triage()), icon: "funnel", count: loaded && triage > 0 ? triage : undefined },
-			{ id: "ask", label: "Ask", href: askHref(workspaceScope), icon: "chat" },
 			// shown while there are drafts, or on their page
 			...(drafts.length > 0 || current === "issue-drafts" ? [{ id: "issue-drafts", label: "Drafts", href: IssueTrackerRoute.print(IssueTrackerRoute.IssueDrafts()), icon: "pencil" as const, count: drafts.length > 0 ? drafts.length : undefined }] : []),
 			{ id: "drafts", label: "AI drafts", href: IssueTrackerRoute.print(IssueTrackerRoute.Drafts()), icon: "spark" },

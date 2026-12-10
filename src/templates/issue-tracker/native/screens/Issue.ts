@@ -11,12 +11,7 @@ import { Value } from "../../../../domain/Record.ts"
 import { changeOf, describeChange } from "../../../../domain/EditHistory.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { Comments } from "../../../../native/Comments.ts"
-import { Delegation } from "../../../../native/Delegation.ts"
-import { HandoffPanel } from "../HandoffPanel.ts"
 import { CopyButton } from "../../../../native/CopyButton.ts"
-import { working } from "../../../../Delegation.core.ts"
-import { agent } from "../../domain/Agent.ts"
-import { GetAgentWork, RefreshAgentWork } from "../../queries/GetAgentWork.ts"
 import { Detail } from "../../../../native/Detail.ts"
 import { Prose } from "../../../../native/Prose.ts"
 import { RichEditor } from "../RichEditor.ts"
@@ -34,7 +29,7 @@ import { Issues } from "../../services/Issues.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
-import { ChangeAgentWork, ChangeComment, ChangeFiles, DescribeIssue, ChangeLinks, ChangePullRequest, SummarizeDiscussion, DecideSuggestion, EditIssue } from "../../writes.ts"
+import { ChangeComment, ChangeFiles, DescribeIssue, ChangeLinks, ChangePullRequest, SummarizeDiscussion, DecideSuggestion, EditIssue } from "../../writes.ts"
 import { RecordLinks } from "../../../../native/RecordLinks.ts"
 import { Open } from "@effect/ui-native/kit/Linking"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
@@ -51,7 +46,7 @@ import { SimilarList } from "../../../../native/SimilarList.ts"
 // One issue on a phone, pushed over its list: the title and the fields as rows, then the description
 // and what happened, then the comments, where @ mentions a teammate. A tap on a field edits it in a
 // sheet; the new value shows at once, and a refusal (Done needs an estimate) puts the old one back
-// and says why. Under the description, the agent: hand it the issue, watch it work, write to it or stop it.
+// and says why.
 
 const IssueMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
@@ -62,9 +57,6 @@ const IssueMessage = UiSchema.TaggedEnum({
 	RequestedReaction: { comment: Schema.String, emoji: Schema.String, on: Schema.Boolean },
 	RequestedEditComment: { request: Schema.String, comment: Schema.String, body: Schema.String },
 	RequestedDeleteComment: { request: Schema.String, comment: Schema.String },
-	RequestedAgentWork: { request: Schema.String, change: Schema.Literals(["Delegate", "Prompt", "Stop"]), body: Schema.String },
-	AnsweredAgentWork: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
-	TickedAgent: {},
 	RequestedLinks: { request: Schema.String, change: Schema.Union([
 		Schema.TaggedStruct("Attach", { url: Schema.String, title: Schema.String }),
 		Schema.TaggedStruct("Detach", { link: Schema.String }),
@@ -148,7 +140,7 @@ const SaveDescriptionOnLeave = SaveOnLeave(
 export const IssueScreen = Native.component({
 	name: "IssueScreen",
 	props: IssueProps,
-	model: Schema.Struct({ outcomes: Schema.Array(Outcome), reacting: Schema.Array(Reacting), agentOutcome: Schema.NullOr(Outcome), linksOutcome: Schema.NullOr(Outcome), filesOutcome: Schema.NullOr(Outcome),
+	model: Schema.Struct({ outcomes: Schema.Array(Outcome), reacting: Schema.Array(Reacting), linksOutcome: Schema.NullOr(Outcome), filesOutcome: Schema.NullOr(Outcome),
 		/** the pull request merging, and the app's refusal */
 		merging: Schema.NullOr(Schema.String), mergeError: Schema.NullOr(Schema.String),
 		summarizing: Schema.Boolean, summaryError: Schema.NullOr(Schema.String), notices: Schema.Record(Schema.String, Schema.String),
@@ -160,17 +152,13 @@ export const IssueScreen = Native.component({
 		detail: { query: GetIssue, args: ({ props }) => ({ id: props.id }) },
 		issues: { query: ListIssues, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
-		agent: { query: GetAgentWork, args: ({ props }) => ({ id: props.id }) },
 		suggestions: { query: ListSuggestions, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ outcomes: [], reacting: [], agentOutcome: null, linksOutcome: null, filesOutcome: null, merging: null, mergeError: null, summarizing: false, summaryError: null, notices: {}, description: null, unsaved: false, edits: 0, saveError: null }),
-	// the agent reports as it works: read its session every couple of seconds until it ends
-	subscriptions: ({ model, queries }) => [
+	init: () => ({ outcomes: [], reacting: [], linksOutcome: null, filesOutcome: null, merging: null, mergeError: null, summarizing: false, summaryError: null, notices: {}, description: null, unsaved: false, edits: 0, saveError: null }),
+	subscriptions: ({ model }) => [
 		model.unsaved && Subscription.make("IssueScreen/autosave", model.edits, () =>
 			Stream.fromEffect(Effect.as(Effect.sleep("1 second"), IssueMessage.PausedDescription()))),
-		working(AsyncResult.getOrElse(queries.agent, () => null)) && Subscription.make("IssueScreen/agent", null, () =>
-			Stream.tick("2 seconds").pipe(Stream.drop(1), Stream.map(() => IssueMessage.TickedAgent()))),
 	],
 	update: {
 		PressedRetry: ($) => $.run(ReloadIssues.make()),
@@ -200,17 +188,6 @@ export const IssueScreen = Native.component({
 				.run(answer(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "React", comment, emoji, on } })).pipe(Command.afterRefetch("3 seconds")))
 		},
 		RequestedEditComment: ($, { request, comment, body }) => $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(answer(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "Edit", comment, body } }))),
-		RequestedAgentWork: ($, { request, change, body }) =>
-			$.evolve({ agentOutcome: pending(request) }).run(
-				ChangeAgentWork.make({ issue: $.props.id, change: change === "Prompt" ? { _tag: "Prompt", body } : { _tag: change } }).pipe(
-					Command.match({
-						onSuccess: () => IssueMessage.AnsweredAgentWork({ request, reason: null }),
-						onFailure: (e) => IssueMessage.AnsweredAgentWork({ request, reason: reasonOf(e) }),
-					}),
-					Command.afterRefetch("3 seconds"),
-				),
-			),
-		AnsweredAgentWork: ($, { request, reason }) => $.evolve({ agentOutcome: reason === null ? accepted(request) : refused(request, reason) }),
 		DecidedSuggestion: ($, { id, accept, value }) =>
 			$.evolve({ notices: Object.fromEntries(Object.entries($.model.notices).filter(([key]) => key !== id)) }).run(
 				decideSuggestion<typeof IssueMessage.Type>(id, accept, value, IssueMessage.SucceededSuggestion(), (reason) => IssueMessage.FailedSuggestion({ id, reason })),
@@ -264,7 +241,6 @@ export const IssueScreen = Native.component({
 		SavedDescription: ($) => $.model,
 		FailedDescription: ($, { reason }) => $.evolve({ saveError: reason }),
 		PressedIssue: ($, { id }) => $.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id } })).pipe(Command.asNoop)),
-		TickedAgent: ($) => $.run(RefreshAgentWork.make({ id: $.props.id })),
 		RequestedDeleteComment: ($, { request, comment }) => $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(answer(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "Delete", comment } }))),
 	},
 	view: (h, model) => {
@@ -377,16 +353,6 @@ export const IssueScreen = Native.component({
 								RequestedOpen: ({ url }) => IssueMessage.PressedLink({ url }),
 							},
 						}),
-						Delegation(h, {
-							key: `agent:${issue.id}`,
-							props: { id: issue.id, agent, session: AsyncResult.getOrElse(h.queries.agent, () => null), can: ["delegate", "prompt", "stop"], outcome: model.agentOutcome },
-							onEmit: {
-								RequestedDelegate: ({ request }) => IssueMessage.RequestedAgentWork({ request, change: "Delegate", body: "" }),
-								RequestedPrompt: ({ request, body }) => IssueMessage.RequestedAgentWork({ request, change: "Prompt", body }),
-								RequestedStop: ({ request }) => IssueMessage.RequestedAgentWork({ request, change: "Stop", body: "" }),
-							},
-						}),
-						HandoffPanel(h, { key: `handoff:${issue.id}`, props: { issue: issue.id } }),
 						CopyButton(h, { key: `branch:${issue.id}`, props: { value: branchName(issue.id, issue.title, me.name), label: "Copy branch name", emphasis: "ghost" } }),
 						activity.length > 0 && h.text.style(s.heading).prop("role", "heading").children("Activity"),
 						...activity.slice(-6).map((entry) =>

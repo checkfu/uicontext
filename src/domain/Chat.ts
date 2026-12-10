@@ -80,6 +80,22 @@ export const CONTEXT_WARNING = 0.8
 /** A rough count for text before a tokenizer has seen it: about four characters a token. */
 export const estimateTokens = (text: string) => Math.ceil(text.length / 4)
 
+/** A chat's name from its first question: the first line, cut at a word past `max` characters. */
+export const chatTitle = (question: string, max = 60): string => {
+	const line = question.trim().split("\n")[0]!.replace(/\s+/gu, " ")
+	if (line.length <= max) return line
+	const cut = line.slice(0, max)
+	return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), Math.floor(max / 2))).trimEnd()}…`
+}
+
+/** An answer as a stream sends it: a few words at a time, each piece with its trailing space. */
+export const answerPieces = (answer: string, words = 3): ReadonlyArray<string> => {
+	const all = answer.match(/\S+\s*/gu) ?? []
+	const out: Array<string> = []
+	for (let i = 0; i < all.length; i += words) out.push(all.slice(i, i + words).join(""))
+	return out
+}
+
 export const ChatProject = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,

@@ -82043,11 +82043,9 @@
         "checkfu/uicontext/ai-draft",
         "checkfu/uicontext/ai-inputs",
         "checkfu/uicontext/ai-summary",
-        "checkfu/uicontext/alert",
         "checkfu/uicontext/app-bootstrap",
         "checkfu/uicontext/app-frame",
         "checkfu/uicontext/appearance",
-        "checkfu/uicontext/approval",
         "checkfu/uicontext/avatar",
         "checkfu/uicontext/badge",
         "checkfu/uicontext/bar-list",
@@ -82055,16 +82053,11 @@
         "checkfu/uicontext/burn-chart",
         "checkfu/uicontext/button",
         "checkfu/uicontext/checkbox",
-        "checkfu/uicontext/citations",
         "checkfu/uicontext/color-dot",
         "checkfu/uicontext/command-menu",
         "checkfu/uicontext/comments",
-        "checkfu/uicontext/composer",
-        "checkfu/uicontext/conversation",
-        "checkfu/uicontext/conversation-list",
         "checkfu/uicontext/copy-button",
         "checkfu/uicontext/csv-import",
-        "checkfu/uicontext/delegation",
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/draft-list",
@@ -82075,7 +82068,6 @@
         "checkfu/uicontext/fields",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/goal-tree",
-        "checkfu/uicontext/handoff",
         "checkfu/uicontext/inbox",
         "checkfu/uicontext/inline-notice",
         "checkfu/uicontext/input",
@@ -82086,7 +82078,6 @@
         "checkfu/uicontext/notification-matrix",
         "checkfu/uicontext/page-keys",
         "checkfu/uicontext/progress",
-        "checkfu/uicontext/prompt-suggestions",
         "checkfu/uicontext/pull-request",
         "checkfu/uicontext/query-view",
         "checkfu/uicontext/radio-group",
@@ -82100,7 +82091,6 @@
         "checkfu/uicontext/secrets",
         "checkfu/uicontext/segmented-control",
         "checkfu/uicontext/settings",
-        "checkfu/uicontext/sheet",
         "checkfu/uicontext/similar-list",
         "checkfu/uicontext/skeleton",
         "checkfu/uicontext/sla-badge",
@@ -82128,11 +82118,6 @@
           "target": "~/src/ui/uicontext/components/AiDraft.core.ts"
         },
         {
-          "path": "src/Approval.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Approval.core.ts"
-        },
-        {
           "path": "src/Channel.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Channel.core.ts"
@@ -82146,11 +82131,6 @@
           "path": "src/Conversation.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
-        },
-        {
-          "path": "src/Delegation.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Delegation.core.ts"
         },
         {
           "path": "src/Direction.ts",
@@ -82321,11 +82301,6 @@
           "path": "src/domain/Appearance.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Appearance.ts"
-        },
-        {
-          "path": "src/domain/Approval.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Approval.ts"
         },
         {
           "path": "src/domain/Automation.ts",
@@ -82553,11 +82528,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/ai-menu.ts"
         },
         {
-          "path": "src/templates/issue-tracker/ask.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/ask.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/commands.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/commands.ts"
@@ -82571,11 +82541,6 @@
           "path": "src/templates/issue-tracker/components/AiMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/AiMenu.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/components/AskLink.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/AskLink.ts"
         },
         {
           "path": "src/templates/issue-tracker/components/CreateWithAi.ts",
@@ -82601,11 +82566,6 @@
           "path": "src/templates/issue-tracker/components/FavoriteStar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/FavoriteStar.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/components/HandoffPanel.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/HandoffPanel.ts"
         },
         {
           "path": "src/templates/issue-tracker/components/LabelSettings.ts",
@@ -82688,19 +82648,9 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/credits.ts"
         },
         {
-          "path": "src/templates/issue-tracker/domain/Agent.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Agent.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/domain/AiActivity.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/AiActivity.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/domain/Ask.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Ask.ts"
         },
         {
           "path": "src/templates/issue-tracker/domain/Assist.ts",
@@ -82726,11 +82676,6 @@
           "path": "src/templates/issue-tracker/domain/Favorites.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Favorites.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/domain/Handoff.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Handoff.ts"
         },
         {
           "path": "src/templates/issue-tracker/domain/Inbox.ts",
@@ -82798,11 +82743,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/favorites.ts"
         },
         {
-          "path": "src/templates/issue-tracker/handoff.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/handoff.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/issueTemplates.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/issueTemplates.ts"
@@ -82826,11 +82766,6 @@
           "path": "src/templates/issue-tracker/pages/IssuesPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/IssuesPage.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/pages/ask/AskPage.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/ask/AskPage.ts"
         },
         {
           "path": "src/templates/issue-tracker/pages/cycles/CyclePage.ts",
@@ -82918,11 +82853,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/AiActivity.ts"
         },
         {
-          "path": "src/templates/issue-tracker/queries/Ask.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Ask.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/queries/Assist.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Assist.ts"
@@ -82943,11 +82873,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Favorites.ts"
         },
         {
-          "path": "src/templates/issue-tracker/queries/GetAgentWork.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/GetAgentWork.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/queries/GetIssue.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/GetIssue.ts"
@@ -82956,16 +82881,6 @@
           "path": "src/templates/issue-tracker/queries/GetWorkspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/GetWorkspace.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/queries/Handoff.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Handoff.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/queries/HandoffLayer.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/HandoffLayer.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/IssueDrafts.ts",
@@ -83021,11 +82936,6 @@
           "path": "src/templates/issue-tracker/routes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/routes.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/services/Ask.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/Ask.ts"
         },
         {
           "path": "src/templates/issue-tracker/services/Assist.ts",
@@ -90715,11 +90625,6 @@
           "target": "~/src/ui/uicontext/components/Appearance.core.ts"
         },
         {
-          "path": "src/Approval.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Approval.core.ts"
-        },
-        {
           "path": "src/Blocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Blocks.ts"
@@ -90785,11 +90690,6 @@
           "target": "~/src/ui/uicontext/components/DatePicker.core.ts"
         },
         {
-          "path": "src/Delegation.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Delegation.core.ts"
-        },
-        {
           "path": "src/Detail.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Detail.core.ts"
@@ -90818,11 +90718,6 @@
           "path": "src/FilePicker.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FilePicker.core.ts"
-        },
-        {
-          "path": "src/Handoff.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Handoff.core.ts"
         },
         {
           "path": "src/Inbox.core.ts",
@@ -90920,11 +90815,6 @@
           "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
         },
         {
-          "path": "src/chat/ConversationList.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/chat/ConversationList.core.ts"
-        },
-        {
           "path": "src/dates/DateMath.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
@@ -90963,11 +90853,6 @@
           "path": "src/domain/Appearance.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Appearance.ts"
-        },
-        {
-          "path": "src/domain/Approval.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Approval.ts"
         },
         {
           "path": "src/domain/Auth.ts",
@@ -91048,11 +90933,6 @@
           "path": "src/domain/Goals.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Goals.ts"
-        },
-        {
-          "path": "src/domain/Handoff.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Handoff.ts"
         },
         {
           "path": "src/domain/Labels.ts",
@@ -91225,19 +91105,9 @@
           "target": "~/src/ui/uicontext/components/locale/en/appearance.ts"
         },
         {
-          "path": "src/locale/en/approval.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/approval.ts"
-        },
-        {
           "path": "src/locale/en/board.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/board.ts"
-        },
-        {
-          "path": "src/locale/en/callout.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/callout.ts"
         },
         {
           "path": "src/locale/en/chart.ts",
@@ -91255,11 +91125,6 @@
           "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
         },
         {
-          "path": "src/locale/en/cite.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/cite.ts"
-        },
-        {
           "path": "src/locale/en/commandMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/commandMenu.ts"
@@ -91268,21 +91133,6 @@
           "path": "src/locale/en/comments.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/comments.ts"
-        },
-        {
-          "path": "src/locale/en/composer.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/composer.ts"
-        },
-        {
-          "path": "src/locale/en/conversation.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/conversation.ts"
-        },
-        {
-          "path": "src/locale/en/conversationList.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/conversationList.ts"
         },
         {
           "path": "src/locale/en/copyButton.ts",
@@ -91298,11 +91148,6 @@
           "path": "src/locale/en/datePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/datePicker.ts"
-        },
-        {
-          "path": "src/locale/en/delegation.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/delegation.ts"
         },
         {
           "path": "src/locale/en/detail.ts",
@@ -91348,11 +91193,6 @@
           "path": "src/locale/en/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/frame.ts"
-        },
-        {
-          "path": "src/locale/en/handoff.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/handoff.ts"
         },
         {
           "path": "src/locale/en/inbox.ts",
@@ -91525,11 +91365,6 @@
           "target": "~/src/ui/uicontext/components/native/Appearance.ts"
         },
         {
-          "path": "src/native/Approval.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Approval.ts"
-        },
-        {
           "path": "src/native/Avatar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Avatar.ts"
@@ -91560,11 +91395,6 @@
           "target": "~/src/ui/uicontext/components/native/Button.ts"
         },
         {
-          "path": "src/native/Callout.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Callout.ts"
-        },
-        {
           "path": "src/native/Chart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Chart.ts"
@@ -91583,11 +91413,6 @@
           "path": "src/native/Chip.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Chip.ts"
-        },
-        {
-          "path": "src/native/Cite.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Cite.ts"
         },
         {
           "path": "src/native/Clipboard.ts",
@@ -91610,24 +91435,9 @@
           "target": "~/src/ui/uicontext/components/native/Comments.ts"
         },
         {
-          "path": "src/native/Composer.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Composer.ts"
-        },
-        {
           "path": "src/native/ContextMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/ContextMenu.ts"
-        },
-        {
-          "path": "src/native/Conversation.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Conversation.ts"
-        },
-        {
-          "path": "src/native/ConversationList.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/ConversationList.ts"
         },
         {
           "path": "src/native/CopyButton.ts",
@@ -91643,11 +91453,6 @@
           "path": "src/native/DatePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/DatePicker.ts"
-        },
-        {
-          "path": "src/native/Delegation.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Delegation.ts"
         },
         {
           "path": "src/native/Detail.ts",
@@ -91710,11 +91515,6 @@
           "target": "~/src/ui/uicontext/components/native/GroupedList.ts"
         },
         {
-          "path": "src/native/Handoff.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Handoff.ts"
-        },
-        {
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
@@ -91743,11 +91543,6 @@
           "path": "src/native/Menu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Menu.ts"
-        },
-        {
-          "path": "src/native/Messaging.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Messaging.ts"
         },
         {
           "path": "src/native/Meter.ts",
@@ -91940,11 +91735,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/ai-menu.ts"
         },
         {
-          "path": "src/templates/issue-tracker/ask.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/ask.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/components/ago.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/ago.ts"
@@ -91970,19 +91760,9 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/credits.ts"
         },
         {
-          "path": "src/templates/issue-tracker/domain/Agent.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Agent.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/domain/AiActivity.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/AiActivity.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/domain/Ask.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Ask.ts"
         },
         {
           "path": "src/templates/issue-tracker/domain/Assist.ts",
@@ -92008,11 +91788,6 @@
           "path": "src/templates/issue-tracker/domain/Favorites.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Favorites.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/domain/Handoff.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Handoff.ts"
         },
         {
           "path": "src/templates/issue-tracker/domain/Inbox.ts",
@@ -92080,11 +91855,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/favorites.ts"
         },
         {
-          "path": "src/templates/issue-tracker/handoff.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/handoff.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/issueTemplates.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/issueTemplates.ts"
@@ -92115,11 +91885,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/FavoriteStar.ts"
         },
         {
-          "path": "src/templates/issue-tracker/native/HandoffPanel.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/HandoffPanel.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/native/RichEditor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/RichEditor.ts"
@@ -92133,11 +91898,6 @@
           "path": "src/templates/issue-tracker/native/screens/AiActivity.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/AiActivity.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/native/screens/Ask.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Ask.ts"
         },
         {
           "path": "src/templates/issue-tracker/native/screens/Credits.ts",
@@ -92260,11 +92020,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/AiActivity.ts"
         },
         {
-          "path": "src/templates/issue-tracker/queries/Ask.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Ask.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/queries/Assist.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Assist.ts"
@@ -92285,11 +92040,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Favorites.ts"
         },
         {
-          "path": "src/templates/issue-tracker/queries/GetAgentWork.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/GetAgentWork.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/queries/GetIssue.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/GetIssue.ts"
@@ -92298,16 +92048,6 @@
           "path": "src/templates/issue-tracker/queries/GetWorkspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/GetWorkspace.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/queries/Handoff.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/Handoff.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/queries/HandoffLayer.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/HandoffLayer.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/IssueDrafts.ts",
@@ -92363,11 +92103,6 @@
           "path": "src/templates/issue-tracker/routes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/routes.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/services/Ask.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/Ask.ts"
         },
         {
           "path": "src/templates/issue-tracker/services/Assist.ts",

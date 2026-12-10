@@ -31,12 +31,11 @@ import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListIssues } from "../queries/ListIssues.ts"
 import { ListNotifications } from "../queries/ListNotifications.ts"
 import { ListViews } from "../queries/ListViews.ts"
-import { askRoute, IssueTrackerRoute, MINE, searchRoute } from "../routes.ts"
+import { IssueTrackerRoute, MINE, searchRoute } from "../routes.ts"
 import { IssuesLive } from "../services/Issues.ts"
-import { ChangeFavorites, DiscardIssueDrafts, SaveIssueDraft, ChangeView, ChangeAgentWork, ChangeCycle, TrashProject, ChangeComment, ChangeFiles, DescribeIssue, SetBlockers, ChangeLinks, ChangeNotifications, ChangePullRequest, SummarizeDiscussion, CreateIssue, DecideSuggestion, EditIssue, SetIssueValues, TriageIssue } from "../writes.ts"
+import { ChangeFavorites, DiscardIssueDrafts, SaveIssueDraft, ChangeView, ChangeCycle, TrashProject, ChangeComment, ChangeFiles, DescribeIssue, SetBlockers, ChangeLinks, ChangeNotifications, ChangePullRequest, SummarizeDiscussion, CreateIssue, DecideSuggestion, EditIssue, SetIssueValues, TriageIssue } from "../writes.ts"
 import { ListSuggestions } from "../queries/ListSuggestions.ts"
 import { SearchIssues } from "../queries/SearchIssues.ts"
-import { GetAgentWork } from "../queries/GetAgentWork.ts"
 import { InboxScreen } from "./screens/Inbox.ts"
 import { IssueScreen, undoOf } from "./screens/Issue.ts"
 import { IssueList } from "./screens/IssueList.ts"
@@ -48,8 +47,6 @@ import { DraftsScreen } from "./screens/Drafts.ts"
 import { IssueDraftsScreen } from "./screens/IssueDrafts.ts"
 import { ListIssueDrafts } from "../queries/IssueDrafts.ts"
 import { FavoritesScreen } from "./screens/Favorites.ts"
-import { AskScreen } from "./screens/Ask.ts"
-import { type AskScope, scopeOf, workspaceScope } from "../domain/Ask.ts"
 import { FavoriteStar } from "./FavoriteStar.ts"
 import { favoriteKey, isFavorite } from "../../../domain/Favorites.ts"
 import { type FavoriteKind, favoriteHref, favoriteIcon } from "../domain/Favorites.ts"
@@ -161,7 +158,6 @@ const currentLink = (route: IssueTrackerRoute): string | undefined => {
 		case "IssueDrafts": return "issue-drafts"
 		case "Favorites": return "favorites"
 		case "Search": return "search"
-		case "Ask": return "ask"
 		case "Settings": case "SettingsTab": return "settings"
 		default: return undefined
 	}
@@ -182,7 +178,6 @@ const titleOf = (route: IssueTrackerRoute, workspace: Workspace): string => {
 		case "IssueDrafts": return "Drafts"
 		case "Favorites": return "Favorites"
 		case "Search": return "Search"
-		case "Ask": return "Ask"
 		case "Settings": case "SettingsTab": return "Settings"
 		case "NotFound": case "SignIn": case "Join": return ""
 		default: return "Issues"
@@ -219,16 +214,6 @@ const favoriteOn = (route: IssueTrackerRoute, workspace: Workspace, issues: Read
 		case "Issues": return view(views.find((v) => !v.id.startsWith(MINE))?.id, false)
 		case "View": return view(route.params.view, false)
 		case "MyView": return view(route.params.view, true)
-		default: return undefined
-	}
-}
-
-/** What the bar's Ask is about on this screen: the issue, cycle or project it shows. */
-const askAbout = (route: IssueTrackerRoute): AskScope | undefined => {
-	switch (route._tag) {
-		case "Issue": return { kind: "issue", ref: route.params.id }
-		case "Cycle": return { kind: "cycle", ref: route.params.id }
-		case "Project": return { kind: "project", ref: route.params.id }
 		default: return undefined
 	}
 }
@@ -270,7 +255,6 @@ const screen = (s: Native.H<never>, route: IssueTrackerRoute, now: string, page?
 		Drafts: () => DraftsScreen(s, { key: "drafts", props: { now, ...withPage(page) } }),
 		IssueDrafts: () => IssueDraftsScreen(s, { key: "issue-drafts", props: { now, ...withPage(page) } }),
 		Favorites: () => FavoritesScreen(s, { key: "favorites", props: { ...withPage(page) } }),
-		Ask: ({ search }) => AskScreen(s, { key: `ask:${search.chat ?? ""}:${search.scope ?? ""}:${search.ref ?? ""}`, props: { scope: scopeOf(search.scope, search.ref), chat: search.chat ?? null, now } }),
 		Search: ({ search }) => SearchScreen(s, { key: "search", props: { query: search.q ?? "" } }),
 		Settings: () => SettingsScreen(s, { key: "settings", props: { tab: "members", now, ...withPage(page) } }),
 		SettingsTab: ({ params }) => SettingsScreen(s, { key: "settings", props: { tab: params.tab, now, ...withPage(page) } }),
@@ -445,13 +429,11 @@ const TrackerShell = Native.component({
 			{ id: "favorites", label: favorites.length === 0 ? "Star your favorites" : "Edit favorites", href: link(IssueTrackerRoute.Favorites()), icon: favorites.length === 0 ? "star" : "pencil" },
 		] }
 		const starOn = favoriteOn(top, workspace, AsyncResult.getOrElse(h.queries.issues, () => []), allViews, AsyncResult.getOrElse(h.queries.documents, () => []))
-		const askScope = askAbout(top)
 		const sections: ReadonlyArray<FrameSection> = [
 			places,
 			favoriteLinks,
 			{ label: "Plan", items: [
 				{ id: "triage", label: "Triage", href: link(IssueTrackerRoute.Triage()), icon: "funnel", ...(triage > 0 ? { count: triage } : {}) },
-				{ id: "ask", label: "Ask", href: link(askRoute(workspaceScope)), icon: "chat" },
 				// shown while there are drafts, or on their screen
 				...(drafts.length > 0 || current === "issue-drafts" ? [{ id: "issue-drafts", label: "Drafts", href: link(IssueTrackerRoute.IssueDrafts()), icon: "pencil" as const, ...(drafts.length > 0 ? { count: drafts.length } : {}) }] : []),
 				{ id: "drafts", label: "AI drafts", href: link(IssueTrackerRoute.Drafts()), icon: "spark" },
@@ -494,7 +476,6 @@ const TrackerShell = Native.component({
 					drawer: { open: model.drawer, onOpenChange: (open) => TrackerMessage.ChangedDrawer({ open }) },
 					...(panes.list.length > 1 ? { back: { onPress: TrackerMessage.PressedBack() } } : {}),
 					actions: h.view.style({ flexDirection: "row" }).children(
-						askScope !== undefined && Button(h, { label: `Ask about this ${askScope.kind}`, iconOnly: true, emphasis: "ghost", icon: Icon(h, "chat", 20), onPress: TrackerMessage.Opened({ href: link(askRoute(askScope)) }), testID: "ask-about" }),
 						starOn !== undefined && FavoriteStar(h, { key: `favorite:${starOn.kind}:${starOn.target}`, props: starOn }),
 						// a record's bar keeps what acts on it, so its name has room; search and New issue are a list's.
 						// The search screen has its own field
@@ -559,7 +540,7 @@ const services = Layer.mergeAll(
 	splitPush(isRecord),
 	ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer, GetSettings.layer, ListFavorites.layer, ChangeFavorites.layer, ListIssueDrafts.layer, SaveIssueDraft.layer, DiscardIssueDrafts.layer, ChangeView.layer, ListDocuments.layer, GetAiActivity.layer, RevertAi.layer, AnswerHeld.layer, RateAi.layer, GetCredits.layer, ChangeCredits.layer,
 	EditIssue.layer, CreateIssue.layer, TriageIssue.layer, ChangeNotifications.layer, ChangeComment.layer,
-	GetAgentWork.layer, ChangeAgentWork.layer, ChangeCycle.layer, TrashProject.layer, SetIssueValues.layer, SearchIssues.layer, ChangeLinks.layer, ChangeFiles.layer, DescribeIssue.layer, SetBlockers.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer,
+	ChangeCycle.layer, TrashProject.layer, SetIssueValues.layer, SearchIssues.layer, ChangeLinks.layer, ChangeFiles.layer, DescribeIssue.layer, SetBlockers.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer,
 	// the sample's photos and a recorder of short silent notes, for Create with AI; an app gives its own
 	// pickers with `filePickerLayer` and its recorder with `voiceNotesLayer`
 	sampleFilePicker(sampleAiFiles), sampleVoiceNotes(),

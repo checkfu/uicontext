@@ -460,11 +460,11 @@ describe("issue tracker on native", () => {
 				yield* play.expect(Locator.testId("ai-menu-inbox").pipe(Locator.inside(role("tablist", { name: "Inbox views" })))).toExist()
 				yield* (yield* Router.Router).navigate("/settings/ai")
 				yield* play.expect(Locator.testId("credits-spent")).toExist()
-				// two days back: in the last 30 days, not the last 24 hours
-				const ask = Locator.text("Ask").pipe(Locator.inside(Locator.testId("credits-spending")))
-				yield* play.expect(ask).toExist()
+				// a day back: in the last 30 days, not the last 24 hours
+				const triage = Locator.text("Triage suggestions").pipe(Locator.inside(Locator.testId("credits-spending")))
+				yield* play.expect(triage).toExist()
 				yield* play.fire(Locator.testId("credits-usage-range-day"), "press", press)
-				yield* play.expect(ask).toBeAbsent()
+				yield* play.expect(triage).toBeAbsent()
 				yield* play.fire(Locator.testId("feature-writer"), "change", { checked: false })
 				yield* (yield* Router.Router).navigate("/inbox")
 				const rows = Locator.make("inbox rows", (root) => Locator.elements(root).filter((n) => String(n.props?.["testID"] ?? "").startsWith("inbox-row-")))
@@ -513,45 +513,6 @@ describe("issue tracker on native", () => {
 				yield* play.expect(role("button", { name: "Copied" })).toExist()
 				expect(copied[0]).toMatch(/^kwame\/web-40-/u)
 			}).pipe(Effect.ensuring(Effect.sync(() => vi.unstubAllGlobals()))),
-			{ routes: IssueTrackerRoute },
-		))
-
-	it("asks about an issue from its bar, and changes it only after Confirm", () =>
-		run(
-			Effect.gen(function* () {
-				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
-				yield* (yield* Router.Router).navigate("/issues/WEB-43")
-				yield* play.fire(Locator.testId("ask-about"), "press", press)
-				yield* play.expect(Locator.text("Ask about this issue")).toExist()
-				yield* play.fire(Locator.text("Assign it to me"), "press", press)
-				yield* play.expect(Locator.text("About WEB-43 Inline errors for expired cards")).toExist()
-				yield* play.fire(role("button", { name: "Confirm" }), "press", press)
-				yield* play.expect(Locator.text("Assign 1 issue to Kwame Asare", { exact: false })).toExist()
-				yield* play.expect(role("button", { name: "Confirm" })).toBeAbsent()
-				// the answer's [1] is a number to press: it opens the issue it cites
-				const router = yield* Router.Router
-				yield* play.fire(role("link", { name: /^Source 1: WEB-43 Inline errors for expired cards/u }), "press", press)
-				expect(router.location().url).toMatch(/\/issues\/WEB-43$/u)
-			}),
-			{ routes: IssueTrackerRoute },
-		))
-
-	it("hands an issue to another app's agent, and follows what it reports", () =>
-		run(
-			Effect.gen(function* () {
-				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
-				yield* (yield* Router.Router).navigate("/issues/WEB-41")
-				yield* play.expect(Locator.text("Hand to another app")).toExist()
-				yield* play.fire(role("radio", { name: "Concierge · Support" }), "press", press)
-				yield* play.fire(Locator.testId("handoff-WEB-41-instructions"), "input", { value: "Tell the customers who asked" })
-				yield* play.fire(Locator.testId("handoff-WEB-41-hand"), "press", press)
-				yield* play.expect(Locator.text("Concierge at Support")).toExist()
-				yield* play.expect(Locator.text("Tell the customers who asked")).toExist()
-				yield* play.expect(role("button", { name: "Stop" })).toExist()
-				// once it's over, the button hands it over again rather than "delegating"
-				yield* play.fire(role("button", { name: "Stop" }), "press", press)
-				yield* play.expect(role("button", { name: "Hand again" })).toExist()
-			}),
 			{ routes: IssueTrackerRoute },
 		))
 
@@ -886,18 +847,6 @@ describe("issue tracker on native", () => {
 				yield* play.fire(Locator.testId(`record-links-${firstIssue.id}-title`), "input", { value: "The fix" })
 				yield* play.fire(role("button", { name: "Attach" }), "press", press)
 				yield* play.expect(role("link", { name: "The fix, code.example" })).toExist()
-			}),
-			{ routes: IssueTrackerRoute },
-		))
-
-	it("hands an issue to the agent, which starts on it", () =>
-		run(
-			Effect.gen(function* () {
-				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
-				yield* play.fire(Locator.testId(`issue-row-${firstIssue.id}`), "press", press)
-				yield* play.fire(role("button", { name: "Delegate to Scout" }), "press", press)
-				yield* play.expect(role("button", { name: "Stop" })).toExist()
-				yield* play.expect(Locator.testId(`delegation-${firstIssue.id}-message`)).toExist()
 			}),
 			{ routes: IssueTrackerRoute },
 		))

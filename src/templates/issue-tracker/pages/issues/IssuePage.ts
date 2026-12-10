@@ -1,7 +1,6 @@
 import { Command, Component, Router, Subscription, UiSchema } from "effect/ui"
 import { RecordFile, RecordFiles } from "../../../../RecordFiles.ts"
 import { FavoriteStar } from "../../components/FavoriteStar.ts"
-import { AskLink } from "../../components/AskLink.ts"
 import { Html, HtmlKeyboard } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Option, Schema, Stream } from "effect"
@@ -47,7 +46,7 @@ import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
-import { ChangeAgentWork, ChangeComment, ChangeFiles, ChangeLinks, ChangePullRequest, SummarizeDiscussion, DecideSuggestion, EditIssue } from "../../writes.ts"
+import { ChangeComment, ChangeFiles, ChangeLinks, ChangePullRequest, SummarizeDiscussion, DecideSuggestion, EditIssue } from "../../writes.ts"
 import { RecordLinks } from "../../../../RecordLinks.ts"
 import { PullRequestCard } from "../../../../PullRequest.ts"
 import { Summary } from "../../../../Summary.ts"
@@ -59,10 +58,6 @@ import { SimilarList } from "../../../../SimilarList.ts"
 import { Reacting, withReacting } from "../../domain/Reacting.ts"
 import { ListSuggestions } from "../../queries/ListSuggestions.ts"
 import { issueValues } from "../../domain/IssueValues.ts"
-import { Delegation, working } from "../../../../Delegation.ts"
-import { agent } from "../../domain/Agent.ts"
-import { GetAgentWork, RefreshAgentWork } from "../../queries/GetAgentWork.ts"
-import { HandoffPanel } from "../../components/HandoffPanel.ts"
 import { CopyButton } from "../../../../CopyButton.ts"
 
 /** Who a comment can mention: everyone but the reader. One array, so the comments at rest aren't built again. */
@@ -102,10 +97,6 @@ export const IssuePageMessage = UiSchema.TaggedEnum({
 	SucceededTriageIssue: {},
 	FailedTriageIssue: { reason: Schema.String },
 	ClickedRetry: {},
-	RequestedAgentWork: { request: Schema.String, change: Schema.Literals(["Delegate", "Prompt", "Stop"]), body: Schema.String },
-	AnsweredAgentWork: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
-	/** the agent is working: time to read its session again */
-	TickedAgent: {},
 	RequestedLinks: { request: Schema.String, change: Schema.Union([
 		Schema.TaggedStruct("Attach", { url: Schema.String, title: Schema.String }),
 		Schema.TaggedStruct("Detach", { link: Schema.String }),
@@ -249,8 +240,6 @@ const IssuePageModel = Schema.Struct({
 	subError: Schema.NullOr(Schema.String),
 	/** sub-issues created here and not yet listed */
 	subPending: Schema.Array(Schema.String),
-	/** the answer to the agent panel's last request */
-	agentOutcome: Schema.NullOr(Outcome),
 	linksOutcome: Schema.NullOr(Outcome),
 	filesOutcome: Schema.NullOr(Outcome),
 	/** each pull request's last request and the app's answer, by its id */
@@ -293,19 +282,15 @@ export const IssuePageNoDeps = Html.component({
 		issues: { query: ListIssues, args: () => ({}) },
 		views: { query: ListViews, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
-		agent: { query: GetAgentWork, args: ({ props }) => ({ id: props.id }) },
 		suggestions: { query: ListSuggestions, args: () => ({}) },
 	},
-	restore: (model) => ({ ...model, outcomes: [], reacting: [], commentOutcomes: [], subPending: [], agentOutcome: null, linksOutcome: null, filesOutcome: null, pullOutcomes: {}, summarizing: false, summaryError: null, notices: {}, viewers: [] }),
+	restore: (model) => ({ ...model, outcomes: [], reacting: [], commentOutcomes: [], subPending: [], linksOutcome: null, filesOutcome: null, pullOutcomes: {}, summarizing: false, summaryError: null, notices: {}, viewers: [] }),
 }).make({
-	init: () => ({ outcomes: [], reacting: [], description: null, unsaved: false, edits: 0, saveError: null, commentOutcomes: [], subTitle: "", subError: null, subPending: [], agentOutcome: null, linksOutcome: null, filesOutcome: null, pullOutcomes: {}, summarizing: false, summaryError: null, notices: {}, viewers: [] }),
+	init: () => ({ outcomes: [], reacting: [], description: null, unsaved: false, edits: 0, saveError: null, commentOutcomes: [], subTitle: "", subError: null, subPending: [], linksOutcome: null, filesOutcome: null, pullOutcomes: {}, summarizing: false, summaryError: null, notices: {}, viewers: [] }),
 	// autosave while the description has unsaved changes; `edits` in the key makes it a debounce
-	subscriptions: ({ model, props, queries }) => [
+	subscriptions: ({ model, props }) => [
 		model.unsaved && Subscription.make("IssuePage/autosave", model.edits, () =>
 			Stream.fromEffect(Effect.as(Effect.sleep("1 second"), IssuePageMessage.BlurredDescription()))),
-		// the agent reports as it works: read its session every couple of seconds until it ends
-		working(AsyncResult.getOrElse(queries.agent, () => null)) && Subscription.make("IssuePage/agent", null, () =>
-			Stream.tick("2 seconds").pipe(Stream.drop(1), Stream.map(() => IssuePageMessage.TickedAgent()))),
 		// who else has this issue open, for as long as it's open
 		Subscription.make("IssuePage/presence", props.id, (id) =>
 			Stream.unwrap(Effect.map(Effect.service(Issues), (issues) => issues.presence(id))).pipe(Stream.map((viewers) => IssuePageMessage.ChangedPresence({ viewers })))),
@@ -373,16 +358,6 @@ export const IssuePageNoDeps = Html.component({
 				.run(EditIssue.make({ id: issue.id, key: "subscribers", value }).pipe(edited(request), Command.afterRefetch("3 seconds")))
 		},
 		ClickedRetry: ($) => $.run(ReloadIssues.make()),
-		RequestedAgentWork: ($, { request, change, body }) =>
-			$.evolve({ agentOutcome: pending(request) }).run(
-				ChangeAgentWork.make({ issue: $.props.id, change: change === "Prompt" ? { _tag: "Prompt", body } : { _tag: change } }).pipe(
-					Command.match({
-						onSuccess: () => IssuePageMessage.AnsweredAgentWork({ request, reason: null }),
-						onFailure: (error) => IssuePageMessage.AnsweredAgentWork({ request, reason: reasonOf(error) }),
-					}),
-					Command.afterRefetch("3 seconds"),
-				),
-			),
 		RequestedLinks: ($, { request, change }) =>
 			$.evolve({ linksOutcome: pending(request) }).run(
 				ChangeLinks.make({ issue: $.props.id, change }).pipe(
@@ -423,7 +398,6 @@ export const IssuePageNoDeps = Html.component({
 		AnsweredFiles: ($, { request, reason }) => $.evolve({ filesOutcome: reason === null ? accepted(request) : refused(request, reason) }),
 		OpenedIssueFromText: ($, { id }) => $.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id } })).pipe(Command.asNoop)),
 		AnsweredLinks: ($, { request, reason }) => $.evolve({ linksOutcome: reason === null ? accepted(request) : refused(request, reason) }),
-		AnsweredAgentWork: ($, { request, reason }) => $.evolve({ agentOutcome: reason === null ? accepted(request) : refused(request, reason) }),
 		RequestedSuggestion: ($, { id, accept, value }) =>
 			$.evolve({ notices: Object.fromEntries(Object.entries($.model.notices).filter(([key]) => key !== id)) }).run(
 				DecideSuggestion.make({ id, accept, value }).pipe(
@@ -433,7 +407,6 @@ export const IssuePageNoDeps = Html.component({
 			),
 		SucceededSuggestion: ($) => $.model,
 		FailedSuggestion: ($, { id, reason }) => $.evolve({ notices: (n) => ({ ...n, [id]: reason }) }),
-		TickedAgent: ($) => $.run(RefreshAgentWork.make({ id: $.props.id })),
 		RequestedCommand: ($, { id }) => {
 			const command = commandOf(id)
 			const issue = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.issue : undefined
@@ -604,24 +577,6 @@ export const IssuePageNoDeps = Html.component({
 							}),
 						),
 						DocumentList(h, { key: `docs:${issue.id}`, props: { home: { _tag: "Issue", issue: issue.id }, now: h.props.now } }),
-						h.div.attrs(sx(styles.section)).children(
-							Delegation(h, {
-								key: `agent:${issue.id}`,
-								props: {
-									id: issue.id,
-									agent,
-									session: AsyncResult.getOrElse(h.queries.agent, () => null),
-									can: ["delegate", "prompt", "stop"],
-									outcome: model.agentOutcome,
-								},
-								onEmit: {
-									RequestedDelegate: ({ request }) => IssuePageMessage.RequestedAgentWork({ request, change: "Delegate", body: "" }),
-									RequestedPrompt: ({ request, body }) => IssuePageMessage.RequestedAgentWork({ request, change: "Prompt", body }),
-									RequestedStop: ({ request }) => IssuePageMessage.RequestedAgentWork({ request, change: "Stop", body: "" }),
-								},
-							}),
-						),
-						HandoffPanel(h, { key: `handoff:${issue.id}`, props: { issue: issue.id } }),
 						CopyButton(h, { key: `branch:${issue.id}`, props: { value: branchName(issue.id, issue.title, me.name), label: "Copy branch name", emphasis: "ghost" } }),
 						h.section.attrs({ "aria-labelledby": `issue-${issue.id}-activity`, ...sx(styles.section) }).children(
 							h.div.attrs(sx(styles.sectionHead)).children(
@@ -696,7 +651,7 @@ export const IssuePageNoDeps = Html.component({
 		}
 		return h.div.attrs(sx(frame.page)).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: team?.name ?? "Issues", href: teamHref }, { label: issue?.id ?? h.props.id.toUpperCase() }],
-				actions: issue === undefined ? [] : [AskLink(h, { kind: "issue", ref: issue.id }), FavoriteStar(h, { key: `favorite:${issue.id}`, props: { kind: "issue", target: issue.id, label: `${issue.id} ${issue.title}` } })] }),
+				actions: issue === undefined ? [] : [FavoriteStar(h, { key: `favorite:${issue.id}`, props: { kind: "issue", target: issue.id, label: `${issue.id} ${issue.title}` } })] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(Option.exists(AsyncResult.error(result), (e) => e._tag === "IssueNotFound")
 				? EmptyState(h, { headingLevel: 2, title: "This issue doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
 					actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) }).children("Back to issues")] })
@@ -732,5 +687,5 @@ const SubIssueRow = (h: Html.H<IssuePageMessage>, issue: Item, states: ReadonlyA
 }
 
 export const IssuePage = IssuePageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(GetIssue.layer, ListIssues.layer, ListViews.layer, GetWorkspace.layer, EditIssue.layer, CreateSubIssue.layer, TriageFromPage.layer, SaveDescription.layer, ChangeComment.layer, GetAgentWork.layer, ChangeAgentWork.layer, ChangeLinks.layer, ChangeFiles.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer).pipe(Layer.provideMerge(IssuesLive)),
+	Layer.mergeAll(GetIssue.layer, ListIssues.layer, ListViews.layer, GetWorkspace.layer, EditIssue.layer, CreateSubIssue.layer, TriageFromPage.layer, SaveDescription.layer, ChangeComment.layer, ChangeLinks.layer, ChangeFiles.layer, ChangePullRequest.layer, SummarizeDiscussion.layer, ListSuggestions.layer, DecideSuggestion.layer).pipe(Layer.provideMerge(IssuesLive)),
 ))
