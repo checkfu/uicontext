@@ -272,7 +272,15 @@ const App = Native.component({
 			current: linkOf(top),
 			title: titleOf(top),
 			// signing out here opens You, so the test can see it was heard
-			account: { name: "Ada Park", meta: "ada@northstar.dev", signOut: AppMessage.Opened({ href: "/you" }) },
+			account: {
+				name: "Ada Park",
+				meta: "ada@northstar.dev",
+				signOut: AppMessage.Opened({ href: "/you" }),
+				workspace: { id: "hq", name: "Northstar HQ" },
+				workspaces: [{ id: "hq", name: "Northstar HQ" }, { id: "orbit", name: "Orbit" }],
+				// switching here opens You too
+				switched: () => AppMessage.Opened({ href: "/you" }),
+			},
 			navigate: (href) => AppMessage.Opened({ href }),
 			drawer: { open: model.drawer, onOpenChange: (open) => AppMessage.ChangedDrawer({ open }) },
 			back: under === undefined || top._tag !== "Issue" ? undefined : { onPress: AppMessage.PressedBack(), label: titleOf(under) },
@@ -377,7 +385,7 @@ describe("native app frame", () => {
 				yield* play.fire(role("button", { name: "Show navigation" }), "press", tap)
 				yield* play.expect(role("heading", { name: "Northstar" })).toExist()
 				yield* play.expect(role("heading", { name: "Workspace" })).toExist()
-				yield* play.expect(Locator.text("Ada Park")).toExist()
+				yield* play.expect(Locator.text("Northstar HQ")).toExist()
 				expect(stateOf(play.root.get(role("link", { name: "Inbox, 2" })))).toEqual({ selected: true })
 				yield* play.fire(role("link", { name: "Settings" }), "press", tap)
 				yield* play.expect(role("heading", { name: "Settings" })).toExist()
@@ -391,9 +399,20 @@ describe("native app frame", () => {
 			Effect.gen(function* () {
 				const play = yield* Play.make(App, RouterStack.props(AppRoute))
 				yield* play.fire(role("button", { name: "Show navigation" }), "press", tap)
-				yield* play.fire(role("button", { name: "Ada Park, account menu" }), "press", tap)
+				yield* play.fire(role("button", { name: "Northstar HQ, account menu" }), "press", tap)
 				yield* play.expect(role("menuitem", { name: "Sign out" })).toExist()
 				yield* play.fire(role("menuitem", { name: "Sign out" }), "press", tap)
+				yield* play.expect(Locator.text("you screen")).toExist()
+			}),
+		))
+
+	it("the drawer's workspace menu switches workspaces", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(App, RouterStack.props(AppRoute))
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", tap)
+				yield* play.fire(role("button", { name: "Northstar HQ, account menu" }), "press", tap)
+				yield* play.fire(Locator.text("Orbit"), "press", tap)
 				yield* play.expect(Locator.text("you screen")).toExist()
 			}),
 		))

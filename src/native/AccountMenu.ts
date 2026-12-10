@@ -44,7 +44,12 @@ export const AccountMenu = Native.component(AccountMenuLogic).make({
 				? [{ _tag: "Radio" as const, group: "workspace", label: t(h, "accountMenu.workspaces"), value: props.workspace?.id ?? "", options: workspaces.map((w) => ({ value: w.id, label: w.name, ...(w.detail === undefined ? {} : { description: w.detail }) })) }]
 				: []),
 			...(workspaces.length > 0 && items.length > 0 ? [{ _tag: "Separator" as const }] : []),
-			...items.map((i) => ({ _tag: "Item" as const, value: i.id, label: i.label })),
+			...items.flatMap((i, at) => [
+				// a line where the items' group changes
+				...(at > 0 && i.group !== items[at - 1]!.group ? [{ _tag: "Separator" as const }] : []),
+				{ _tag: "Item" as const, value: i.id, label: i.label },
+			]),
+
 			...(props.signOut === false ? [] : [
 				...(workspaces.length + items.length > 0 ? [{ _tag: "Separator" as const }] : []),
 				{ _tag: "Item" as const, value: SIGN_OUT, label: t(h, "accountMenu.signOut") },

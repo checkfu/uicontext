@@ -273,14 +273,16 @@ export const AccountMenu = /* @__PURE__ */ Html.component(AccountMenuLogic).make
 														.attrs({ role: "group" })
 														.children(
 															menu.separator(h.div).attrs(sx(styles.separator)),
-															...items.map((item) => {
+															...items.flatMap((item, i) => {
+																// items in another `group` than the one before start after a line
+																const breaks = i > 0 && item.group !== items[i - 1]!.group
 																const content = [
 																	item.glyph !== undefined && GlyphView(h, item.glyph),
 																	h.span.attrs(sx(styles.entryLabel)).children(item.label),
 																	item.shortcut !== undefined &&
 																		h.kbd.attrs({ dir: "ltr", ...sx(styles.shortcut) }).children(item.shortcut),
 																]
-																return item.href !== undefined
+																const entry = item.href !== undefined
 																	? // Enter follows the link, as a link does
 																		menu
 																			.linkItem({ element: h.a, value: item.id, closeOnClick: true })
@@ -290,7 +292,9 @@ export const AccountMenu = /* @__PURE__ */ Html.component(AccountMenuLogic).make
 																			.item({ element: h.div, value: item.id })
 																			.attrs(sx(styles.entry))
 																			.children(...content)
+																return breaks ? [menu.separator(h.div.key(`line:${item.id}`)).attrs(sx(styles.separator)), entry] : [entry]
 															}),
+
 														),
 												props.signOut !== false &&
 													h.div

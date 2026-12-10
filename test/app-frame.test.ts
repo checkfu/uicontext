@@ -104,7 +104,28 @@ describe("AppFrame's account row", () => {
 		expect(html).toContain("Owner")
 	})
 
+	it("becomes the workspace menu at the top of the sidebar with a workspace, in place of the brand", async () => {
+		const InWorkspace = Html.component({ name: "InWorkspace", model: Schema.Struct({}), message: Message }).make({
+			init: () => ({}),
+			update: { Heard: ($) => $.model },
+			view: (h) => AppFrame(h, {
+				app: { name: "Northwind", mark: "N", href: "/" },
+				agentId: "frame",
+				sections: [{ items: [{ id: "inbox", label: "Inbox", href: "/inbox" }] }],
+				current: "inbox",
+				account: { name: "Ada Park", meta: "Owner", workspace: { id: "harbor", name: "Harbor Labs" }, workspaces: [{ id: "harbor", name: "Harbor Labs" }, { id: "quarry", name: "Quarry" }], signOut: Message.Heard({ event: "sign-out" }) },
+				main: h.p.children("the page"),
+			}),
+		})
+		const html = await ssr(InWorkspace, {})
+		expect(html).toMatch(/<button[^>]*aria-label="Harbor Labs, account menu"/u)
+		// one menu, before the links; no brand link and no row at the foot
+		expect(html.match(/account menu/gu)?.length).toBe(1)
+		expect(html.indexOf("Harbor Labs, account menu")).toBeLessThan(html.indexOf("Inbox"))
+	})
+
 	it("stays a plain row without them", async () => {
+
 		const html = await ssr(Frame, { bare: false, pinned: false })
 		expect(html).not.toContain("account menu")
 	})

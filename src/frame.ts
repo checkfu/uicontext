@@ -1,4 +1,4 @@
-import type { AccountMenuItem } from "./AccountMenu.core.ts"
+import type { AccountMenuItem, AccountWorkspace } from "./AccountMenu.core.ts"
 import type { IconName } from "./icons/paths.ts"
 
 // An app's places, as its frame lists them: the browser's sidebar and the phone's drawer and tab bar
@@ -41,7 +41,18 @@ export interface FrameAccount<M> {
 	readonly signOut?: M | undefined
 	/** what choosing an item sends, links included */
 	readonly picked?: ((id: string) => M | undefined) | undefined
+	/**
+	 * the workspace the person is in. With it the browser's sidebar opens with the workspace menu (its
+	 * mark and name, then who is signed in, `workspaces`, `items` and Sign out) in place of the brand,
+	 * and the foot keeps no account row; a phone's drawer shows it at the foot
+	 */
+	readonly workspace?: AccountWorkspace | undefined
+	/** workspaces to switch to, the current one among them */
+	readonly workspaces?: ReadonlyArray<AccountWorkspace> | undefined
+	/** what switching to another workspace sends */
+	readonly switched?: ((id: string) => M | undefined) | undefined
 }
+
 
 /** The sidebar's create button: "New issue", the message it sends and the key that does the same. */
 export interface FrameCreate<M> {

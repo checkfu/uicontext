@@ -220,6 +220,22 @@ export const AppFrame = <
 >(h: Html.H<M>, options: AppFrameOptions<M, Main, Panel, Top, Rail, Tabs, Status, Head, Side>) => {
 	const { app, sections, current, account, panel } = options
 	const bare = options.sidebar === false
+	/** the account menu: at the foot of the sidebar, or its first row as the workspace menu */
+	const accountMenu = (at: "top" | "bottom") => account === undefined ? null : AccountMenu(h, {
+		key: "account",
+		props: {
+			person: { id: account.id ?? account.name, name: account.name, kind: "person", ...(account.email === undefined ? {} : { email: account.email }) },
+			meta: account.meta,
+			side: at,
+			signOut: account.signOut !== undefined,
+			...(account.items === undefined ? {} : { items: account.items }),
+			...(account.workspace === undefined ? {} : { workspace: account.workspace }),
+			...(account.workspaces === undefined ? {} : { workspaces: account.workspaces }),
+			agentId: `${options.agentId}-account`,
+		},
+		onEmit: (event) => event._tag === "RequestedSignOut" ? account.signOut : event._tag === "RequestedItem" ? account.picked?.(event.id) : account.switched?.(event.id),
+	})
+
 	return AppShell(h, {
 		props: {
 			label: t(h, "appFrame.nameNavigation", { name: app.name }), title: app.name, agentId: options.agentId, panelOpen: panel?.open === true, panelLabel: panel?.label ?? "Panel",
@@ -232,7 +248,7 @@ export const AppFrame = <
 		onEmit: (event) => (event._tag === "RequestedClosePanel" ? panel?.closed : event._tag === "RequestedTogglePanel" ? panel?.toggled : undefined),
 		slots: {
 			rail: options.rail,
-			sidebarHeader: bare ? undefined : options.sidebarHeader !== undefined ? options.sidebarHeader : h.a.attrs({ href: app.href, ...sx(side.brand) }).children(
+			sidebarHeader: bare ? undefined : options.sidebarHeader !== undefined ? options.sidebarHeader : account?.workspace !== undefined ? accountMenu("bottom") : h.a.attrs({ href: app.href, ...sx(side.brand) }).children(
 				h.span.attrs({ "aria-hidden": "true", ...sx(side.mark) }).children(app.mark),
 				h.span.attrs(sx(side.brandName)).children(app.name),
 			),
@@ -281,19 +297,8 @@ export const AppFrame = <
 							)
 						}),
 					),
-				account !== undefined && (account.items !== undefined || account.signOut !== undefined) && h.div.attrs(sx(side.menuFooter)).children(AccountMenu(h, {
-					key: "account",
-					props: {
-						person: { id: account.id ?? account.name, name: account.name, kind: "person", ...(account.email === undefined ? {} : { email: account.email }) },
-						meta: account.meta,
-						side: "top",
-						signOut: account.signOut !== undefined,
-						...(account.items === undefined ? {} : { items: account.items }),
-						agentId: `${options.agentId}-account`,
-					},
-					onEmit: (event) => event._tag === "RequestedSignOut" ? account.signOut : event._tag === "RequestedItem" ? account.picked?.(event.id) : undefined,
-				})),
-				account !== undefined && account.items === undefined && account.signOut === undefined && h.div.attrs(sx(side.footer)).children(
+				account !== undefined && account.workspace === undefined && (account.items !== undefined || account.signOut !== undefined) && h.div.attrs(sx(side.menuFooter)).children(accountMenu("top")),
+				account !== undefined && account.workspace === undefined && account.items === undefined && account.signOut === undefined && h.div.attrs(sx(side.footer)).children(
 					h.span.attrs({ "aria-hidden": "true", ...sx(side.avatar) }).children(initials(account.name)),
 					h.span.attrs(sx(side.who)).children(
 						h.span.attrs(sx(side.whoName)).children(account.name),
