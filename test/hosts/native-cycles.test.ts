@@ -4,12 +4,16 @@ import { Locator, Play } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import type { CycleEntry } from "../../src/domain/Cycle.ts"
-import { CyclePanel, CycleSchedule, cycleSay, CycleTimeline, scheduleItems, scheduleNote, withScheduleChoice } from "../../src/native/Cycles.ts"
+import { CyclePanel, type CyclePanelOptions, CycleSchedule, cycleSay, CycleTimeline, scheduleItems, scheduleNote, withScheduleChoice } from "../../src/native/Cycles.ts"
 import { SettingList } from "../../src/native/SettingList.ts"
 import { themeSource } from "../../src/native/Theme.ts"
-import { role, run } from "./native.ts"
+import type { CyclePanelOptions as WebCyclePanelOptions } from "../../src/Cycles.ts"
+import { type Accepts, parity, role, run } from "./native.ts"
 
 // Cycles on a phone: the timeline opens a cycle on a tap; the panel splits it by person or label.
+
+// the panel takes the browser's options, less its header slot and heading level
+parity<Accepts<Omit<CyclePanelOptions<never>, "width" | "testID">, Omit<WebCyclePanelOptions<never>, "actions" | "headingLevel">>>(true)
 
 const now = "2026-12-10T15:00:00Z"
 const running: CycleEntry = { id: "c14", number: 14, start: "2026-12-07", end: "2026-12-18", capacity: 20, totals: { scope: 24, started: 6, completed: 9 } }
@@ -84,7 +88,7 @@ const ScheduleHarness = Native.component({
 	view: (h, schedule) =>
 		h.view.children(
 			h.text.children(scheduleNote(cycleSay(h), schedule, now)),
-			SettingList(h, { props: { label: "Cycle schedule", items: scheduleItems(cycleSay(h), schedule) }, onEmit: {} }),
+			SettingList(h, { props: { label: "Cycle schedule", items: scheduleItems(cycleSay(h), schedule) } }),
 		),
 })
 
