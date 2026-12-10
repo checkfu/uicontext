@@ -314,12 +314,12 @@ export const withDisplay = (
 	change: { readonly completed?: CompletedWindow; readonly completedByRecency?: boolean; readonly emptyGroups?: boolean },
 ): View => {
 	const { completed, completedByRecency, emptyGroups, ...rest } = view
-	const window = change.completed ?? completed
+	const span = change.completed ?? completed
 	const recency = change.completedByRecency ?? completedByRecency
 	const empty = change.emptyGroups ?? emptyGroups
 	return {
 		...rest,
-		...(window === undefined || window === "all" ? {} : { completed: window }),
+		...(span === undefined || span === "all" ? {} : { completed: span }),
 		...(recency === true ? { completedByRecency: true } : {}),
 		...(empty === undefined || empty === emptyGroupsByDefault(view.layout) ? {} : { emptyGroups: empty }),
 	}

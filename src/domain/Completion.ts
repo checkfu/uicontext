@@ -36,8 +36,8 @@ const pad = (n: number) => String(n).padStart(2, "0")
 const deviceToday = (now = new Date()): IsoDate => `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 
 /** The first day a window keeps: a day, a week or a month before today. */
-export const windowStart = (window: "day" | "week" | "month", today: IsoDate): IsoDate =>
-	window === "day" ? addDays(today, -1) : window === "week" ? addDays(today, -7) : addMonths(today, -1)
+export const windowStart = (span: "day" | "week" | "month", today: IsoDate): IsoDate =>
+	span === "day" ? addDays(today, -1) : span === "week" ? addDays(today, -7) : addMonths(today, -1)
 
 /**
  * The records the view's window keeps: every unfinished one, and the finished ones it asks for. A
@@ -49,10 +49,10 @@ export const withinCompleted = (
 	completion: Completion | undefined,
 	today: IsoDate = deviceToday(),
 ): ReadonlyArray<Item> => {
-	const window = view.completed ?? "all"
-	if (completion === undefined || window === "all") return items
-	if (window === "none") return items.filter((item) => !isCompleted(completion, item))
-	const start = windowStart(window, today)
+	const span = view.completed ?? "all"
+	if (completion === undefined || span === "all") return items
+	if (span === "none") return items.filter((item) => !isCompleted(completion, item))
+	const start = windowStart(span, today)
 	return items.filter((item) => {
 		if (!isCompleted(completion, item)) return true
 		const day = dayOf(item, completion)
