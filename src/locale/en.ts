@@ -121,6 +121,7 @@ import { customerRequestsLabels } from "./en/customerRequests.ts"
 import { periodDigestLabels } from "./en/periodDigest.ts"
 import { teamPaceLabels } from "./en/teamPace.ts"
 import { cyclesLabels } from "./en/cycles.ts"
+import { weeklyHoursLabels } from "./en/weeklyHours.ts"
 import { releasePipelineLabels } from "./en/releasePipeline.ts"
 import { goalTreeLabels } from "./en/goalTree.ts"
 import { aiInputsLabels } from "./en/aiInputs.ts"
@@ -409,6 +410,7 @@ export const en = {
 	...periodDigestLabels,
 	...teamPaceLabels,
 	...cyclesLabels,
+	...weeklyHoursLabels,
 	...releasePipelineLabels,
 	...goalTreeLabels,
 	...aiInputsLabels,
