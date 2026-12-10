@@ -9,7 +9,7 @@ import { Schedule, ScheduleDraft, ScheduledTask, ScheduleRepeat, formatClock, ne
 import { FormField, Input, Select, Textarea } from "./FormControls.ts"
 import { Switch } from "./Switch.ts"
 import { type Style, sx } from "./Sx.ts"
-import { choice, color, corner, font, leading, space, stroke, tracking, weight } from "./tokens.stylex.ts"
+import { color, corner, font, leading, space, stroke, tracking, weight } from "./tokens.stylex.ts"
 import { given, labels, localeOf, timeZoneOf } from "./Locale.ts"
 import { scheduledTasksLabels } from "./locale/en/scheduledTasks.ts"
 
@@ -40,7 +40,7 @@ const styles = stylex.create({
 	},
 	paused: { backgroundColor: color.raised },
 	top: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
-	label: { flexGrow: 1, margin: 0, color: choice.blue, fontSize: font.xs, fontWeight: weight.semibold, letterSpacing: tracking.caps, textTransform: "uppercase" },
+	label: { flexGrow: 1, margin: 0, color: color.muted, fontSize: font.meta, fontWeight: weight.medium },
 	labelPaused: { color: color.faint },
 	title: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: tracking.title, lineHeight: leading.label, overflowWrap: "anywhere" },
 	instruction: { margin: 0, color: color.muted, fontSize: font.base, lineHeight: leading.body, overflowWrap: "anywhere",
