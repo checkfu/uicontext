@@ -35,7 +35,7 @@ export const stickyColors = [
 	{ name: "Violet", color: "#DCCBFF" },
 ] as const
 
-export const defaultDrawStyle: DrawStyle = { stroke: "#1E1E1E", fill: null, strokeWidth: 2, dash: "solid", fontSize: font.xl, sticky: "#FFE58F", route: "curved" }
+export const defaultDrawStyle: DrawStyle = { stroke: "#1E1E1E", fill: null, strokeWidth: 2, dash: "solid", fontSize: 20, sticky: "#FFE58F", route: "curved" }
 
 export type FillMode = "none" | "tint" | "solid"
 const sizes = { s: [2, 16], m: [4, 20], l: [6, 28], xl: [10, 40] } as const

@@ -376,6 +376,8 @@ export const IssuesPageNoDeps = Html.component({
 		const scopeHref = IssueTrackerRoute.print(scope._tag === "Team" ? IssueTrackerRoute.Team({ params: { team: scope.team } }) : scope._tag === "Mine" ? IssueTrackerRoute.MyIssues() : IssueTrackerRoute.Issues())
 		const common = {
 			RequestedEdit: (e: Edit) => IssuesPageMessage.RequestedEdit(e),
+			// a picker's search adds no new options here
+			RequestedNewChoice: () => undefined,
 			RequestedOpen: ({ item }: { readonly item: string }) => IssuesPageMessage.RequestedOpen({ item }),
 			RequestedCreate: ({ group, values }: { readonly group?: string | undefined; readonly values?: Readonly<Record<string, Value>> | undefined }) =>
 				IssuesPageMessage.RequestedCreate({ ...(group === undefined ? {} : { group }), ...(values === undefined ? {} : { values }) }),

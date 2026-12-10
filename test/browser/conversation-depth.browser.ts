@@ -111,7 +111,8 @@ describe("Composer", () => {
 		const send = await find<HTMLButtonElement>(mounted.root, 'button[type="submit"]')
 		expect(send.disabled).toBe(true)
 		const style = getComputedStyle(send)
-		expect(Number(style.opacity)).toBeCloseTo(0.3, 2)
+		// the theme's disabled fade
+		expect(Number(style.opacity)).toBeCloseTo(0.5, 2)
 	})
 })
 
