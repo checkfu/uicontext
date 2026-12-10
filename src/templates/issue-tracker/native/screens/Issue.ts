@@ -20,8 +20,13 @@ import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
-import { commentCount, editSaid, unrelatedValue, type IssueDetail, issueCopyActions, issueFieldsFor, issuePanel, meActor, members, mergeProblem, pullRequestLine } from "../../domain/Issue.ts"
-import { canArchive, emptyWorkspace, isArchived, isDeleted, teamIn } from "../../domain/Workspace.ts"
+import { subIssueStart, statusGlyph, commentCount, editSaid, unrelatedValue, type IssueDetail, issueCopyActions, issueFieldsFor, issuePanel, meActor, members, mergeProblem, pullRequestLine } from "../../domain/Issue.ts"
+import { canArchive, emptyWorkspace, isArchived, isClosed, isDeleted, teamIn } from "../../domain/Workspace.ts"
+import { issueValues } from "../../domain/IssueValues.ts"
+import { InlineCreate } from "../../../../native/InlineCreate.ts"
+import { GlyphView } from "../../../../native/Glyph.ts"
+import { ProgressCircle } from "../../../../native/Progress.ts"
+import { a11yState } from "../../../../native/AccessibilityState.ts"
 import { deletedBanner } from "../../archive.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
 import { SaveOnLeave } from "../../../shared/native/leave.ts"
@@ -29,7 +34,7 @@ import { Issues } from "../../services/Issues.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
-import { AddLabelTo, ChangeComment, ChangeFiles, DescribeIssue, ChangeLinks, ChangePullRequest, SummarizeDiscussion, DecideSuggestion, EditIssue } from "../../writes.ts"
+import { AddLabelTo, CreateIssue, ChangeComment, ChangeFiles, DescribeIssue, ChangeLinks, ChangePullRequest, SummarizeDiscussion, DecideSuggestion, EditIssue } from "../../writes.ts"
 import { RecordLinks } from "../../../../native/RecordLinks.ts"
 import { Open } from "@effect/ui-native/kit/Linking"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
@@ -83,6 +88,8 @@ const IssueMessage = UiSchema.TaggedEnum({
 	AnsweredSummary: { reason: Schema.NullOr(Schema.String) },
 	AnsweredMerge: { pr: Schema.String, reason: Schema.NullOr(Schema.String) },
 	DecidedSuggestion: { id: Schema.String, accept: Schema.Boolean, value: Schema.String },
+	RequestedSubIssue: { request: Schema.String, title: Schema.String, description: Schema.String, values: Schema.Record(Schema.String, Schema.NullOr(Schema.String)) },
+	AnsweredSubIssue: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
 	SucceededSuggestion: {},
 	FailedSuggestion: { id: Schema.String, reason: Schema.String },
 })
@@ -124,6 +131,13 @@ const styles = themed((t) => ({
 	pressed: { opacity: t.state.pressed },
 	summary: { gap: t.space.sm, padding: t.space.md, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, alignItems: "flex-start" },
 	error: { ...t.type.meta, color: t.color.danger },
+	subHead: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
+	count: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
+	subs: { marginHorizontal: -t.space.sm },
+	sub: { flexDirection: "row", alignItems: "center", gap: t.space.sm, minHeight: t.density.row, paddingHorizontal: t.space.sm, borderRadius: t.corner.control, borderCurve: "continuous" },
+	subPressed: { backgroundColor: t.color.hover },
+	subKey: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },
+	subTitle: { ...t.type.body, color: t.color.fg, flex: 1 },
 } as const))
 
 /** A comment's write, answering its request: accepted, or refused with the service's reason. */
@@ -152,7 +166,9 @@ export const IssueScreen = Native.component({
 		merging: Schema.NullOr(Schema.String), mergeError: Schema.NullOr(Schema.String),
 		summarizing: Schema.Boolean, summaryError: Schema.NullOr(Schema.String), notices: Schema.Record(Schema.String, Schema.String),
 		/** the description as typed, until it's saved and read back; `edits` keys the autosave's pause */
-		description: Schema.NullOr(Schema.Array(Block)), unsaved: Schema.Boolean, edits: Schema.Number, saveError: Schema.NullOr(Schema.String) }),
+		description: Schema.NullOr(Schema.Array(Block)), unsaved: Schema.Boolean, edits: Schema.Number, saveError: Schema.NullOr(Schema.String),
+		/** sub-issues on their way, and the answers to each */
+		subPending: Schema.Array(Schema.Struct({ request: Schema.String, title: Schema.String })), subOutcomes: Schema.Array(Outcome) }),
 	message: IssueMessage,
 	reads: { theme: themeSource },
 	queries: {
@@ -162,7 +178,7 @@ export const IssueScreen = Native.component({
 		suggestions: { query: ListSuggestions, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ outcomes: [], reacting: [], linksOutcome: null, filesOutcome: null, merging: null, mergeError: null, summarizing: false, summaryError: null, notices: {}, description: null, unsaved: false, edits: 0, saveError: null }),
+	init: () => ({ outcomes: [], reacting: [], linksOutcome: null, filesOutcome: null, merging: null, mergeError: null, summarizing: false, summaryError: null, notices: {}, description: null, unsaved: false, edits: 0, saveError: null, subPending: [], subOutcomes: [] }),
 	subscriptions: ({ model }) => [
 		model.unsaved && Subscription.make("IssueScreen/autosave", model.edits, () =>
 			Stream.fromEffect(Effect.as(Effect.sleep("1 second"), IssueMessage.PausedDescription()))),
@@ -200,6 +216,18 @@ export const IssueScreen = Native.component({
 				decideSuggestion<typeof IssueMessage.Type>(id, accept, value, IssueMessage.SucceededSuggestion(), (reason) => IssueMessage.FailedSuggestion({ id, reason })),
 			),
 		SucceededSuggestion: ($) => $.model,
+		// the row shows at once, and settles when the list comes back
+		RequestedSubIssue: ($, { request, title, description, values }) =>
+			$.evolve({ subPending: (p) => [...p, { request, title }], subOutcomes: (o) => [...o.slice(-20), pending(request)] }).run(
+				CreateIssue.make({ issue: { title, values, ...(description === "" ? {} : { description }) } }).pipe(
+					Command.match({ onSuccess: () => IssueMessage.AnsweredSubIssue({ request, reason: null }), onFailure: ({ reason }) => IssueMessage.AnsweredSubIssue({ request, reason }) }),
+					Command.afterRefetch("3 seconds"),
+				),
+			),
+		AnsweredSubIssue: ($, { request, reason }) => $.evolve({
+			subPending: (p) => p.filter((x) => x.request !== request),
+			subOutcomes: (o) => [...o.filter((x) => x.request !== request), reason === null ? accepted(request) : refused(request, reason)],
+		}),
 		FailedSuggestion: ($, { id, reason }) => $.evolve({ notices: (n) => ({ ...n, [id]: reason }) }),
 		RequestedLinks: ($, { request, change }) =>
 			$.evolve({ linksOutcome: pending(request) }).run(
@@ -274,6 +302,8 @@ export const IssueScreen = Native.component({
 		const text = toMarkdown(description).trim()
 		const team = teamIn(workspace, String(issue.values["team"] ?? ""))
 		const duplicate = issue.values["duplicateOf"]
+		const children = issues.filter((i) => i.values["parent"] === issue.id)
+		const closed = children.filter((i) => isClosed(workspace.states, i)).length
 		const banner = isDeleted(issue)
 			? { tone: "danger" as const, text: deletedBanner(issue, h.props.now), action: { id: "restore", label: "Restore" } }
 			: isArchived(issue)
@@ -326,6 +356,32 @@ export const IssueScreen = Native.component({
 						model.saveError !== null && h.text.style(s.error).prop("role", "alert").children(model.saveError),
 					),
 					activity: h.view.style(s.section).children(
+						h.view.style(s.subHead).children(
+							h.text.style(s.heading).prop("role", "heading").children("Sub-issues"),
+							children.length > 0 && ProgressCircle(h, { value: closed, max: children.length, size: "sm", label: "Sub-issues done", showLabel: false }),
+							children.length > 0 && h.text.style(s.count).children(`${closed}/${children.length}`),
+						),
+						(children.length > 0 || model.subPending.length > 0) && h.view.style(s.subs).prop("testID", `subs-${issue.id}`).children(
+							...children.map((child) => {
+								const glyph = statusGlyph(workspace.states, issueValues(child).status)
+								return Pressable(h, { onPress: IssueMessage.PressedIssue({ id: child.id }), props: { ...pressFeedback(s.subPressed) } })
+									.key(child.id).style(s.sub).prop("role", "link").prop("accessibilityLabel", `${child.id} ${child.title}`).prop("testID", `sub-${child.id}`)
+									.children(
+										glyph !== undefined && GlyphView(h, glyph, 14),
+										h.text.style(s.subKey).children(child.id),
+										h.text.style(s.subTitle).prop("numberOfLines", 1).children(child.title),
+									)
+							}),
+							...model.subPending.map((sub) => h.view.key(`pending:${sub.request}`).style({ ...s.sub, opacity: themeOf(h).state.disabled }).prop("accessibilityState", a11yState({ busy: true })).children(
+								h.text.style(s.subKey).children("…"),
+								h.text.style(s.subTitle).prop("numberOfLines", 1).children(sub.title),
+							)),
+						),
+						InlineCreate(h, {
+							key: `sub:${issue.id}`,
+							props: { id: issue.id, label: "Add sub-issue", placeholder: "Sub-issue title", describe: true, ...subIssueStart(issue, fields, workspace.states), outcomes: model.subOutcomes },
+							onEmit: { RequestedCreate: (e) => IssueMessage.RequestedSubIssue(e) },
+						}),
 						TriageSuggestions(h, {
 							issue: issue.id,
 							suggestions: AsyncResult.getOrElse(h.queries.suggestions, () => []),

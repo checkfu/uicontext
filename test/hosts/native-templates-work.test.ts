@@ -481,6 +481,23 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("adds sub-issues from an issue's screen, one after another, and lists them under it", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* (yield* Router.Router).navigate("/issues/WEB-40")
+				yield* play.fire(role("button", { name: "Add sub-issue" }), "press", press)
+				yield* play.fire(Locator.testId("inline-create-WEB-40-title"), "input", { value: "Measure the cart total" })
+				yield* play.fire(Locator.testId("inline-create-WEB-40-title"), "submit", { value: "Measure the cart total" })
+				yield* play.fire(Locator.testId("inline-create-WEB-40-title"), "input", { value: "Write down the slow steps" })
+				yield* play.fire(role("button", { name: "Create" }), "press", press)
+				yield* play.expect(role("link", { name: /^WEB-\d+ Measure the cart total$/u })).toExist()
+				yield* play.expect(role("link", { name: /^WEB-\d+ Write down the slow steps$/u })).toExist()
+				yield* play.expect(Locator.testId("inline-create-WEB-40-card")).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("changes a project's blockers", () =>
 		run(
 			Effect.gen(function* () {

@@ -9,7 +9,7 @@ import { ActivityEntry } from "../../../domain/Activity.ts"
 import { Block } from "../../../Blocks.ts"
 import { CommentThread } from "../../../domain/Comment.ts"
 import { Citation } from "../../../domain/Citation.ts"
-import { stateOf, stateOptions, type WorkflowState } from "../../../domain/Workflow.ts"
+import { categoryOf, stateOf, stateOptions, type WorkflowState } from "../../../domain/Workflow.ts"
 import { cycleName, defaultLabels, defaultStates, people, teams, type Workspace } from "./Workspace.ts"
 import { labelChoices } from "../../../domain/Labels.ts"
 
@@ -355,3 +355,30 @@ export const teamOfKey = (id: string) => teams.find((t) => id.toUpperCase().star
 /** A state's ring, for rows outside the record views (sub-issues, triage, inbox). */
 export const statusGlyph = (states: ReadonlyArray<WorkflowState>, status: Value | undefined) =>
 	stateOf(states, status) === undefined ? undefined : stateOptions(states).find((o) => o.value === status)?.glyph
+
+let lastStart: { readonly parent: Item; readonly fields: ReadonlyArray<Property>; readonly start: SubIssueStart } | undefined
+
+export interface SubIssueStart {
+	/** the card's chips: status (no triage: that's for work from outside), priority, assignee */
+	readonly fields: ReadonlyArray<Property>
+	/** where they start, and what the new issue takes from its parent: team, cycle, project, milestone */
+	readonly values: Readonly<Record<string, string | null>>
+}
+
+/** How a sub-issue starts: the workflow's first unstarted status, the parent's priority, assignee and place. Kept while nothing changes, so typing doesn't redraw the card's chips. */
+export const subIssueStart = (parent: Item, fields: ReadonlyArray<Property>, states: ReadonlyArray<WorkflowState>): SubIssueStart => {
+	if (lastStart !== undefined && lastStart.parent === parent && lastStart.fields === fields) return lastStart.start
+	const chips = ["status", "priority", "assignee"].flatMap((key): ReadonlyArray<Property> => {
+		const field = fields.find((f) => f.key === key)
+		if (field === undefined) return []
+		return key === "status" ? [{ ...field, options: (field.options ?? []).filter((o) => categoryOf(states, o.value) !== "triage") }] : [field]
+	})
+	const one = (key: string) => {
+		const value = parent.values[key]
+		return typeof value === "string" ? value : null
+	}
+	const status = chips.find((f) => f.key === "status")?.options?.find((o) => categoryOf(states, o.value) === "unstarted")?.value ?? null
+	const start = { fields: chips, values: { status, priority: one("priority"), assignee: one("assignee"), team: one("team"), cycle: one("cycle"), project: one("project"), milestone: one("milestone"), parent: parent.id } }
+	lastStart = { parent, fields, start }
+	return start
+}
