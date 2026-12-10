@@ -148,3 +148,47 @@ describe("AppFrame's pinned link group", () => {
 		expect(classOf(pinned, help)).not.toBe(classOf(plain, help))
 	})
 })
+
+const RecordsFrame = Html.component({
+	name: "RecordsFrame",
+	props: Schema.Struct({}),
+	model: Schema.Struct({}),
+	message: Message,
+}).make({
+	init: () => ({}),
+	update: { Heard: ($) => $.model },
+	view: (h) =>
+		AppFrame(h, {
+			app: { name: "Northwind", mark: "N", href: "/" },
+			agentId: "frame",
+			sections: [
+				{ items: [{ id: "inbox", label: "Inbox", href: "/inbox" }] },
+				{ end: true, items: [{ id: "spend", label: "Spend", href: "/spend", value: "$12.40" }, { id: "notes", label: "Notes", href: "/notes", count: 3 }] },
+			],
+			current: "spend",
+			sidebarActions: h.button.attrs({ type: "button", "aria-label": "Organize" }),
+			sidebar: h.ul.attrs({ "aria-label": "Records" }).children(h.li.children("First record")),
+			main: h.p.children("the page"),
+		}),
+})
+
+describe("AppFrame with a list of records in the sidebar", () => {
+	it("draws the records in place of the links, and the end group under them", async () => {
+		const html = await ssr(RecordsFrame, {})
+		expect(html).not.toContain(">Inbox<")
+		expect(html.indexOf("First record")).toBeLessThan(html.indexOf(">Spend<"))
+		expect(html).toMatch(/aria-current="page"[^>]*>[\s\S]*?Spend/u)
+	})
+
+	it("shows a link's value where a count would go", async () => {
+		const html = await ssr(RecordsFrame, {})
+		expect(html).toMatch(/>Spend<\/span><span[^>]*>\$12\.40<\/span>/u)
+		expect(html).toMatch(/aria-label="3 items"[^>]*>3</u)
+	})
+
+	it("puts the sidebar's own buttons in the brand's row", async () => {
+		const html = await ssr(RecordsFrame, {})
+		expect(html.indexOf(">Northwind<")).toBeLessThan(html.indexOf('aria-label="Organize"'))
+		expect(html.indexOf('aria-label="Organize"')).toBeLessThan(html.indexOf("First record"))
+	})
+})

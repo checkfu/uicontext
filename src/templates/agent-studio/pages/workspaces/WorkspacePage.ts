@@ -476,7 +476,7 @@ const styles = stylex.create({
 		borderBottomColor: color.line,
 	},
 	back: {
-		display: { default: "none", "@container (max-width: 700px)": "grid" },
+		display: { default: "none", "@container (max-width: 639px)": "grid" },
 		placeItems: "center",
 		flexShrink: 0,
 		inlineSize: density.control,

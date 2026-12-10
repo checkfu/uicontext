@@ -13,6 +13,8 @@ export interface FrameLink {
 	/** a colored dot in place of the icon (a channel, a project) */
 	readonly dot?: string | undefined
 	readonly count?: number | undefined
+	/** a short figure in the count's place, such as what was spent: "$12.40" */
+	readonly value?: string | undefined
 }
 
 export interface FrameSection {

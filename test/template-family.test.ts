@@ -40,8 +40,10 @@ describe("template family", () => {
 		}
 	})
 
-	it("the agent studio's page is an inset card, like every other frame", () => {
-		expect(readFileSync("src/templates/agent-studio/App.ts", "utf8")).toMatch(/main: \{[^}]*marginBlock: \{ default: space\.md/u)
+	it("the agent studio sits in the kit's app frame, like every other template", () => {
+		const source = readFileSync("src/templates/agent-studio/App.ts", "utf8")
+		expect(source).toContain("AppFrame(h, {")
+		expect(source).toMatch(/sx\(frame\.root, styles\.frame\)/u)
 	})
 
 	it("view counts name what they count, and wait for the records", () => {
