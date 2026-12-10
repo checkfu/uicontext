@@ -6,6 +6,7 @@ import { inlineKey, direction, mirrorInRtl } from "./Direction.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
+import { EmptyState } from "./States.ts"
 import { tint } from "./tints.stylex.ts"
 import { choice, color, corner, density, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { treeKey, visibleRows, type TreeNode } from "./TreeView.ts"
@@ -236,7 +237,6 @@ const styles = stylex.create({
 	pre: { margin: 0, padding: space.md, maxBlockSize: 200, overflow: "auto", overscrollBehavior: "contain", borderRadius: corner.control, backgroundColor: color.app, fontFamily: family.mono, fontSize: font.xs, lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
 	// times read left to right in any page
 	ltr: { direction: "ltr", unicodeBidi: "isolate" },
-	empty: { margin: 0, padding: space.xl, textAlign: "center", fontSize: font.sm, color: color.muted },
 })
 
 const Row = /* @__PURE__ */ Html.ref("TraceView.row", "li")
@@ -294,7 +294,7 @@ export const TraceView = /* @__PURE__ */ Html.component({
 	view: (h, model) => {
 		const props = h.props
 		const spans = props.spans
-		if (spans.length === 0) return h.p.attrs(sx(styles.empty)).children(t(h, "traceView.nothingTracedYet"))
+		if (spans.length === 0) return EmptyState(h, { title: t(h, "traceView.nothingTracedYet"), hint: t(h, "traceView.nothingTracedYetHint"), density: "compact" })
 		const summary = traceSummary(spans)
 		const total = Math.max(summary.end, 1)
 		const byId = new Map(spans.map((s) => [s.id, s]))

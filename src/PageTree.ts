@@ -7,6 +7,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Can } from "./domain/Permission.ts"
 import { ancestorsOf, childrenIndex, descendantsOf, dropMove, dropPlace, movePage, moveProblem, PageSection, parentOf, reverseMove, sectionOf, trailOf, TreePage, type Crumb, type DropPlace, type PageMove } from "./domain/PageTree.ts"
 import { Menu, type MenuEntry } from "./Menu.ts"
+import { EmptyState } from "./States.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { showToast, ToastProvider } from "./Toast.ts"
 import { tint } from "./tints.stylex.ts"
@@ -472,7 +473,8 @@ const styles = stylex.create({
 	},
 	addIcon: { width: 13, height: 13 },
 	sectionAdd: { opacity: { default: 0, ":focus-visible": 1, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, "@media (hover: none)": 1 } },
-	empty: { paddingInline: space.md, paddingBlock: space.xs, color: color.faint, fontSize: font.sm },
+	// an empty section sits in the sidebar: it keeps the rows' inset, not a region's
+	empty: { paddingBlock: space.md, paddingInline: space.md },
 	contents: { display: "contents" },
 })
 
@@ -823,7 +825,7 @@ export const PageTree = /* @__PURE__ */ Html.component({
 						),
 						!closed &&
 							(rows.length === 0
-								? h.p.attrs(sx(styles.empty)).children(section === "private" ? t(h, "pageTree.pagesOnlyYouCan") : t(h, "pageTree.noPagesYet"))
+								? EmptyState(h, { title: t(h, "pageTree.noPagesYet"), ...(section === "private" ? { hint: t(h, "pageTree.pagesOnlyYouCan") } : {}), density: "compact", style: styles.empty })
 								: VirtualList(h, {
 									key: `rows-${section}`,
 									props: reveal === null ? sized : { ...sized, scrollTo: { target: { _tag: "Key", key: reveal }, align: "nearest" } },

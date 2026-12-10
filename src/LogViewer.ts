@@ -6,6 +6,7 @@ import { ConversationViewport } from "./ConversationViewport.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { pulsing } from "./Loop.ts"
 import { sx } from "./Sx.ts"
+import { EmptyState } from "./States.ts"
 import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
@@ -180,7 +181,6 @@ const styles = stylex.create({
 	debugText: { color: color.muted },
 	mark: { backgroundColor: tint.warningEdge, color: "inherit" },
 	note: { margin: 0, paddingBlock: space.sm, paddingInline: space.md, fontFamily: "inherit", fontSize: font.xs, color: color.muted },
-	empty: { margin: 0, paddingBlock: space.xl, paddingInline: space.md, textAlign: "center", fontSize: font.sm, color: color.muted },
 	// times, levels and messages are code: they read left to right in any page
 	ltr: { direction: "ltr" },
 })
@@ -231,7 +231,9 @@ export const LogViewer = /* @__PURE__ */ Html.component({
 				? h.p.attrs(sx(styles.note)).children(t(h, "logViewer.formatcountNotShown", { formatCount: countLabel(h, passing.length - drawn.length, "olderLine", localeOf(h, props.locale)) }))
 				: null,
 			drawn.length === 0
-				? h.p.attrs(sx(styles.empty)).children(props.lines.length === 0 ? t(h, "logViewer.nothingLoggedYet") : t(h, "logViewer.noLinesMatch"))
+				? props.lines.length === 0
+					? EmptyState(h, { title: t(h, "logViewer.nothingLoggedYet"), hint: t(h, "logViewer.nothingLoggedYetHint"), density: "compact" })
+					: EmptyState(h, { title: t(h, "logViewer.noLinesMatch"), hint: t(h, "logViewer.noLinesMatchHint"), density: "compact" })
 				: h.ol.attrs({ "aria-label": props.label, ...sx(styles.list, model.wrap && styles.listWrap, styles.ltr) }).children(
 					drawn.map((line) =>
 						h.li.key(line.id).attrs(sx(styles.line, line.level === "error" && styles.error, line.level === "warn" && styles.warn)).children(

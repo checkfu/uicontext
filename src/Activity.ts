@@ -6,6 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
 import { Avatar, GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
+import { EmptyState } from "./States.ts"
 import { color, corner, density, font, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import type { Actor } from "./domain/Actor.ts"
@@ -189,7 +190,6 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	skeleton: { height: 12, marginBlock: space.md, borderRadius: corner.tag, backgroundColor: color.hover },
-	empty: { color: color.faint },
 	restoreNote: { margin: 0, fontSize: font.xs, color: color.muted },
 	day: { display: "flex", flexDirection: "column", marginTop: { default: 0, ":not(:first-of-type)": space.md } },
 	dayLabel: {
@@ -348,7 +348,7 @@ export const Activity = /* @__PURE__ */ Html.component({
 		return h.section.attrs({ "aria-label": props.label, ...sx(styles.root) }).children(
 			restoreOff && h.p.key("restore-why").attrs({ id: restoreNoteId, ...sx(styles.restoreNote) }).children(props.restoreDisabled ?? ""),
 			!newestFirst && earlier,
-			props.entries.length === 0 && h.p.attrs(sx(styles.empty)).children(t(h, "activity.nothingHasHappenedHere")),
+			props.entries.length === 0 && EmptyState(h, { title: t(h, "activity.nothingHasHappenedHere"), hint: t(h, "activity.nothingHasHappenedHereHint"), density: "compact" }),
 			// a revision list reads as one list; a timeline reads by day
 			...(compact
 				? [listView(visible, "all")]

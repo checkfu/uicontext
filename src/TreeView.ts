@@ -7,6 +7,7 @@ import { GlyphView } from "./Glyph.ts"
 import { pressRow, type TreeNode, TreeViewEvents, TreeViewProps, treeKey, visibleRows } from "./TreeView.core.ts"
 import { Typeahead } from "./Typeahead.core.ts"
 import { sx } from "./Sx.ts"
+import { EmptyState } from "./States.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeSource } from "./Locale.ts"
@@ -83,7 +84,6 @@ const styles = stylex.create({
 	spacer: { flexGrow: 1 },
 	meta: { flexShrink: 0, fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	loading: { blockSize: `calc(${density.control} - 4px)`, display: "flex", alignItems: "center", fontSize: font.sm, color: color.muted },
-	empty: { paddingBlock: space.md, paddingInline: space.sm, fontSize: font.sm, color: color.muted },
 })
 
 /** Each level steps in by the chevron's width, plus a little. */
@@ -201,7 +201,7 @@ export const TreeView = /* @__PURE__ */ Html.component({
 		const rows = visibleRows(props.nodes, props.expanded)
 		// the Tab stop: the row last focused, else the selected one, else the first
 		const stop = rows.find((r) => r.node.id === model.focus)?.node.id ?? rows.find((r) => r.node.id === props.selected)?.node.id ?? rows.find((r) => r.node.disabled !== true)?.node.id
-		if (rows.length === 0) return h.p.attrs(sx(styles.empty)).children(t(h, "treeView.nothingHereYet"))
+		if (rows.length === 0) return EmptyState(h, { title: t(h, "treeView.nothingHereYet"), density: "compact" })
 		return h.ul.attrs({ role: "tree", "aria-label": props.label, ...sx(styles.tree) }).children(
 			rows.flatMap((row) => {
 				const { node } = row

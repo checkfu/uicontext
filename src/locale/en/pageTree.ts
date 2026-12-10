@@ -17,7 +17,7 @@ export const pageTreeLabels = {
 	"pageTree.noPagesInside": "No pages inside",
 	"pageTree.noPagesYet": "No pages yet",
 	"pageTree.pageTitle": "Page title",
-	"pageTree.pagesOnlyYouCan": "Pages only you can see",
+	"pageTree.pagesOnlyYouCan": "Pages only you can see.",
 	"pageTree.private": "Private",
 	"pageTree.quoted": "“{title}”",
 	"pageTree.removeFromFavorites": "Remove from favorites",

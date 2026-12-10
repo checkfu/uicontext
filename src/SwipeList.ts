@@ -4,6 +4,7 @@ import { Swipe } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { GlyphView } from "./Glyph.ts"
 import { type SwipeAction, type SwipeItem, SwipeListLogic, SwipeListMessage as Message } from "./SwipeList.core.ts"
+import { EmptyState } from "./States.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels } from "./Locale.ts"
@@ -129,7 +130,6 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
-	empty: { margin: 0, paddingBlock: space.xl, paddingInline: space.lg, textAlign: "center", fontSize: font.sm, color: color.muted },
 })
 
 // the kit's swipe, in the core's words: a swipe that ends goes the way it went, a cancel settles back
@@ -142,7 +142,7 @@ export const SwipeList = /* @__PURE__ */ Html.component(SwipeListLogic).make({
 	view: (h, model) => {
 		const props = h.props
 		const directions = [...(props.left === undefined ? [] : ["left" as const]), ...(props.right === undefined ? [] : ["right" as const])]
-		if (props.items.length === 0) return h.div.attrs(sx(styles.list)).children(h.p.attrs({ role: "status", ...sx(styles.empty) }).children(props.empty ?? t(h, "swipeList.nothingHere")))
+		if (props.items.length === 0) return h.div.attrs({ role: "status", ...sx(styles.list) }).children(EmptyState(h, { title: props.empty ?? t(h, "swipeList.nothingHere"), density: "compact" }))
 		const button = (item: SwipeItem, side: "left" | "right", action: SwipeAction | undefined) =>
 			action === undefined
 				? null

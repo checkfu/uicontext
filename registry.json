@@ -17474,6 +17474,7 @@
         "effect@4.2.1"
       ],
       "registryDependencies": [
+        "checkfu/uicontext/empty-state",
         "checkfu/uicontext/glyphs"
       ],
       "files": [
@@ -24597,6 +24598,7 @@
         "effect@4.2.1"
       ],
       "registryDependencies": [
+        "checkfu/uicontext/empty-state",
         "checkfu/uicontext/glyphs"
       ],
       "files": [
@@ -27347,7 +27349,8 @@
         "effect@4.2.1"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/conversation-viewport"
+        "checkfu/uicontext/conversation-viewport",
+        "checkfu/uicontext/empty-state"
       ],
       "files": [
         {
@@ -27945,6 +27948,7 @@
         "effect@4.2.1"
       ],
       "registryDependencies": [
+        "checkfu/uicontext/empty-state",
         "checkfu/uicontext/menu",
         "checkfu/uicontext/toast"
       ],
@@ -28621,6 +28625,7 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/button",
+        "checkfu/uicontext/empty-state",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/inline-notice"
       ],
@@ -35311,6 +35316,9 @@
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.1"
       ],
+      "registryDependencies": [
+        "checkfu/uicontext/empty-state"
+      ],
       "files": [
         {
           "path": "LICENSE",
@@ -36680,6 +36688,7 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/diff-stat",
+        "checkfu/uicontext/empty-state",
         "checkfu/uicontext/kbd",
         "checkfu/uicontext/menu",
         "checkfu/uicontext/tool-call-group"
@@ -37809,6 +37818,7 @@
         "effect@4.2.1"
       ],
       "registryDependencies": [
+        "checkfu/uicontext/empty-state",
         "checkfu/uicontext/tree-view"
       ],
       "files": [
@@ -59146,6 +59156,11 @@
           "target": "~/src/ui/uicontext/components/Activity.core.ts"
         },
         {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
+        },
+        {
           "path": "src/domain/Activity.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Activity.ts"
@@ -59219,6 +59234,11 @@
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
         },
         {
           "path": "src/native/Icon.ts",
@@ -61944,6 +61964,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
+        },
+        {
           "path": "src/Menu.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Menu.core.ts"
@@ -62047,6 +62072,11 @@
           "path": "src/native/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
         },
         {
           "path": "src/native/Glyph.ts",
@@ -67474,6 +67504,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
+        },
+        {
           "path": "src/SwipeList.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/SwipeList.core.ts"
@@ -67517,6 +67552,11 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
         },
         {
           "path": "src/native/Glyph.ts",
@@ -74863,6 +74903,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/EmptyArt.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"
+        },
+        {
           "path": "src/TreeView.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/TreeView.core.ts"
@@ -74916,6 +74961,11 @@
           "path": "src/native/AccessibilityState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
         },
         {
           "path": "src/native/Glyph.ts",
