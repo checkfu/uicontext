@@ -355,6 +355,37 @@ const oneSpinner = {
 	},
 }
 
+// One name per idea in every piece's options (src/variants.ts): a second name for the same idea is
+// allowed only as an alias marked @deprecated, kept for one release.
+const PROP_NAMES = {
+	look: "variant",
+	intent: "tone",
+	isDisabled: "disabled",
+	isOpen: "open",
+	isLoading: "loading",
+	isSelected: "selected",
+	isChecked: "checked",
+	dense: "density: \"compact\"",
+	compact: "density: \"compact\" (or iconOnly)",
+	onValueChange: "onChange",
+	onCheckedChange: "onToggle",
+	onClick: "onPress, or .on(\"click\", …) on the element",
+}
+const propNames = {
+	meta: { type: "problem", schema: [] },
+	create(context) {
+		const source = context.sourceCode
+		return {
+			TSPropertySignature(node) {
+				const name = node.key.type === "Identifier" ? node.key.name : null
+				if (name === null || !Object.hasOwn(PROP_NAMES, name)) return
+				if (source.getCommentsBefore(node).some((c) => /@deprecated/u.test(c.value))) return
+				context.report({ node: node.key, message: `Name it ${PROP_NAMES[name]}: one name per idea across pieces. Keep \`${name}\` only as an alias marked @deprecated.` })
+			},
+		}
+	},
+}
+
 // Apps format numbers, money, dates and lists through src/domain/Format.ts and Time.ts, so a count
 // or a date reads the same in every app and the formatters are made once.
 const noIntl = {
@@ -625,6 +656,13 @@ export default [
 		ignores: ["src/tokens.stylex.ts", "src/themes.stylex.ts", "src/themeValues.ts", "src/tokenValues.ts"],
 		plugins: { roles: { rules: { shape: shapeRoles, "one-spinner": oneSpinner } } },
 		rules: { "roles/shape": "error", "roles/one-spinner": "error" },
+	},
+	{
+		// the kit's pieces; a template's own domain types name things its own way
+		files: ["src/**/*.ts"],
+		ignores: ["src/templates/**"],
+		plugins: { props: { rules: { names: propNames } } },
+		rules: { "props/names": "error" },
 	},
 	{
 		files: ["src/templates/**/*.ts"],

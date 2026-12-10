@@ -44,7 +44,7 @@ export const PromptSuggestionsWorstCase = Html.component({
 	view: (h, model) =>
 		h.div.attrs(sx(styles.frame)).children(
 			PromptSuggestions(h, { suggestions: cards, onSelect: (s) => Message.PickedSuggestion({ prompt: promptOf(s) }) }),
-			PromptSuggestions(h, { suggestions: chips, look: "chips", onSelect: (s) => Message.PickedSuggestion({ prompt: promptOf(s) }) }),
+			PromptSuggestions(h, { suggestions: chips, variant: "chips", onSelect: (s) => Message.PickedSuggestion({ prompt: promptOf(s) }) }),
 			h.p.attrs({ role: "status", ...sx(styles.picked) }).children(model.picked === "" ? "" : `Sends “${model.picked}”`),
 		),
 })

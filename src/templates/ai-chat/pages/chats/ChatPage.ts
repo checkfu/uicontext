@@ -934,7 +934,7 @@ export const ChatPageNoDeps = Html.component({
 						? h.div.key("hero").attrs(sx(styles.hero)).children(
 							h.div.attrs(sx(styles.column)).children(h.h2.attrs(sx(styles.greeting, chatType.serif)).children(Spark(h), `${greetingAt(now)}, ${person}`)),
 							h.div.attrs(sx(styles.column)).children(notice, composer),
-							h.div.attrs(sx(styles.column)).children(PromptSuggestions(h, { suggestions, look: "chips", onSelect: (s) => ChatPageMessage.PickedSuggestion({ prompt: promptOf(s) }) })),
+							h.div.attrs(sx(styles.column)).children(PromptSuggestions(h, { suggestions, variant: "chips", onSelect: (s) => ChatPageMessage.PickedSuggestion({ prompt: promptOf(s) }) })),
 						)
 						: ConversationViewport(h, {
 							key: `viewport:${id}`,

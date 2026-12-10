@@ -17,6 +17,7 @@ export interface SvgOptions {
 	 * How boxes draw: "board" (default) as a whiteboard's shapes, named frames included; "design" as
 	 * a design tool's layers: frames and boxes with every fill, strokes inside, effects, no names.
 	 */
+	// eslint-disable-next-line props/names -- an export format that saved files and the file library store as `look`
 	readonly look?: "board" | "design"
 	/** the page color behind the shapes; null leaves it transparent */
 	readonly background: string | null

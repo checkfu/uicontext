@@ -264,10 +264,12 @@ export const Checklist = <M>(
 		 * "plan" reads as an assistant's live plan in a card: done items get a green check and step
 		 * back, the current one an open ring and bold text, the rest a gray ring.
 		 */
+		readonly variant?: "list" | "plan"
+		/** @deprecated Use `variant`. */
 		readonly look?: "list" | "plan"
 	},
 ) => {
-	const plan = options.look === "plan"
+	const plan = (options.variant ?? options.look) === "plan"
 	return h.ul.attrs({ "aria-label": options.label ?? t(h, "agentPlan.plan"), "aria-live": "polite", ...sx(styles.list, plan && styles.planList) }).children(
 		...options.items.map((item) =>
 			h.li
