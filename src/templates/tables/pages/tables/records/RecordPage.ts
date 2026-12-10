@@ -11,7 +11,7 @@ import { EmptyState } from "../../../../../States.ts"
 import { SkeletonList } from "../../../../../Skeleton.ts"
 import { sx } from "../../../../../Sx.ts"
 import { Toaster } from "../../../../../Toast.ts"
-import { color, corner, font, space, stroke, weight } from "../../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, weight } from "../../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../../AppFrame.ts"
 import { noun, TableName } from "../../../domain/Base.ts"
 import { GetRecord } from "../../../queries/GetRecord.ts"
@@ -38,10 +38,12 @@ const narrow = "@container (max-width: 639px)"
 const styles = stylex.create({
 	body: { width: "100%", maxWidth: 920, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, [narrow]: space.lg } },
 	about: { display: "grid", gap: space.sm },
-	aboutTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.muted },
-	people: { display: "grid", margin: 0, padding: 0, listStyle: "none", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, overflow: "hidden" },
-	person: { display: "flex", alignItems: "baseline", flexWrap: "wrap", columnGap: space.md, paddingBlock: space.sm, paddingInline: space.md,
-		borderTopWidth: { default: 1, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line, fontSize: font.sm },
+	aboutTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
+	people: { display: "grid", margin: 0, marginInline: `calc(-1 * ${space.md})`, padding: 0, listStyle: "none" },
+	// no lines between people: rows at the compact height, a band under the pointer
+	person: { display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: space.md, minHeight: density.row, boxSizing: "border-box", paddingBlock: space.xs, paddingInline: space.md, borderRadius: corner.control, fontSize: font.sm,
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
+		transitionProperty: "background-color", transitionDuration: { default: motion.hover, "@media (hover: hover) and (pointer: fine)": { default: motion.hover, ":hover": "0s" } }, transitionTimingFunction: motion.ease },
 	personName: { fontWeight: weight.medium, color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.accent } }, textDecoration: "none" },
 	muted: { margin: 0, color: color.muted, fontSize: font.sm },
 })
