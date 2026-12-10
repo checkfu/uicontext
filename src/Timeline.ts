@@ -609,7 +609,7 @@ export const Timeline = /* @__PURE__ */ Html.component({
 			let next = pending
 			let seq = model.seq
 			const asked: Array<Edit> = []
-			const undone: NonNullable<TimelineModel["undo"]> = []
+			const undone: Array<NonNullable<TimelineModel["undo"]>[number]> = []
 			for (const { item, start, end } of spans) {
 				if (lockedReason(props, item) !== undefined) continue
 				const made = dateEdits(props, next, (n) => `${model.nonce}.${n}`, seq, item, isoOf(start), isoOf(end))
