@@ -88029,11 +88029,6 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
-          "path": "src/Channel.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Channel.core.ts"
-        },
-        {
           "path": "src/Clipboard.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Clipboard.ts"
@@ -88087,11 +88082,6 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
-        },
-        {
-          "path": "src/Emoji.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
           "path": "src/FilePicker.core.ts",
@@ -88307,11 +88297,6 @@
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
-        },
-        {
-          "path": "src/domain/MessageCard.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/MessageCard.ts"
         },
         {
           "path": "src/domain/OptionTone.ts",
@@ -88672,6 +88657,11 @@
           "path": "src/templates/issue-tracker/pages/issues/IssuePage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/issues/IssuePage.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/pages/later.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/later.ts"
         },
         {
           "path": "src/templates/issue-tracker/pages/projects/ProjectPage.ts",
@@ -96613,11 +96603,6 @@
           "target": "~/src/ui/uicontext/components/Calendar.core.ts"
         },
         {
-          "path": "src/Channel.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Channel.core.ts"
-        },
-        {
           "path": "src/ChoicePicker.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/ChoicePicker.core.ts"
@@ -96961,11 +96946,6 @@
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
-        },
-        {
-          "path": "src/domain/MessageCard.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/MessageCard.ts"
         },
         {
           "path": "src/domain/OptionTone.ts",

@@ -58,17 +58,18 @@ import { favoriteHref, favoriteIcon } from "./domain/Favorites.ts"
 // browser's); `IssueTracker` brings its own in-memory Router, for mounting inside another app or a
 // docs page, and takes the route to start on.
 
-// Pages past the first screen, and Preferences, load on their first visit.
-const CyclePage = Component.lazy("CyclePage", () => import("./pages/cycles/CyclePage.ts").then((module) => module.CyclePage))
-const CyclesPage = Component.lazy("CyclesPage", () => import("./pages/cycles/CyclesPage.ts").then((module) => module.CyclesPage))
-const SettingsPage = Component.lazy("SettingsPage", () => import("./pages/settings/SettingsPage.ts").then((module) => module.SettingsPage))
-const ProjectPage = Component.lazy("ProjectPage", () => import("./pages/projects/ProjectPage.ts").then((module) => module.ProjectPage))
-const ProjectsPage = Component.lazy("ProjectsPage", () => import("./pages/projects/ProjectsPage.ts").then((module) => module.ProjectsPage))
-const SearchPage = Component.lazy("SearchPage", () => import("./pages/search/SearchPage.ts").then((module) => module.SearchPage))
-const TriagePage = Component.lazy("TriagePage", () => import("./pages/triage/TriagePage.ts").then((module) => module.TriagePage))
-const IssueDraftsPage = Component.lazy("IssueDraftsPage", () => import("./pages/drafts/IssueDraftsPage.ts").then((module) => module.IssueDraftsPage))
-const FavoritesPage = Component.lazy("FavoritesPage", () => import("./pages/favorites/FavoritesPage.ts").then((module) => module.FavoritesPage))
-const Preferences = Component.lazy("Preferences", () => import("./components/Preferences.ts").then((module) => module.Preferences))
+// Pages past the first screen, and Preferences, load on the first visit to any of them: one file for
+// all of them weighs less than one each.
+const CyclePage = Component.lazy("CyclePage", () => import("./pages/later.ts").then((module) => module.CyclePage))
+const CyclesPage = Component.lazy("CyclesPage", () => import("./pages/later.ts").then((module) => module.CyclesPage))
+const SettingsPage = Component.lazy("SettingsPage", () => import("./pages/later.ts").then((module) => module.SettingsPage))
+const ProjectPage = Component.lazy("ProjectPage", () => import("./pages/later.ts").then((module) => module.ProjectPage))
+const ProjectsPage = Component.lazy("ProjectsPage", () => import("./pages/later.ts").then((module) => module.ProjectsPage))
+const SearchPage = Component.lazy("SearchPage", () => import("./pages/later.ts").then((module) => module.SearchPage))
+const TriagePage = Component.lazy("TriagePage", () => import("./pages/later.ts").then((module) => module.TriagePage))
+const IssueDraftsPage = Component.lazy("IssueDraftsPage", () => import("./pages/later.ts").then((module) => module.IssueDraftsPage))
+const FavoritesPage = Component.lazy("FavoritesPage", () => import("./pages/later.ts").then((module) => module.FavoritesPage))
+const Preferences = Component.lazy("Preferences", () => import("./pages/later.ts").then((module) => module.Preferences))
 
 /** Sign-in by email over a sample backend: any address, then 123456. Swap `sampleAuth()` for the app's `Auth`. */
 const SignInScreen = EmailSignIn.pipe(Component.provide(emailSignInLayer.pipe(Layer.provide(sampleAuth()))))
