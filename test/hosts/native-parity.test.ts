@@ -77,6 +77,8 @@ describe("native parity", () => {
 				records: /\b(?:shownRecords\(|(?:layoutOf|rowsOf)\(props\b)/u,
 				links: /\bshownLinks\(props\b/u,
 				cardFields: /\bshownFields\(props\)/u,
+				// which decisions show: the core's list reads it
+				noDuplicate: /\btriageActions\(props\)/u,
 				// the cores' rules read the range and the step
 				min: /\b(?:rulesOf|slotsOf|problemOf|boundsOf)\(props\b/u,
 				max: /\b(?:rulesOf|slotsOf|problemOf|boundsOf)\(props\b/u,

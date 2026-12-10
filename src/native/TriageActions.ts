@@ -30,23 +30,23 @@ const names = { accept: "triageActions.accept", decline: "triageActions.decline"
 
 export const TriageActions = Native.component(TriageActionsLogic).make({
 	view: (h, model) => {
-		const p = h.props
+		const props = h.props
 		const theme = themeOf(h)
 		const s = styles(theme)
-		const locale = p.locale ?? localeRead(h)?.locale
-		const snoozed = p.snoozedUntil ?? null
-		const deciding = p.open === "accept" || p.open === "decline" ? p.open : null
-		const subscribe = model.subscribe ?? p.subscribe ?? true
+		const locale = props.locale ?? localeRead(h)?.locale
+		const snoozed = props.snoozedUntil ?? null
+		const deciding = props.open === "accept" || props.open === "decline" ? props.open : null
+		const subscribe = model.subscribe ?? props.subscribe ?? true
 		const close = TriageActionsMessage.ChangedOpen({ open: false })
 		return h.view.children(
 			h.view.style(s.row).prop("accessibilityLabel", t(h, "triageActions.label")).children(
-				...triageActions(p).map((action) => {
+				...triageActions(props).map((action) => {
 					const day = action === "snooze" && snoozed !== null ? snoozedDay(snoozed, locale) : null
 					return Button(h, {
 						...(day === null ? { label: t(h, names[action]), iconOnly: true } : { label: day, accessibilityLabel: t(h, "triageActions.snoozedUntil", { when: day }) }),
 						emphasis: "ghost",
 						size: "sm",
-						disabled: p.busy === true,
+						disabled: props.busy === true,
 						icon: Icon(h, glyphs[action], { size: 18, color: theme.color.muted }),
 						onPress: TriageActionsMessage.PressedAction({ action }),
 						testID: `triage-${action}`,
@@ -56,7 +56,7 @@ export const TriageActions = Native.component(TriageActionsLogic).make({
 			Sheet(h, {
 				key: "decide",
 				open: deciding !== null,
-				title: t(h, deciding === "decline" ? "triageActions.declineTitle" : "triageActions.acceptTitle", { subject: p.subject }),
+				title: t(h, deciding === "decline" ? "triageActions.declineTitle" : "triageActions.acceptTitle", { subject: props.subject }),
 				onOpenChange: (open) => TriageActionsMessage.ChangedOpen({ open }),
 				children: h.view.style(s.body).children(
 					TextField(h, {
@@ -72,20 +72,20 @@ export const TriageActions = Native.component(TriageActionsLogic).make({
 				),
 				footer: h.view.style(s.footer).children(
 					Button(h, { label: t(h, "triageActions.cancel"), emphasis: "outline", onPress: close }),
-					Button(h, { label: t(h, deciding === "decline" ? "triageActions.decline" : "triageActions.accept"), tone: "primary", busy: p.busy === true, onPress: TriageActionsMessage.PressedConfirm(), testID: "triage-confirm" }),
+					Button(h, { label: t(h, deciding === "decline" ? "triageActions.decline" : "triageActions.accept"), tone: "primary", busy: props.busy === true, onPress: TriageActionsMessage.PressedConfirm(), testID: "triage-confirm" }),
 				),
 			}),
-			p.now !== undefined && Sheet(h, {
+			props.now !== undefined && Sheet(h, {
 				key: "snooze",
-				open: p.open === "snooze",
-				title: t(h, "triageActions.snoozeTitle", { subject: p.subject }),
+				open: props.open === "snooze",
+				title: t(h, "triageActions.snoozeTitle", { subject: props.subject }),
 				onOpenChange: (open) => TriageActionsMessage.ChangedOpen({ open }),
 				children: h.view.style(s.body).children(
 					SnoozePicker(h, {
-						now: p.now,
+						now: props.now,
 						text: model.snoozeText,
 						...(locale === undefined ? {} : { locale }),
-						...(p.presets === undefined ? {} : { presets: p.presets }),
+						...(props.presets === undefined ? {} : { presets: props.presets }),
 						onText: (text) => TriageActionsMessage.TypedSnooze({ text }),
 						onChange: (until) => TriageActionsMessage.PickedSnooze({ until }),
 					}),

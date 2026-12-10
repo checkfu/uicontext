@@ -10,6 +10,7 @@ export const Triage = <M>(h: Html.H<M>, id: string, open: TriagePanel | null, no
 	readonly declined: (note: string) => M
 	readonly duplicate: () => M
 	readonly snoozed: (until: IsoDateTime) => M
+	readonly unsnoozed: () => M
 }) =>
 	TriageActions(h, {
 		key: id,
@@ -20,5 +21,6 @@ export const Triage = <M>(h: Html.H<M>, id: string, open: TriagePanel | null, no
 			Declined: ({ note }) => on.declined(note),
 			RequestedDuplicate: () => on.duplicate(),
 			Snoozed: ({ until }) => on.snoozed(until),
+			Unsnoozed: () => on.unsnoozed(),
 		},
 	})

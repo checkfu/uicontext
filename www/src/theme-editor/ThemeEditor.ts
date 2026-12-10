@@ -1159,7 +1159,7 @@ export const ThemeEditor = ThemeEditorDef.make({
 						h.div.attrs(sx(styles.appBox)).children(
 							h.iframe
 								.key(`app-${mode}`)
-								.attrs({ src: APP_PREVIEW, title: `Issue tracker, ${mode}`, loading: "lazy", tabIndex: -1, ...sx(styles.appFrame) })
+								.attrs({ src: APP_PREVIEW, title: `Issue tracker, ${mode}`, loading: "lazy", tabindex: "-1", ...sx(styles.appFrame) })
 								.onMount(ApplyThemeToApp({ vars, href, mode })),
 						),
 					)

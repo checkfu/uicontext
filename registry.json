@@ -54995,10 +54995,46 @@
       ]
     },
     {
+      "name": "triage-actions-core",
+      "type": "registry:item",
+      "title": "Triage Actions core",
+      "description": "The triage actions's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/TriageActions.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TriageActions.core.ts"
+        },
+        {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
       "name": "triage-actions-native",
       "type": "registry:item",
       "title": "Triage Actions for Effect UI Native",
-      "description": "The triage actions for Effect UI Native: the native view, in the browser's options and tokens.",
+      "description": "The triage actions for Effect UI Native: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.1",
         "effect@4.2.1",

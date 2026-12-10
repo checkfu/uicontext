@@ -3,6 +3,7 @@ import { UiSchema } from "effect/ui"
 import { Locator, Play } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
+import { only } from "../../src/Emit.ts"
 import { TriageActions } from "../../src/native/TriageActions.ts"
 import { TriagePanel } from "../../src/TriageActions.core.ts"
 import { themeSource } from "../../src/native/Theme.ts"
@@ -26,7 +27,7 @@ const Harness = Native.component({
 			TriageActions(h, {
 				key: "t",
 				props: { subject: "LAB-148", open: model.open, now: "2026-12-09T22:10" },
-				onEmit: { RequestedPanel: ({ panel }) => Message.Opened({ panel }), Declined: ({ note, subscribe }) => Message.Said({ text: `declined ${note} ${subscribe}` }) },
+				onEmit: only({ RequestedPanel: ({ panel }) => Message.Opened({ panel }), Declined: ({ note, subscribe }) => Message.Said({ text: `declined ${note} ${subscribe}` }) }),
 			}),
 		),
 })

@@ -64,7 +64,7 @@ const keyRows: ReadonlyArray<PageKey<typeof TriageActionsMessage.Type>> = [
 ]
 
 export const TriageActions = /* @__PURE__ */ Html.component(TriageActionsLogic).make({
-	subscriptions: ($) => [$.props.shortcuts !== false && pageKeys(keyRows.filter((row) => triageActions($.props).includes(row.message.action)))],
+	subscriptions: ($) => [$.props.shortcuts !== false && pageKeys(keyRows.filter((row) => row.message._tag === "PressedAction" && triageActions($.props).includes(row.message.action)))],
 	view: (h, model) => {
 		const p = h.props
 		const locale = localeOf(h, p.locale)
