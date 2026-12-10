@@ -7,7 +7,6 @@ import { me as bots } from "../src/templates/bot-console/domain/Bot.ts"
 import { me as design } from "../src/templates/design-tool/services/seed.ts"
 import { me as docs } from "../src/templates/doc-workspace/domain/Doc.ts"
 import { me as email } from "../src/templates/email/domain/Mail.ts"
-import { me as helpdesk } from "../src/templates/helpdesk/domain/Helpdesk.ts"
 import { me as issues } from "../src/templates/issue-tracker/domain/Issue.ts"
 import { me as dashboard } from "../src/templates/saas-dashboard/domain/Dashboard.ts"
 import { me as schedulingId } from "../src/templates/scheduling/domain/Scheduling.ts"
@@ -25,7 +24,7 @@ describe("sample cast", () => {
 	it("signs in as a different person in every app", () => {
 		const scheduling = schedulingPeople.find((p) => p.id === schedulingId)!
 		const users = {
-			agentStudio, aiChat, analytics, automation, bots, design, docs, email, helpdesk, issues, dashboard, scheduling,
+			agentStudio, aiChat, analytics, automation, bots, design, docs, email, issues, dashboard, scheduling,
 			tables, teamAssistant, teamChat, whiteboard, work,
 		}
 		const names = Object.values(users).map((u) => u.name)

@@ -14,7 +14,6 @@ export const searchCases: ReadonlyArray<readonly [query: string, expected: Reado
 	["drag and drop file upload", ["dropzone"]],
 	["command palette opened with cmd k", ["command-menu"]],
 	["infinite canvas with pan and zoom", ["canvas"]],
-	["support ticket helpdesk", ["helpdesk"]],
 	["side by side code diff", ["diff"]],
 	["streaming AI response with a stop button", ["streaming-text"]],
 	["modal dialog with confirm and cancel buttons", ["dialog"]],
