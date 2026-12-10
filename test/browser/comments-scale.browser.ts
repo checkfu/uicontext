@@ -3,7 +3,7 @@ import { userEvent } from "vitest/browser"
 import { Comments, type CommentsProps } from "../../src/Comments.ts"
 import type { Actor } from "../../src/domain/Actor.ts"
 import type { CommentThread } from "../../src/domain/Comment.ts"
-import { find, mount, until } from "./harness.ts"
+import { mount, until } from "./harness.ts"
 
 // A discussion of 500 comments: typing a new one costs about what it costs under four, because the
 // comments at rest aren't built again on every key.
@@ -32,13 +32,14 @@ const typing = async (count: number) => {
 	const mounted = mount(Comments, props, { height: 800 })
 	dispose = mounted.dispose
 	await until(() => mounted.root.querySelectorAll("article").length === count * 4, "the comments show")
-	const boxes = () => mounted.root.querySelectorAll<HTMLTextAreaElement>("textarea")
-	const box = await find<HTMLTextAreaElement>(mounted.root, "textarea")
-	const last = boxes()[boxes().length - 1] ?? box
+	// every box is the kit's editor once its code arrives: a reply under each discussion, and the new one's last
+	const boxes = () => mounted.root.querySelectorAll<HTMLElement>('[contenteditable="true"]')
+	await until(() => boxes().length === count + 1, "the boxes are editors")
+	const last = boxes()[boxes().length - 1]!
 	await userEvent.click(last)
 	const started = performance.now()
 	await userEvent.type(last, "abcdefghijklmnopqrst")
-	await until(() => last.value === "abcdefghijklmnopqrst", "the letters are in")
+	await until(() => last.isConnected && last.textContent === "abcdefghijklmnopqrst", "the letters are in")
 	const took = performance.now() - started
 	await mounted.dispose()
 	dispose = async () => {}

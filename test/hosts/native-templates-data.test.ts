@@ -671,9 +671,12 @@ describe("design tool on a phone", () => {
 				}
 				yield* play.fire(role("button", { name: /^Comments, \d+ open$/u }), "press", press)
 				yield* play.expect(Locator.text("Copy approved ✓")).toExist()
-				yield* play.fire(Locator.testId("comment-box-t-copy"), "input", { value: "@Pri" })
+				// the box is the kit's editor: type into its line, pick the collaborator from its chips
+				const line = Locator.testId("block-comment-box-t-copy.0-0")
+				yield* play.fire(line, "focus", {})
+				yield* play.fire(line, "input", { value: "@Pri" })
 				yield* play.fire(role("button", { name: "Priya Iyer" }), "press", press)
-				yield* play.fire(Locator.testId("comment-box-t-copy"), "input", { value: "@Priya Iyer shipping this copy." })
+				yield* play.fire(line, "input", { value: "@Priya Iyer shipping this copy." })
 				yield* play.fire(Locator.testId("post-t-copy"), "press", press)
 				yield* play.expect(Locator.text("@Priya Iyer shipping this copy.")).toExist()
 			}),
@@ -973,7 +976,7 @@ describe("whiteboard on a phone", () => {
 
 				yield* play.fire(role("button", { name: /^Comments/u }), "press", press)
 				yield* play.expect(Locator.text("No comments on this shape yet.")).toExist()
-				yield* play.fire(Locator.testId("comment-box-:new"), "input", { value: "Let's keep this one." })
+				yield* play.fire(Locator.testId("block-comment-box-:new.0-0"), "input", { value: "Let's keep this one." })
 				yield* play.fire(Locator.testId("post-:new"), "press", press)
 				yield* play.expect(Locator.text("Let's keep this one.")).toExist()
 			}),
