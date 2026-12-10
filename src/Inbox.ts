@@ -7,6 +7,8 @@ import { Avatar, GlyphView } from "./Glyph.ts"
 import { buttonStyle } from "./Button.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
 import { inboxVars } from "./inbox.stylex.ts"
+import { Menu } from "./Menu.ts"
+import { only } from "./Emit.ts"
 import { slot } from "./Slot.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
@@ -24,6 +26,8 @@ import {
 	type InboxProps,
 	InboxView,
 	inboxRows,
+	shownRows,
+	displayEntries,
 	itemText,
 	MOVE_KEYS,
 	SnoozeChoice,
@@ -36,8 +40,11 @@ export {
 	InboxItem,
 	InboxModel,
 	InboxProps,
+	InboxOrder,
 	InboxView,
+	arrangeRows,
 	inboxRows,
+	shownRows,
 	SnoozeChoice,
 } from "./Inbox.core.ts"
 import { labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
@@ -101,7 +108,7 @@ const InboxAgent = Agent.contract({
 			undo: Schema.NullOr(Schema.String),
 		}),
 		from: (model, props) => {
-			const rows = inboxRows(props.items, model.view, props.now)
+			const rows = shownRows(props, model)
 			const live = inboxRows(props.items, "all", props.now)
 			return {
 				view: model.view,
@@ -203,7 +210,7 @@ const styles = stylex.create({
 	},
 	tabOn: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } }, color: color.fg },
 	count: { marginInlineStart: space.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
-	headAction: { marginInlineStart: "auto" },
+	headAction: { display: "flex", alignItems: "center", gap: space.xs, marginInlineStart: "auto" },
 	list: { margin: 0, padding: space.xs, listStyle: "none", overflowY: "auto", overscrollBehavior: "contain", minHeight: 0 },
 	row: {
 		position: "relative",
@@ -409,7 +416,7 @@ export const Inbox = /* @__PURE__ */ Html.component(InboxLogic, { message: Inbox
 	update: {
 		PressedKey: ($, { key }) => {
 			const { props, model } = $
-			const rows = inboxRows(props.items, model.view, props.now)
+			const rows = shownRows(props, model)
 			if (key === "z" || rows.length === 0) return model
 			if (MOVE_KEYS.has(key)) {
 				return model.focus !== null && rows.some((r) => r.id === model.focus)
@@ -445,7 +452,7 @@ export const Inbox = /* @__PURE__ */ Html.component(InboxLogic, { message: Inbox
 	},
 	view: (h, model) => {
 		const props = h.props
-		const rows = inboxRows(props.items, model.view, props.now)
+		const rows = shownRows(props, model)
 		const focusId = rows.some((r) => r.id === model.focus) ? model.focus : (rows[0]?.id ?? null)
 		const unread = inboxRows(props.items, "all", props.now).filter((i) => !i.read).length
 		const snoozedCount = inboxRows(props.items, "snoozed", props.now).length
@@ -641,12 +648,32 @@ export const Inbox = /* @__PURE__ */ Html.component(InboxLogic, { message: Inbox
 				tab("unread", t(h, "inbox.unread"), unread),
 				// Snoozed only where rows can be snoozed, or some already are
 				((props.snoozeChoices ?? []).length > 0 || snoozedCount > 0 || model.view === "snoozed") && tab("snoozed", t(h, "inbox.snoozed"), snoozedCount),
-				unread > 0 &&
-					canRead(props) &&
-					h.button
-						.attrs({ type: "button", ...sx(styles.tab, styles.headAction) })
-						.on("click", InboxMessage.ClickedMarkAllRead())
-						.children(t(h, "inbox.markAllRead")),
+				h.div.attrs(sx(styles.headAction)).children(
+					unread > 0 &&
+						canRead(props) &&
+						h.button
+							.attrs({ type: "button", ...sx(styles.tab) })
+							.on("click", InboxMessage.ClickedMarkAllRead())
+							.children(t(h, "inbox.markAllRead")),
+					props.arrange === true &&
+						Menu(h, {
+							props: {
+								label: t(h, "inbox.display"),
+								emphasis: "ghost",
+								size: "sm",
+								entries: displayEntries(model, {
+									ordering: t(h, "inbox.ordering"),
+									newest: t(h, "inbox.newestFirst"),
+									oldest: t(h, "inbox.oldestFirst"),
+									unreadFirst: t(h, "inbox.unreadFirst"),
+								}),
+							},
+							onEmit: only({
+								RequestedPickRadio: ({ value }) => InboxMessage.PickedOrder({ order: value === "oldest" ? "oldest" : "newest" }),
+								RequestedToggle: ({ checked }) => InboxMessage.ToggledUnreadFirst({ on: checked }),
+							}),
+						}),
+				),
 			),
 			props.loading === true
 				? h.div

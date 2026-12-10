@@ -16,7 +16,7 @@ export const Notifications = Html.component(NotificationsLogic).make({
 		return Inbox(h, {
 			key: "inbox",
 			props: {
-				label: "Inbox", agentId: "issue-tracker-inbox", items, now, snoozeChoices: snoozeChoices(now), locale: localeOf(h, undefined) ?? "en-US", timeZone,
+				label: "Inbox", agentId: "issue-tracker-inbox", items, now, snoozeChoices: snoozeChoices(now), arrange: true, locale: localeOf(h, undefined) ?? "en-US", timeZone,
 				loading: h.props.loading ?? false, empty: "You’re all caught up.", preview: "two-lines",
 			},
 			onEmit: only({

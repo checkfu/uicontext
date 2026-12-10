@@ -11,7 +11,11 @@ import {
 	InboxLogic,
 	type InboxView,
 	inboxRows,
+	shownRows,
+	displayEntries,
 } from "../Inbox.core.ts"
+import { only } from "../Emit.ts"
+import { Menu } from "./Menu.ts"
 import { labels, localeRead } from "../locale/labels.ts"
 import { inboxLabels } from "../locale/en/inbox.ts"
 import { Button } from "./Button.ts"
@@ -69,7 +73,7 @@ export const Inbox = Native.component(InboxLogic).make({
 	view: (h, model) => {
 		const props = h.props
 		const s = styles(themeOf(h))
-		const rows = inboxRows(props.items, model.view, props.now)
+		const rows = shownRows(props, model)
 		const unread = inboxRows(props.items, "all", props.now).filter((i) => !i.read).length
 		const locale = props.locale ?? localeRead(h)?.locale
 		const timeZone = props.timeZone ?? localeRead(h)?.timeZone
@@ -161,7 +165,28 @@ export const Inbox = Native.component(InboxLogic).make({
 							.prop("accessibilityState", a11yState({ selected: on }))
 							.children(h.text.style({ ...s.tabText, ...(on ? s.tabTextOn : {}) }).children(view === "unread" && unread > 0 ? `${label} ${unread}` : label))
 					}),
-					h.view.style(s.trailing).children(h.slots.trailing),
+					h.view.style(s.trailing).children(
+						props.arrange === true &&
+							Menu(h, {
+								key: "display",
+								props: {
+									label: t(h, "inbox.display"),
+									size: "sm",
+									emphasis: "ghost",
+									entries: displayEntries(model, {
+										ordering: t(h, "inbox.ordering"),
+										newest: t(h, "inbox.newestFirst"),
+										oldest: t(h, "inbox.oldestFirst"),
+										unreadFirst: t(h, "inbox.unreadFirst"),
+									}),
+								},
+								onEmit: only({
+									RequestedPickRadio: ({ value }) => InboxCoreMessage.PickedOrder({ order: value === "oldest" ? "oldest" : "newest" }),
+									RequestedToggle: ({ checked }) => InboxCoreMessage.ToggledUnreadFirst({ on: checked }),
+								}),
+							}),
+						h.slots.trailing,
+					),
 				),
 			rows.length === 0
 				? h.view.style(s.empty).children(

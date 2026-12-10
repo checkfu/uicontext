@@ -109,6 +109,7 @@ export const TriageInbox = Html.component({
 					now,
 					timeZone: "UTC",
 					snoozeChoices,
+					arrange: true,
 					undo: model.undo === null ? null : { id: model.undo.id, text: model.undo.text },
 				},
 				onEmit: {
@@ -126,5 +127,5 @@ export const TriageInbox = Html.component({
 export const example = {
 	title: "Triage",
 	description:
-		"Arrows or j and k move, Enter opens, e marks done, u toggles read, s snoozes and z undoes. Agents waiting on you carry their answers on the row.",
+		"Arrows or j and k move, Enter opens, e marks done, u toggles read, s snoozes and z undoes. Agents waiting on you carry their answers on the row. Display puts the oldest or the unread on top.",
 }
