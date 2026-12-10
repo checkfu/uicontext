@@ -309,7 +309,10 @@ export const IssuesPageNoDeps = Html.component({
 			return id === showing ? $.evolve({ config: null }) : $.evolve({ config: null }).run(Router.push(IssueTrackerRoute, viewRoute(scope, id, undefined)).pipe(Command.asNoop))
 		},
 		RequestedShareView: ($, { view, shared }) => $.run(ShareView.make({ id: view, shared }).pipe(Command.afterRefetch("3 seconds"))),
-		RequestedMarkView: ($, { view, mark }) => $.run(ChangeView.make({ change: { _tag: "Mark", id: view, mark } }).pipe(Command.asNoop)),
+		RequestedMarkView: ($, { view, mark }) => $.run(ChangeView.make({ change: { _tag: "Mark", id: view, mark } }).pipe(Command.match({
+			onSuccess: () => IssuesPageMessage.Settled(),
+			onFailure: () => IssuesPageMessage.Refused({ reason: "Couldn't change the view." }),
+		}))),
 		RequestedDeleteView: ($, { view }) => $.run(DeleteView.make({ id: view }).pipe(Command.afterRefetch("3 seconds"))),
 		SucceededDeleteView: ($, { id }) => {
 			const views = inScope(AsyncResult.getOrElse($.queries.views, () => []), $.props.scope)

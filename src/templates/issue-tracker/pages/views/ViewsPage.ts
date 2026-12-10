@@ -49,7 +49,7 @@ export const ViewsPageNoDeps = Html.component({
 		const issueViews = AsyncResult.getOrElse(h.queries.views, () => []).filter((v) => !v.id.startsWith(MINE))
 		const projectViews = AsyncResult.getOrElse(h.queries.projectViews, () => [])
 		const empty = (where: string) => EmptyState(h, { headingLevel: 2, art: "views", title: "No saved views yet", hint: `Filter or arrange ${where}, then save it as a view. It shows here.` })
-		const list = (label: string, views: typeof issueViews, hrefOf: (id: string) => string, where: string) =>
+		const list = (label: string, views: ReadonlyArray<(typeof issueViews)[number]>, hrefOf: (id: string) => string, where: string) =>
 			views.length === 0 ? empty(where) : ViewList(h, { label, views, hrefOf })
 		const first = issueViews[0]?.id
 		return h.div.attrs(sx(frame.page)).children(
