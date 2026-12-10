@@ -783,6 +783,26 @@ describe("native lists and records", () => {
 			}),
 		))
 
+	it("ViewToolbar: the shown view's sheet gives it an icon and a color; its chip wears them", () =>
+		run(
+			Effect.gen(function* () {
+				const saved = { layout: "list" as const, filter: { match: "all" as const, conditions: [] }, sort: [], groupBy: null, hidden: [] }
+				const play = yield* Play.make(ViewToolbar, {
+					label: "Issues", fields, active: "all", view: saved,
+					views: [{ id: "all", label: "All", view: saved, icon: "flag" as const }, { id: "mine", label: "Mine", view: saved }],
+				})
+				yield* play.fire(role("button", { name: "All" }), "press", press)
+				yield* play.fire(role("radio", { name: "Star" }), "press", press)
+				yield* play.fire(role("radio", { name: "Green" }), "press", press)
+				// the mark it wears already asks for nothing
+				yield* play.fire(role("radio", { name: "Flag" }), "press", press)
+				expect(play.root.emitted).toEqual([
+					ViewToolbarEvents.RequestedMarkView({ view: "all", mark: { icon: "star", tone: null } }),
+					ViewToolbarEvents.RequestedMarkView({ view: "all", mark: { icon: "flag", tone: "green" } }),
+				])
+			}),
+		))
+
 	it("ViewToolbar: Save as new opens named after what the view shows", () =>
 		run(
 			Effect.gen(function* () {

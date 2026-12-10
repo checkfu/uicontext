@@ -323,14 +323,39 @@ export const View = /* @__PURE__ */ Schema.Struct({
 })
 export type View = typeof View.Type
 
-/** A named view. `shared` views are everyone's; others are the person's own. */
+/** The line icons a saved view can wear, so its tab, a sidebar row and a list of views tell it apart. */
+export const ViewIcon = /* @__PURE__ */ Schema.Literals([
+	"issues", "board", "timeline", "star", "flag", "target", "bell", "inbox",
+	"folder", "tag", "chart", "person", "people", "clock", "calendar", "alert",
+])
+export type ViewIcon = typeof ViewIcon.Type
+
+/** A named view. `shared` views are everyone's; others are the person's own. `icon` and `tone` mark it. */
 export const SavedView = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	view: View,
 	shared: Schema.optional(Schema.Boolean),
+	icon: Schema.optional(ViewIcon),
+	tone: Schema.optional(OptionTone),
 })
 export type SavedView = typeof SavedView.Type
+
+/** A saved view's mark: what "Icon and color" changes. Null takes it off. */
+export const ViewMark = /* @__PURE__ */ Schema.Struct({
+	icon: Schema.NullOr(ViewIcon),
+	tone: Schema.NullOr(OptionTone),
+})
+export type ViewMark = typeof ViewMark.Type
+
+/** The view with `mark` on it: a null part goes. */
+export const markView = (saved: SavedView, mark: ViewMark): SavedView => {
+	const { icon: _icon, tone: _tone, ...rest } = saved
+	return { ...rest, ...(mark.icon === null ? {} : { icon: mark.icon }), ...(mark.tone === null ? {} : { tone: mark.tone }) }
+}
+
+/** The mark a view wears now. */
+export const markOf = (saved: SavedView): ViewMark => ({ icon: saved.icon ?? null, tone: saved.tone ?? null })
 
 /** A view with nothing filtered, sorted, grouped or hidden, plus `parts`. */
 export const defaultView = (layout: ViewLayout = "table", parts: ViewInput = {}): View => {

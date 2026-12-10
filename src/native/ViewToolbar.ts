@@ -3,7 +3,7 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Renderer, UiSchema } from "effect/ui"
 import { Effect, Option, Schema } from "effect"
 import { allows } from "../domain/Permission.ts"
-import { type Condition, FilterOperator, type Property, Value, type View, ViewLayout } from "../domain/Record.ts"
+import { type Condition, FilterOperator, markOf, type Property, Value, type View, ViewLayout, ViewMark } from "../domain/Record.ts"
 import { choicesOf, isEmptyFilter, takesValue, valueKind } from "../domain/RecordQuery.ts"
 import { labels, localeRead } from "../locale/labels.ts"
 import { localeSource } from "../locale/key.ts"
@@ -45,6 +45,7 @@ import { SegmentedControl } from "./SegmentedControl.ts"
 import { Sheet } from "./Sheet.ts"
 import { Switch } from "./Switch.ts"
 import { TextField } from "./TextField.ts"
+import { ViewMarkGlyph, ViewMarkPicker } from "./ViewMark.ts"
 import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
@@ -82,6 +83,8 @@ const ViewToolbarMessage = UiSchema.TaggedEnum({
 	TypedName: { text: Schema.String },
 	SubmittedName: {},
 	PressedDuplicate: {},
+	/** an icon or color picked in the view sheet */
+	PickedMark: { mark: ViewMark },
 	PressedDelete: {},
 	PressedKeep: {},
 	ConfirmedDelete: {},
@@ -168,6 +171,7 @@ const styles = themed((t) => ({
 	heading: { ...t.type.meta, fontWeight: t.weight.semibold, color: t.color.muted, paddingTop: t.space.sm },
 	option: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.xs, borderRadius: t.corner.control, borderCurve: "continuous" },
 	pressed: { backgroundColor: t.color.hover },
+	viewSheet: { gap: t.space.md },
 	optionLabel: { ...t.type.body, fontSize: t.font.lg, flex: 1, color: t.color.fg },
 	wrap: { flexDirection: "row", flexWrap: "wrap", gap: t.space.xs },
 	input: {
@@ -261,6 +265,11 @@ export const ViewToolbar = Native.component({
 				active === undefined || !editable
 					? $.model
 					: closed().emit(ViewToolbarEvents.RequestedSaveView({ view: null, label: copyName(active.label, (props.views ?? []).map((v) => v.label)), config: view })),
+			// the sheet stays open, so a color can follow the icon
+			PickedMark: ({ mark }) =>
+				active === undefined || !editable || ((active.icon ?? null) === mark.icon && (active.tone ?? null) === mark.tone)
+					? $.model
+					: $.emit(ViewToolbarEvents.RequestedMarkView({ view: active.id, mark })),
 			PressedDelete: () => (active === undefined || !editable ? $.model : $.evolve({ deleting: true })),
 			PressedKeep: () => $.evolve({ deleting: false }),
 			ConfirmedDelete: () => (active === undefined || !editable ? closed() : closed().emit(ViewToolbarEvents.RequestedDeleteView({ view: active.id }))),
@@ -368,7 +377,8 @@ export const ViewToolbar = Native.component({
 		const active = activeViewOf(props)
 		const chip = (v: (typeof views)[number]) => {
 			const shown = v.id === props.active
-			const drawn = Chip(h, { label: shown && unsaved ? `${v.label} •` : v.label, selected: shown, onPress: ViewToolbarMessage.PressedView({ view: v.id }) })
+			const mark = ViewMarkGlyph(h, v)
+			const drawn = Chip(h, { label: shown && unsaved ? `${v.label} •` : v.label, selected: shown, ...(mark === null ? {} : { icon: mark }), onPress: ViewToolbarMessage.PressedView({ view: v.id }) })
 				.prop("accessibilityHint", shown && editable ? t(h, "filter.labelOptions", { label: v.label }) : undefined)
 			// the shown chip draws anew when it changes, so its layout says where it is
 			return shown ? drawn.key(`${v.id}:shown`).on("layout", ({ layout }) => ViewToolbarMessage.LaidOutActive({ x: layout.x, width: layout.width })) : drawn.key(v.id)
@@ -678,8 +688,9 @@ export const ViewToolbar = Native.component({
 						}
 						: {
 							title: active.label,
-							children: h.view.children(
+							children: h.view.style(s.viewSheet).children(
 								nameField(t(h, "filter.viewName")),
+								ViewMarkPicker(h, { mark: markOf(active), onChange: (mark) => ViewToolbarMessage.PickedMark({ mark }) }),
 								h.view.style(s.actions).children(
 									Button(h, { label: t(h, "filter.duplicate"), emphasis: "outline", onPress: ViewToolbarMessage.PressedDuplicate() }),
 									Button(h, { label: t(h, "filter.deleteView"), emphasis: "ghost", tone: "danger", icon: Icon(h, "trash", 16), onPress: ViewToolbarMessage.PressedDelete() }),

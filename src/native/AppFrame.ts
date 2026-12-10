@@ -370,7 +370,7 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 		const body = [
 			item.dot !== undefined
 				? h.view.style({ ...s.dot, backgroundColor: item.dot })
-				: item.icon !== undefined && Icon(h, item.icon, { size: 18, color: here ? theme.color.fg : theme.color.muted }),
+				: item.icon !== undefined && Icon(h, item.icon, { size: 18, color: item.tint ?? (here ? theme.color.fg : theme.color.muted) }),
 			h.text.style({ ...s.linkLabel, ...(here ? s.linkLabelCurrent : {}) }).prop("numberOfLines", 1).children(item.label),
 			item.count !== undefined && (options.badge === "dot"
 				? item.count > 0 && h.view.style(s.countDot).prop("importantForAccessibility", "no")

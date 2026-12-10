@@ -105,7 +105,11 @@ export const frame = stylex.create({
 	hideNarrow: { display: { default: "inline-flex", [compact]: "none" } },
 })
 
+// a link's icon in its own color: the app's or the data's
+const tinted = stylex.create({ ink: (ink: string) => ({ color: ink }) })
+
 const side = stylex.create({
+	tint: { display: "inline-flex", flexShrink: 0 },
 	brand: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: 32, paddingInline: space.xs,
 		fontSize: font.base, fontWeight: weight.semibold, letterSpacing: tracking.title, color: color.fg, textDecoration: "none", borderRadius: corner.control,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` } },
@@ -320,7 +324,7 @@ export const AppFrame = <
 											links.link({ element: h.a.attrs({ href: item.href, ...sx(side.link, item.id === current && side.current) }), active: item.id === current }).children(
 												item.dot !== undefined
 													? ColorDot(h, { color: item.dot })
-													: item.icon !== undefined && FrameIcon(h, item.icon),
+													: item.icon !== undefined && (item.tint === undefined ? FrameIcon(h, item.icon) : h.span.attrs(sx(side.tint, tinted.ink(item.tint))).children(FrameIcon(h, item.icon))),
 												h.span.attrs(sx(side.linkLabel)).children(item.label),
 												item.count !== undefined && (options.badge === "dot"
 													? item.count > 0 && h.span.attrs({ role: "img", "aria-label": `${countLabel(h, item.count, "item")}`, ...sx(side.countDot) })

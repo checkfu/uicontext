@@ -158,6 +158,11 @@ export interface PopoverOptions<M, C extends View.Input<M, unknown>> {
 	readonly placement?: Placement
 	/** The popover's accessible name, when its content has no heading. */
 	readonly label?: string
+	/**
+	 * For a popover no trigger opens (a menu item asks for it): a selector for the element it sits
+	 * against, which carries `anchorName(id)` from Anchor.ts in its styles
+	 */
+	readonly anchor?: string
 	/** What the popover holds. */
 	readonly children: C
 	/** StyleX styles applied after the popover's own. */
@@ -175,6 +180,6 @@ export const Popover = <M, C extends View.Input<M, unknown>>(h: Html.H<M>, optio
 		})
 		.popover("auto", options.open)
 		.on("toggle", ({ open }) => options.onOpenChange(open))
-		.onMount(followAnchor(withAttr("popovertarget", options.id), fallbacks[placement]))
+		.onMount(followAnchor(options.anchor ?? withAttr("popovertarget", options.id), fallbacks[placement]))
 		.children(options.children)
 }

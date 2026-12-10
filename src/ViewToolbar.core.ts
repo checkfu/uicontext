@@ -3,7 +3,7 @@ import { Schema } from "effect"
 import { Outcome } from "./domain/Outcome.ts"
 import { Can } from "./domain/Permission.ts"
 import { type CompletedWindow, Completion } from "./domain/Completion.ts"
-import { type Condition, type Filter, type FilterOperator, Item, Property, type PropertyKind, SavedView, sameView, type Value, View, ViewInput, ViewLayout, viewOf } from "./domain/Record.ts"
+import { type Condition, type Filter, type FilterOperator, Item, Property, type PropertyKind, SavedView, sameView, type Value, View, ViewInput, ViewLayout, ViewMark, viewOf } from "./domain/Record.ts"
 import { formatDate, formatNumber, optionOf, takesValue, valueKind } from "./domain/RecordQuery.ts"
 
 // What a view toolbar is, on any host: its props and events, the view it shows, and filters in
@@ -260,6 +260,8 @@ export const ViewToolbarEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedRenameView: { view: Schema.String, label: Schema.String },
 	/** share this saved view with everyone (true), or make it the person's own again (false) */
 	RequestedShareView: { view: Schema.String, shared: Schema.Boolean },
+	/** give this saved view another icon or color; pass the marked view back in `views` (`markView` makes it) */
+	RequestedMarkView: { view: Schema.String, mark: ViewMark },
 	/** open the field editor on this field, or on a new one (null) */
 	RequestedEditField: { key: Schema.NullOr(Schema.String) },
 	/** make the shown view this page's default; pass it back as `defaultView` */
