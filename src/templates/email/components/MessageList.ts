@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Avatar } from "../../../Avatar.ts"
 import { sx } from "../../../Sx.ts"
 import { tint } from "../../../tints.stylex.ts"
-import { color, corner, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { displayName, firstName, isMe, type Label, type ThreadSummary } from "../domain/Mail.ts"
 import { laterTime, listTime } from "./format.ts"
 import { linkMarker, rowMarker } from "./mail.stylex.ts"
@@ -22,20 +22,24 @@ export const MailRow = Html.ref("Mail.row", "a")
 
 const touch = "@media (hover: none) and (pointer: coarse)"
 const styles = stylex.create({
-	group: { position: "sticky", top: 0, zIndex: 2, margin: 0, paddingBlock: space.xs, paddingInline: space.lg, fontSize: font.xs, fontWeight: weight.semibold, color: color.faint,
-		backgroundColor: color.panel, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	row: { position: "relative", overflow: "hidden", borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, contentVisibility: "auto", containIntrinsicBlockSize: "auto 88px" },
+	// a day's rows sit under a filled band, as the tracker groups its rows; no lines between rows
+	group: { position: "sticky", top: 0, zIndex: 2, display: "flex", alignItems: "center", minHeight: density.row, boxSizing: "border-box", marginBlock: space.xxs, marginInline: space.sm, paddingInline: space.md,
+		borderRadius: corner.control, fontSize: font.sm, fontWeight: weight.medium, color: color.fg, backgroundColor: color.raised },
+	row: { position: "relative", overflow: "hidden", marginInline: space.sm, borderRadius: corner.control, contentVisibility: "auto", containIntrinsicBlockSize: "auto 88px" },
 	// what shows under a row as it's swiped: snooze on the start side, archive on the end
 	under: { position: "absolute", inset: 0, display: "grid", gridTemplateColumns: "1fr 1fr", color: color.accentFg, fontSize: font.sm, fontWeight: weight.semibold },
 	underSnooze: { display: "flex", alignItems: "center", gap: space.sm, paddingInlineStart: space.xl, backgroundColor: color.caution },
 	underArchive: { display: "flex", alignItems: "center", justifyContent: "end", gap: space.sm, paddingInlineEnd: space.xl, backgroundColor: color.success },
 	face: { position: "relative", display: "grid", gridTemplateColumns: "36px minmax(0, 1fr) 32px", columnGap: space.md, alignItems: "start",
-		paddingBlock: space.md, paddingInlineStart: space.lg, paddingInlineEnd: space.sm, backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		paddingBlock: space.md, paddingInlineStart: space.md, paddingInlineEnd: space.xs, borderRadius: corner.control,
+		// the band arrives at once and lingers as it leaves
+		backgroundColor: { default: color.panel, ":active": color.pressed, ["@media (hover: hover) and (pointer: fine)"]: { default: color.panel, ":hover": color.hover, ":active": color.pressed } },
 		touchAction: "pan-y", outline: { default: "none", [stylex.when.descendant(":focus-visible", linkMarker)]: `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})`,
-		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease },
+		transitionProperty: "background-color", transitionDuration: { default: motion.hover, ["@media (hover: hover) and (pointer: fine)"]: { default: motion.hover, ":hover": "0s" } }, transitionTimingFunction: motion.ease },
 	cursor: { boxShadow: `inset 2px 0 0 ${color.fg}` },
 	current: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
-	picked: { backgroundColor: { default: `color-mix(in srgb, ${color.info} 9%, ${color.panel})`, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.info} 13%, ${color.panel})` } } },
+	// ticked rows wear the accent wash, a touch stronger under the pointer; over the panel, so a swipe's color stays under
+	picked: { backgroundColor: { default: `color-mix(in srgb, ${color.accent} 8%, ${color.panel})`, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.accent} 14%, ${color.panel})` } } },
 	lead: { position: "relative", zIndex: 1, display: "grid", placeItems: "center", width: 36, height: 36 },
 	avatar: { gridRow: "1", gridColumn: "1", opacity: { default: 1, [stylex.when.ancestor(":hover", rowMarker)]: { default: null, "@media (hover: hover) and (pointer: fine)": 0 } }, transitionProperty: "opacity", transitionDuration: motion.fast },
 	avatarHidden: { opacity: 0 },
@@ -43,9 +47,9 @@ const styles = stylex.create({
 		opacity: { default: 0, ":focus-visible": 1, [stylex.when.ancestor(":hover", rowMarker)]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 } },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, transitionProperty: "opacity", transitionDuration: motion.fast },
 	checkShown: { opacity: 1 },
-	box: { display: "grid", placeItems: "center", width: 16, height: 16, borderRadius: `calc(${corner.tag} - 2px)`, boxShadow: `inset 0 0 0 1.5px ${color.controlLine}`, backgroundColor: color.panel, color: color.panel },
+	box: { display: "grid", placeItems: "center", width: 16, height: 16, borderRadius: corner.tag, boxShadow: `inset 0 0 0 1.5px ${color.controlLine}`, backgroundColor: color.panel, color: color.panel },
 	boxOn: { backgroundColor: color.fg, boxShadow: "none" },
-	link: { display: "grid", gap: 3, minWidth: 0, color: color.fg, textDecoration: "none", borderRadius: `calc(${corner.control} - 2px)`,
+	link: { display: "grid", gap: space.xxs, minWidth: 0, color: color.fg, textDecoration: "none", borderRadius: corner.control,
 		outline: "none",
 		// the whole row is the link's target
 		"::after": { content: "''", position: "absolute", inset: 0 } },
@@ -53,9 +57,9 @@ const styles = stylex.create({
 	who: { display: "flex", alignItems: "baseline", gap: space.xs, flexGrow: 1, minWidth: 0 },
 	from: { minWidth: 0, fontSize: font.sm, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	strong: { color: color.fg, fontWeight: `calc(${weight.semibold} + 50)` },
-	countBadge: { flexShrink: 0, fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
+	countBadge: { flexShrink: 0, fontSize: font.meta, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	meta: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0, color: color.faint },
-	time: { fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+	time: { fontSize: font.meta, color: color.faint, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	timeUnread: { color: color.fg, fontWeight: weight.semibold },
 	subject: { fontSize: font.sm, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	subjectUnread: { fontWeight: `calc(${weight.semibold} + 50)` },
@@ -77,10 +81,10 @@ const styles = stylex.create({
 		// only the buttons take presses: a press between them opens the row, as anywhere else on it
 		pointerEvents: "none",
 		transitionProperty: "opacity", transitionDuration: motion.fast, transitionTimingFunction: motion.ease },
-	action: { pointerEvents: { default: "none", [stylex.when.ancestor(":hover", rowMarker)]: { default: null, "@media (hover: hover) and (pointer: fine)": "auto" } }, display: "grid", placeItems: "center", width: 26, height: 22, padding: 0, borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
+	action: { pointerEvents: { default: "none", [stylex.when.ancestor(":hover", rowMarker)]: { default: null, "@media (hover: hover) and (pointer: fine)": "auto" } }, display: "grid", placeItems: "center", width: density.control, height: density.chip, padding: 0, borderWidth: 0, borderRadius: corner.control, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, cursor: "pointer", outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast },
-	mark: { backgroundColor: tint.cautionStrong, color: "inherit", borderRadius: `calc(${corner.tag} - 4px)` },
+	mark: { backgroundColor: tint.cautionStrong, color: "inherit", borderRadius: corner.tag },
 })
 
 export interface RowGroup {

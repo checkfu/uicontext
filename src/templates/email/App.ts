@@ -5,7 +5,6 @@ import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { Button } from "../../Button.ts"
-import { Kbd } from "../../Kbd.ts"
 import { fromMarkdown } from "../../Blocks.ts"
 import { EmptyState } from "../../States.ts"
 import { sx } from "../../Sx.ts"
@@ -167,12 +166,10 @@ const styles = stylex.create({
 	dock: { position: "absolute", insetInlineEnd: space.xl, bottom: 0, zIndex: 20, display: "flex", flexDirection: "row-reverse", alignItems: "end", gap: space.md,
 		maxWidth: `calc(100% - ${space.xl} * 2)`, pointerEvents: "none" },
 	dockNarrow: { insetInline: 0, flexDirection: "column-reverse", alignItems: "stretch", gap: 0, maxWidth: "100%" },
-	compose: { width: "100%", justifyContent: "start", gap: space.sm },
 	// on a phone the sidebar is a drawer, so Compose floats over the list
 	// above the minimized drafts' bars
 	fabRaised: { position: "absolute", insetInlineEnd: space.xl, bottom: `calc(${space.xl} + ${space.xxl} * 2)`, zIndex: 10, height: 48, paddingInline: space.xl, borderRadius: corner.pill, boxShadow: elevation.menu },
 	fab: { position: "absolute", insetInlineEnd: space.xl, bottom: space.xl, zIndex: 10, height: 48, paddingInline: space.xl, borderRadius: corner.pill, boxShadow: elevation.menu },
-	kbd: { marginInlineStart: "auto" },
 })
 
 /** Opens a window for `draft`, or brings its window back if it's already open. */
@@ -347,8 +344,7 @@ export const EmailNoDeps = EmailDef.make({
 					agentId: "email-shell",
 					account: h.props.account ?? { name: me.name, meta: me.email },
 					current,
-					sidebarTop: Button(h, { tone: "primary", style: styles.compose }).attrs({ "aria-keyshortcuts": "c" }).on("click", EmailMessage.ClickedCompose())
-						.children(TemplateIconPencil(h), "Compose", h.span.attrs({ "aria-hidden": "true", ...sx(styles.kbd) }).children(Kbd(h, "c"))),
+					create: { label: "Compose", pressed: EmailMessage.ClickedCompose(), key: "c" },
 					sections: [
 						{ items: systemBoxes.filter((b) => b.id !== "spam" && b.id !== "trash" && b.id !== "all").map((b) => ({ id: b.id, label: b.label, href: href(boxRoute(b.id)), icon: icons[b.id], count: counts[b.id] === 0 ? undefined : counts[b.id] })) },
 						{ label: "More", items: systemBoxes.filter((b) => b.id === "spam" || b.id === "trash" || b.id === "all").map((b) => ({ id: b.id, label: b.label, href: href(boxRoute(b.id)), icon: icons[b.id], count: counts[b.id] === 0 ? undefined : counts[b.id] })) },
