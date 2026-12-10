@@ -520,6 +520,21 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("replies to a project's update, and says what changed since the last one", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* (yield* Router.Router).navigate("/projects/checkout")
+				yield* play.expect(Locator.text("Progress 18% → 31% · 2 more issues done · 3 issues added · Target Jan 15 → Jan 29")).toExist()
+				yield* play.expect(Locator.text("I can take the rounding fix this cycle if Leo reviews it.")).toExist()
+				yield* play.expect(Locator.testId("comment-box-u-checkout-2")).toExist()
+				yield* play.fire(Locator.testId("comment-box-u-checkout-2"), "input", { value: "I'll review it." })
+				yield* play.fire(Locator.testId("post-u-checkout-2"), "press", press)
+				yield* play.expect(Locator.text("I'll review it.")).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("changes a project's blockers", () =>
 		run(
 			Effect.gen(function* () {

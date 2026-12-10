@@ -88765,6 +88765,7 @@
         "checkfu/uicontext/pull-request",
         "checkfu/uicontext/query-view",
         "checkfu/uicontext/radio-group",
+        "checkfu/uicontext/reactions",
         "checkfu/uicontext/record-detail",
         "checkfu/uicontext/record-files",
         "checkfu/uicontext/record-links",
@@ -89279,6 +89280,11 @@
           "path": "src/templates/issue-tracker/components/TriageSuggestions.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/TriageSuggestions.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/components/UpdateTalk.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/UpdateTalk.ts"
         },
         {
           "path": "src/templates/issue-tracker/components/WorkflowStates.ts",
@@ -98789,6 +98795,11 @@
           "path": "src/templates/issue-tracker/native/screens/Triage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Triage.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/native/screens/UpdateTalk.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/UpdateTalk.ts"
         },
         {
           "path": "src/templates/issue-tracker/native/screens/Workflow.ts",

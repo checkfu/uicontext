@@ -40,7 +40,7 @@ import {
 } from "../domain/Issue.ts"
 import { changeTemplates, defaultTemplates, type TemplateChange } from "../domain/Team.ts"
 import { newlyMentioned } from "../rich-text.ts"
-import { activeTeams, blockerChoices, byTarget, changeCycle, people, type Cycle, type CycleChange, cycleName, defaultStates, inTriage, isArchived, isClosed, isDeleted, liveProjects, liveTeams, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, startingTeams, statusCategory, teamOf, defaultLabels, defaultProjectLabels, type ProjectStatus, type ProjectStatusDef, projectStatusProblem, type PutAway, seedProjectStatuses, type Workspace } from "../domain/Workspace.ts"
+import { activeTeams, blockerChoices, projectProgress, projectStatusName, type UpdateChange, byTarget, changeCycle, people, type Cycle, type CycleChange, cycleName, defaultStates, inTriage, isArchived, isClosed, isDeleted, liveProjects, liveTeams, type NewUpdate, type Project, type ProjectDraft, projectProblem, type ProjectUpdate, startingTeams, statusCategory, teamOf, defaultLabels, defaultProjectLabels, type ProjectStatus, type ProjectStatusDef, projectStatusProblem, type PutAway, seedProjectStatuses, type Workspace } from "../domain/Workspace.ts"
 import { changeLabels, keepLabels, type Label, labelChoices, type LabelChange, labelTones } from "../../../domain/Labels.ts"
 import { changeDrafts, type Draft, type DraftSave } from "../../../domain/Drafts.ts"
 import { changeFavorites, type Favorite, type FavoriteChange } from "../../../domain/Favorites.ts"
@@ -139,6 +139,8 @@ export class Issues extends Context.Service<Issues, {
 	/** the cycles and projects */
 	readonly workspace: Effect.Effect<Workspace, Unreachable>
 	readonly postUpdate: (update: NewUpdate) => Effect.Effect<ProjectUpdate, IssueRefused>
+	/** a reply to a project update, a reaction to the update (`comment` null) or to a reply, or a reply taken back */
+	readonly changeUpdate: (project: string, update: string, change: UpdateChange) => Effect.Effect<void, IssueRefused>
 	/** renames a cycle, moves its dates or capacity, or starts or ends it today, by `changeCycle`'s rules */
 	readonly changeCycle: (id: string, change: CycleChange) => Effect.Effect<Cycle, IssueRefused>
 	/** creates a project (`id` null) or changes one, by `projectProblem`'s rules */
@@ -590,9 +592,27 @@ export class Issues extends Context.Service<Issues, {
 				if (body.trim() === "") return yield* new IssueRefused({ reason: "Say how the project is going before you post." })
 				const { projects } = yield* Ref.get(workspace)
 				if (!projects.some((p) => p.id === project)) return yield* new IssueRefused({ reason: "This project no longer exists." })
-				const update: ProjectUpdate = { id: yield* freshId("update"), health, body: body.trim(), author: meActor.id, at: yield* now }
+				// where the project stands now, for the next update's "what changed"
+				const w = yield* Ref.get(workspace)
+				const found = w.projects.find((p) => p.id === project)!
+				const progress = projectProgress(project, yield* Ref.get(issues), yield* states)
+				const snapshot = { done: progress.done, issues: progress.issues, share: progress.share, target: found.target ?? null, status: projectStatusName(found, w.projectStatuses) }
+				const update: ProjectUpdate = { id: yield* freshId("update"), health, body: body.trim(), author: meActor.id, at: yield* now, snapshot }
 				yield* Ref.update(workspace, (w) => ({ ...w, projects: w.projects.map((p) => (p.id === project ? { ...p, updates: [...p.updates, update] } : p)) }))
 				return update
+			})),
+			changeUpdate: (project, update, change) => roundTrip(Effect.gen(function* () {
+				const found = (yield* Ref.get(workspace)).projects.find((p) => p.id === project)?.updates.find((u) => u.id === update)
+				if (found === undefined) return yield* new IssueRefused({ reason: "This update no longer exists." })
+				if (change._tag === "Post" && change.body.trim() === "") return yield* new IssueRefused({ reason: "Write something before you post." })
+				const at = yield* now
+				const id = change._tag === "Post" ? yield* freshId("comment") : ""
+				const changed: ProjectUpdate = change._tag === "Post"
+					? { ...found, comments: [...(found.comments ?? []), { id, actor: meActor, at, body: change.body.trim(), mine: true }] }
+					: change._tag === "Delete" ? { ...found, comments: (found.comments ?? []).filter((c) => c.id !== change.comment) }
+					: change.comment === null ? { ...found, reactions: toggleReaction(found.reactions ?? [], change.emoji, change.on, meActor.name) }
+					: { ...found, comments: (found.comments ?? []).map((c) => (c.id === change.comment ? { ...c, reactions: toggleReaction(c.reactions ?? [], change.emoji, change.on, meActor.name) } : c)) }
+				yield* Ref.update(workspace, (w) => ({ ...w, projects: w.projects.map((p) => (p.id === project ? { ...p, updates: p.updates.map((u) => (u.id === update ? changed : u)) } : p)) }))
 			})),
 			changeCycle: (id, change) => roundTrip(Effect.gen(function* () {
 				const { cycles } = yield* Ref.get(workspace)

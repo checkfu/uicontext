@@ -5,6 +5,7 @@ import { closesLoop } from "../../../domain/Dependency.ts"
 import { Health } from "../../../domain/Goals.ts"
 import { addDays as addIsoDays, type IsoDate } from "../../../dates/DateMath.ts"
 import { Item } from "../../../domain/Record.ts"
+import { Comment, Reaction } from "../../../domain/Comment.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { categoryOf, isClosedCategory, isStartedCategory, WorkflowState } from "../../../domain/Workflow.ts"
 import { labelChoices, LabelSet } from "../../../domain/Labels.ts"
@@ -111,13 +112,28 @@ export { Health }
 export const healthLabel: Record<Health, string> = { onTrack: "On track", atRisk: "At risk", offTrack: "Off track" }
 export const healthColor: Record<Health, string> = { onTrack: "#22c55e", atRisk: "#eab308", offTrack: "#ef4444" }
 
-/** A dated post on a project: how it's going, in the lead's words. */
+/** Where a project stood when an update was posted, so the next one can say what changed. */
+export const UpdateSnapshot = /* @__PURE__ */ Schema.Struct({
+	done: Schema.Number,
+	issues: Schema.Number,
+	/** the share done, 0 to 1, by estimate */
+	share: Schema.Number,
+	target: Schema.NullOr(Schema.String),
+	status: Schema.String,
+})
+export type UpdateSnapshot = typeof UpdateSnapshot.Type
+
+/** A dated post on a project: how it's going, in the lead's words, and what people said back. */
 export const ProjectUpdate = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	health: Health,
 	body: Schema.String,
 	author: Schema.String,
 	at: Schema.String,
+	snapshot: Schema.optional(UpdateSnapshot),
+	reactions: Schema.optional(Schema.Array(Reaction)),
+	/** the replies, one running thread */
+	comments: Schema.optional(Schema.Array(Comment)),
 })
 export type ProjectUpdate = typeof ProjectUpdate.Type
 
@@ -368,6 +384,14 @@ export const activeTeams = (workspace: Pick<Workspace, "teams">): ReadonlyArray<
 
 /** A project update to post. */
 export const NewUpdate = /* @__PURE__ */ Schema.Struct({ project: Schema.String, health: Health, body: Schema.String })
+
+/** What someone does with an update: reply, react to it (`comment` null) or to a reply, or take a reply back. */
+export const UpdateChange = /* @__PURE__ */ Schema.Union([
+	Schema.TaggedStruct("Post", { body: Schema.String }),
+	Schema.TaggedStruct("React", { comment: Schema.NullOr(Schema.String), emoji: Schema.String, on: Schema.Boolean }),
+	Schema.TaggedStruct("Delete", { comment: Schema.String }),
+])
+export type UpdateChange = typeof UpdateChange.Type
 export type NewUpdate = typeof NewUpdate.Type
 
 export const WorkspaceTag = Query.Tag("issue-tracker/workspace")
@@ -485,6 +509,28 @@ export const projectProgress = (project: string, issues: ReadonlyArray<Item>, st
 
 /** The project's health: its latest update's, or none before the first. */
 export const latestUpdate = (project: Project): ProjectUpdate | undefined => project.updates.at(-1)
+
+/**
+ * What changed between two updates, in short lines: "Progress 40% → 55%", "3 more issues done",
+ * "2 issues added", "Target Jan 29 → Feb 12", "Status Planned → In progress". Nothing before the first.
+ */
+export const updateChanges = (before: UpdateSnapshot | undefined, after: UpdateSnapshot | undefined, locale = "en-US"): ReadonlyArray<string> => {
+	if (before === undefined || after === undefined) return []
+	const out: Array<string> = []
+	const pct = (share: number) => `${Math.round(share * 100)}%`
+	if (pct(before.share) !== pct(after.share)) out.push(`Progress ${pct(before.share)} → ${pct(after.share)}`)
+	const done = after.done - before.done
+	if (done > 0) out.push(done === 1 ? "1 more issue done" : `${done} more issues done`)
+	const added = after.issues - before.issues
+	if (added > 0) out.push(added === 1 ? "1 issue added" : `${added} issues added`)
+	if (added < 0) out.push(added === -1 ? "1 issue removed" : `${-added} issues removed`)
+	if (before.target !== after.target) {
+		const day = (iso: string | null) => (iso === null ? "none" : formatTime(`${iso.slice(0, 10)}T12:00:00.000Z`, { locale }, { month: "short", day: "numeric", timeZone: "UTC" }))
+		out.push(`Target ${day(before.target)} → ${day(after.target)}`)
+	}
+	if (before.status !== after.status) out.push(`Status ${before.status} → ${after.status}`)
+	return out
+}
 
 // --- dates in words --------------------------------------------------------------------------------
 
