@@ -15,7 +15,6 @@ import { Button } from "../../../../native/Button.ts"
 import { GroupedRow, GroupedSection } from "../../../../native/GroupedList.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { Composer } from "../../../../native/Composer.ts"
-import { CheckboxGroup } from "../../../../native/CheckboxGroup.ts"
 import { DatePicker } from "../../../../native/DatePicker.ts"
 import { RadioGroup } from "../../../../native/RadioGroup.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
@@ -262,16 +261,9 @@ const Post = Schema.Struct({ message: ChannelMessage, parent: Schema.NullOr(Sche
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.panel },
 	sheet: { gap: t.space.lg },
-	aboutRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
-	endActions: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
-	about: { flex: 1, gap: t.space.xs },
 	detailsRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm, borderBottomWidth: 1, borderColor: t.color.line },
 	detailsTopic: { ...t.type.meta, color: t.color.muted, flex: 1 },
 	detailsCount: { ...t.type.meta, color: t.color.muted },
-	detailsHeading: { ...t.type.meta, color: t.color.fg, fontWeight: t.weight.semibold },
-	member: { ...t.type.body, color: t.color.fg },
-	memberRow: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingVertical: t.space.xs },
-	memberWho: { flex: 1, minWidth: 0 },
 	pressed: { opacity: 0.6 },
 	joinBar: { gap: t.space.sm, alignItems: "center", padding: t.space.lg, borderTopWidth: 1, borderColor: t.color.line },
 	joinText: { ...t.type.meta, color: t.color.muted, textAlign: "center" },
@@ -743,23 +735,16 @@ export const ConversationScreen = Native.component({
 		const d = model.details
 		const levels = [{ value: "all", label: "Every new message" }, { value: "mentions", label: "Mentions only" }, { value: "nothing", label: "Nothing" }]
 		// what a conversation notifies about, and what it pushes to the reader's devices
+		// as inset groups of choices, a check on the one that holds
+		const levelGroup = (key: string, title: string, value: string, options: ReadonlyArray<{ readonly value: string; readonly label: string }>, pick: (value: string) => ConversationScreenMessage) =>
+			h.view.key(key).prop("role", "radiogroup").prop("accessibilityLabel", title).prop("testID", key).children(GroupedSection(h, {
+				title,
+				rows: options.map((o) => GroupedRow(h, { key: o.value, label: o.label, checked: o.value === value, onPress: pick(o.value) })),
+			}))
 		const levelPickers = (notify: NotifyLevel, push: NotifyLevel | null) => [
-			RadioGroup(h, { label: "Notify me about", value: model.notify ?? notify, options: levels, onChange: (value) => ConversationScreenMessage.PickedNotify({ value }), testID: "notify-level" }),
-			RadioGroup(h, {
-				label: "Push notifications", value: (model.push === null ? push : model.push.level) ?? "same",
-				options: [{ value: "same", label: "Same as above" }, ...levels],
-				onChange: (value) => ConversationScreenMessage.PickedPush({ value }),
-				testID: "push-level",
-			}),
+			levelGroup("notify-level", "Notify me about", model.notify ?? notify, levels, (value) => ConversationScreenMessage.PickedNotify({ value })),
+			levelGroup("push-level", "Push notifications", (model.push === null ? push : model.push.level) ?? "same", [{ value: "same", label: "Same as above" }, ...levels], (value) => ConversationScreenMessage.PickedPush({ value })),
 		]
-		// the people in a conversation, the reader first, each with their presence and title
-		const memberRows = (members: ReadonlyArray<Person>, inCall: ReadonlySet<string>) => members.map((p) => h.view.key(p.id).style(s.memberRow).children(
-			Avatar(h, { id: p.id, name: p.name, size: "sm", presence: p.presence, inCall: inCall.has(p.id), decorative: true }),
-			h.view.style(s.memberWho).children(
-				h.text.style(s.member).prop("numberOfLines", 1).children(p.id === me?.id ? `${p.name} (you)` : p.name),
-				p.title !== undefined && h.text.style(s.detailsCount).prop("numberOfLines", 1).children(p.title),
-			),
-		))
 		const membersOf = (c: Conversation) => c.members.flatMap((id) => people.filter((p) => p.id === id))
 			.sort((a, b) => (a.id === me?.id ? -1 : b.id === me?.id ? 1 : a.name.localeCompare(b.name)))
 		const inCallOf = (c: Conversation) => new Set(AsyncResult.isSuccess(h.queries.workspace) && h.queries.workspace.value.call?.conversation === c.id ? h.queries.workspace.value.call.participants.map((p) => p.id) : [])
@@ -822,37 +807,57 @@ export const ConversationScreen = Native.component({
 				open: d !== null && !d.confirmDelete,
 				title: conversationTitle(c),
 				onOpenChange: (open) => (open ? undefined : ConversationScreenMessage.ClosedDetails()),
+				// inset groups, as the system's details sheets are: what it's about, its files, what it
+				// tells the reader, who's in it and who to add, then archive and delete
+				ground: "grouped",
 				children: [h.view.style(s.sheet).children(
-					e === null && h.view.style(s.aboutRow).children(
-						h.view.style(s.about).children(
-							h.text.style(s.detailsTopic).children(c.topic ?? "No topic yet."),
-							c.purpose !== undefined && c.purpose !== "" && h.text.style(s.detailsTopic).children(`Purpose: ${c.purpose}`),
-						),
-						Button(h, { label: "Edit", size: "sm", emphasis: "ghost", onPress: ConversationScreenMessage.PressedEditChannel(), testID: "edit-channel" }),
-					),
+					e === null && GroupedSection(h, { key: "about", rows: [
+						GroupedRow(h, { key: "topic", label: c.topic ?? "No topic yet.", ...(c.purpose !== undefined && c.purpose !== "" ? { detail: `Purpose: ${c.purpose}` } : {}) }),
+						GroupedRow(h, { key: "edit", label: "Edit name, topic and purpose", role: "button", tone: "accent", onPress: ConversationScreenMessage.PressedEditChannel(), testID: "edit-channel" }),
+					] }),
 					edit,
-					Button(h, { label: files === 0 ? "Files" : `Files · ${files}`, emphasis: "outline", icon: Icon(h, "files", 16), onPress: ConversationScreenMessage.PressedFiles(), testID: "channel-files" }),
+					GroupedSection(h, { key: "files", icons: true, rows: [
+						GroupedRow(h, { label: "Files", icon: "files", ...(files === 0 ? {} : { value: String(files) }), onPress: ConversationScreenMessage.PressedFiles(), testID: "channel-files" }),
+					] }),
 					...(e === null ? levelPickers(notify, push) : []),
-					h.text.style(s.detailsHeading).prop("role", "heading").children(formatCount(c.memberCount, "member")),
-					h.view.children(
-						...memberRows(members, inCall),
-						unlisted > 0 && h.text.key("more").style(s.detailsCount).children(`and ${unlisted} more`),
-					),
-					!everyone && others.length > 0 && CheckboxGroup(h, {
-						legend: "Add people",
-						options: others.map((p) => ({ value: p.id, label: p.name, ...(p.title === undefined ? {} : { description: p.title }) })),
-						value: d?.adding ?? [],
-						onChange: (value) => ConversationScreenMessage.PickedNewMembers({ people: value }),
-						testID: "add-people",
+					GroupedSection(h, {
+						key: "members",
+						title: formatCount(c.memberCount, "member"),
+						avatars: true,
+						...(unlisted > 0 ? { note: `and ${unlisted} more` } : {}),
+						rows: members.map((p) => GroupedRow(h, {
+							key: p.id,
+							label: p.id === me?.id ? `${p.name} (you)` : p.name,
+							...(p.title === undefined ? {} : { detail: p.title }),
+							avatar: { id: p.id, name: p.name, presence: p.presence, inCall: inCall.has(p.id) },
+						})),
 					}),
-					!everyone && e === null && h.view.style(s.sheet).children(
-						h.text.style(s.detailsHeading).prop("role", "heading").children("Archive or delete"),
-						h.text.style(s.detailsCount).children("Archiving keeps the history and stops new messages. Deleting removes every message for everyone."),
-						h.view.style(s.endActions).children(
-							Button(h, { label: "Archive channel", size: "sm", emphasis: "outline", disabled: d?.busy === true, onPress: ConversationScreenMessage.PressedArchiveChannel({ archived: true }), testID: "archive-channel" }),
-							Button(h, { label: "Delete channel", size: "sm", emphasis: "outline", tone: "danger", disabled: d?.busy === true, onPress: ConversationScreenMessage.PressedDeleteChannel(), testID: "delete-channel" }),
-						),
-					),
+					// the people to add, each checked as it's picked; Add in the footer adds them
+					!everyone && others.length > 0 && h.view.prop("testID", "add-people").children(GroupedSection(h, {
+						title: "Add people",
+						avatars: true,
+						rows: others.map((p) => {
+							const adding = d?.adding ?? []
+							const on = adding.includes(p.id)
+							return GroupedRow(h, {
+								key: p.id,
+								label: p.name,
+								...(p.title === undefined ? {} : { detail: p.title }),
+								avatar: { id: p.id, name: p.name, presence: p.presence },
+								role: "checkbox",
+								checked: on,
+								onPress: ConversationScreenMessage.PickedNewMembers({ people: on ? adding.filter((id) => id !== p.id) : [...adding, p.id] }),
+							})
+						}),
+					})),
+					!everyone && e === null && GroupedSection(h, {
+						key: "end",
+						note: "Archiving keeps the history and stops new messages. Deleting removes every message for everyone.",
+						rows: [
+							GroupedRow(h, { key: "archive", label: "Archive channel", role: "button", onPress: ConversationScreenMessage.PressedArchiveChannel({ archived: true }), testID: "archive-channel" }),
+							GroupedRow(h, { key: "delete", label: "Delete channel", role: "button", tone: "danger", onPress: ConversationScreenMessage.PressedDeleteChannel(), testID: "delete-channel" }),
+						],
+					}),
 					d?.error != null && h.text.style(s.error).prop("role", "alert").children(d.error),
 				)],
 				footer: e !== null ? h.view.style(s.actions).children(
