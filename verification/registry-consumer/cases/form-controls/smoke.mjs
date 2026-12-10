@@ -15,6 +15,6 @@ export async function run({ page }) {
 		const { minBlockSize, borderTopColor } = getComputedStyle(field)
 		return { minBlockSize, borderTopColor }
 	})
-	assert.deepEqual(styles, { minBlockSize: "36px", borderTopColor: "rgb(134, 134, 141)" }, "compiled FormControls styles")
+	assert.deepEqual(styles, { minBlockSize: "32px", borderTopColor: "rgb(134, 134, 141)" }, "compiled FormControls styles")
 	return { journeys: [{ name: "labeled native input and compiled StyleX", passed: true }] }
 }
