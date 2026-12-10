@@ -316,7 +316,7 @@ export const ProjectPageNoDeps = Html.component({
 						props: {
 							label: `${project.name} issues`, agentId: `issue-tracker-project:${project.id}`, records, fields, view: issueView, shortcuts: issueShortcuts, outcomes: model.outcomes,
 							columns, create: "New issue", locale: localeOf(h, undefined) ?? "en-US",
-							empty: { title: "No issues in this project yet", create: "New issue" },
+							empty: { title: "No issues in this project yet", create: "New issue", art: "statuses" },
 						},
 						onEmit: only({
 							RequestedEdit: (e) => ProjectPageMessage.RequestedEdit(e),

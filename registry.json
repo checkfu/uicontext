@@ -76190,6 +76190,9 @@
       "dependencies": [
         "effect@4.2.1"
       ],
+      "registryDependencies": [
+        "checkfu/uicontext/empty-state"
+      ],
       "files": [
         {
           "path": "LICENSE",

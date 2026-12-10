@@ -286,6 +286,7 @@ export const RecordList = Native.component({
 					: EmptyState(h, {
 							title: props.empty?.title ?? "Nothing here",
 							...(props.empty?.hint === undefined ? {} : { hint: props.empty.hint }),
+							...(props.empty?.art === undefined ? {} : { art: props.empty.art }),
 							...(props.empty?.create === undefined ? {} : { actions: Button(h, { label: props.empty.create, tone: "primary", onPress: RecordListMessage.PressedCreate({}) }) }),
 						}),
 				filteredFooter,
