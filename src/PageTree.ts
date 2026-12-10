@@ -10,7 +10,7 @@ import { Menu, type MenuEntry } from "./Menu.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { showToast, ToastProvider } from "./Toast.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, icon, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { pageRow } from "./pageTree.stylex.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { iconStroke } from "./IconStroke.ts"
@@ -379,7 +379,7 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.sm,
-		height: { default: `calc(${density.row} - 6px)`, "@media (pointer: coarse)": density.row },
+		height: density.navRow,
 		paddingInlineEnd: space.xs,
 		borderRadius: corner.control,
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
@@ -417,7 +417,7 @@ const styles = stylex.create({
 	chevronOpen: { rotate: "90deg" },
 	chevronIcon: { width: 12, height: 12 },
 	icon: { display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, width: 20, fontSize: font.prose, lineHeight: 1 },
-	glyph: { width: 15, height: 15, color: color.faint },
+	glyph: { width: icon.size, height: icon.size, color: color.faint },
 	label: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", color: "inherit", textDecoration: "none" },
 	untitled: { color: color.faint },
 	rename: {

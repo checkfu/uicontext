@@ -238,7 +238,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.md,
 		minWidth: 0,
-		minBlockSize: { default: `calc(${density.row} - 6px)`, "@media (pointer: coarse)": 44 },
+		minBlockSize: density.navRow,
 		paddingInline: space.md,
 		borderRadius: corner.control,
 		color: color.muted,
