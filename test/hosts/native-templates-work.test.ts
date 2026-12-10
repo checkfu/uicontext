@@ -984,6 +984,23 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("compares an issue in triage with the one the search picks before marking it a duplicate", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* (yield* Router.Router).navigate("/triage")
+				yield* play.fire(Locator.testId("triage-duplicate").pipe(Locator.inside(Locator.testId(`triage-actions-${triaged.issue.id}`))), "press", press)
+				yield* play.fire(Locator.testId("triage-merge-search"), "input", { value: "PLT-44" })
+				yield* play.fire(role("button", { name: /^PLT-44 /u }), "press", press)
+				// nothing is merged yet: the two sit side by side
+				yield* play.expect(Locator.text("Duplicate of")).toExist()
+				yield* play.expect(Locator.testId(`triage-${triaged.issue.id}`)).toExist()
+				yield* play.fire(Locator.testId("triage-confirm-duplicate"), "press", press)
+				yield* play.expect(Locator.text(`Merged ${triaged.issue.id} into PLT-44`)).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("accepts an issue in triage, then opens a cycle", () =>
 		run(
 			Effect.gen(function* () {

@@ -460,12 +460,18 @@ export const IssuesPageNoDeps = Html.component({
 						label: "Issues", agentId: `issue-tracker-timeline:${key}`, records: withStart(records), fields, view: shown, colorBy: "status", bar: ["assignee"],
 						from, to, scale: model.scale, today: now.slice(0, 10), outcomes, locale: localeOf(h, undefined) ?? "en-US",
 						dependencies: records.flatMap((i) => (Array.isArray(i.values["blocks"]) ? i.values["blocks"] : []).map((to) => ({ from: i.id, to }))),
+						// a dot past a bar's end drags out a new "blocks"
+						linkable: true,
 						milestones: workspace.projects.flatMap((p) => p.milestones.filter((m) => m.target >= from && m.target <= to).map((m) => ({ id: m.id, label: `${p.name}: ${m.name}`, date: m.target }))),
 					},
 					onEmit: {
 						...common,
 						RequestedRange: ({ from, to }) => IssuesPageMessage.RequestedTimelineRange({ from, to }),
 						RequestedScale: ({ scale }) => IssuesPageMessage.RequestedTimelineScale({ scale }),
+						RequestedDependency: ({ from, to }) => {
+							const blocks = records.find((i) => i.id === from)?.values["blocks"]
+							return IssuesPageMessage.RequestedEdit({ request: `link:${from}:${to}`, item: from, key: "blocks", value: [...(Array.isArray(blocks) ? blocks : []), to] })
+						},
 					},
 				}))
 			}

@@ -24,7 +24,7 @@ import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
 import { statusGlyph, TriageDecision } from "../../domain/Issue.ts"
 import { emptyWorkspace, inTriage, isCanceled, teamIn } from "../../domain/Workspace.ts"
-import type { WorkflowState } from "../../../../domain/Workflow.ts"
+import { stateOf, type WorkflowState } from "../../../../domain/Workflow.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
@@ -62,7 +62,9 @@ export const TriagePageMessage = UiSchema.TaggedEnum({
 	SucceededSnooze: { id: Schema.String, until: Schema.NullOr(Schema.String) },
 	ToggledSnoozed: {},
 	/** 2, or Duplicate: pick the issue it duplicates */
-	RequestedMerge: { id: Schema.String },
+	RequestedMerge: { id: Schema.String, row: Schema.optional(Schema.Boolean) },
+	/** the issue the search picked: compare the two before marking it a duplicate */
+	PickedDuplicate: { of: Schema.String },
 	UpdatedMergeQuery: { query: Schema.String },
 	ClosedMerge: {},
 	SucceededTriage: { id: Schema.String, text: Schema.String },
@@ -82,7 +84,9 @@ const TriagePageModel = Schema.Struct({
 	/** decided here and waiting on the backend: hidden from the queue */
 	handled: Schema.Array(Schema.String),
 	/** the duplicate picker: which issue, what's typed, which match is highlighted */
-	merge: Schema.NullOr(Schema.Struct({ id: Schema.String, query: Schema.String })),
+	merge: Schema.NullOr(Schema.Struct({ id: Schema.String, query: Schema.String, row: Schema.Boolean })),
+	/** an issue and the one it may duplicate, side by side until confirmed */
+	compare: Schema.NullOr(Schema.Struct({ id: Schema.String, of: Schema.String })),
 	/** why a suggestion's answer was refused, by suggestion */
 	notices: Schema.Record(Schema.String, Schema.String),
 	/** the triage window that's open, on which issue, and whether the row's actions opened it */
@@ -190,7 +194,7 @@ export const TriagePageNoDeps = Html.component({
 	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
 	restore: (model) => ({ ...model, handled: [], merge: null, notices: {}, panel: null }),
 }).make({
-	init: () => ({ focus: null, handled: [], merge: null, notices: {}, panel: null, showSnoozed: false }),
+	init: () => ({ focus: null, handled: [], merge: null, compare: null, notices: {}, panel: null, showSnoozed: false }),
 	// the same keys from anywhere on the page, and from the queue when it has focus (a listbox keeps
 	// page keys out, so it answers them itself)
 	subscriptions: ($) => [
@@ -208,7 +212,7 @@ export const TriagePageNoDeps = Html.component({
 			const focus = focusOf($.model, queueOf(AsyncResult.getOrElse($.queries.issues, () => []), $.model.handled, AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).states, $.props.now, $.model.showSnoozed))
 			return focus === undefined ? $.model : $.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id: focus.id } })).pipe(Command.asNoop))
 		},
-		RequestedPanel: ($, { id, panel, row }) => $.evolve({ panel: panel === null ? null : { id, panel, row } }),
+		RequestedPanel: ($, { id, panel, row }) => $.evolve({ panel: panel === null ? null : { id, panel, row }, ...(panel === "duplicate" ? {} : { compare: null }) }),
 		RequestedSnooze: ($, { id, until }) => {
 			const queue = queueOf(AsyncResult.getOrElse($.queries.issues, () => []), $.model.handled, AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).states, $.props.now, $.model.showSnoozed)
 			const at = queue.findIndex((i) => i.id === id)
@@ -225,7 +229,7 @@ export const TriagePageNoDeps = Html.component({
 			if (at < 0) return $.model
 			// the next issue takes focus, or the one above when this was the last
 			const next = queue[at + 1] ?? queue[at - 1]
-			return $.evolve({ handled: (h) => [...h, id], focus: next?.id ?? null, merge: null, panel: null })
+			return $.evolve({ handled: (h) => [...h, id], focus: next?.id ?? null, merge: null, compare: null, panel: null })
 				.run(TriageIssue.make({ id, decision, ...(note === undefined ? {} : { note }) }).pipe(
 					Command.match({
 						onSuccess: () => TriagePageMessage.SucceededTriage({
@@ -236,7 +240,11 @@ export const TriagePageNoDeps = Html.component({
 					Command.afterRefetch("3 seconds"),
 				))
 		},
-		RequestedMerge: ($, { id }) => $.evolve({ merge: { id, query: "" } }),
+		RequestedMerge: ($, { id, row }) => $.evolve({ merge: { id, query: "", row: row ?? false } }),
+		PickedDuplicate: ($, { of }) => {
+			const merge = $.model.merge
+			return merge === null ? $.model : $.evolve({ merge: null, compare: { id: merge.id, of }, panel: { id: merge.id, panel: "duplicate", row: merge.row } })
+		},
 		UpdatedMergeQuery: ($, { query }) => $.evolve({ merge: (m) => (m === null ? m : { ...m, query }) }),
 		ClosedMerge: ($) => $.evolve({ merge: null }),
 		SucceededTriage: ($, { text }) => $.send(ToastProvider, showToast({ id: `triaged:${text}`, title: text, variant: "success", timeout: 2500 })),
@@ -292,18 +300,24 @@ export const TriagePageNoDeps = Html.component({
 		const detail = h.queries.detail
 		const decide = (id: string, decision: TriageDecision) => TriagePageMessage.RequestedDecision({ id, decision })
 		const presets = triagePresets(workspace, now)
+		// the issue a duplicate would merge into, as the compare step shows it
+		const original = (id: string) => {
+			const found = issues.find((i) => i.id === id)
+			return found === undefined ? null : { id, subject: `${found.id} ${found.title}`, meta: stateOf(states, issueValues(found).status)?.name ?? "" }
+		}
 		// the kit's four decisions; the row's copy (narrow pages) takes no page keys, so they fire once
 		const actions = (issue: Item, row: boolean) => TriageActions(h, {
 			key: `triage:${row ? "row" : "side"}:${issue.id}`,
 			props: {
 				subject: `${issue.id} ${issue.title}`, now: minuteOf(now), snoozedUntil: snoozedUntil(issue), presets, shortcuts: !row && model.merge === null,
 				open: model.panel !== null && model.panel.id === issue.id && model.panel.row === row ? model.panel.panel : null,
+				duplicateOf: model.compare?.id === issue.id ? original(model.compare.of) : null,
 			},
 			onEmit: {
 				RequestedPanel: ({ panel }) => TriagePageMessage.RequestedPanel({ id: issue.id, panel, row }),
 				Accepted: ({ note }) => TriagePageMessage.RequestedDecision({ id: issue.id, decision: { _tag: "Accept" }, note }),
 				Declined: ({ note }) => TriagePageMessage.RequestedDecision({ id: issue.id, decision: { _tag: "Decline" }, note }),
-				RequestedDuplicate: () => TriagePageMessage.RequestedMerge({ id: issue.id }),
+				RequestedDuplicate: () => TriagePageMessage.RequestedMerge({ id: issue.id, row }),
 				MarkedDuplicate: ({ of }) => TriagePageMessage.RequestedDecision({ id: issue.id, decision: { _tag: "Merge", into: of } }),
 				Snoozed: ({ until }) => TriagePageMessage.RequestedSnooze({ id: issue.id, until }),
 				Unsnoozed: () => TriagePageMessage.RequestedSnooze({ id: issue.id, until: null }),
@@ -398,7 +412,7 @@ export const TriagePageNoDeps = Html.component({
 						},
 						onEmit: only({
 							Searched: ({ query }) => TriagePageMessage.UpdatedMergeQuery({ query }),
-							Picked: ({ value }) => (model.merge === null ? undefined : decide(model.merge.id, { _tag: "Merge", into: value })),
+							Picked: ({ value }) => (model.merge === null ? undefined : TriagePageMessage.PickedDuplicate({ of: value })),
 						}),
 					}),
 				)]),
