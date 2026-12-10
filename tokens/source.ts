@@ -95,6 +95,20 @@ export const semantic = {
 		brandFg: pair("#ffffff", "#2a0b18"),
 		/** the dimmed page behind a modal, a sheet or a drawer */
 		scrim: pair("#00000066", "#00000066"),
+		// Over a photo or video the frame decides what's behind, not the theme: white marks on a dark
+		// backing read on any frame, in either scheme.
+		/** text, icons and handles drawn over a photo or video */
+		onMedia: pair("#ffffff", "#ffffff"),
+		/** secondary text over a photo or video: a time, a caption's speaker */
+		onMediaMuted: pair("#ffffffcc", "#ffffffcc"),
+		/** the black a photo or video sits on, so its edges disappear */
+		mediaStage: pair("#000000", "#000000"),
+		/** the backing under a label, button or caption over a photo or video */
+		mediaScrim: pair("#00000099", "#00000099"),
+		/** a stronger backing: a caption cue, a held button, the fade under a player's controls */
+		mediaScrimStrong: pair("#000000cc", "#000000cc"),
+		/** a track, a divider or a hover fill over a photo or video */
+		mediaWash: pair("#ffffff33", "#ffffff33"),
 	},
 	// A record's workflow status, as an issue tracker shows it. Record status is data the app defines
 	// (a select field's choices); these are the colors its choices start from. Text-safe: each reads

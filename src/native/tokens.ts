@@ -35,7 +35,7 @@ export interface TypeRole {
 type Of<K extends string, V> = { readonly [P in K]: V }
 
 export interface NativeLanguage {
-	readonly color: Of<"app" | "panel" | "sidebar" | "raised" | "overlay" | "hover" | "selected" | "pressed" | "line" | "lineStrong" | "controlLine" | "fg" | "muted" | "faint" | "accent" | "accentFg" | "accentDeep" | "focusRing" | "danger" | "warning" | "caution" | "info" | "success" | "done" | "neutral" | "agent" | "brand" | "brandFg" | "scrim", Pair>
+	readonly color: Of<"app" | "panel" | "sidebar" | "raised" | "overlay" | "hover" | "selected" | "pressed" | "line" | "lineStrong" | "controlLine" | "fg" | "muted" | "faint" | "accent" | "accentFg" | "accentDeep" | "focusRing" | "danger" | "warning" | "caution" | "info" | "success" | "done" | "neutral" | "agent" | "brand" | "brandFg" | "scrim" | "onMedia" | "onMediaMuted" | "mediaStage" | "mediaScrim" | "mediaScrimStrong" | "mediaWash", Pair>
 	readonly status: Of<"triage" | "backlog" | "todo" | "progress" | "review" | "blocked" | "done" | "canceled", Pair>
 	readonly priority: Of<"urgent" | "high" | "medium" | "low" | "none", Pair>
 	readonly choice: Of<"gray" | "red" | "orange" | "yellow" | "green" | "blue" | "indigo" | "purple", Pair>
@@ -90,6 +90,12 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			brand: ["#7a2248", "#dd90ae"],
 			brandFg: ["#ffffff", "#2a0b18"],
 			scrim: ["#00000066", "#00000066"],
+			onMedia: ["#ffffff", "#ffffff"],
+			onMediaMuted: ["#ffffffcc", "#ffffffcc"],
+			mediaStage: ["#000000", "#000000"],
+			mediaScrim: ["#00000099", "#00000099"],
+			mediaScrimStrong: ["#000000cc", "#000000cc"],
+			mediaWash: ["#ffffff33", "#ffffff33"],
 		},
 		status: {
 			triage: ["#a34a0b", "#fb923c"],
@@ -241,6 +247,12 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			brand: ["#454eb8", "#929aff"],
 			brandFg: ["#ffffff", "#0b0c0f"],
 			scrim: ["#00000066", "#00000066"],
+			onMedia: ["#ffffff", "#ffffff"],
+			onMediaMuted: ["#ffffffcc", "#ffffffcc"],
+			mediaStage: ["#000000", "#000000"],
+			mediaScrim: ["#00000099", "#00000099"],
+			mediaScrimStrong: ["#000000cc", "#000000cc"],
+			mediaWash: ["#ffffff33", "#ffffff33"],
 		},
 		status: {
 			triage: ["#a34a0b", "#fb923c"],
@@ -392,6 +404,12 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			brand: ["#0053c7", "#5197ff"],
 			brandFg: ["#ffffff", "#000000"],
 			scrim: ["#00000066", "#00000066"],
+			onMedia: ["#ffffff", "#ffffff"],
+			onMediaMuted: ["#ffffffcc", "#ffffffcc"],
+			mediaStage: ["#000000", "#000000"],
+			mediaScrim: ["#00000099", "#00000099"],
+			mediaScrimStrong: ["#000000cc", "#000000cc"],
+			mediaWash: ["#ffffff33", "#ffffff33"],
 		},
 		status: {
 			triage: ["#a34a0b", "#fb923c"],
@@ -543,6 +561,12 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			brand: ["#5440d0", "#a59cff"],
 			brandFg: ["#ffffff", "#0b0b0d"],
 			scrim: ["#00000066", "#00000066"],
+			onMedia: ["#ffffff", "#ffffff"],
+			onMediaMuted: ["#ffffffcc", "#ffffffcc"],
+			mediaStage: ["#000000", "#000000"],
+			mediaScrim: ["#00000099", "#00000099"],
+			mediaScrimStrong: ["#000000cc", "#000000cc"],
+			mediaWash: ["#ffffff33", "#ffffff33"],
 		},
 		status: {
 			triage: ["#a34a0b", "#fb923c"],
@@ -694,6 +718,12 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			brand: ["#195aa3", "#84b7eb"],
 			brandFg: ["#ffffff", "#191918"],
 			scrim: ["#00000066", "#00000066"],
+			onMedia: ["#ffffff", "#ffffff"],
+			onMediaMuted: ["#ffffffcc", "#ffffffcc"],
+			mediaStage: ["#000000", "#000000"],
+			mediaScrim: ["#00000099", "#00000099"],
+			mediaScrimStrong: ["#000000cc", "#000000cc"],
+			mediaWash: ["#ffffff33", "#ffffff33"],
 		},
 		status: {
 			triage: ["#a34a0b", "#fb923c"],
@@ -845,6 +875,12 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			brand: ["#8c3b20", "#ecac91"],
 			brandFg: ["#ffffff", "#1f1c18"],
 			scrim: ["#00000066", "#00000066"],
+			onMedia: ["#ffffff", "#ffffff"],
+			onMediaMuted: ["#ffffffcc", "#ffffffcc"],
+			mediaStage: ["#000000", "#000000"],
+			mediaScrim: ["#00000099", "#00000099"],
+			mediaScrimStrong: ["#000000cc", "#000000cc"],
+			mediaWash: ["#ffffff33", "#ffffff33"],
 		},
 		status: {
 			triage: ["#a34a0b", "#fb923c"],
@@ -996,6 +1032,12 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			brand: ["#116641", "#3ecf8e"],
 			brandFg: ["#ffffff", "#0b1f15"],
 			scrim: ["#00000066", "#00000066"],
+			onMedia: ["#ffffff", "#ffffff"],
+			onMediaMuted: ["#ffffffcc", "#ffffffcc"],
+			mediaStage: ["#000000", "#000000"],
+			mediaScrim: ["#00000099", "#00000099"],
+			mediaScrimStrong: ["#000000cc", "#000000cc"],
+			mediaWash: ["#ffffff33", "#ffffff33"],
 		},
 		status: {
 			triage: ["#a34a0b", "#fb923c"],
@@ -1147,6 +1189,12 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			brand: ["#9f262d", "#ff958e"],
 			brandFg: ["#ffffff", "#1d0b0a"],
 			scrim: ["#00000066", "#00000066"],
+			onMedia: ["#ffffff", "#ffffff"],
+			onMediaMuted: ["#ffffffcc", "#ffffffcc"],
+			mediaStage: ["#000000", "#000000"],
+			mediaScrim: ["#00000099", "#00000099"],
+			mediaScrimStrong: ["#000000cc", "#000000cc"],
+			mediaWash: ["#ffffff33", "#ffffff33"],
 		},
 		status: {
 			triage: ["#a34a0b", "#fb923c"],
@@ -1298,6 +1346,12 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			brand: ["#141414", "#ffd21f"],
 			brandFg: ["#ffd21f", "#141414"],
 			scrim: ["#00000066", "#00000066"],
+			onMedia: ["#ffffff", "#ffffff"],
+			onMediaMuted: ["#ffffffcc", "#ffffffcc"],
+			mediaStage: ["#000000", "#000000"],
+			mediaScrim: ["#00000099", "#00000099"],
+			mediaScrimStrong: ["#000000cc", "#000000cc"],
+			mediaWash: ["#ffffff33", "#ffffff33"],
 		},
 		status: {
 			triage: ["#a34a0b", "#fb923c"],
@@ -1449,6 +1503,12 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			brand: ["#7a2248", "#dd90ae"],
 			brandFg: ["#ffffff", "#2a0b18"],
 			scrim: ["#00000066", "#00000066"],
+			onMedia: ["#ffffff", "#ffffff"],
+			onMediaMuted: ["#ffffffcc", "#ffffffcc"],
+			mediaStage: ["#000000", "#000000"],
+			mediaScrim: ["#00000099", "#00000099"],
+			mediaScrimStrong: ["#000000cc", "#000000cc"],
+			mediaWash: ["#ffffff33", "#ffffff33"],
 		},
 		status: {
 			triage: ["#a34a0b", "#fb923c"],

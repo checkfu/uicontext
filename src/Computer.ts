@@ -514,7 +514,7 @@ const previewStyles = stylex.create({
 	blank: { display: "grid", placeItems: "center", height: "100%", color: color.faint, fontSize: font.xs },
 	badge: {
 		position: "absolute", top: space.sm, insetInlineStart: space.sm, display: "inline-flex", alignItems: "center", gap: space.xs,
-		height: 20, paddingInline: space.sm, borderRadius: corner.pill, backgroundColor: "rgb(0 0 0 / 0.62)", color: "#fff",
+		height: 20, paddingInline: space.sm, borderRadius: corner.pill, backgroundColor: color.mediaScrim, color: color.onMedia,
 		fontSize: font.xs, fontWeight: weight.medium,
 	},
 	dot: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: "#4ade80" },

@@ -93,7 +93,7 @@ const styles = themed((t) => ({
 	camera: { position: "absolute", top: 0, start: 0, end: 0, bottom: 0 },
 	cameraTile: { overflow: "hidden", justifyContent: "flex-end", paddingBottom: t.space.sm },
 	cameraFace: { width: 32, height: 32, borderRadius: t.corner.pill, overflow: "hidden" },
-	cameraName: { position: "relative", zIndex: 1, color: "#ffffff", backgroundColor: "rgba(0,0,0,0.45)", borderRadius: t.corner.control, overflow: "hidden", paddingVertical: t.space.xxs },
+	cameraName: { position: "relative", zIndex: 1, color: t.color.onMedia, backgroundColor: t.color.mediaScrim, borderRadius: t.corner.control, overflow: "hidden", paddingVertical: t.space.xxs },
 	stageControls: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: t.space.md },
 } as const))
 

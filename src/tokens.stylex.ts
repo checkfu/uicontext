@@ -34,6 +34,12 @@ export const color = stylex.defineVars({
 	brand: "light-dark(#7a2248, #dd90ae)",
 	brandFg: "light-dark(#ffffff, #2a0b18)",
 	scrim: "light-dark(#00000066, #00000066)",
+	onMedia: "light-dark(#ffffff, #ffffff)",
+	onMediaMuted: "light-dark(#ffffffcc, #ffffffcc)",
+	mediaStage: "light-dark(#000000, #000000)",
+	mediaScrim: "light-dark(#00000099, #00000099)",
+	mediaScrimStrong: "light-dark(#000000cc, #000000cc)",
+	mediaWash: "light-dark(#ffffff33, #ffffff33)",
 })
 
 export const status = stylex.defineVars({

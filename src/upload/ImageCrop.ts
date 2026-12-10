@@ -90,7 +90,7 @@ const styles = stylex.create({
 	stageDisabled: { cursor: "default" },
 	frame: {
 		position: "relative",
-		boxShadow: "0 0 0 100vmax rgb(0 0 0 / 0.58)",
+		boxShadow: `0 0 0 100vmax ${color.mediaScrim}`,
 		zIndex: 1,
 		pointerEvents: "none",
 	},
@@ -140,7 +140,7 @@ const styles = stylex.create({
 		display: "grid",
 		placeItems: "center",
 		padding: space.xl,
-		color: "rgb(255 255 255 / 0.85)",
+		color: color.onMediaMuted,
 		fontSize: font.sm,
 		textAlign: "center",
 	},

@@ -28,7 +28,7 @@ export interface ThemeValues {
 	readonly summary: string
 	readonly signature: Signature
 	readonly scheme: "light" | "dark" | "system"
-	readonly color: { readonly [K in "app" | "panel" | "sidebar" | "raised" | "overlay" | "hover" | "selected" | "pressed" | "line" | "lineStrong" | "controlLine" | "fg" | "muted" | "faint" | "accent" | "accentFg" | "accentDeep" | "focusRing" | "danger" | "warning" | "caution" | "info" | "success" | "done" | "neutral" | "agent" | "brand" | "brandFg" | "scrim"]: ColorPair }
+	readonly color: { readonly [K in "app" | "panel" | "sidebar" | "raised" | "overlay" | "hover" | "selected" | "pressed" | "line" | "lineStrong" | "controlLine" | "fg" | "muted" | "faint" | "accent" | "accentFg" | "accentDeep" | "focusRing" | "danger" | "warning" | "caution" | "info" | "success" | "done" | "neutral" | "agent" | "brand" | "brandFg" | "scrim" | "onMedia" | "onMediaMuted" | "mediaStage" | "mediaScrim" | "mediaScrimStrong" | "mediaWash"]: ColorPair }
 	readonly signal: { readonly [K in "accent" | "onAccent" | "success" | "warning" | "danger" | "info"]: ColorPair }
 	readonly family: { readonly [K in "sans" | "mono" | "serif"]: string }
 	readonly typography: { readonly [K in TypeRoleName]: TypeRoleValue }
@@ -83,6 +83,12 @@ export const defaultTheme: ThemeValues = {
 		brand: { light: "#7a2248", dark: "#dd90ae" },
 		brandFg: { light: "#ffffff", dark: "#2a0b18" },
 		scrim: { light: "#00000066", dark: "#00000066" },
+		onMedia: { light: "#ffffff", dark: "#ffffff" },
+		onMediaMuted: { light: "#ffffffcc", dark: "#ffffffcc" },
+		mediaStage: { light: "#000000", dark: "#000000" },
+		mediaScrim: { light: "#00000099", dark: "#00000099" },
+		mediaScrimStrong: { light: "#000000cc", dark: "#000000cc" },
+		mediaWash: { light: "#ffffff33", dark: "#ffffff33" },
 	},
 	signal: {
 		accent: { light: "#7a2248", dark: "#dd90ae" },
@@ -212,6 +218,12 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			brand: { light: "#454eb8", dark: "#929aff" },
 			brandFg: { light: "#ffffff", dark: "#0b0c0f" },
 			scrim: { light: "#00000066", dark: "#00000066" },
+			onMedia: { light: "#ffffff", dark: "#ffffff" },
+			onMediaMuted: { light: "#ffffffcc", dark: "#ffffffcc" },
+			mediaStage: { light: "#000000", dark: "#000000" },
+			mediaScrim: { light: "#00000099", dark: "#00000099" },
+			mediaScrimStrong: { light: "#000000cc", dark: "#000000cc" },
+			mediaWash: { light: "#ffffff33", dark: "#ffffff33" },
 		},
 		signal: {
 			accent: { light: "#454eb8", dark: "#929aff" },
@@ -342,6 +354,12 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			brand: { light: "#0053c7", dark: "#5197ff" },
 			brandFg: { light: "#ffffff", dark: "#000000" },
 			scrim: { light: "#00000066", dark: "#00000066" },
+			onMedia: { light: "#ffffff", dark: "#ffffff" },
+			onMediaMuted: { light: "#ffffffcc", dark: "#ffffffcc" },
+			mediaStage: { light: "#000000", dark: "#000000" },
+			mediaScrim: { light: "#00000099", dark: "#00000099" },
+			mediaScrimStrong: { light: "#000000cc", dark: "#000000cc" },
+			mediaWash: { light: "#ffffff33", dark: "#ffffff33" },
 		},
 		signal: {
 			accent: { light: "#0053c7", dark: "#5197ff" },
@@ -469,6 +487,12 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			brand: { light: "#5440d0", dark: "#a59cff" },
 			brandFg: { light: "#ffffff", dark: "#0b0b0d" },
 			scrim: { light: "#00000066", dark: "#00000066" },
+			onMedia: { light: "#ffffff", dark: "#ffffff" },
+			onMediaMuted: { light: "#ffffffcc", dark: "#ffffffcc" },
+			mediaStage: { light: "#000000", dark: "#000000" },
+			mediaScrim: { light: "#00000099", dark: "#00000099" },
+			mediaScrimStrong: { light: "#000000cc", dark: "#000000cc" },
+			mediaWash: { light: "#ffffff33", dark: "#ffffff33" },
 		},
 		signal: {
 			accent: { light: "#5440d0", dark: "#a59cff" },
@@ -599,6 +623,12 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			brand: { light: "#195aa3", dark: "#84b7eb" },
 			brandFg: { light: "#ffffff", dark: "#191918" },
 			scrim: { light: "#00000066", dark: "#00000066" },
+			onMedia: { light: "#ffffff", dark: "#ffffff" },
+			onMediaMuted: { light: "#ffffffcc", dark: "#ffffffcc" },
+			mediaStage: { light: "#000000", dark: "#000000" },
+			mediaScrim: { light: "#00000099", dark: "#00000099" },
+			mediaScrimStrong: { light: "#000000cc", dark: "#000000cc" },
+			mediaWash: { light: "#ffffff33", dark: "#ffffff33" },
 		},
 		signal: {
 			accent: { light: "#195aa3", dark: "#84b7eb" },
@@ -729,6 +759,12 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			brand: { light: "#8c3b20", dark: "#ecac91" },
 			brandFg: { light: "#ffffff", dark: "#1f1c18" },
 			scrim: { light: "#00000066", dark: "#00000066" },
+			onMedia: { light: "#ffffff", dark: "#ffffff" },
+			onMediaMuted: { light: "#ffffffcc", dark: "#ffffffcc" },
+			mediaStage: { light: "#000000", dark: "#000000" },
+			mediaScrim: { light: "#00000099", dark: "#00000099" },
+			mediaScrimStrong: { light: "#000000cc", dark: "#000000cc" },
+			mediaWash: { light: "#ffffff33", dark: "#ffffff33" },
 		},
 		signal: {
 			accent: { light: "#8c3b20", dark: "#ecac91" },
@@ -859,6 +895,12 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			brand: { light: "#116641", dark: "#3ecf8e" },
 			brandFg: { light: "#ffffff", dark: "#0b1f15" },
 			scrim: { light: "#00000066", dark: "#00000066" },
+			onMedia: { light: "#ffffff", dark: "#ffffff" },
+			onMediaMuted: { light: "#ffffffcc", dark: "#ffffffcc" },
+			mediaStage: { light: "#000000", dark: "#000000" },
+			mediaScrim: { light: "#00000099", dark: "#00000099" },
+			mediaScrimStrong: { light: "#000000cc", dark: "#000000cc" },
+			mediaWash: { light: "#ffffff33", dark: "#ffffff33" },
 		},
 		signal: {
 			accent: { light: "#116641", dark: "#3ecf8e" },
@@ -986,6 +1028,12 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			brand: { light: "#9f262d", dark: "#ff958e" },
 			brandFg: { light: "#ffffff", dark: "#1d0b0a" },
 			scrim: { light: "#00000066", dark: "#00000066" },
+			onMedia: { light: "#ffffff", dark: "#ffffff" },
+			onMediaMuted: { light: "#ffffffcc", dark: "#ffffffcc" },
+			mediaStage: { light: "#000000", dark: "#000000" },
+			mediaScrim: { light: "#00000099", dark: "#00000099" },
+			mediaScrimStrong: { light: "#000000cc", dark: "#000000cc" },
+			mediaWash: { light: "#ffffff33", dark: "#ffffff33" },
 		},
 		signal: {
 			accent: { light: "#9f262d", dark: "#ff958e" },
@@ -1116,6 +1164,12 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			brand: { light: "#141414", dark: "#ffd21f" },
 			brandFg: { light: "#ffd21f", dark: "#141414" },
 			scrim: { light: "#00000066", dark: "#00000066" },
+			onMedia: { light: "#ffffff", dark: "#ffffff" },
+			onMediaMuted: { light: "#ffffffcc", dark: "#ffffffcc" },
+			mediaStage: { light: "#000000", dark: "#000000" },
+			mediaScrim: { light: "#00000099", dark: "#00000099" },
+			mediaScrimStrong: { light: "#000000cc", dark: "#000000cc" },
+			mediaWash: { light: "#ffffff33", dark: "#ffffff33" },
 		},
 		signal: {
 			accent: { light: "#ffd21f", dark: "#ffd21f" },
@@ -1246,6 +1300,12 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			brand: { light: "#7a2248", dark: "#dd90ae" },
 			brandFg: { light: "#ffffff", dark: "#2a0b18" },
 			scrim: { light: "#00000066", dark: "#00000066" },
+			onMedia: { light: "#ffffff", dark: "#ffffff" },
+			onMediaMuted: { light: "#ffffffcc", dark: "#ffffffcc" },
+			mediaStage: { light: "#000000", dark: "#000000" },
+			mediaScrim: { light: "#00000099", dark: "#00000099" },
+			mediaScrimStrong: { light: "#000000cc", dark: "#000000cc" },
+			mediaWash: { light: "#ffffff33", dark: "#ffffff33" },
 		},
 		signal: {
 			accent: { light: "#7a2248", dark: "#dd90ae" },

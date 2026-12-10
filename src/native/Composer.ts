@@ -163,7 +163,7 @@ const styles = themed((t) => ({
 	photoFailed: { borderColor: t.color.danger, opacity: 0.6 },
 	// a round mark on the picture's corner, inside a full touch target
 	photoRemove: { position: "absolute", top: 0, end: 0, width: t.density.control, height: t.density.control, alignItems: "flex-end", padding: t.space.xs },
-	mark: { width: 22, height: 22, borderRadius: t.corner.pill, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.55)" },
+	mark: { width: 22, height: 22, borderRadius: t.corner.pill, alignItems: "center", justifyContent: "center", backgroundColor: t.color.mediaScrim },
 	markPressed: { opacity: 0.7 },
 	photoRetry: { position: "absolute", top: 18, start: 14 },
 	file: { flexDirection: "row", alignItems: "center", gap: t.space.sm, padding: t.space.xs, flexBasis: "100%", borderRadius: t.corner.control, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised },
@@ -325,7 +325,7 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 										.style(s.photoRemove)
 										.prop("role", "button")
 										.prop("accessibilityLabel", t(h, "composer.removeName", { name: file.name }))
-										.children(h.view.style(s.mark).children(Icon(h, "close", { size: 12, color: "#ffffff" }))),
+										.children(h.view.style(s.mark).children(Icon(h, "close", { size: 12, color: themeOf(h).color.onMedia }))),
 									retry && h.view.style(s.photoRetry).children(retry),
 								)
 							}

@@ -38,6 +38,12 @@ export const colorValues = {
 	brand: { light: "#7a2248", dark: "#dd90ae" },
 	brandFg: { light: "#ffffff", dark: "#2a0b18" },
 	scrim: { light: "#00000066", dark: "#00000066" },
+	onMedia: { light: "#ffffff", dark: "#ffffff" },
+	onMediaMuted: { light: "#ffffffcc", dark: "#ffffffcc" },
+	mediaStage: { light: "#000000", dark: "#000000" },
+	mediaScrim: { light: "#00000099", dark: "#00000099" },
+	mediaScrimStrong: { light: "#000000cc", dark: "#000000cc" },
+	mediaWash: { light: "#ffffff33", dark: "#ffffff33" },
 } as const satisfies Record<string, ColorPair>
 
 /** Each tint in tints.stylex.ts: the color role it mixes over transparent, and how much of it. */
