@@ -23,5 +23,6 @@ export const Review = (h: Html.H<typeof Message.Type>, files: ReadonlyArray<Revi
 			RequestedLayout: ({ layout }) => Message.RequestedLayoutReview({ layout }),
 			RequestedViewed: () => undefined,
 			RequestedOpen: () => undefined,
+			RequestedVerdict: () => undefined,
 		},
 	})

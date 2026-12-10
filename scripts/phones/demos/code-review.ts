@@ -12,6 +12,6 @@ export default padded((h) => DiffReview(h, {
 			},
 		],
 		comments: [{ id: "c1", path: "src/webhooks/send.ts", side: "after", line: 5, body: "Read the limit from config.", author: "Rohan Mehta", state: "draft" }],
-		can: ["comment", "send"],
+		can: ["comment", "verdict"],
 	},
 }))

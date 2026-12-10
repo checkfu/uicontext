@@ -1,7 +1,7 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import * as Native from "@effect/ui-native/Native"
-import { DiffReviewLogic, DiffReviewMessage, drafts, lineKey, refusalOf, sending, threadAt } from "../DiffReview.core.ts"
+import { DiffReviewLogic, DiffReviewMessage, drafts, lineKey, refusalOf, type ReviewVerdict, sending, threadAt, verdictProblem } from "../DiffReview.core.ts"
 import { type DiffLine, diffLines, firstChangedLine, hunks, type ReviewCommentState } from "../domain/Diff.ts"
 import { type CodeToken, type CodeTokenKind, languageOfPath, paintLine, tokenLines } from "../domain/Syntax.ts"
 import { CopyButton } from "./CopyButton.ts"
@@ -33,6 +33,7 @@ const styles = themed((t) => ({
 	root: { gap: t.space.lg },
 	bar: { gap: t.space.md, padding: t.space.lg, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: alpha(t.color.info, 0.4), backgroundColor: alpha(t.color.info, 0.06) },
 	barText: { ...t.type.body, color: t.color.fg },
+	verdict: { gap: t.space.md, padding: t.space.lg, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised },
 	barHint: { color: t.color.muted },
 	refusal: { ...t.type.meta, color: t.color.danger },
 	file: { borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel, overflow: "hidden" },
@@ -237,8 +238,25 @@ export const DiffReview = Native.component(DiffReviewLogic).make({
 			)
 		}
 
+		const lastKey = { approve: "diffReview.youApproved", changes: "diffReview.youAskedForChanges", comment: "diffReview.youCommented" } as const
+		const verdictButton = (v: ReviewVerdict, label: string, look: { readonly tone?: "primary"; readonly emphasis?: "outline" | "ghost" }) =>
+			h.view.style(s.grow).children(Button(h, { label, ...look, disabled: verdictProblem(props, v, model.summary) !== null, ...(v === "approve" ? { busy, busyLabel: t(h, "diffReview.sending") } : {}), onPress: DiffReviewMessage.ClickedVerdict({ verdict: v }), testID: `verdict-${v}` }))
+		const verdict = props.can.includes("verdict")
 		const head = [
-			pending.length > 0 && h.view.style(s.bar).prop("accessibilityLabel", t(h, "diffReview.yourReview")).children(
+			verdict && h.view.style(s.verdict).prop("accessibilityLabel", t(h, "diffReview.yourReview")).children(
+				h.text.style(s.barText).prop("accessibilityLiveRegion", "polite").children(
+					pending.length === 0 ? t(h, "diffReview.noCommentsYet") : t(h, "diffReview.formatcountOnFormatcount", { formatCount: countLabel(h, pending.length, "comment"), formatCount2: countLabel(h, new Set(pending.map((c) => c.path)).size, "file") }),
+					props.verdict !== undefined && h.text.style(s.barHint).children(` · ${t(h, lastKey[props.verdict])}`),
+				),
+				TextField(h, { key: "summary", label: t(h, "diffReview.summary"), hideLabel: true, value: model.summary, multiline: true, placeholder: t(h, "diffReview.summaryHint"), onChange: (text) => DiffReviewMessage.UpdatedSummary({ text }), testID: "review-summary" }),
+				props.own === true && h.text.style(s.barHint).children(t(h, "diffReview.ownChange")),
+				h.view.style(s.buttons).children(
+					verdictButton("comment", t(h, "diffReview.comment"), { emphasis: "ghost" }),
+					verdictButton("changes", t(h, "diffReview.requestChanges"), { emphasis: "outline" }),
+				),
+				verdictButton("approve", t(h, "diffReview.approve"), { tone: "primary" }),
+			),
+			!verdict && pending.length > 0 && h.view.style(s.bar).prop("accessibilityLabel", t(h, "diffReview.yourReview")).children(
 				h.text.style(s.barText).prop("accessibilityLiveRegion", "polite").children(
 					t(h, "diffReview.formatcountOnFormatcount", { formatCount: countLabel(h, pending.length, "comment"), formatCount2: countLabel(h, new Set(pending.map((c) => c.path)).size, "file") }),
 					h.text.style(s.barHint).children(t(h, "diffReview.notSentYet")),

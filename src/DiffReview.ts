@@ -6,10 +6,11 @@ import { buttonStyle, ButtonLabel } from "./Button.ts"
 import { Kbd, KeyHint } from "./Kbd.ts"
 import { sx } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, space, stroke, weight } from "./tokens.stylex.ts"
 import { ChangedFiles, type DiffComment, type DiffSide } from "./Diff.ts"
 import type { ReviewComment, ReviewCommentState } from "./domain/Diff.ts"
-import { type DiffReviewModel, DiffReviewLogic, DiffReviewMessage, type DiffReviewProps, drafts, lineKey, refusalOf, sending, threadAt } from "./DiffReview.core.ts"
+import { type DiffReviewModel, DiffReviewLogic, DiffReviewMessage, type DiffReviewProps, drafts, lineKey, refusalOf, type ReviewVerdict, sending, threadAt, verdictProblem } from "./DiffReview.core.ts"
+import type { DiffReviewMessage as DiffReviewMessageType } from "./DiffReview.core.ts"
 import { countLabel, labels } from "./Locale.ts"
 import { diffReviewLabels } from "./locale/en/diffReview.ts"
 
@@ -24,7 +25,7 @@ const { t } = labels(diffReviewLabels)
 //   DiffReview(h, { props: { id: "ws-4", files, comments, can: ["comment", "send"] },
 //     onEmit: { RequestedAddComment: ..., RequestedDeleteComment: ..., RequestedSend: ..., RequestedLayout: ... } })
 
-export { DiffReviewEvents, DiffReviewLogic, DiffReviewMessage, DiffReviewProps, ReviewComment, ReviewCommentState, ReviewFile } from "./DiffReview.core.ts"
+export { DiffReviewEvents, DiffReviewLogic, DiffReviewMessage, DiffReviewProps, ReviewComment, ReviewCommentState, ReviewFile, ReviewVerdict, verdictProblem } from "./DiffReview.core.ts"
 export type { DiffReviewModel } from "./DiffReview.core.ts"
 
 /** The markers on one file's lines: one per line with comments, quiet once every comment there is done. */
@@ -62,6 +63,15 @@ const DiffReviewAgent = Agent.contract({
 			check: (_m, props, m: { readonly path: string; readonly body: string }) =>
 				!props.files.some((f) => f.path === m.path) ? `${m.path} isn't a changed file.` : m.body.trim() === "" ? "Write the comment." : undefined,
 		},
+		ClickedVerdict: {
+			description: "End the review: approve the change, request changes, or only comment; sends the summary and every draft",
+			consequential: true,
+			enabled: (_m, props) => props.can.includes("verdict"),
+			check: (model: DiffReviewModel, props, m: { readonly verdict: ReviewVerdict }) => {
+				const problem = verdictProblem(props, m.verdict, model.summary)
+				return problem === "own" ? "This is your own change." : problem === "empty" ? "Write a summary or a comment first." : undefined
+			},
+		},
 		ClickedSend: {
 			description: "Send every draft comment to the agent as one review",
 			consequential: false,
@@ -87,6 +97,18 @@ const styles = stylex.create({
 	},
 	barText: { flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.sm, color: color.fg },
 	barHint: { color: color.muted },
+	verdictBar: { display: "flex", flexDirection: "column", gap: space.sm, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.raised },
+	verdictHead: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap", margin: 0, fontSize: font.sm, color: color.fg },
+	verdictTitle: { fontWeight: weight.medium },
+	verdictLast: { marginInlineStart: "auto", fontSize: font.xs, color: color.muted },
+	summary: {
+		boxSizing: "border-box", inlineSize: "100%", minBlockSize: density.field, padding: space.md,
+		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: { default: color.controlLine, ":focus-visible": color.focusRing }, borderRadius: corner.control,
+		backgroundColor: color.panel, color: color.fg, fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, resize: "vertical",
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
+	},
+	verdictRow: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap", justifyContent: "flex-end" },
+	verdictNote: { marginInlineEnd: "auto", fontSize: font.xs, color: color.muted },
 	refusal: { margin: 0, fontSize: font.sm, color: color.danger },
 	thread: { display: "flex", flexDirection: "column", gap: space.md, maxInlineSize: 600 },
 	comment: { display: "flex", flexDirection: "column", gap: space.xs, margin: 0 },
@@ -131,6 +153,35 @@ const styles = stylex.create({
 	hint: { display: { default: "inline-flex", "@media (pointer: coarse)": "none" }, alignItems: "center", gap: space.xs, marginInlineEnd: "auto", fontSize: font.xs, color: color.faint },
 })
 
+const lastKey = { approve: "diffReview.youApproved", changes: "diffReview.youAskedForChanges", comment: "diffReview.youCommented" } as const
+
+/** The bar that ends a review: what's drafted, a summary, and Comment, Request changes or Approve. */
+const VerdictBar = (h: Html.H<DiffReviewMessageType>, props: DiffReviewProps, model: DiffReviewModel) => {
+	const pending = drafts(props)
+	const busy = sending(props)
+	const problem = (v: ReviewVerdict) => verdictProblem(props, v, model.summary)
+	const button = (v: ReviewVerdict, label: string, look: Parameters<typeof buttonStyle>[0]) =>
+		h.button.attrs({ type: "button", "aria-disabled": busy || problem(v) !== null ? "true" : undefined, ...sx(...buttonStyle(look)) })
+			.on("click", DiffReviewMessage.ClickedVerdict({ verdict: v }))
+			.children(label)
+	return h.div.attrs({ role: "region", "aria-label": t(h, "diffReview.yourReview"), ...sx(styles.verdictBar) }).children(
+		h.p.attrs(sx(styles.verdictHead)).children(
+			h.span.attrs(sx(styles.verdictTitle)).children(t(h, "diffReview.yourReview")),
+			h.span.attrs(sx(styles.barHint)).children(pending.length === 0 ? t(h, "diffReview.noCommentsYet") : t(h, "diffReview.formatcountOnFormatcount", { formatCount: countLabel(h, pending.length, "comment"), formatCount2: countLabel(h, new Set(pending.map((c) => c.path)).size, "file") })),
+			props.verdict !== undefined && h.span.attrs(sx(styles.verdictLast)).children(t(h, lastKey[props.verdict])),
+		),
+		h.textarea.attrs({ "aria-label": t(h, "diffReview.summary"), placeholder: t(h, "diffReview.summaryHint"), rows: 2, ...sx(styles.summary) })
+			.value(model.summary)
+			.on("input", ({ value }) => DiffReviewMessage.UpdatedSummary({ text: value })),
+		h.div.attrs(sx(styles.verdictRow)).children(
+			props.own === true && h.span.attrs(sx(styles.verdictNote)).children(t(h, "diffReview.ownChange")),
+			button("comment", t(h, "diffReview.comment"), { size: "sm", emphasis: "ghost" }),
+			button("changes", t(h, "diffReview.requestChanges"), { size: "sm", emphasis: "outline" }),
+			button("approve", busy ? t(h, "diffReview.sending") : t(h, "diffReview.approve"), { size: "sm", tone: "primary" }),
+		),
+	)
+}
+
 const stateWords: Record<ReviewCommentState, string> = { draft: "Draft", sent: "Sent", addressed: "Addressed", resolved: "Resolved" }
 
 export const DiffReview = /* @__PURE__ */ Html.component(DiffReviewLogic).make({
@@ -143,8 +194,10 @@ export const DiffReview = /* @__PURE__ */ Html.component(DiffReviewLogic).make({
 		const refusal = refusalOf(props)
 		const busy = sending(props)
 		const commenting = props.can.includes("comment")
+		const verdict = props.can.includes("verdict")
 		return h.div.attrs(sx(styles.root)).children(
-			pending.length > 0 && h.div.attrs({ role: "region", "aria-label": t(h, "diffReview.yourReview"), ...sx(styles.bar) }).children(
+			verdict && VerdictBar(h, props, model),
+			!verdict && pending.length > 0 && h.div.attrs({ role: "region", "aria-label": t(h, "diffReview.yourReview"), ...sx(styles.bar) }).children(
 				h.p.attrs(sx(styles.barText)).children(
 					t(h, "diffReview.formatcountOnFormatcount", { formatCount: countLabel(h, pending.length, "comment"), formatCount2: countLabel(h, new Set(pending.map((c) => c.path)).size, "file") }),
 					h.span.attrs(sx(styles.barHint)).children(t(h, "diffReview.notSentYet")),
@@ -162,7 +215,7 @@ export const DiffReview = /* @__PURE__ */ Html.component(DiffReviewLogic).make({
 					label: props.label ?? t(h, "diffReview.changes"),
 					files: props.files.map((f) => ({ ...f, comments: markersOf(props.comments, f.path), ...(props.viewed?.[f.path] === undefined ? {} : { viewed: props.viewed[f.path] }) })),
 					layout: props.layout ?? "unified",
-					can: props.can.filter((c) => c !== "send"),
+					can: props.can.filter((c) => c !== "send" && c !== "verdict"),
 					openComment: open,
 				},
 				onEmit: {

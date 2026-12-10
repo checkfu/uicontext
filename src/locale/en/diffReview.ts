@@ -16,4 +16,13 @@ export const diffReviewLabels = {
 	"diffReview.tellTheAgentWhat": "Tell the agent what to change here…",
 	"diffReview.toAdd": " to add",
 	"diffReview.yourReview": "Your review",
+	"diffReview.noCommentsYet": "No comments yet",
+	"diffReview.summary": "Summary",
+	"diffReview.summaryHint": "Sum up your review (needed to request changes without comments)",
+	"diffReview.requestChanges": "Request changes",
+	"diffReview.approve": "Approve",
+	"diffReview.ownChange": "It’s your change: you can only comment.",
+	"diffReview.youApproved": "You approved",
+	"diffReview.youAskedForChanges": "You asked for changes",
+	"diffReview.youCommented": "You commented",
 } as const
