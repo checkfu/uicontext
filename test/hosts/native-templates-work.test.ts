@@ -721,6 +721,20 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("names a project's priority and splits its issues by assignee or label", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/projects/checkout")
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* play.expect(Locator.text("High priority", { exact: false })).toExist()
+				yield* play.expect(role("heading", { name: "Progress" })).toExist()
+				yield* play.expect(role("list", { name: "Assignees" })).toExist()
+				yield* play.fire(Locator.testId("breakdown-label"), "press", press)
+				yield* play.expect(role("list", { name: "Labels" })).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("leaves finished projects out and hides a property, from Display", () =>
 		run(
 			Effect.gen(function* () {

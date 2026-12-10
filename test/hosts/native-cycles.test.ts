@@ -4,16 +4,18 @@ import { Locator, Play } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import type { CycleEntry } from "../../src/domain/Cycle.ts"
-import { CyclePanel, type CyclePanelOptions, CycleSchedule, cycleSay, CycleTimeline, scheduleItems, scheduleNote, withScheduleChoice } from "../../src/native/Cycles.ts"
+import { Breakdown, type BreakdownOptions, CyclePanel, type CyclePanelOptions, CycleSchedule, cycleSay, CycleTimeline, scheduleItems, scheduleNote, withScheduleChoice } from "../../src/native/Cycles.ts"
 import { SettingList } from "../../src/native/SettingList.ts"
 import { themeSource } from "../../src/native/Theme.ts"
-import type { CyclePanelOptions as WebCyclePanelOptions } from "../../src/Cycles.ts"
+import type { BreakdownOptions as WebBreakdownOptions, CyclePanelOptions as WebCyclePanelOptions } from "../../src/Cycles.ts"
 import { type Accepts, parity, role, run } from "./native.ts"
 
 // Cycles on a phone: the timeline opens a cycle on a tap; the panel splits it by person or label.
 
 // the panel takes the browser's options, less its header slot and heading level
 parity<Accepts<Omit<CyclePanelOptions<never>, "width" | "testID">, Omit<WebCyclePanelOptions<never>, "actions" | "headingLevel">>>(true)
+// the breakdown on its own takes the browser's options, less the heading level
+parity<Accepts<BreakdownOptions<never>, Omit<WebBreakdownOptions<never>, "headingLevel">>>(true)
 
 const now = "2026-12-10T15:00:00Z"
 const running: CycleEntry = { id: "c14", number: 14, start: "2026-12-07", end: "2026-12-18", capacity: 20, totals: { scope: 24, started: 6, completed: 9 } }
@@ -50,7 +52,39 @@ const Harness = Native.component({
 		),
 })
 
+const SplitHarness = Native.component({
+	name: "BreakdownHarness",
+	props: Schema.Struct({}),
+	model: Schema.Struct({ split: Schema.NullOr(Schema.String) }),
+	message: Message,
+	reads: { theme: themeSource },
+}).make({
+	init: () => ({ split: null }),
+	update: { Opened: ($) => $.model, Split: ($, { id }) => $.evolve({ split: id }) },
+	view: (h, model) =>
+		h.view.children(Breakdown(h, {
+			title: "Progress",
+			breakdowns: [
+				{ id: "people", label: "People", rows: [{ id: "ines", label: "Ines Varga", done: 1, total: 2 }] },
+				{ id: "labels", label: "Labels", rows: [] },
+			],
+			breakdown: model.split,
+			onBreakdown: (id) => Message.Split({ id }),
+		})),
+})
+
 describe("native cycles", () => {
+	it("splits any body of work on its own, under the caller's title", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(SplitHarness, {})
+				yield* play.expect(role("heading", { name: "Progress" })).toExist()
+				yield* play.expect(Locator.text("50% of 2")).toExist()
+				yield* play.fire(Locator.testId("breakdown-labels"), "press", { x: 0, y: 0 })
+				yield* play.expect(Locator.text("Nothing planned in yet")).toExist()
+			}),
+		))
+
 	it("lists the cycles with their state and scope, and opens one on a tap", () =>
 		run(
 			Effect.gen(function* () {

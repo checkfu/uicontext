@@ -28,11 +28,14 @@ const { t } = labels(cyclesLabels)
 //   (a burn-up, say) through `detail`.
 // - CyclePanel is one cycle beside its records: when it runs, its burn-up while it runs or once it's
 //   done, or its plan before it starts, and how it splits by person, label or anything else.
+// - Breakdown is that split on its own, for any body of work (a project, a release): a row per person
+//   or label with a ring for how much of theirs is done, and tabs between the ways to split it.
 // The app adds up its own records into each cycle's totals (src/domain/Cycle.ts).
 //
 //   CycleTimeline(h, { label: "Cycles", cycles: timelineOrder(entries), now, href: (c) => `/cycles/${c.id}`,
 //     detail: (c) => BurnChart(h, { label: c.name, start: c.start, end: c.end, days, height: 160 }) })
 //   CyclePanel(h, { cycle, now, days, breakdowns, breakdown: model.split, onBreakdown: (id) => Msg.PickedSplit({ id }) })
+//   Breakdown(h, { breakdowns, breakdown: model.split, onBreakdown: (id) => Msg.PickedSplit({ id }), title: "Progress" })
 
 const styles = stylex.create({
 	timeline: { display: "grid", margin: 0, padding: 0, listStyle: "none", minWidth: 0 },
@@ -255,8 +258,6 @@ export const CyclePanel = <M>(h: Html.H<M>, options: CyclePanelOptions<M>) => {
 	const name = cycleTitle(h, cycle)
 	const heading = options.headingLevel === 3 ? h.h3 : h.h2
 	const sub = options.headingLevel === 3 ? h.h4 : h.h3
-	const splits = options.breakdowns ?? []
-	const picked = splits.find((b) => b.id === options.breakdown) ?? splits[0]
 	const stat = (label: string, value: string) =>
 		h.div.attrs(sx(styles.stat)).children(h.dt.attrs(sx(styles.statLabel)).children(label), h.dd.attrs(sx(styles.statValue)).children(value))
 	const plan =
@@ -282,6 +283,44 @@ export const CyclePanel = <M>(h: Html.H<M>, options: CyclePanelOptions<M>) => {
 						...(locale === undefined ? {} : { locale }),
 					}),
 				)
+	return h.div.attrs(sx(styles.panel)).children(
+		h.div.attrs(sx(styles.chips)).children(
+			stateChip(h, state),
+			h.span.attrs({ "aria-label": t(h, "cycles.dates", { start: day(cycle.start, locale), end: day(cycle.end, locale) }), ...sx(styles.chip) }).children(cycleDays(cycle, locale)),
+		),
+		h.div.attrs(sx(styles.head)).children(ring(h, cycle, state), heading.attrs(sx(styles.title)).children(name), options.actions),
+		plan,
+		Breakdown(h, {
+			breakdowns: options.breakdowns ?? [],
+			breakdown: options.breakdown,
+			onBreakdown: options.onBreakdown,
+			headingLevel: options.headingLevel === 3 ? 4 : 3,
+			locale,
+		}),
+	)
+}
+
+export interface BreakdownOptions<M> {
+	/** the ways to split the work; the first shows unless `breakdown` picks another */
+	readonly breakdowns: ReadonlyArray<CycleBreakdown>
+	/** the split shown; the caller keeps it */
+	readonly breakdown?: string | null | undefined
+	readonly onBreakdown?: ((id: string) => M) | undefined
+	/** the section's title: "Breakdown" by default */
+	readonly title?: string | undefined
+	/** the title's level, 3 by default */
+	readonly headingLevel?: 2 | 3 | 4 | undefined
+	readonly locale?: string | undefined
+}
+
+/** How a body of work splits: a row per person, label or priority with how much of it is done. Nothing when there's no split. */
+export const Breakdown = <M>(h: Html.H<M>, options: BreakdownOptions<M>) => {
+	const locale = localeOf(h, options.locale)
+	const splits = options.breakdowns
+	const picked = splits.find((b) => b.id === options.breakdown) ?? splits[0]
+	if (picked === undefined) return null
+	const heading = options.headingLevel === 2 ? h.h2 : options.headingLevel === 4 ? h.h4 : h.h3
+	const title = options.title ?? t(h, "cycles.breakdown")
 	const rows = (split: CycleBreakdown) =>
 		split.rows.length === 0
 			? h.p.attrs(sx(styles.quiet)).children(t(h, "cycles.nothingYet"))
@@ -297,26 +336,17 @@ export const CyclePanel = <M>(h: Html.H<M>, options: CyclePanelOptions<M>) => {
 						),
 					),
 				)
-	return h.div.attrs(sx(styles.panel)).children(
-		h.div.attrs(sx(styles.chips)).children(
-			stateChip(h, state),
-			h.span.attrs({ "aria-label": t(h, "cycles.dates", { start: day(cycle.start, locale), end: day(cycle.end, locale) }), ...sx(styles.chip) }).children(cycleDays(cycle, locale)),
-		),
-		h.div.attrs(sx(styles.head)).children(ring(h, cycle, state), heading.attrs(sx(styles.title)).children(name), options.actions),
-		plan,
-		picked !== undefined &&
-			h.section.attrs(sx(styles.section)).children(
-				sub.attrs(sx(styles.sectionTitle)).children(t(h, "cycles.breakdown")),
-				splits.length === 1 || options.onBreakdown === undefined
-					? rows(picked)
-					: Tabs(h, {
-							label: t(h, "cycles.breakdown"),
-							value: picked.id,
-							items: splits.map((s) => ({ value: s.id, label: s.label })),
-							onChange: options.onBreakdown,
-							panel: (id) => rows(splits.find((s) => s.id === id) ?? picked),
-							panelMode: "shared",
-						}),
-			),
+	return h.section.attrs(sx(styles.section)).children(
+		heading.attrs(sx(styles.sectionTitle)).children(title),
+		splits.length === 1 || options.onBreakdown === undefined
+			? rows(picked)
+			: Tabs(h, {
+					label: title,
+					value: picked.id,
+					items: splits.map((s) => ({ value: s.id, label: s.label })),
+					onChange: options.onBreakdown,
+					panel: (id) => rows(splits.find((s) => s.id === id) ?? picked),
+					panelMode: "shared",
+				}),
 	)
 }

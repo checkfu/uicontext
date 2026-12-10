@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { CyclePanel, CycleTimeline } from "../src/Cycles.ts"
+import { Breakdown, CyclePanel, CycleTimeline } from "../src/Cycles.ts"
 import { type CycleEntry, cycleState, daysBetween, percentOf, shareOf, timelineOrder } from "../src/domain/Cycle.ts"
 import { serverHtml, textOf } from "./kit-harness.ts"
 
@@ -54,6 +54,17 @@ describe("cycles", () => {
 		expect(text).toMatch(/Cycle 14 Progress/u)
 		expect(text).toContain("Ines Varga 45% of 11")
 		expect(html).toContain('role="tab"')
+	})
+
+	it("splits any body of work on its own, under the caller's title, and draws nothing with no split", async () => {
+		const html = await serverHtml((h) =>
+			Breakdown(h, { title: "Progress", headingLevel: 2, breakdowns: [{ id: "people", label: "People", rows: [{ id: "ines", label: "Ines Varga", done: 2, total: 4 }] }] }),
+		)
+		expect(html).toMatch(/<h2[^>]*>Progress<\/h2>/u)
+		expect(textOf(html)).toContain("Ines Varga 50% of 4")
+		// one split needs no tabs
+		expect(html).not.toContain('role="tab"')
+		expect(textOf(await serverHtml((h) => h.div.children("before", Breakdown(h, { breakdowns: [] }), "after")))).toBe("beforeafter")
 	})
 
 	it("plans an upcoming cycle instead: capacity, days to start and scope", async () => {
