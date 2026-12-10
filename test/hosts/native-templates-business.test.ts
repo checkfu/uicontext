@@ -100,7 +100,9 @@ describe("helpdesk on native", () => {
 				yield* play.fire(Locator.testId(`ticket-row-${one!.id}`), "longPress", press)
 				yield* play.fire(Locator.testId(`ticket-row-${two!.id}`), "press", press)
 				yield* play.fire(role("button", { name: "Assign…" }), "press", press)
-				yield* play.fire(role("radio", { name: "Theo Park" }), "press", press)
+				// the team in an inset group, you first
+				yield* play.expect(role("button", { name: `${me.name} (you)` })).toExist()
+				yield* play.fire(role("button", { name: "Theo Park" }), "press", press)
 				yield* play.expect(Locator.text("Assigned 2 tickets to Theo Park")).toExist()
 				yield* play.fire(role("button", { name: /^All open/u }), "press", press)
 				yield* play.fire(Locator.testId(`ticket-row-${one!.id}`), "longPress", press)

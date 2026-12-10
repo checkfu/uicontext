@@ -4,8 +4,8 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { a11yState } from "../../../../native/AccessibilityState.ts"
 import { Avatar } from "../../../../native/Avatar.ts"
+import { GroupedRow, GroupedSection } from "../../../../native/GroupedList.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { GlyphView } from "../../../../native/Glyph.ts"
@@ -74,8 +74,6 @@ const styles = themed((t) => ({
 	checkOn: { backgroundColor: t.color.accent, borderColor: t.color.accent },
 	tools: { paddingHorizontal: t.space.lg, paddingVertical: t.space.md, gap: t.space.md, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	bar: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
-	option: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.xs, borderRadius: t.corner.control, borderCurve: "continuous" },
-	optionLabel: { ...t.type.body, fontSize: t.font.lg, flex: 1, color: t.color.fg },
 	sheetBody: { gap: t.space.md },
 	barText: { ...t.type.meta, color: t.color.fg, fontWeight: t.weight.semibold, flexGrow: 1 },
 	mark: { paddingTop: 2 },
@@ -231,24 +229,21 @@ export const Queue = Native.component({
 				key: "batch",
 				open: batch !== null,
 				title: batch?.mode === "tag" ? `Tag ${many}` : `Assign ${many}`,
+				...(batch?.mode === "assign" ? { ground: "grouped" as const } : {}),
 				onOpenChange: (open) => (open ? undefined : QueueMessage.ClosedBatch()),
 				children: batch === null
 					? null
 					: batch.mode === "assign"
-						? h.view.prop("role", "radiogroup").prop("accessibilityLabel", "Assignee").children(
-							// you first: taking tickets is the usual pick
-							[...team].sort((a, b) => Number(b.id === me.id) - Number(a.id === me.id)).map((agent) =>
-								Pressable(h, { onPress: QueueMessage.PickedAssignee({ id: agent.id }), props: { ...pressFeedback(s.rowPressed) } })
-									.key(agent.id)
-									.style(s.option)
-									.prop("role", "radio")
-									.prop("accessibilityLabel", agent.id === me.id ? `${agent.name} (you)` : agent.name)
-									.prop("accessibilityState", a11yState({ checked: false }))
-									.children(
-										Avatar(h, { id: agent.id, name: agent.name, size: "sm", decorative: true }),
-										h.text.style(s.optionLabel).prop("numberOfLines", 1).children(agent.id === me.id ? `${agent.name} (you)` : agent.name),
-									)),
-						)
+						// people in an inset group, you first: taking tickets is the usual pick, and a press assigns them
+						? GroupedSection(h, { key: "assignee", avatars: true, rows: [...team].sort((a, b) => Number(b.id === me.id) - Number(a.id === me.id)).map((agent) =>
+							GroupedRow(h, {
+								key: agent.id,
+								label: agent.id === me.id ? `${agent.name} (you)` : agent.name,
+								avatar: { id: agent.id, name: agent.name },
+								role: "button",
+								onPress: QueueMessage.PickedAssignee({ id: agent.id }),
+								testID: `assign-${agent.id}`,
+							})) })
 						: h.view.style(s.sheetBody).children(
 							h.text.style(s.preview).children("Each ticket keeps its tags and gets these."),
 							TagInput(h, { key: "tags", props: { label: "Tags", tags: batch.tags, suggestions: knownTags(all, []), placeholder: "Add a tag" }, onEmit: { RequestedChange: ({ tags }) => QueueMessage.ChangedBatchTags({ tags }) } }),
