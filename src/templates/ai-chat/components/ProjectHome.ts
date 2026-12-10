@@ -9,7 +9,7 @@ import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, font, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { ProjectsTag } from "../domain/Chat.ts"
 import { GetProject } from "../queries/GetProject.ts"
@@ -97,7 +97,7 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
-		minHeight: 52,
+		minHeight: density.listRow,
 		paddingInline: space.sm,
 		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
