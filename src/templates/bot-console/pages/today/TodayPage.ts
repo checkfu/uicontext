@@ -1,4 +1,5 @@
 import type { View } from "effect/ui"
+import { EmptyState } from "../../../../States.ts"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { formatTime, relativeTime } from "../../../../domain/Time.ts"
@@ -51,7 +52,6 @@ const styles = stylex.create({
 	live: { color: color.info, fontWeight: weight.medium },
 	when: { flexShrink: 0, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	time: { flexShrink: 0, width: 64, color: color.fg, fontSize: font.sm, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums" },
-	empty: { margin: 0, paddingInline: space.md, paddingBlock: space.sm, color: color.faint, fontSize: font.sm },
 	allClear: { display: "flex", alignItems: "center", gap: space.md, padding: space.lg, borderRadius: corner.card, backgroundColor: color.raised, color: color.muted, fontSize: font.sm },
 	start: { color: color.fg, fontWeight: weight.medium },
 })
@@ -106,7 +106,7 @@ export const TodayPage = <M>(h: Html.H<M>, options: {
 			),
 			bots.length === 0 && h.p.attrs(sx(styles.allClear)).children("You have no bots yet. ", h.a.attrs({ href: newHref(), ...sx(styles.start) }).children("Make one from a sentence")),
 			section("input", "Needs input", options.waiting.length, options.waiting.length === 0
-				? h.p.attrs(sx(styles.empty)).children("Nothing is waiting on your OK.")
+				? EmptyState(h, { title: "Nothing needs your OK", hint: "Bots ask here before they act.", density: "compact" })
 				: h.ul.attrs(sx(styles.rows)).children(options.waiting.map((w) => {
 					const bot = botOf(w.bot)
 					return bot !== undefined && h.li.key(w.entry).children(h.a.attrs({ href: botHref(bot.id), ...sx(styles.row) }).children(
@@ -119,7 +119,7 @@ export const TodayPage = <M>(h: Html.H<M>, options: {
 					))
 				}))),
 			section("review", "Ready for review", unread.length, unread.length === 0
-				? h.p.attrs(sx(styles.empty)).children("You've read every report.")
+				? EmptyState(h, { title: "Every report read", hint: "New reports show here.", density: "compact" })
 				: h.ul.attrs(sx(styles.rows)).children(unread.map((r) => {
 					const bot = botOf(r.bot)!
 					return h.li.key(r.id).children(h.a.attrs({ href: reportHref(bot.id, r.id), ...sx(styles.row) }).children(
@@ -140,7 +140,7 @@ export const TodayPage = <M>(h: Html.H<M>, options: {
 					),
 				))))),
 			section("next", "Up next", next.length, next.length === 0
-				? h.p.attrs(sx(styles.empty)).children("No routines run in the next day.")
+				? EmptyState(h, { title: "Nothing runs in the next day", hint: "Routines show here before they run.", density: "compact" })
 				: h.ul.attrs(sx(styles.rows)).children(next.map(({ routine, bot, at }) =>
 					h.li.key(`${routine.id}-${at}`).children(h.a.attrs({ href: routineHref(bot.id, routine.id), ...sx(styles.row) }).children(
 						h.span.attrs(sx(styles.time)).children(formatTime(at, format, { hour: "numeric", minute: "2-digit" })),

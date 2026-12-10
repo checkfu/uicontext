@@ -330,7 +330,7 @@ export const MemoryList = Native.component({
 			page: h.props.page,
 			lead: "Notes agent steps keep between runs. Delete any that’s wrong or old.",
 			children: all.length === 0
-				? h.text.style(s.note).children("No agent step remembers anything yet. Turn on “Remember across runs” on an agent step.")
+				? EmptyState(h, { title: "Nothing remembered yet", hint: "Turn on “Remember across runs” on an agent step.", density: "compact" })
 				: all.map((memory) => SettingsSection(h, {
 					title: memory.title,
 					description: memory.notes.length === 0 ? "Nothing remembered yet." : `${memory.notes.length} ${memory.notes.length === 1 ? "note" : "notes"} from ${memory.steps.map((x) => x.title).join(", ")}`,
@@ -417,7 +417,7 @@ export const KnowledgeList = Native.component({
 					description: `${files.length} of ${MAX_FILES}. Up to 5 MB each.`,
 					card: false,
 					children: files.length === 0
-						? h.text.style(s.note).children("No files yet. Add one, then pick it on an AI step.")
+						? EmptyState(h, { title: "No files yet", hint: "Add one, then pick it on an AI step.", density: "compact" })
 						: PickedFiles(h, {
 							label: "Your knowledge files",
 							files: files.map((f) => ({ id: f.id, name: f.name, type: "", size: f.size, uri: "" })),

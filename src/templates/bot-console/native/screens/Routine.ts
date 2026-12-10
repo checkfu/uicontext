@@ -303,7 +303,7 @@ export const RoutineScreen = Native.component({
 			),
 			h.text.style(s.heading).prop("role", "heading").children("Runs"),
 			routine.runs.length === 0
-				? h.text.style(s.note).children("No runs yet. Run it now to see what it does.")
+				? EmptyState(h, { title: "No runs yet", hint: "Run it now to see what it does.", density: "compact" })
 				: h.view.style(s.runs).children(routine.runs.slice(0, 20).map((run, i) => {
 					const [word, tone] = statusOf[run.status]
 					const body = [

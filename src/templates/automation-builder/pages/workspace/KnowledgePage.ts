@@ -1,4 +1,5 @@
 import { Command, Component, UiSchema } from "effect/ui"
+import { EmptyState } from "../../../../States.ts"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
@@ -91,7 +92,7 @@ export const KnowledgePageNoDeps = Html.component({
 							}),
 							card: false,
 							children: files.length === 0
-								? h.p.attrs(sx(styles.none)).children("No files yet. Add one above, then pick it on an AI step.")
+								? EmptyState(h, { title: "No files yet", hint: "Add one above, then pick it on an AI step.", density: "compact" })
 								: h.ul.attrs({ "aria-label": "Your knowledge files", ...sx(styles.list) }).children(files.map((file) =>
 									h.li.key(file.id).attrs(sx(styles.row)).children(
 										KindTile(h, file.name),
@@ -114,7 +115,6 @@ export const KnowledgePageNoDeps = Html.component({
 
 const styles = stylex.create({
 	scroll: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", containerType: "inline-size" },
-	none: { margin: 0, color: color.muted },
 	// on a narrow page it takes its own line, kept even while empty, so the list never moves
 	said: { marginInlineStart: "auto", flexBasis: { default: "auto", "@container (max-width: 560px)": "100%" } },
 	list: {

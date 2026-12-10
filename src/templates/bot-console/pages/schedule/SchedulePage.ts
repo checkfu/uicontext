@@ -1,4 +1,5 @@
 import { Command, Component, UiSchema } from "effect/ui"
+import { EmptyState } from "../../../../States.ts"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
@@ -97,7 +98,6 @@ const styles = stylex.create({
 		transitionProperty: "transform", transitionDuration: motion.fast, transform: { default: "none", ":active": `scale(${motion.press})` },
 	},
 	error: { margin: 0, gridColumnStart: "1", gridColumnEnd: "-1", color: color.danger, fontSize: font.sm },
-	empty: { margin: 0, paddingInline: space.md, color: color.faint, fontSize: font.sm },
 })
 
 const SchedulePageProps = Schema.Struct({ bots: Schema.Array(Bot), routines: Schema.Array(Routine), now: Schema.String, sidebarId: Schema.String })
@@ -201,7 +201,7 @@ export const SchedulePageNoDeps = Html.component({
 						h.span.attrs(sx(styles.now, styles.at(percent(through(now))))),
 					),
 					slots.length === 0
-						? h.p.attrs(sx(styles.empty)).children("Nothing runs today.")
+						? EmptyState(h, { title: "Nothing runs today", hint: "Routines due today show here.", density: "compact" })
 						: h.ol.attrs({ "aria-label": "Today's runs", ...sx(styles.agenda) }).children(slots.map((slot) => {
 							const href = slot.run?.report !== undefined ? reportHref(slot.bot.id, slot.run.report) : routineHref(slot.bot.id, slot.routine.id)
 							return h.li.key(slot.key).children(h.a.attrs({ href, ...sx(styles.slot) }).children(
@@ -217,7 +217,7 @@ export const SchedulePageNoDeps = Html.component({
 				),
 				h.section.attrs({ "aria-labelledby": "schedule-all", ...sx(styles.section) }).children(
 					h.h2.attrs({ id: "schedule-all", ...sx(styles.heading) }).children("Every routine", h.span.attrs(sx(styles.sub)).children(`${routines.filter((r) => r.active).length} on`)),
-					routines.length === 0 && h.p.attrs(sx(styles.empty)).children("No routines yet. Ask a bot to do something every morning, and it sets one up."),
+					routines.length === 0 && EmptyState(h, { title: "No routines yet", hint: "Ask a bot to do something every morning, and it sets one up.", density: "compact" }),
 					groups.filter((g) => g.routines.length > 0).map((group) => h.div.key(group.label).attrs(sx(styles.group)).children(
 						h.h3.attrs(sx(styles.groupTitle)).children(group.label),
 						h.ul.attrs(sx(styles.rows)).children(group.routines.map((r) => {

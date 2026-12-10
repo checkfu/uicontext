@@ -1,4 +1,5 @@
 import type { View } from "effect/ui"
+import { EmptyState } from "../../../States.ts"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { formatStamp, relativeTime } from "../../../domain/Time.ts"
@@ -75,7 +76,6 @@ const styles = stylex.create({
 	confirmText: { margin: 0, fontSize: font.sm, lineHeight: 1.5 },
 	confirmActions: { display: "flex", gap: space.sm, flexWrap: "wrap" },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
-	none: { margin: 0, paddingInline: space.sm, color: color.faint, fontSize: font.sm, lineHeight: 1.5 },
 })
 
 export interface ProfileOptions<M> {
@@ -150,7 +150,7 @@ export const ProfilePanel = <M>(h: Html.H<M>, options: ProfileOptions<M>) => {
 				bot.locked === undefined && h.button.attrs({ type: "button", "aria-label": "New routine", title: "New routine", ...sx(styles.iconButton) }).on("click", on.newRoutine).children(FrameIcon(h, "plus", 16)),
 			),
 			routines.length === 0
-				? h.p.attrs(sx(styles.none)).children(bot.locked !== undefined ? "No routines." : `No routines. Ask ${bot.name} to do something every morning, and it sets one up.`)
+				? EmptyState(h, { title: "No routines yet", ...(bot.locked !== undefined ? {} : { hint: `Ask ${bot.name} to do something every morning, and it sets one up.` }), density: "compact" })
 				: h.ul.attrs(sx(styles.rows)).children(routines.map((r) => {
 					const next = nextRunOf(r, now)
 					return h.li.key(r.id).children(h.a.attrs({ href: routineHref(bot.id, r.id), ...sx(styles.row) }).children(
@@ -197,7 +197,7 @@ export const ProfilePanel = <M>(h: Html.H<M>, options: ProfileOptions<M>) => {
 			onOpen: on.openScreen, onTakeOver: on.takeOver, onHandBack: on.handBack, busy: pendingOf(options.control) !== null,
 		})),
 		section("activity", "Recent runs", activity.length === 0
-			? h.p.attrs(sx(styles.none)).children("No runs yet.")
+			? EmptyState(h, { title: "No runs yet", hint: "Each run shows here with what it did.", density: "compact" })
 			: h.ul.attrs(sx(styles.rows)).children(activity.map(({ run, routine }) => {
 				const body = [
 					h.span.attrs({ "aria-hidden": "true", ...sx(styles.status, run.status === "succeeded" ? styles.succeeded : run.status === "failed" ? styles.failed : run.status === "running" ? styles.running : styles.other) }),

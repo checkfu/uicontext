@@ -518,7 +518,7 @@ export const SettingsPageNoDeps = Html.component({
 						h.p.attrs(sx(styles.note)).children("Each is a slash command in every message box: /review sends its prompt, with what you type after it in place of $ARGUMENTS."),
 					),
 					h.div.attrs(sx(styles.card)).children(
-						prompts.length === 0 && h.p.attrs(sx(styles.note)).children("No saved prompts."),
+						prompts.length === 0 && EmptyState(h, { title: "No saved prompts", hint: "Add one to use it as a slash command.", density: "compact" }),
 						prompts.map((p, i) => h.div.key(`prompt-${i}`).attrs({ role: "group", "aria-label": p.name === "" ? "New prompt" : `/${p.name}`, ...sx(styles.prompt) }).children(
 							h.div.attrs(sx(styles.promptHead)).children(
 								h.div.attrs(sx(styles.grow)).children(FormField(h, { id: `prompt-${i}-name`, label: "Command", ...(p.name !== "" && problems[i] != null && problems[i] !== "Write the prompt." ? { error: problems[i]! } : {}) }, (attrs) =>

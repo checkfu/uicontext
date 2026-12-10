@@ -1,4 +1,5 @@
 import { Component, UiSchema } from "effect/ui"
+import { EmptyState } from "../../../../States.ts"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
@@ -64,7 +65,6 @@ const styles = stylex.create({
 	fill: { display: "block", blockSize: "100%", borderRadius: corner.pill, backgroundColor: color.agent },
 	share: (inlineSize: string) => ({ inlineSize }),
 	groups: { display: "grid", gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (max-width: 720px)": "minmax(0, 1fr)" }, gap: space.xxl },
-	empty: { margin: 0, paddingInline: space.md, paddingBlock: space.lg, fontSize: font.sm, color: color.muted },
 })
 
 /** Tokens and spend for one model or repository, with its share of all tokens. */
@@ -111,7 +111,7 @@ export const UsagePageNoDeps = Html.component({
 			h.section.attrs({ "aria-labelledby": id, ...sx(styles.section) }).children(
 				h.h2.attrs({ id, ...sx(styles.label) }).children(title),
 				list.length === 0
-					? h.p.attrs(sx(styles.empty)).children("Nothing spent yet.")
+					? EmptyState(h, { title: "Nothing spent yet", hint: "Spend shows here once an agent works.", density: "compact" })
 					: BarList(h, {
 						label,
 						headings: [title === "Models" ? "Model" : title === "By person" ? "Person" : "Repository", "Cost", "Tokens"],
@@ -160,7 +160,7 @@ export const UsagePageNoDeps = Html.component({
 					}),
 				),
 				rows.length === 0
-					? h.p.attrs(sx(styles.empty)).children("No agent has run yet this month.")
+					? EmptyState(h, { title: "No runs this month", hint: "Each workspace shows here once its agent runs.", density: "compact" })
 					: h.ul.attrs({ "aria-label": `Workspaces by ${model.by}`, ...sx(styles.rows) }).children(rows.map((r) => {
 						const value = model.by === "cost" ? r.cost : r.tokens
 						return h.li.key(r.w.id).attrs(sx(styles.row)).children(

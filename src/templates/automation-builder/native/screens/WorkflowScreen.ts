@@ -1,4 +1,5 @@
 import * as Native from "@effect/ui-native/Native"
+import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -494,7 +495,7 @@ export const WorkflowScreen = Native.component({
 				})),
 				h.text.style(s.section).prop("role", "heading").children("Latest runs"),
 				runs.length === 0
-					? h.text.style({ ...s.note, paddingHorizontal: 20 }).children("No runs yet.")
+					? EmptyState(h, { title: "No runs yet", hint: "Runs show here as the trigger fires.", density: "compact" })
 					: h.view.children(...runs.slice(0, 3).map((run) => h.view.key(run.id).children(Row(h, { title: runMeta(run, h.props.now), end: RunBadge(h, run), onPress: WorkflowMessage.PressedRun({ run: run.id }), label: `${run.statusLabel ?? runWords[run.status]}. ${runMeta(run, h.props.now)}` })))),
 				runs.length > 3 ? Row(h, { title: `All runs (${runs.length})`, onPress: WorkflowMessage.PressedRuns(), testID: "all-runs" }) : null,
 				h.text.style(s.section).prop("role", "heading").children("Steps"),
@@ -544,7 +545,7 @@ export const WorkflowScreen = Native.component({
 								label: "Loading versions",
 								retry: WorkflowMessage.PressedRetry(),
 								ready: (versions) => versions.length === 0
-									? h.view.children(h.text.style(s.note).children("No versions yet. Publish the workflow to make its first."))
+									? EmptyState(h, { title: "No versions yet", hint: "Publish the workflow to make its first version.", density: "compact" })
 									: h.view.style(s.versions).children(
 										// what the draft would publish, then each version's changes from the one before
 										workflow.changed && (() => {
