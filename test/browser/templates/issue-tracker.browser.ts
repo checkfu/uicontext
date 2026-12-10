@@ -30,6 +30,10 @@ const found = <E>(get: () => E | undefined, what: string) =>
 		return element
 	}, { timeout: 8000 })
 
+/** A row's words without its hidden marks: the picker adds a ✓ and the choice's digit. */
+const shownName = (e: Element) =>
+	[...e.childNodes].filter((n) => !(n instanceof Element && n.getAttribute("aria-hidden") === "true")).map((n) => n.textContent ?? "").join("").trim()
+
 describe("issue tracker template", () => {
 	it("says so when the issues can't load, and keeps the sidebar", async () => {
 		const root = start(undefined, true)
@@ -134,7 +138,7 @@ describe("issue tracker template", () => {
 		await until(() => text(root).includes("Pay button stays disabled after a retry"), "the issue loads")
 		expect(text(root)).toContain("Every retry after the first")
 		await userEvent.keyboard("s")
-		const review = await found(() => [...document.querySelectorAll<HTMLElement>('[role="menuitemradio"], [role="option"], [role="menuitem"]')].find((e) => e.textContent?.trim() === "In Review"), "the status picker opens")
+		const review = await found(() => [...document.querySelectorAll<HTMLElement>('[role="menuitemradio"], [role="option"], [role="menuitem"]')].find((e) => shownName(e) === "In Review"), "the status picker opens")
 		await userEvent.click(review)
 		await until(() => (root.querySelector('section[aria-labelledby="issue-WEB-40-activity"]')?.textContent ?? "").includes("In Review"), "the change shows in the history")
 		const status = () => [...root.querySelectorAll("button")].find((b) => b.getAttribute("aria-label")?.startsWith("Status") === true)?.textContent ?? ""
