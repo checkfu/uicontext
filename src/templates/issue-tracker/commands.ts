@@ -13,6 +13,9 @@ import { issueValues } from "./domain/IssueValues.ts"
 // itself, encoded as JSON by its Schema, so a page decodes a run command with `commandOf` and needs no
 // table of its own. A page of choices (`field|status`) isn't a command, and decodes to nothing.
 
+/** The group of commands that act on the open issue: the command menu puts it first there. */
+export const ISSUE_GROUP = "This issue"
+
 /** What a command asks for. */
 export const TrackerCommand = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("go", { route: IssueTrackerRoute }),
@@ -143,7 +146,7 @@ export const issueCommands: (issue: Item, fields: ReadonlyArray<Property>, issue
 		const shortcut = issueShortcuts.find((s) => s.field === key)
 		const current = issue.values[field.key] ?? null
 		const parent = `field|${field.key}`
-		out.push({ id: parent, label: `Change ${field.label.toLowerCase()}…`, group: "This issue", ...(shortcut === undefined ? {} : { shortcut: [shortcut.key.toUpperCase()] }) })
+		out.push({ id: parent, label: `Change ${field.label.toLowerCase()}…`, group: ISSUE_GROUP, ...(shortcut === undefined ? {} : { shortcut: [shortcut.key.toUpperCase()] }) })
 		const many = field.kind === "multiSelect"
 		if (!many && (field.kind === "person" || field.empty !== undefined)) {
 			out.push({ id: idOf({ _tag: "set", key: field.key, value: null }), parent, label: field.empty ?? "None", ...(current === null ? { hint: "Current" } : {}) })
@@ -176,16 +179,16 @@ export const issueCommands: (issue: Item, fields: ReadonlyArray<Property>, issue
 	}
 	const duplicate = issue.values["duplicateOf"]
 	if (typeof duplicate === "string") out.push({ id: idOf({ _tag: "unrelate", key: "duplicateOf", target: duplicate }), label: "Remove duplicate", hint: duplicate, group: "Relations", keywords: ["duplicate", "unmark", "undo"] })
-	if (archive === "archive") out.push({ id: idOf({ _tag: "archive", on: true }), label: "Archive issue", group: "This issue", keywords: ["archive", "hide", "done"] })
-	if (archive === "unarchive") out.push({ id: idOf({ _tag: "archive", on: false }), label: "Unarchive issue", group: "This issue", keywords: ["archive", "restore"] })
+	if (archive === "archive") out.push({ id: idOf({ _tag: "archive", on: true }), label: "Archive issue", group: ISSUE_GROUP, keywords: ["archive", "hide", "done"] })
+	if (archive === "unarchive") out.push({ id: idOf({ _tag: "archive", on: false }), label: "Unarchive issue", group: ISSUE_GROUP, keywords: ["archive", "restore"] })
 	if (!isDeleted(issue)) out.push(
-		{ id: idOf({ _tag: "copy" }), label: "Make a copy", group: "This issue", keywords: ["duplicate", "clone", "copy"] },
-		{ id: idOf({ _tag: "convert" }), label: "Convert to project", group: "This issue", keywords: ["project", "promote", "convert"] },
-		{ id: idOf({ _tag: "history" }), label: "Show description history", group: "This issue", keywords: ["versions", "history", "restore", "description"] },
+		{ id: idOf({ _tag: "copy" }), label: "Make a copy", group: ISSUE_GROUP, keywords: ["duplicate", "clone", "copy"] },
+		{ id: idOf({ _tag: "convert" }), label: "Convert to project", group: ISSUE_GROUP, keywords: ["project", "promote", "convert"] },
+		{ id: idOf({ _tag: "history" }), label: "Show description history", group: ISSUE_GROUP, keywords: ["versions", "history", "restore", "description"] },
 	)
 	out.push(isDeleted(issue)
-		? { id: idOf({ _tag: "delete", on: false }), label: "Restore issue", group: "This issue", keywords: ["undelete", "trash", "restore"] }
-		: { id: idOf({ _tag: "delete", on: true }), label: "Delete issue", group: "This issue", keywords: ["remove", "trash"] })
+		? { id: idOf({ _tag: "delete", on: false }), label: "Restore issue", group: ISSUE_GROUP, keywords: ["undelete", "trash", "restore"] }
+		: { id: idOf({ _tag: "delete", on: true }), label: "Delete issue", group: ISSUE_GROUP, keywords: ["remove", "trash"] })
 	return out
 })
 
