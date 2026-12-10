@@ -52,6 +52,12 @@ export const CommandMenuProps = /* @__PURE__ */ Schema.Struct({
 	 * opens. The app keeps them, from `RequestedCommand`.
 	 */
 	recent: Schema.optional(Schema.Array(Schema.String)),
+	/**
+	 * the group of commands that act on what's focused (a row, the open record, a selection): listed
+	 * first, above Recent, and first while searching too, so the menu opens on them. Name the group
+	 * for the thing: "WEB-12 Fix sign-in", "3 issues".
+	 */
+	focusGroup: Schema.optional(Schema.String),
 })
 export type CommandMenuProps = typeof CommandMenuProps.Type
 
@@ -287,13 +293,27 @@ const RECENT_LIMIT = 5
  * The commands the menu lists now: the page's, or every match from the top level. With no query at
  * the top level, the `recent` commands (ids, latest first) come first under "Recent", and aren't
  * listed again below. While searching, the group with the best match comes first, and within a
- * group the best match leads.
+ * group the best match leads. The `focusGroup`, what acts on the focused thing, leads them all.
  */
 export const shownCommands = (
 	commands: ReadonlyArray<CommandItem>,
 	page: ReadonlyArray<string>,
 	query: string,
 	recent: ReadonlyArray<string> = [],
+	focusGroup?: string,
+): ReadonlyArray<ShownCommand> => {
+	if (focusGroup === undefined) return listed(commands, page, query, recent)
+	// a focused command isn't listed again under Recent
+	const focused = new Set(commands.filter((c) => c.group === focusGroup).map((c) => c.id))
+	const shown = listed(commands, page, query, recent.filter((id) => !focused.has(id)))
+	return [...shown.filter((s) => s.group === focusGroup), ...shown.filter((s) => s.group !== focusGroup)]
+}
+
+const listed = (
+	commands: ReadonlyArray<CommandItem>,
+	page: ReadonlyArray<string>,
+	query: string,
+	recent: ReadonlyArray<string>,
 ): ReadonlyArray<ShownCommand> => {
 	const here = page.at(-1)
 	const searching = query.trim() !== ""
@@ -309,7 +329,7 @@ export const shownCommands = (
 			})
 			.slice(0, RECENT_LIMIT)
 		const taken = new Set(recentShown.map((s) => s.command.id))
-		const rest = shownCommands(commands, page, query).filter((s) => !taken.has(s.command.id))
+		const rest = listed(commands, page, query, []).filter((s) => !taken.has(s.command.id))
 		return [...recentShown, ...rest]
 	}
 	const candidates = searchAll ? commands : commands.filter((c) => c.parent === here)
@@ -345,16 +365,18 @@ type Plan =
 	| { readonly _tag: "Page"; readonly page: ReadonlyArray<string>; readonly active: string | null }
 	| { readonly _tag: "Run" }
 
-const planRun = (commands: ReadonlyArray<CommandItem>, page: ReadonlyArray<string>, id: string): Plan => {
+const planRun = (props: CommandMenuProps, page: ReadonlyArray<string>, id: string): Plan => {
+	const commands = props.commands
 	const command = commands.find((c) => c.id === id)
 	if (command === undefined || command.disabled !== undefined) return { _tag: "Skip" }
 	if (!hasChildren(commands, id)) return { _tag: "Run" }
 	const next = [...page, id]
-	return { _tag: "Page", page: next, active: enabledShown(shownCommands(commands, next, ""))[0]?.command.id ?? null }
+	return { _tag: "Page", page: next, active: enabledShown(shownFor(props, next, ""))[0]?.command.id ?? null }
 }
 
-const shownFor = (props: CommandMenuProps, page: ReadonlyArray<string>, query: string) =>
-	shownCommands(props.commands, page, query, props.recent)
+/** What the menu lists for its props on a page and a query. */
+export const shownFor = (props: CommandMenuProps, page: ReadonlyArray<string>, query: string) =>
+	shownCommands(props.commands, page, query, props.recent, props.focusGroup)
 
 /**
  * The highlighted command: the one the person moved to while it's still listed, else the first that
@@ -430,7 +452,7 @@ export const CommandMenuLogic = CommandMenuDefinition.logic({
 					return move(shown[Math.max(0, index - PAGE_STEP)])
 				case "Enter": {
 					if (active === null) return $.model
-					const plan = planRun($.props.commands, $.model.page, active)
+					const plan = planRun($.props, $.model.page, active)
 					if (plan._tag === "Skip") return $.model
 					return plan._tag === "Page"
 						? $.evolve({ page: plan.page, query: "", active: plan.active })
@@ -451,7 +473,7 @@ export const CommandMenuLogic = CommandMenuDefinition.logic({
 			}
 		},
 		ClickedCommand: ($, { id }) => {
-			const plan = planRun($.props.commands, $.model.page, id)
+			const plan = planRun($.props, $.model.page, id)
 			if (plan._tag === "Skip") return $.model
 			if (plan._tag === "Page") return $.evolve({ page: plan.page, query: "", active: plan.active })
 			// an agent runs a command with the menu closed: nothing to close

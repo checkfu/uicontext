@@ -80,7 +80,7 @@ export const CommandMenu = OpenTui.component(CommandMenuLogic).make({
 					h.text.key("trigger").style({ fg: tone.muted }).children(props.trigger, props.shortcut === false ? "" : "  ctrl+k"),
 			)
 		}
-		const shown = shownCommands(props.commands, model.page, model.query, props.recent)
+		const shown = shownCommands(props.commands, model.page, model.query, props.recent, props.focusGroup)
 		const activeId = activeIn(shown, model.active)
 		const lines = linesOf(shown)
 		const focus = Math.max(0, lines.findIndex((l) => l._tag === "Command" && l.shown.command.id === activeId))

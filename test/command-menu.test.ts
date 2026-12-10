@@ -177,4 +177,21 @@ describe("K-CMD matching", () => {
 		// searching ignores recent and searches everything
 		expect(shownCommands(commands, [], "inbox", ["go-inbox"]).map((c) => c.group)).toEqual(["Navigation"])
 	})
+
+	it("leads with the focused thing's commands, above Recent and while searching", () => {
+		// the focused row's commands come last in the list, but lead the menu
+		const focused: ReadonlyArray<CommandItem> = [
+			...commands,
+			{ id: "copy-link", label: "Copy link", group: "PAY-31 Refund double-charges" },
+			{ id: "focus-status", label: "Change status…", group: "PAY-31 Refund double-charges" },
+		]
+		const opened = shownCommands(focused, [], "", ["go-inbox", "copy-link"], "PAY-31 Refund double-charges")
+		expect(opened.map((c) => c.group).slice(0, 3)).toEqual(["PAY-31 Refund double-charges", "PAY-31 Refund double-charges", RECENT_GROUP])
+		// a focused command isn't listed again under Recent
+		expect(opened.filter((c) => c.command.id === "copy-link")).toHaveLength(1)
+		// while searching, its matches still lead even when another group matches better
+		expect(shownCommands(focused, [], "status", [], "PAY-31 Refund double-charges").map((c) => c.command.id).slice(0, 2)).toEqual(["focus-status", "status"])
+		// no focus group: the order is as before
+		expect(shownCommands(focused, [], "")[0]?.command.id).toBe("status")
+	})
 })
