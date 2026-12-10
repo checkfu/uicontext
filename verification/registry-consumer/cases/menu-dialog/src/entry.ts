@@ -60,6 +60,7 @@ const App = Html.component({
 						? Message.Edited({ stage: value }) : undefined,
 					RequestedAction: () => undefined,
 					RequestedOpen: () => undefined,
+					RequestedNewChoice: () => undefined,
 				},
 			})],
 		}),

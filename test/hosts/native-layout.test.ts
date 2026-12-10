@@ -368,7 +368,7 @@ describe("rounded views on Android", () => {
 	it("keeps a tab's pill as its own view, before it turns current", () =>
 		at(phone, (play) =>
 			Effect.gen(function* () {
-				const pill = Locator.make("pill", (root) => Locator.elements(root).filter((n) => styleOf(n)["borderRadius"] === 16 && styleOf(n)["width"] === 64))
+				const pill = Locator.make("pill", (root) => Locator.elements(root).filter((n) => Number(styleOf(n)["borderRadius"]) > 0 && styleOf(n)["width"] === 64 && styleOf(n)["height"] === 32))
 				yield* play.expect(pill).toExist()
 				const pills = play.root.all(pill)
 				expect(pills.length).toBeGreaterThan(1)
