@@ -510,8 +510,8 @@ describe("List on the server", () => {
 			HtmlServer.renderToHtml(RecordList, props({ records, fields, columns: [{ key: "status" }, { key: "project" }, { key: "milestone" }] })),
 		)
 		// "In Progress" is the longest status, "Checkout redesign" the only project
-		expect(html).toContain("calc(11 * .85ch + 28px)")
-		expect(html).toContain("calc(17 * .85ch + 28px)")
+		expect(html).toContain("calc(11 * .85ch + 36px)")
+		expect(html).toContain("calc(17 * .85ch + 36px)")
 		// no record has a milestone: its slot keeps a target to set one, and no more
 		expect(html).toContain(">Milestone: empty</span>")
 		expect(html).not.toContain("calc(0 * .85ch")
