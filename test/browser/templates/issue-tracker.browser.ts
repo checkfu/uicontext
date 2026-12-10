@@ -34,6 +34,21 @@ const found = <E>(get: () => E | undefined, what: string) =>
 const shownName = (e: Element) =>
 	[...e.childNodes].filter((n) => !(n instanceof Element && n.getAttribute("aria-hidden") === "true")).map((n) => n.textContent ?? "").join("").trim()
 
+// Display's layout tiles: List, Board, Timeline
+const pickLayout = async (root: HTMLElement, name: string) => {
+	await userEvent.click(await find(root, 'button[aria-label^="Display"]'))
+	const tile = await found(() => [...document.querySelectorAll<HTMLElement>('[role="group"][aria-label="Layout"] button')].find((b) => b.textContent?.includes(name)), `the ${name} tile`)
+	await userEvent.click(tile)
+	await until(() => tile.getAttribute("aria-pressed") === "true", `${name} is chosen`)
+	await userEvent.keyboard("{Escape}")
+}
+
+/** Picks `item` from the menu a right click opens on the list's row for `id`. */
+const fromRowMenu = async (root: HTMLElement, id: string, item: string) => {
+	await userEvent.pointer({ keys: "[MouseRight]", target: await find(root, `[role="row"][data-key="r:${id}"]`) })
+	await userEvent.click(await found(() => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((m) => m.textContent?.startsWith(item)), item))
+}
+
 describe("issue tracker template", () => {
 	it("says so when the issues can't load, and keeps the sidebar", async () => {
 		const root = start(undefined, true)
@@ -73,6 +88,37 @@ describe("issue tracker template", () => {
 		await userEvent.click(await found(() => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((m) => m.textContent?.trim() === "Decline"), "Decline"))
 		await until(() => text(root).includes("8 issues to triage"), "declined")
 		expect(text(root)).not.toContain("Export button does nothing in Safari")
+	})
+
+	it("makes a copy of an issue from its row's menu, and opens the copy", async () => {
+		const root = start()
+		await until(() => text(root).includes("Inline errors for expired cards"), "the issues load")
+		await fromRowMenu(root, "WEB-43", "Make a copy")
+		await until(() => (document.body.textContent ?? "").includes("Made a copy: WEB-"), "the copy is announced")
+		await until(() => root.querySelector("h1")?.textContent === "Inline errors for expired cards (copy)", "the copy opens")
+	})
+
+	it("makes a project of an issue from its row's menu, and opens the project", async () => {
+		const root = start()
+		await until(() => text(root).includes("Inline errors for expired cards"), "the issues load")
+		await fromRowMenu(root, "WEB-43", "Convert to project")
+		await until(() => (document.body.textContent ?? "").includes("WEB-43 is now the project Inline errors for expired cards"), "the project is announced")
+		await until(() => root.querySelector("h1")?.textContent === "Inline errors for expired cards", "the project opens")
+	})
+
+	it("draws a new blocking link by dragging a bar's dot onto the next bar", async () => {
+		const root = start()
+		await until(() => text(root).includes("Inline errors for expired cards"), "the issues load")
+		await pickLayout(root, "Timeline")
+		const dots = await found(() => {
+			const all = [...root.querySelectorAll<HTMLElement>("[data-link]")]
+			return all.length >= 2 ? all : undefined
+		}, "two bars with dates")
+		const [from, to] = [dots[0]!, dots[1]!]
+		const bar = () => to.parentElement!.querySelector<HTMLElement>('[aria-roledescription]')!
+		expect(bar().getAttribute("aria-label")).not.toContain("blocked by")
+		await commands.dragBy(`[data-link="${from.dataset["link"]}"]`, 0, to.getBoundingClientRect().top - from.getBoundingClientRect().top, 80)
+		await until(() => bar().getAttribute("aria-label")?.includes("blocked by") === true, "the next bar is blocked by the first")
 	})
 
 	it("takes the focused issue's suggestions with y, and merges a suggested duplicate", async () => {
@@ -408,15 +454,6 @@ describe("issue tracker template: description history", () => {
 })
 
 describe("issue tracker template: projects", () => {
-	// Display's layout tiles: List, Board, Timeline
-	const pickLayout = async (root: HTMLElement, name: string) => {
-		await userEvent.click(await find(root, 'button[aria-label^="Display"]'))
-		const tile = await found(() => [...document.querySelectorAll<HTMLElement>('[role="group"][aria-label="Layout"] button')].find((b) => b.textContent?.includes(name)), `the ${name} tile`)
-		await userEvent.click(tile)
-		await until(() => tile.getAttribute("aria-pressed") === "true", `${name} is chosen`)
-		await userEvent.keyboard("{Escape}")
-	}
-
 	it("switches between the list and the timeline from Display", async () => {
 		const root = start(IssueTrackerRoute.Projects())
 		await until(() => text(root).includes("Checkout redesign"), "the list shows")

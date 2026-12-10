@@ -37,9 +37,9 @@ import { formatTime } from "../../../../domain/Time.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 import { DecideSuggestion, EditIssue, TriageIssue } from "../../writes.ts"
 import { TriageActions } from "../../../../TriageActions.ts"
-import { TriagePanel, triageMenu, triagePicked } from "../../../../TriageActions.core.ts"
+import { TriagePanel, triagePicked } from "../../../../TriageActions.core.ts"
 import { ContextMenu, contextMenuClosed, ContextMenuState } from "../../../../ContextMenu.ts"
-import { isSnoozed, minuteOf, snoozedUntil, triagePresets } from "../../components/triage.ts"
+import { isSnoozed, minuteOf, snoozedUntil, triagePresets, triageRowMenu } from "../../components/triage.ts"
 import { TriageSuggestions } from "../../components/TriageSuggestions.ts"
 import { ListSuggestions } from "../../queries/ListSuggestions.ts"
 import { ColorDot } from "../../../../ColorDot.ts"
@@ -100,8 +100,6 @@ const TriagePageModel = Schema.Struct({
 type TriagePageModel = typeof TriagePageModel.Type
 
 const wide = "@container (min-width: 900px)"
-// the row menu offers the queue's decisions; snoozing needs its window, so it stays in the buttons
-const menuNames = { accept: "Accept", decline: "Decline", duplicate: "Mark as duplicate", snooze: "Snooze" } as const
 const Row = Html.ref("TriagePage.row", "li")
 const silent = () => Component.noop
 
@@ -357,7 +355,7 @@ export const TriagePageNoDeps = Html.component({
 						ContextMenu(h, {
 							state: model.menu,
 							onStateChange: (menu) => TriagePageMessage.ChangedMenu({ menu }),
-							entries: triageMenu({ subject: model.menu.target ?? "", shortcuts: false }, (action) => menuNames[action]),
+							entries: triageRowMenu(model.menu.target ?? ""),
 							// the same decisions as the queue's 1, 2 and 3
 							onSelect: (event, id) => {
 								if (event._tag !== "RequestedPick" || id === null) return undefined

@@ -24,8 +24,9 @@ import { IssueTrackerRoute } from "../../routes.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { DecideSuggestion, EditIssue, TriageIssue } from "../../writes.ts"
 import { TriageActions } from "../../../../native/TriageActions.ts"
-import { TriagePanel } from "../../../../TriageActions.core.ts"
-import { isSnoozed, minuteOf, snoozedUntil, triagePresets } from "../../components/triage.ts"
+import { TriagePanel, triagePicked } from "../../../../TriageActions.core.ts"
+import { ContextMenu, contextMenuClosed, ContextMenuState } from "../../../../native/ContextMenu.ts"
+import { isSnoozed, minuteOf, snoozedUntil, triagePresets, triageRowMenu } from "../../components/triage.ts"
 import { ListSuggestions } from "../../queries/ListSuggestions.ts"
 import { TriageSuggestions } from "../suggestions.ts"
 
@@ -33,7 +34,8 @@ import { TriageSuggestions } from "../suggestions.ts"
 // three answers. Accept moves it to the team's Todo, Duplicate closes it into another issue picked
 // from a sheet, and Decline closes it. A decided issue leaves the queue at once; a refusal puts it
 // back with the reason in a toast. A tap on the title opens the issue. Under each, what the model
-// suggests for it: a likely duplicate to merge into, and values for its fields.
+// suggests for it: a likely duplicate to merge into, and values for its fields. A long press on an
+// issue offers the same decisions in a menu.
 
 const TriageModel = Schema.Struct({
 	/** decided here and waiting on the service: hidden from the queue */
@@ -47,6 +49,8 @@ const TriageModel = Schema.Struct({
 	/** the triage sheet that's open, and on which issue */
 	panel: Schema.NullOr(Schema.Struct({ id: Schema.String, panel: TriagePanel })),
 	showSnoozed: Schema.Boolean,
+	/** the long-press menu, and on which issue */
+	menu: ContextMenuState,
 })
 
 const TriageMessage = UiSchema.TaggedEnum({
@@ -62,6 +66,7 @@ const TriageMessage = UiSchema.TaggedEnum({
 	/** the issue the search picked: compare the two before marking it a duplicate */
 	PickedDuplicate: { of: Schema.String },
 	ClosedMerge: {},
+	ChangedMenu: { menu: ContextMenuState },
 	Succeeded: { text: Schema.String },
 	Failed: { id: Schema.String, reason: Schema.String },
 	DecidedSuggestion: { id: Schema.String, accept: Schema.Boolean, value: Schema.String },
@@ -119,7 +124,7 @@ export const TriageScreen = Native.component({
 	reads: { theme: themeSource },
 	queries: { issues: { query: ListIssues, args: () => ({}) }, suggestions: { query: ListSuggestions, args: () => ({}) }, workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
-	init: () => ({ handled: [], merge: null, compare: null, notices: {}, panel: null, showSnoozed: false }),
+	init: () => ({ handled: [], merge: null, compare: null, notices: {}, panel: null, showSnoozed: false, menu: contextMenuClosed }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadIssues.make()),
 		PressedIssue: ($, { id }) => $.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id } })).pipe(Command.asNoop)),
@@ -131,7 +136,7 @@ export const TriageScreen = Native.component({
 		SucceededSnooze: ($, { id, until }) => $.send(ToastProvider, showToast({ id: `snoozed:${id}`, title: until === null ? `${id} is back in triage` : `Snoozed ${id}` })),
 		PressedSnoozed: ($) => $.evolve({ showSnoozed: (on) => !on }),
 		Decided: ($, { id, decision, note }) =>
-			$.evolve({ handled: (h) => [...h, id], merge: null, compare: null, panel: null }).run(
+			$.evolve({ handled: (h) => [...h, id], merge: null, compare: null, panel: null, menu: contextMenuClosed }).run(
 				TriageIssue.make({ id, decision, ...(note === undefined ? {} : { note }) }).pipe(Command.match({
 					onSuccess: () => TriageMessage.Succeeded({ text: said(id, decision) }),
 					onFailure: (e) => TriageMessage.Failed({ id, reason: e._tag === "IssueRefused" ? e.reason : `${id} is gone.` }),
@@ -150,13 +155,14 @@ export const TriageScreen = Native.component({
 			const issue = AsyncResult.getOrElse($.queries.suggestions, () => []).find((x) => x.id === id)?.issue
 			return $.evolve({ notices: (n) => ({ ...n, [id]: reason }), handled: (h) => h.filter((x) => x !== issue) })
 		},
-		PressedDuplicate: ($, { id }) => $.evolve({ merge: { id, query: "" } }),
+		PressedDuplicate: ($, { id }) => $.evolve({ merge: { id, query: "" }, menu: contextMenuClosed }),
 		PickedDuplicate: ($, { of }) => {
 			const merge = $.model.merge
 			return merge === null ? $.model : $.evolve({ merge: null, compare: { id: merge.id, of }, panel: { id: merge.id, panel: "duplicate" } })
 		},
 		TypedMerge: ($, { query }) => $.evolve({ merge: (m) => (m === null ? m : { ...m, query }) }),
 		ClosedMerge: ($) => $.evolve({ merge: null }),
+		ChangedMenu: ($, { menu }) => $.evolve({ menu }),
 		Succeeded: ($, { text }) => $.send(ToastProvider, showToast({ id: `triaged:${text}`, title: text, variant: "success" })),
 		Failed: ($, { id, reason }) =>
 			$.evolve({ handled: (h) => h.filter((x) => x !== id) })
@@ -185,7 +191,8 @@ export const TriageScreen = Native.component({
 			const team = teamIn(workspace, String(issue.values["team"] ?? ""))
 			const glyph = statusGlyph(states, issue.values["status"])
 			return h.view.key(issue.id).style(s.card).prop("testID", `triage-${issue.id}`).children(
-				Pressable(h, { onPress: TriageMessage.PressedIssue({ id: issue.id }), props: { ...pressFeedback(s.pressed) } })
+				// a long press opens the issue's menu
+				Pressable(h, { onPress: TriageMessage.PressedIssue({ id: issue.id }), onLongPress: TriageMessage.ChangedMenu({ menu: { open: true, target: issue.id, submenu: null } }), props: { ...pressFeedback(s.pressed) } })
 					.prop("role", "button")
 					.prop("accessibilityLabel", `${issue.id} ${issue.title}`)
 					.children(
@@ -224,8 +231,22 @@ export const TriageScreen = Native.component({
 		}
 
 		const merging = model.merge === null ? undefined : issues.find((i) => i.id === model.merge!.id)
-		return h.view.style(s.screen).children(
-			h.scroll.style(s.list).contentContainerStyle(s.content).pipe(pageScroll(h, page)).children(
+		const menuFor = queue.find((i) => i.id === model.menu.target)
+		return h.view.style(s.screen).children(ContextMenu(h, {
+			state: model.menu,
+			fill: true,
+			title: menuFor === undefined ? undefined : `${menuFor.id} ${menuFor.title}`,
+			onStateChange: (menu) => TriageMessage.ChangedMenu({ menu }),
+			entries: triageRowMenu(menuFor === undefined ? "" : `${menuFor.id} ${menuFor.title}`),
+			// the same decisions as the card's buttons, without their note
+			onSelect: (event, id) => {
+				if (event._tag !== "RequestedPick" || id === null) return undefined
+				const picked = triagePicked(event.value)
+				return picked === "duplicate" ? TriageMessage.PressedDuplicate({ id })
+					: picked === "accept" || picked === "decline" ? TriageMessage.Decided({ id, decision: { _tag: picked === "accept" ? "Accept" : "Decline" } })
+					: undefined
+			},
+			view: () => h.scroll.style(s.list).contentContainerStyle(s.content).pipe(pageScroll(h, page)).children(
 				LargeTitle(h, page),
 				h.view.style(s.countRow).children(
 					h.text.style(s.count).prop("role", "status").children(queue.length === 1 ? "1 issue to triage" : `${queue.length} issues to triage`),
@@ -233,6 +254,7 @@ export const TriageScreen = Native.component({
 				),
 				...queue.map((issue, i) => card(issue, i === queue.length - 1)),
 			),
+		}),
 			model.merge !== null && merging !== undefined && h.view.children(Sheet(h, {
 				open: true,
 				title: `${merging.id} duplicates`,
