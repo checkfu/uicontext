@@ -5,7 +5,7 @@ import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { addDays } from "../../../dates/DateMath.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
-import { type Page, pageOf, withPage } from "../../../native/LargeTitle.ts"
+import { headedPage, type Page, pageOf, pastPageTitle, withPage } from "../../../native/LargeTitle.ts"
 import { LayoutProvider, layoutOf, layoutSource, pageWidth, screenTransition } from "../../../native/Layout.ts"
 import { ThemeProvider, themeOf, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
@@ -94,7 +94,14 @@ const DashboardShell = Native.component({
 	model: DashboardModel,
 	message: DashboardMessage,
 	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
-	queries: { notices: { query: ListNotices, args: () => ({}) } },
+	queries: {
+		notices: { query: ListNotices, args: () => ({}) },
+		// the account on top heads its own page; the bar names it as that name scrolls under
+		account: { query: GetCustomer, args: ({ model }) => {
+			const route = model.stack.at(-1)?.route
+			return route?._tag === "Customer" ? { id: route.params.id } : undefined
+		} },
+	},
 }).make({
 	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false }),
 	update: {
@@ -117,9 +124,14 @@ const DashboardShell = Native.component({
 		const width = layout.width > 0 ? pageWidth(layout, themeOf(h).density.sidebar) : 390
 		const unread = AsyncResult.getOrElse(h.queries.notices, () => [] as ReadonlyArray<Notice>).filter((n) => !n.read).length
 		const link = (route: DashboardRoute) => DashboardRoute.print(route)
+		// an account heads its own page: the bar's title waits until that name is under the bar
+		const account = AsyncResult.isSuccess(h.queries.account) ? h.queries.account.value.customer.name : undefined
+		const nameOf = (route: DashboardRoute) => (route._tag === "Customer" ? (account ?? titleOf(route)) : titleOf(route))
+		const headed = (entry: RouterStack.Entry<DashboardRoute>): Page | undefined =>
+			entry.route._tag === "Customer" ? headedPage(entry, nameOf(entry.route), pastPageTitle(themeOf(h), themeOf(h).space.xl)) : undefined
 		// a place at the bottom of the stack draws its large title and scrolls it away
 		const pageFor = (entry: RouterStack.Entry<DashboardRoute>): Page | undefined =>
-			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route), entry.route._tag === "Settings" || entry.route._tag === "SettingsTab" ? "grouped" : undefined) : undefined
+			headed(entry) ?? (entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route), entry.route._tag === "Settings" || entry.route._tag === "SettingsTab" ? "grouped" : undefined) : undefined)
 		const first = model.stack.length === 1 ? model.stack[0] : undefined
 		const places: FrameSection = { items: [
 			{ id: "overview", label: "Overview", href: link(DashboardRoute.Overview()), icon: "chart" },
@@ -140,8 +152,8 @@ const DashboardShell = Native.component({
 					sections: [places, workspace],
 					tabBar: places.items,
 					current: currentLink(top),
-					title: titleOf(top),
-					page: first === undefined ? undefined : pageFor(first),
+					title: nameOf(top),
+					page: first !== undefined ? pageFor(first) : model.stack.length === 0 ? undefined : headed(model.stack.at(-1)!),
 					account: { name: me.name, meta: me.title },
 					navigate: (href) => DashboardMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => DashboardMessage.ChangedDrawer({ open }) },
@@ -155,7 +167,7 @@ const DashboardShell = Native.component({
 								Overview: () => Overview(s, { key: "overview", props: { range, now: model.now, width, ...withPage(page) } }),
 								Customers: () => Customers(s, { key: "customers", props: { ...withPage(page) } }),
 								Billing: () => BillingScreen(s, { key: "billing", props: { ...withPage(page) } }),
-								Customer: ({ params }) => CustomerScreen(s, { key: `customer:${params.id}`, props: { id: params.id, now: model.now } }),
+								Customer: ({ params }) => CustomerScreen(s, { key: `customer:${params.id}`, props: { id: params.id, now: model.now, ...withPage(page) } }),
 								Notifications: () => Notifications(s, { key: "notifications", props: { now: model.now, ...withPage(page) } }),
 								Search: () => SearchScreen(s, { key: "search", props: { ...withPage(page) } }),
 								Docs: () => HelpScreen(s, { key: "help", props: { ...withPage(page) } }),

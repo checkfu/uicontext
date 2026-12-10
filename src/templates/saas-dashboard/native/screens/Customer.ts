@@ -5,6 +5,7 @@ import { AsyncResult } from "effect/reactivity"
 import { formatNumber } from "../../../../domain/Format.ts"
 import { Avatar } from "../../../../native/Avatar.ts"
 import { Badge } from "../../../../native/Badge.ts"
+import { PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { Button } from "../../../../native/Button.ts"
 import { DescriptionList } from "../../../../native/DescriptionList.ts"
 import { Icon } from "../../../../native/Icon.ts"
@@ -48,7 +49,7 @@ const styles = themed((t) => ({
 
 export const CustomerScreen = Native.component({
 	name: "CustomerScreen",
-	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
+	props: Schema.Struct({ id: Schema.String, now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({ note: Schema.String, saving: Schema.Boolean, error: Schema.NullOr(Schema.String) }),
 	message: CustomerMessage,
 	reads: { theme: themeSource },
@@ -83,7 +84,7 @@ export const CustomerScreen = Native.component({
 		const { customer: c, activity, notes, plan, invoices } = result.value
 		const heading = (text: string) => h.text.style(s.title).prop("role", "heading").children(text)
 		return h.view.style(s.screen).children(
-			h.scroll.style({ flex: 1 }).contentContainerStyle(s.content).children(
+			h.scroll.style({ flex: 1 }).contentContainerStyle(s.content).pipe(pageScroll(h, h.props.page)).children(
 				h.view.style(s.head).children(
 					Avatar(h, { id: c.id, name: c.name, size: "lg", decorative: true }),
 					h.view.style(s.headText).children(

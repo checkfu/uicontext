@@ -1390,7 +1390,7 @@ const sample = await Effect.gen(function* () {
 }).pipe(Effect.provide(Dashboard.sample.pipe(Layer.provide(fast))), Effect.runPromise)
 
 describe("saas dashboard on a phone", () => {
-	it("reads a day on the revenue chart, opens the largest account, and comes back", () =>
+	it("reads a day on the revenue chart, opens the largest account, names it in the bar on scroll, and comes back", () =>
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(DashboardNative, RouterStack.props(DashboardRoute))
@@ -1402,6 +1402,9 @@ describe("saas dashboard on a phone", () => {
 				yield* play.fire(Locator.testId(`largest-${sample.largest.id}`), "press", press)
 				yield* play.expect(role("heading", { name: sample.largest.name })).toExist()
 				yield* play.expect(role("heading", { name: "Billing" })).toExist()
+				// the account heads its page; the bar names it once that name scrolls under
+				expect(headedBar(play.root)?.title).toBe(sample.largest.name)
+				expect(headedBar(play.root)?.past).toBeGreaterThan(30)
 				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
 				yield* play.expect(Locator.testId(`largest-${sample.largest.id}`)).toExist()
 			}),
