@@ -202,7 +202,9 @@ export const NewIssueDialogNoDeps = Html.component({
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const fields = issueFieldsFor(workspace, issues)
 		return Dialog(h, { open: model.status._tag !== "Closing", title: model.draft === null ? "New issue" : "Draft issue", onSubmit: NewIssueDialogMessage.SubmittedIssue(), size: "md", onOpenChange: () => NewIssueDialogMessage.ClickedCancel(), children: [
+			// the nearest keydown handler takes the key, so this one also creates on Mod+Enter, as the dialog's form would
 			DialogBody(h, [h.div.attrs(sx(styles.body)).on("keydown", HtmlKeyboard.shortcuts([
+				{ key: "Enter", mod: true, whileTyping: true, message: NewIssueDialogMessage.SubmittedIssue() },
 				{ key: "s", mod: true, shift: true, whileTyping: true, message: NewIssueDialogMessage.PressedSaveDraft() },
 				{ key: "S", mod: true, shift: true, whileTyping: true, message: NewIssueDialogMessage.PressedSaveDraft() },
 			]), { preventDefault: true }).children(
