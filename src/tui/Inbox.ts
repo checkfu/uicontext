@@ -12,6 +12,7 @@ import {
 	InboxLogic,
 	type InboxView,
 	inboxRows,
+	shownRows,
 	snoozed,
 } from "../Inbox.core.ts"
 import { hints, tone, windowAround } from "./tone.ts"
@@ -106,7 +107,7 @@ export const Inbox = OpenTui.component(InboxLogic, {
 	},
 	view: (h, model) => {
 		const props = h.props
-		const rows = inboxRows(props.items, model.view, props.now)
+		const rows = shownRows(props, model)
 		const focusId = focusedRow(rows, model.focus)
 		const focus = Math.max(0, rows.findIndex((r) => r.id === focusId))
 		const { start, end } = windowAround(rows.length, focus, ROWS)

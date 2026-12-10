@@ -1,3 +1,4 @@
+import type { MenuEntry } from "./Menu.core.ts"
 import { Component, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { Actor } from "./domain/Actor.ts"
@@ -55,6 +56,10 @@ export type SnoozeChoice = typeof SnoozeChoice.Type
 export const InboxView = /* @__PURE__ */ Schema.Literals(["all", "unread", "snoozed"])
 export type InboxView = typeof InboxView.Type
 
+/** how rows line up: `newest` first (as `items` come) or `oldest` first */
+export const InboxOrder = /* @__PURE__ */ Schema.Literals(["newest", "oldest"])
+export type InboxOrder = typeof InboxOrder.Type
+
 export const InboxProps = /* @__PURE__ */ Schema.Struct({
 	/** the list's accessible name: "Inbox" */
 	label: Schema.String,
@@ -79,6 +84,8 @@ export const InboxProps = /* @__PURE__ */ Schema.Struct({
 	preview: Schema.optional(Schema.Literals(["one-line", "two-lines"])),
 	/** how tightly rows sit: `comfortable` (the default) or `compact`, with shorter rows */
 	density: Schema.optional(Schema.Literals(["comfortable", "compact"])),
+	/** shows a Display menu: oldest first, and unread rows on top */
+	arrange: Schema.optional(Schema.Boolean),
 	/** what an empty inbox says: "You're all caught up" */
 	empty: Schema.optional(Schema.String),
 	/**
@@ -98,12 +105,16 @@ export const InboxModel = /* @__PURE__ */ Schema.Struct({
 	view: InboxView,
 	focus: Schema.NullOr(Schema.String),
 	snoozing: Schema.NullOr(Schema.String),
+	order: Schema.optional(InboxOrder),
+	unreadFirst: Schema.optional(Schema.Boolean),
 })
 export type InboxModel = typeof InboxModel.Type
 
 /** What every host sends. A host adds its own, such as the browser's focus results. */
 export const InboxMessageFields = {
 	PickedView: { view: InboxView },
+	PickedOrder: { order: InboxOrder },
+	ToggledUnreadFirst: { on: Schema.Boolean },
 	FocusedItem: { item: Schema.String },
 	PressedKey: { key: Schema.String },
 	ClickedOpen: { item: Schema.String },
@@ -141,6 +152,37 @@ export const snoozed = (item: InboxItem, now: string | undefined) =>
 /** The rows a view shows: snoozed ones only under Snoozed, until they wake. */
 export const inboxRows = (items: ReadonlyArray<InboxItem>, view: InboxView, now: string | undefined) =>
 	items.filter((i) => (view === "snoozed" ? snoozed(i, now) : !snoozed(i, now) && (view === "all" || !i.read)))
+
+/** Rows in the order the person picked: oldest first reverses them; unread first keeps each half's order. */
+export const arrangeRows = (
+	rows: ReadonlyArray<InboxItem>,
+	arrange: { readonly order?: InboxOrder | undefined; readonly unreadFirst?: boolean | undefined },
+): ReadonlyArray<InboxItem> => {
+	const ordered = arrange.order === "oldest" ? [...rows].reverse() : rows
+	return arrange.unreadFirst === true ? [...ordered.filter((r) => !r.read), ...ordered.filter((r) => r.read)] : ordered
+}
+
+/** The Display menu's entries, in the words the host passes. */
+export const displayEntries = (
+	model: InboxModel,
+	words: { readonly ordering: string; readonly newest: string; readonly oldest: string; readonly unreadFirst: string },
+): ReadonlyArray<MenuEntry> => [
+	{
+		_tag: "Radio",
+		group: "order",
+		label: words.ordering,
+		value: model.order ?? "newest",
+		options: [
+			{ value: "newest", label: words.newest },
+			{ value: "oldest", label: words.oldest },
+		],
+	},
+	{ _tag: "Separator" },
+	{ _tag: "Checkbox", value: "unread-first", label: words.unreadFirst, checked: model.unreadFirst === true },
+]
+
+/** The rows the list shows now: its view, in its order. */
+export const shownRows = (props: InboxProps, model: InboxModel) => arrangeRows(inboxRows(props.items, model.view, props.now), model)
 
 /** A row's answer, while the row is open. */
 export const actionOf = (props: InboxProps, item: string, action: string) => {
@@ -189,7 +231,7 @@ export const InboxLogic = InboxDefinition.logic({
 	update: ($, message) => {
 		const props = $.props
 		const model = $.model
-		const rows = inboxRows(props.items, model.view, props.now)
+		const rows = shownRows(props, model)
 		const has = (id: string) => props.items.some((i) => i.id === id)
 		// a row leaving the view (done, snoozed) hands focus to its neighbour, or to none, so the
 		// person keeps going from the keyboard
@@ -202,6 +244,8 @@ export const InboxLogic = InboxDefinition.logic({
 		}
 		return InboxCoreMessage.match(message, {
 			PickedView: ({ view }) => $.evolve({ view, focus: null }),
+			PickedOrder: ({ order }) => $.evolve({ order }),
+			ToggledUnreadFirst: ({ on }) => $.evolve({ unreadFirst: on }),
 			FocusedItem: ({ item }) => (model.focus === item ? $.model : $.evolve({ focus: item })),
 			PressedKey: ({ key }) => {
 				// undo works on an empty list too: the last row done is the one to bring back

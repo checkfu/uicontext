@@ -30,7 +30,7 @@ export const InboxScreen = Native.component(NotificationsLogic, { message: Phone
 		return h.view.style(s.screen).children(
 			Inbox(h, {
 				key: "inbox",
-				props: { label: "Inbox", items, now, snoozeChoices: snoozeChoices(now), empty: "You're all caught up.", preview: "two-lines" },
+				props: { label: "Inbox", items, now, snoozeChoices: snoozeChoices(now), arrange: true, empty: "You're all caught up.", preview: "two-lines" },
 				onEmit: only({
 					RequestedOpen: ({ item }) => NotificationsMessage.RequestedOpen({ item }),
 					RequestedRead: ({ items, read }) => NotificationsMessage.RequestedRead({ items, read }),

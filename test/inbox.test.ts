@@ -2,7 +2,7 @@ import { HtmlCommand, HtmlServer } from "effect/ui/html"
 import { Story } from "effect/ui/testing"
 import { Effect } from "effect"
 import { describe, expect, it } from "vitest"
-import { Inbox, InboxEvents, type InboxItem, InboxMessage, type InboxProps, inboxRows } from "../src/Inbox.ts"
+import { Inbox, InboxEvents, type InboxItem, InboxMessage, type InboxProps, inboxRows, shownRows } from "../src/Inbox.ts"
 
 // K-INBOX: views, keys, snooze and done, and the server-rendered rows.
 
@@ -39,6 +39,20 @@ describe("Inbox", () => {
 		expect(ids("unread")).toEqual(["n1"])
 		expect(ids("snoozed")).toEqual(["n3"])
 		expect(ids("all", "2026-11-30T10:00:00Z")).toEqual(["n1", "n2", "n3", "n4"])
+	})
+
+	it("orders rows oldest first or unread first, and moves on in that order", () => {
+		const p = props({ arrange: true })
+		const s = Story.start(Inbox, p)
+		const shown = () => shownRows(p, s.model).map((i) => i.id)
+		expect(shown()).toEqual(["n1", "n2", "n4"])
+		s.send(InboxMessage.PickedOrder({ order: "oldest" }))
+		expect(shown()).toEqual(["n4", "n2", "n1"])
+		s.send(InboxMessage.ToggledUnreadFirst({ on: true }))
+		expect(shown()).toEqual(["n1", "n4", "n2"])
+		s.send(InboxMessage.FocusedItem({ item: "n1" }))
+		s.send(InboxMessage.PressedKey({ key: "j" }))
+		expect(s.model.focus).toBe("n4")
 	})
 
 	it("moves with j and k, toggles read with u, and marks done with e, moving on", () => {
