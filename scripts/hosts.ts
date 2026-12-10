@@ -200,6 +200,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	"customer-requests": { title: "Customer Requests", views: { native: ["src/native/CustomerRequests.ts"] } },
 	"release-pipeline": { title: "Release Pipeline", views: { native: ["src/native/ReleasePipeline.ts"] } },
 	"goal-tree": { title: "Goal Tree", views: { native: ["src/native/GoalTree.ts"] } },
+	cycles: { title: "Cycles", views: { native: ["src/native/Cycles.ts"] } },
 	"team-pace": { title: "Team Pace", views: { native: ["src/native/TeamPace.ts"] } },
 	"period-digest": { title: "Period Digest", views: { native: ["src/native/PeriodDigest.ts"] } },
 	thumbs: { title: "Thumbs", views: { native: ["src/native/Thumbs.ts"] } },

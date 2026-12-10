@@ -120,6 +120,7 @@ import { sidebarCustomizerLabels } from "./en/sidebarCustomizer.ts"
 import { customerRequestsLabels } from "./en/customerRequests.ts"
 import { periodDigestLabels } from "./en/periodDigest.ts"
 import { teamPaceLabels } from "./en/teamPace.ts"
+import { cyclesLabels } from "./en/cycles.ts"
 import { releasePipelineLabels } from "./en/releasePipeline.ts"
 import { goalTreeLabels } from "./en/goalTree.ts"
 import { aiInputsLabels } from "./en/aiInputs.ts"
@@ -407,6 +408,7 @@ export const en = {
 	...customerRequestsLabels,
 	...periodDigestLabels,
 	...teamPaceLabels,
+	...cyclesLabels,
 	...releasePipelineLabels,
 	...goalTreeLabels,
 	...aiInputsLabels,
