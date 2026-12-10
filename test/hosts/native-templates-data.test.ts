@@ -1103,6 +1103,10 @@ describe("automation builder on a phone", () => {
 				const lines = play.root.all(Locator.tag("text")).map((n) => Locator.textOf(n))
 				expect(lines).toContain("$7,200")
 				expect(lines).not.toContain("7,200")
+				// the cards start at the screen's gutter, in line with the large title
+				const heading = play.root.get(Locator.text("Asking for your yes"))
+				const cards = Locator.elements(play.root.container).find((n) => n.children?.some((c) => Locator.elements(c).some((d) => d.tag === "text" && Locator.textOf(d) === "Morrow Labs, 60 seats")) && styleOf(n).paddingHorizontal !== undefined)!
+				expect(styleOf(cards).paddingHorizontal).toBe(styleOf(heading).paddingHorizontal)
 			}),
 			{ routes: WorkflowRoute },
 		))

@@ -41,7 +41,7 @@ import { Row, styles as shared } from "../parts.ts"
 // (../../pages/workspace/*.ts) as lists. Triggers carries the switch that pauses every workflow.
 
 const styles = themed((t) => ({
-	card: { gap: t.space.md, padding: t.space.lg, marginHorizontal: t.space.lg, marginTop: t.space.lg, borderRadius: t.corner.card, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
+	card: { gap: t.space.md, padding: t.space.lg, marginHorizontal: t.space.xl, marginTop: t.space.lg, borderRadius: t.corner.card, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 	paused: { borderColor: t.color.danger },
 	domain: { gap: t.space.md },
 	refusal: { ...t.type.meta, color: t.color.danger },

@@ -49,7 +49,7 @@ const ConnectionListMessage = UiSchema.TaggedEnum({
 const noLimit = { key: null, runs: "", days: "", busy: false }
 
 const styles = themed((t) => ({
-	body: { gap: t.space.lg, paddingHorizontal: t.space.lg },
+	body: { gap: t.space.lg, paddingHorizontal: t.space.xl },
 	field: { gap: t.space.xs },
 	label: { ...t.type.control, color: t.color.fg },
 	// drawn as a field, like the step screen's pickers
