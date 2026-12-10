@@ -32,7 +32,7 @@ const styles = themed((t) => ({
 	when: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	detail: { ...t.type.body, color: t.color.muted },
 	unread: { fontWeight: t.weight.semibold },
-	dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: t.color.accent },
+	dot: { width: 8, height: 8, borderRadius: t.corner.pill, backgroundColor: t.color.accent },
 } as const))
 
 export const PageRow = <M>(h: Native.H<M>, options: PageRowOptions<M>) => {

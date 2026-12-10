@@ -62,7 +62,7 @@ const styles = stylex.create({
 	options: { display: "grid", gap: space.xs, margin: 0, padding: 0, borderWidth: 0 },
 	option: {
 		display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", columnGap: space.md, alignItems: "start", padding: space.md, borderRadius: corner.control,
-		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`, cursor: "pointer", minHeight: `calc(${density.control} + 12px)`, boxSizing: "border-box",
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`, cursor: "pointer", minHeight: density.listRow, boxSizing: "border-box",
 	},
 	optionOn: { boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.focusRing}`, backgroundColor: color.raised },
 	optionLabel: { fontSize: font.sm, fontWeight: weight.medium },

@@ -124,20 +124,22 @@ const styles = stylex.create({
 	refused: { margin: 0, padding: space.lg, color: color.muted },
 	nav: { display: "grid", gap: space.xxs, marginBottom: space.md },
 	item: {
-		display: "flex", alignItems: "center", gap: space.md, width: "100%", minWidth: 0, minHeight: density.control,
+		display: "flex", alignItems: "center", gap: space.md, width: "100%", minWidth: 0, minHeight: density.navRow,
 		paddingInline: space.md, borderWidth: 0, borderRadius: corner.control, boxSizing: "border-box",
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
-		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
+		// held with a fill, not a squeeze; the highlight arrives at once and lingers as it leaves
+		backgroundColor: { default: "transparent", ":active": color.pressed, "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover, ":active": color.pressed } },
 		fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, textAlign: "start", textDecoration: "none", cursor: "pointer",
-		transform: { default: null, ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color, color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
+		transitionProperty: "background-color, color", transitionDuration: { default: motion.hover, "@media (hover: hover) and (pointer: fine)": { default: motion.hover, ":hover": "0s" } }, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	current: { color: color.fg, backgroundColor: { default: color.selected, "@media (hover: hover) and (pointer: fine)": { default: color.selected, ":hover": color.selected } } },
 	label: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	kbd: { flexShrink: 0, display: { default: "inline-flex", "@media (pointer: coarse)": "none" } },
 	count: { flexShrink: 0, minWidth: 18, paddingInline: space.xs, borderRadius: corner.pill, textAlign: "center",
-		color: color.faint, fontSize: font.xs, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums" },
-	mention: { color: color.accentFg, backgroundColor: color.danger, fontWeight: weight.semibold },
+		color: color.faint, fontSize: font.meta, fontWeight: weight.regular, fontVariantNumeric: "tabular-nums" },
+	// unread mentions read stronger than other counts, without a badge
+	mention: { color: color.fg, fontWeight: weight.medium },
 	ask: { color: { default: color.agent, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.agent } } },
 	state: { display: "grid", placeItems: "center", flexGrow: 1, minHeight: 0, padding: space.xl },
 	// the host frame's buttons keep only their icons on a phone, so the tabs keep their room
