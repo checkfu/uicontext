@@ -357,6 +357,7 @@ const Page = Html.component({
 			props: { ...props({ records: model.items, outcomes: model.outcomes }), agentId: "tasks" },
 			onEmit: {
 				RequestedNewChoice: () => undefined,
+				RequestedColumnVisibility: () => undefined,
 				RequestedEdit: (e) => PageMessage.RequestedEditBoard(e),
 				RequestedReorder: () => undefined,
 				RequestedOpen: () => undefined,

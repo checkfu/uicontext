@@ -3,7 +3,8 @@ import { Schema } from "effect"
 import { formatNumber } from "./domain/Format.ts"
 import { Outcome } from "./domain/Outcome.ts"
 import { RecordMenu } from "./RecordMenu.core.ts"
-import { FieldShortcut, Item, NewChoice, Property, RecordViewEvents, type Value, ViewInput, viewOf } from "./domain/Record.ts"
+import type { MenuEntry, MenuEvents } from "./Menu.core.ts"
+import { FieldShortcut, Item, NewChoice, Property, RecordViewEvents, type Value, type View, ViewInput, viewOf } from "./domain/Record.ts"
 import {
 	type Edit,
 	filterItems,
@@ -62,7 +63,11 @@ export const BoardProps = /* @__PURE__ */ Schema.Struct({
 	total: Schema.optional(Schema.String),
 	/** show the column for records with no value ("No assignee") even when it has none; by default, when the field names its empty value */
 	showEmptyGroup: Schema.optional(Schema.Boolean),
-	/** columns to leave out, by value: "canceled" */
+	/**
+	 * columns to leave out, by value: "canceled". Given (even empty), each column's menu offers Hide
+	 * and the hidden ones wait in a rail after the last column, with their counts, to be shown again:
+	 * both ask with `RequestedColumnVisibility`
+	 */
 	hiddenColumns: Schema.optional(Schema.Array(Schema.String)),
 	/** a "+" on each column header, emitting `RequestedCreate` with the column's value */
 	create: Schema.optional(Schema.String),
@@ -111,6 +116,8 @@ export const BoardEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	...RecordViewEvents,
 	/** a choice named in a field's picker that the field doesn't have yet (its `create`) */
 	RequestedNewChoice: NewChoice,
+	/** a column's menu asked to hide it, or the hidden-columns rail to show it: update `hiddenColumns` */
+	RequestedColumnVisibility: { group: Schema.String, hidden: Schema.Boolean },
 })
 export type BoardEvents = typeof BoardEvents.Type
 
@@ -346,4 +353,68 @@ export const planMove = (
 		sorted,
 		said: `Moved ${recordName(item)} to ${column.group.label}.`,
 	}
+}
+
+/** The columns `hiddenColumns` leaves out, in the field's order, with the cards each holds: the rail's. */
+export const hiddenColumnsOf = (props: BoardProps) => {
+	const hidden = props.hiddenColumns ?? []
+	const property = props.fields.find((p) => p.key === boardGroupBy(props))
+	if (hidden.length === 0 || property === undefined) return []
+	const records = filterItems(props.records, viewOf(props.view, "board").filter, props.fields)
+	return groupItems(records, property, { all: true, locale: props.locale }).filter((g) => hidden.includes(g.value))
+}
+
+/** What a column's menu says, in the reader's words. */
+export interface ColumnMenuWords {
+	readonly collapse: string
+	readonly hide: string
+	readonly sortBy: string
+	readonly manual: string
+	readonly ascending: string
+	readonly descending: string
+}
+
+const SORT = "column-sort"
+const DIRECTION = "column-direction"
+const MANUAL = ":manual"
+
+/** A column's menu: fold it (where the board can), hide it (where the app keeps `hiddenColumns`), and the order cards sit in. */
+export const columnMenuEntries = (props: BoardProps, words: ColumnMenuWords, options: { readonly collapse: boolean }): ReadonlyArray<MenuEntry> => {
+	const groupBy = boardGroupBy(props)
+	const sort = viewOf(props.view, "board").sort[0]
+	const sortable = props.fields.filter((f) => f.key !== groupBy && f.kind !== "multiSelect" && f.kind !== "relation" && f.kind !== "rollup" && f.kind !== "formula")
+	return [
+		...(options.collapse ? [{ _tag: "Item" as const, value: "collapse", label: words.collapse }] : []),
+		...(props.hiddenColumns !== undefined ? [{ _tag: "Item" as const, value: "hide", label: words.hide }] : []),
+		{ _tag: "Separator" as const },
+		{
+			_tag: "Submenu" as const,
+			value: "sort",
+			label: words.sortBy,
+			entries: [
+				{
+					_tag: "Radio" as const,
+					group: SORT,
+					value: sort?.key ?? (props.reorderable === true ? MANUAL : null),
+					options: [...(props.reorderable === true ? [{ value: MANUAL, label: words.manual }] : []), ...sortable.map((f) => ({ value: f.key, label: f.label }))],
+				},
+				...(sort === undefined
+					? []
+					: [
+							{ _tag: "Separator" as const },
+							{ _tag: "Radio" as const, group: DIRECTION, value: sort.direction, options: [{ value: "asc", label: words.ascending }, { value: "desc", label: words.descending }] },
+						]),
+			],
+		},
+	]
+}
+
+/** What a pick in a column's menu asks for. */
+export const columnMenuPick = (props: BoardProps, event: MenuEvents): { readonly _tag: "Collapse" } | { readonly _tag: "Hide" } | { readonly _tag: "View"; readonly view: View } | null => {
+	if (event._tag === "RequestedPick") return event.value === "collapse" ? { _tag: "Collapse" } : event.value === "hide" ? { _tag: "Hide" } : null
+	if (event._tag !== "RequestedPickRadio") return null
+	const view = viewOf(props.view, "board")
+	if (event.group === SORT) return { _tag: "View", view: { ...view, sort: event.value === MANUAL ? [] : [{ key: event.value, direction: view.sort[0]?.key === event.value ? view.sort[0].direction : "asc" }] } }
+	if (event.group === DIRECTION && view.sort[0] !== undefined) return { _tag: "View", view: { ...view, sort: [{ key: view.sort[0].key, direction: event.value === "desc" ? "desc" : "asc" }] } }
+	return null
 }
