@@ -36,6 +36,7 @@ import { Menu } from "../../../Menu.ts"
 import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { SortableList as KitSortableList } from "effect/ui/kit"
 import { moveItem } from "../../../SortableList.ts"
+import { spinning } from "../../../Loop.ts"
 import { sx, liveRegion, visuallyHidden } from "../../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "../../../tokens.stylex.ts"
 import { touchArea } from "../../../touch.stylex.ts"
@@ -2279,8 +2280,6 @@ export const FilePageNoDeps = Html.component({
 
 // --- the agent ------------------------------------------------------------------------------------
 
-const spin = stylex.keyframes({ to: { rotate: "360deg" } })
-
 /** What happened to a layer, as the canvas outlines it. */
 const changeDot = stylex.create({
 	added: { backgroundColor: color.success },
@@ -2327,10 +2326,6 @@ const agentStyles = stylex.create({
 		borderStyle: "solid",
 		borderColor: canvasColor.agent,
 		borderTopColor: "transparent",
-		animationName: { default: spin, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "0.8s",
-		animationIterationCount: "infinite",
-		animationTimingFunction: "linear",
 	},
 	dot: { width: 8, height: 8, flexShrink: 0, borderRadius: corner.pill, backgroundColor: canvasColor.agent },
 	input: { display: "flex", alignItems: "center", gap: space.xs, padding: space.xs, paddingInlineStart: space.md },
@@ -2511,7 +2506,7 @@ const PromptBar = (h: Html.H<FilePageMessage>, m: FilePageModel, run: AgentRun |
 		ImportNote(h, m),
 		run !== undefined && h.div.key("status").attrs(sx(agentStyles.status)).children(
 			h.span.attrs(sx(agentStyles.chip)).children(
-				h.span.attrs({ "aria-hidden": "true", ...sx(working ? agentStyles.spinner : agentStyles.dot) }),
+				h.span.attrs({ "aria-hidden": "true", ...sx(working ? [agentStyles.spinner, spinning] : agentStyles.dot) }),
 				run.title === "" ? "Design agent" : run.title,
 			),
 			h.span.attrs({ role: "status", ...sx(agentStyles.statusText) }).children(runStatus(run, m.tick, localeOf(h, undefined) ?? "en-US")),

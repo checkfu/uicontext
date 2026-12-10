@@ -5,6 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Button, ButtonLabel } from "./Button.ts"
+import { blinking } from "./Loop.ts"
 import { sx } from "./Sx.ts"
 import { CopyButton } from "./CopyButton.ts"
 import { choice, color, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
@@ -131,10 +132,6 @@ const termStyles = stylex.create({
 		height: 14,
 		backgroundColor: color.fg,
 		verticalAlign: "text-bottom",
-		animationName: { default: stylex.keyframes({ "0%": { opacity: 1 }, "50%": { opacity: 0 }, "100%": { opacity: 1 } }), "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "1s",
-		animationIterationCount: "infinite",
-		animationTimingFunction: "steps(1)",
 	},
 })
 
@@ -221,7 +218,7 @@ export const Terminal = <M>(
 						...row.line.map((p, j) => piece(p, String(j))),
 						// an empty line keeps its height
 						row.line.length === 0 && "\n",
-						last && cursor && h.span.attrs({ "aria-hidden": "true", ...sx(termStyles.cursor) }),
+						last && cursor && h.span.attrs({ "aria-hidden": "true", ...sx(termStyles.cursor, blinking) }),
 					),
 				]
 			case "Exit":
@@ -245,7 +242,7 @@ export const Terminal = <M>(
 						}),
 					),
 					// a command that has printed nothing yet still shows the cursor
-					(rows.length === 0 || rows.at(-1)?._tag !== "Line") && cursor && h.span.attrs({ "aria-hidden": "true", ...sx(termStyles.cursor) }),
+					(rows.length === 0 || rows.at(-1)?._tag !== "Line") && cursor && h.span.attrs({ "aria-hidden": "true", ...sx(termStyles.cursor, blinking) }),
 				),
 	})
 }

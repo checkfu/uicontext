@@ -1,6 +1,7 @@
 import type { Html } from "effect/ui/html"
 import { Progress as KitProgress } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
+import { spinning } from "./Loop.ts"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, font, motion, space, weight } from "./tokens.stylex.ts"
 
@@ -24,7 +25,6 @@ const slideRtl = stylex.keyframes({
 	to: { transform: "translateX(-250%)" },
 })
 const breathe = stylex.keyframes({ "0%": { opacity: 1 }, "50%": { opacity: 0.4 }, "100%": { opacity: 1 } })
-const spin = stylex.keyframes({ to: { transform: "rotate(360deg)" } })
 
 const styles = stylex.create({
 	root: { display: "grid", gap: space.sm, minInlineSize: 0, inlineSize: "100%" },
@@ -87,13 +87,6 @@ const styles = stylex.create({
 		transitionProperty: "stroke-dashoffset",
 		transitionDuration: motion.slow,
 		transitionTimingFunction: motion.easeOut,
-	},
-	ringSpin: {
-		transformOrigin: "center",
-		animationName: { default: spin, "@media (prefers-reduced-motion: reduce)": breathe },
-		animationDuration: { default: "0.8s", "@media (prefers-reduced-motion: reduce)": "2s" },
-		animationTimingFunction: "linear",
-		animationIterationCount: "infinite",
 	},
 	ringValue: {
 		position: "absolute",
@@ -219,7 +212,7 @@ export const ProgressCircle = <M>(h: Html.H<M>, options: ProgressCircleOptions) 
 				h.span.attrs(sx(styles.ringBox)).children(
 					h.svg
 						.attrs({ width: String(box), height: String(box), viewBox: `0 0 ${box} ${box}`, "aria-hidden": "true", ...sx(styles.svg) })
-						.children(h.g.attrs(sx(unknown && styles.ringSpin)).children(circle(false), circle(true))),
+						.children(h.g.attrs(sx(unknown && spinning)).children(circle(false), circle(true))),
 					inside && options.valueText === undefined ? progress.value(h.span).attrs(sx(styles.ringValue, size === "lg" && styles.ringValueLg)) : null,
 				),
 				h.span.attrs(sx(showLabel ? styles.ringText : visuallyHidden)).children(

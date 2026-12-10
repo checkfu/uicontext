@@ -12,6 +12,7 @@ import { iconPaths } from "./icons/paths.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeOf } from "./Locale.ts"
 import { aiInputsLabels } from "./locale/en/aiInputs.ts"
+import { pulsing } from "./Loop.ts"
 import { liveRegion, sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { type Received, ReceiveFiles } from "./upload/Receive.ts"
@@ -39,10 +40,6 @@ const styles = stylex.create({
 	clock: { color: color.muted, minInlineSize: "4ch" },
 	dot: {
 		inlineSize: 8, blockSize: 8, borderRadius: "50%", backgroundColor: color.danger,
-		animationName: stylex.keyframes({ "0%": { opacity: 1 }, "50%": { opacity: 0.35 }, "100%": { opacity: 1 } }),
-		animationDuration: { default: "1.6s", "@media (prefers-reduced-motion: reduce)": "0s" },
-		animationIterationCount: "infinite",
-		animationTimingFunction: motion.easeInOut,
 	},
 	list: { margin: 0, padding: 0, listStyle: "none", display: "flex", flexWrap: "wrap", gap: space.xs, minWidth: 0 },
 	chip: {
@@ -115,7 +112,7 @@ const AiInputsNoDeps = /* @__PURE__ */ Html.component(AiInputsLogic).make({
 							.on("click", AiInputsMessage.PressedRecord()).children(glyph(h, iconPaths.mic), t(h, "aiInputs.record")),
 					audio && model.recording !== "idle" && [
 						h.span.attrs(sx(styles.recording)).children(
-							h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }),
+							h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, pulsing) }),
 							t(h, model.recording === "stopping" ? "aiInputs.saving" : "aiInputs.recording"),
 							model.recording === "recording" && h.span.attrs({ role: "timer", ...sx(styles.clock) }).children(clockOf(model.heard)),
 						),

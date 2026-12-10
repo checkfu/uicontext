@@ -6,6 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
 import { Avatar } from "./Glyph.ts"
 import { Kbd, KeyHint } from "./Kbd.ts"
+import { blinking } from "./Loop.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
@@ -339,9 +340,6 @@ const styles = stylex.create({
 		marginInlineStart: space.xxs,
 		verticalAlign: "text-bottom",
 		backgroundColor: color.agent,
-		animationName: { default: stylex.keyframes({ "50%": { opacity: 0 } }), "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "1s",
-		animationIterationCount: "infinite",
 	},
 	toggle: {
 		alignSelf: "flex-start",
@@ -602,7 +600,7 @@ const commentArticle = (h: CommentsH, comment: Comment, state: CommentState | nu
 							)
 					: h.div.attrs(sx(styles.body)).children(
 							commentBody(h, body, actors),
-							comment.streaming === true && h.span.attrs({ role: "img", "aria-label": t(h, "comments.stillWriting"), ...sx(styles.caret) }),
+							comment.streaming === true && h.span.attrs({ role: "img", "aria-label": t(h, "comments.stillWriting"), ...sx(styles.caret, blinking) }),
 						),
 				deleting &&
 					h.div

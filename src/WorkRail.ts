@@ -1,6 +1,7 @@
 import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { spinning } from "./Loop.ts"
 import { type Style, sx } from "./Sx.ts"
 import { choice, color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import type { SiteTone } from "./Browser.ts"
@@ -71,7 +72,6 @@ export interface WorkRailOptions<M> {
 
 const fine = "@media (hover: hover) and (pointer: fine)"
 const coarse = "@media (pointer: coarse)"
-const spin = stylex.keyframes({ to: { transform: "rotate(360deg)" } })
 
 const styles = stylex.create({
 	rail: { display: "flex", flexDirection: "column", gap: space.md, minWidth: 0 },
@@ -94,7 +94,6 @@ const styles = stylex.create({
 	markDone: { backgroundColor: choice.blue, color: color.panel },
 	markNow: { boxShadow: `inset 0 0 0 1.5px ${choice.blue}`, color: choice.blue },
 	markLater: { boxShadow: `inset 0 0 0 1.5px ${color.lineStrong}` },
-	spinner: { animationName: { default: spin, "@media (prefers-reduced-motion: reduce)": "none" }, animationDuration: "1s", animationTimingFunction: "linear", animationIterationCount: "infinite" },
 	stepDone: { color: color.faint, textDecorationLine: "line-through", textDecorationColor: color.faint },
 	stepNow: { color: color.fg, fontWeight: weight.medium },
 	stepLater: { color: color.muted },
@@ -153,7 +152,7 @@ export const ProgressList = <M>(h: Html.H<M>, items: ReadonlyArray<ChecklistItem
 	}).children(
 		h.span.attrs({ role: "img", "aria-label": words[item.status], ...sx(styles.mark, item.status === "done" ? styles.markDone : item.status === "in-progress" ? styles.markNow : styles.markLater) }).children(
 			item.status === "done" ? Svg(h, "m5 12 5 5L20 7", 12, "3")
-				: item.status === "in-progress" ? h.span.attrs(sx(styles.spinner)).children(Svg(h, "M12 4a8 8 0 0 1 8 8", 14, "2.5"))
+				: item.status === "in-progress" ? h.span.attrs(sx(spinning)).children(Svg(h, "M12 4a8 8 0 0 1 8 8", 14, "2.5"))
 				: null,
 		),
 		h.span.attrs(sx(item.status === "done" ? styles.stepDone : item.status === "in-progress" ? styles.stepNow : styles.stepLater)).children(item.label),

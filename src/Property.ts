@@ -29,6 +29,7 @@ import {
 import { labels, localeOf, localeSource } from "./Locale.ts"
 import { propertyLabels } from "./locale/en/property.ts"
 import { shimmer } from "./Motion.ts"
+import { spinning } from "./Loop.ts"
 import { dialable, fileExtension, fileName, formatValue, isEmpty, listOf, optionOf, ratingMax, valueKind } from "./domain/RecordQuery.ts"
 
 const { t } = labels(propertyLabels)
@@ -134,10 +135,6 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.lineStrong,
 		borderTopColor: color.agent,
-		animationName: { default: stylex.keyframes({ to: { transform: "rotate(360deg)" } }), "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "0.9s",
-		animationIterationCount: "infinite",
-		animationTimingFunction: "linear",
 	},
 	shimmer: {
 		display: "inline-block",
@@ -510,4 +507,4 @@ export const CellMarks = <M>(h: Html.H<M>, state: CellState | undefined) =>
 
 /** A small spinner, for an item that something is working on. */
 export const BusyMark = <M>(h: Html.H<M>, label: string) =>
-	h.span.attrs({ role: "img", "aria-label": label, title: label, ...sx(styles.spinner) })
+	h.span.attrs({ role: "img", "aria-label": label, title: label, ...sx(styles.spinner, spinning) })

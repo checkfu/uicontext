@@ -5,6 +5,7 @@ import { Option, Schema } from "effect"
 import { buttonStyle } from "./Button.ts"
 import { CopyButton } from "./CopyButton.ts"
 import type { Actor } from "./domain/Actor.ts"
+import { blinking, textSweep } from "./Loop.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { Prose } from "./Prose.ts"
@@ -30,7 +31,6 @@ const { t } = labels(streamLabels)
 export type StreamStatus = "waiting" | "streaming" | "succeeded" | "stopped" | "failed"
 
 // a highlight sweeps across the letters, left to right, every 1.5s
-const sweep = stylex.keyframes({ from: { backgroundPosition: "100% 0" }, to: { backgroundPosition: "-100% 0" } })
 
 const styles = stylex.create({
 	// minWidth: a wide code block scrolls inside itself instead of widening the reply
@@ -43,9 +43,6 @@ const styles = stylex.create({
 		verticalAlign: "text-bottom",
 		borderRadius: `calc(${corner.tag} - 5px)`,
 		backgroundColor: color.fg,
-		animationName: { default: stylex.keyframes({ "0%, 100%": { opacity: 1 }, "50%": { opacity: 0.2 } }), "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "1s",
-		animationIterationCount: "infinite",
 	},
 	thinking: {
 		display: "inline-block",
@@ -53,15 +50,6 @@ const styles = stylex.create({
 		lineHeight: "24px",
 		fontSize: font.base,
 		fontWeight: weight.medium,
-		color: { default: "transparent", "@media (prefers-reduced-motion: reduce)": color.muted },
-		backgroundImage: `linear-gradient(90deg, ${color.faint} 0%, ${color.faint} 35%, ${color.fg} 50%, ${color.faint} 65%, ${color.faint} 100%)`,
-		backgroundSize: "200% 100%",
-		backgroundClip: "text",
-		WebkitBackgroundClip: "text",
-		animationName: { default: sweep, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "1.5s",
-		animationTimingFunction: "linear",
-		animationIterationCount: "infinite",
 	},
 	reasoning: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0 },
 	summary: {
@@ -324,7 +312,7 @@ export const settleStreaming = (text: string) => {
 
 /** "Thinking…" with a light sweeping across it: an agent is working and has nothing to show yet. */
 export const Thinking = <M>(h: Html.H<M>, label = "Thinking…") =>
-	h.span.attrs({ role: "status", ...sx(styles.thinking) }).children(label)
+	h.span.attrs({ role: "status", ...sx(styles.thinking, textSweep) }).children(label)
 
 /** How long an agent thought, for the disclosure's label: "Thought for 12s", "Thought for 1m 5s". */
 export { thoughtFor } from "./Conversation.core.ts"
@@ -354,7 +342,7 @@ export const Reasoning = <M>(h: Html.H<M>, options: ReasoningOptions) => {
 		? h.div.attrs(sx(styles.reasoning)).children(h.span.attrs(sx(styles.summary)).children(label))
 		: h.details.attrs(sx(styles.reasoning, stylex.defaultMarker())).children(
 			h.summary.attrs({ "aria-busy": thinking ? "true" : undefined, ...sx(styles.summary) }).children(
-				thinking ? h.span.attrs(sx(styles.thinking, styles.thinkingSmall)).children(t(h, "stream.thinking")) : label,
+				thinking ? h.span.attrs(sx(styles.thinking, textSweep, styles.thinkingSmall)).children(t(h, "stream.thinking")) : label,
 				chevron,
 			),
 			h.p.attrs(sx(styles.thoughts)).children(text),
@@ -405,7 +393,7 @@ export const Stream = <M>(h: Html.H<M>, options: StreamOptions<M>) => {
 		h.div.attrs(sx(styles.footer)).children(
 			options.status === "streaming" &&
 				!empty &&
-				h.span.attrs({ "aria-hidden": "true" }).children(t(h, "stream.writing"), h.span.attrs(sx(styles.caret))),
+				h.span.attrs({ "aria-hidden": "true" }).children(t(h, "stream.writing"), h.span.attrs(sx(styles.caret, blinking))),
 			h.span.attrs({ role: "status", ...sx(options.status === "failed" && styles.failed) }).children(end ?? ""),
 			running &&
 				options.onStop !== undefined &&

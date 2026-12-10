@@ -8,6 +8,7 @@ import { initials } from "../domain/Format.ts"
 import { Outcome } from "../domain/Outcome.ts"
 import { acceptAttribute, checkFiles, describeAccept, UploadAccept, UploadRefusal } from "../domain/Upload.ts"
 import { Avatar } from "../Glyph.ts"
+import { spinning } from "../Loop.ts"
 import { sx, liveRegion } from "../Sx.ts"
 import { color, corner, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { CropArea } from "./crop.ts"
@@ -151,12 +152,6 @@ const styles = stylex.create({
 		backgroundColor: "rgb(0 0 0 / 0.35)",
 		color: "#fff",
 	},
-	spin: {
-		animationName: stylex.keyframes({ to: { transform: "rotate(360deg)" } }),
-		animationDuration: { default: "0.8s", "@media (prefers-reduced-motion: reduce)": "2.4s" },
-		animationIterationCount: "infinite",
-		animationTimingFunction: "linear",
-	},
 	side: { display: "grid", gap: space.sm, minWidth: 0, flexGrow: 1, flexBasis: "12rem" },
 	actions: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	upload: { position: "relative", overflow: "hidden" },
@@ -259,7 +254,7 @@ export const AvatarUpload = /* @__PURE__ */ Html.component({
 						? Avatar(h, { id: props.id ?? props.name, name: props.name }, size)
 						: h.span.attrs({ role: "img", "aria-label": props.name }).children(initials(props.name)),
 				h.span.key("spinner").attrs({ role: "status", "aria-label": saving ? t(h, "avatarUpload.saving") : removing ? t(h, "avatarUpload.removing") : undefined, ...sx(liveRegion.quiet, styles.spinner) }).children(
-						(saving || removing) ? h.svg.attrs({ width: "20", height: "20", viewBox: "0 0 20 20", fill: "none", "aria-hidden": "true", ...sx(styles.spin) }).children(
+						(saving || removing) ? h.svg.attrs({ width: "20", height: "20", viewBox: "0 0 20 20", fill: "none", "aria-hidden": "true", ...sx(spinning) }).children(
 							h.circle.attrs({ cx: "10", cy: "10", r: "8", stroke: "currentColor", "stroke-opacity": "0.3", "stroke-width": "2.5", ...sx(iconStroke.w250) }),
 							h.path.attrs({ d: "M10 2a8 8 0 0 1 8 8", stroke: "currentColor", "stroke-width": "2.5", "stroke-linecap": "round", ...sx(iconStroke.w250) }),
 						) : null,

@@ -9,6 +9,7 @@ import { RunStatus } from "./domain/Run.ts"
 import { formatTime, relativeTime, type TimeFormat } from "./domain/Time.ts"
 import { Avatar } from "./Glyph.ts"
 import { anchoredTo, anchorName, followAnchor, withAttr } from "./Anchor.ts"
+import { spinning } from "./Loop.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
@@ -137,7 +138,6 @@ export const ChannelMessages = /* @__PURE__ */ UiSchema.TaggedEnum({
 // --- styles ----------------------------------------------------------------------------------------
 
 const bounce = stylex.keyframes({ "0%, 60%, 100%": { transform: "translateY(0)", opacity: 0.45 }, "30%": { transform: "translateY(-3px)", opacity: 1 } })
-const spin = stylex.keyframes({ to: { transform: "rotate(360deg)" } })
 
 const styles = stylex.create({
 	timeline: { display: "flex", flexDirection: "column", paddingBlock: space.lg },
@@ -389,10 +389,6 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.lineStrong,
 		borderTopColor: color.fg,
-		animationName: { default: spin, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "0.8s",
-		animationTimingFunction: "linear",
-		animationIterationCount: "infinite",
 	},
 	succeeded: { color: color.success },
 	failed: { color: color.danger },
@@ -595,7 +591,7 @@ export const StatusLine = <M>(h: Html.H<M>, status: ChannelStatus) => {
 			.children(h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w160) }))
 	return h.div.attrs({ role: "status", "aria-label": `${statusWords[status.status]}: ${status.label}`, ...sx(styles.status) }).children(
 		status.status === "running" || status.status === "queued"
-			? h.span.attrs({ "aria-hidden": "true", ...sx(styles.spinner) })
+			? h.span.attrs({ "aria-hidden": "true", ...sx(styles.spinner, spinning) })
 			: status.status === "succeeded"
 				? icon("M3 7.2 5.8 10 11 4", styles.succeeded)
 				: status.status === "failed" || status.status === "refused"
