@@ -284,7 +284,7 @@ export const IssueList = Native.component({
 					label: "Issues", fields, view: shown, views, active: saved.id, layouts: ["list", "board"],
 					// the issues the filter picks from: each choice counts its issues, dates offer quick picks
 					items: scoped(all, scope, workspace), today: sampleNow.slice(0, 10),
-					count: { shown: shown.layout === "board" ? filterItems(scoped(all, scope, workspace), shown.filter, fields).length : ordered(all, scope, workspace, shown, fields).issues.length, total: scoped(all, scope, workspace).length, noun: { one: "issue", other: "issues" } },
+					count: loading ? undefined : { shown: shown.layout === "board" ? filterItems(scoped(all, scope, workspace), shown.filter, fields).length : ordered(all, scope, workspace, shown, fields).issues.length, total: scoped(all, scope, workspace).length, noun: { one: "issue", other: "issues" } },
 				},
 				onEmit: only({
 					RequestedView: ({ view }) => IssueListMessage.ChangedView({ view }),

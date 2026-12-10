@@ -653,8 +653,9 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		justifyContent: "center",
-		width: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": density.control },
-		height: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": density.control },
+		// the size of a menu's xs trigger, the handle beside it: a chip by pointer, a control by touch
+		width: { default: density.chip, "@media (pointer: coarse)": density.control },
+		height: { default: density.chip, "@media (pointer: coarse)": density.control },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,
