@@ -10,8 +10,8 @@ const models: ReadonlyArray<AgentPickerModel> = [
 	{ id: "plain", name: "Plain" },
 ]
 const agents = [{ id: "studio", name: "Studio agent" }, { id: "terminal", name: "Terminal agent" }]
-const say = (key: keyof typeof agentPickerLabels, vars?: Readonly<Record<string, string>>) =>
-	Object.entries(vars ?? {}).reduce((text, [k, v]) => text.replace(`{${k}}`, v), agentPickerLabels[key])
+const say = (key: keyof typeof agentPickerLabels, vars?: Readonly<Record<string, string>>): string =>
+	Object.entries(vars ?? {}).reduce<string>((text, [k, v]) => text.replace(`{${k}}`, v), agentPickerLabels[key])
 const choice = { harness: "studio", model: "quick", effort: "high", fast: true } as const
 
 describe("agent picker", () => {
