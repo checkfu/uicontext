@@ -95,7 +95,7 @@ const styles = themed((t) => ({
 	meta: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },
 	making: { color: t.color.agent },
 	label: { ...t.type.meta, fontWeight: t.weight.medium, color: t.color.faint, marginTop: t.space.xs },
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: 32 },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.chip + t.space.md },
 	appMark: { width: 18, height: 18, borderRadius: t.corner.tag, alignItems: "center", justifyContent: "center" },
 	appLetter: { fontSize: t.font.xxs, fontWeight: t.weight.bold, color: t.color.panel },
 	rowName: { ...t.type.body, color: t.color.fg, flex: 1, minWidth: 0 },

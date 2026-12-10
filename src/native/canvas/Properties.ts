@@ -41,7 +41,7 @@ const styles = themed((t) => ({
 	on: { borderWidth: 3, borderColor: t.color.info },
 	empty: { ...t.type.body, color: t.color.faint },
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: t.space.xs },
-	chip: { minHeight: 36, paddingHorizontal: t.space.md, justifyContent: "center", borderRadius: t.corner.control, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
+	chip: { minHeight: t.density.chip + t.space.lg, paddingHorizontal: t.space.md, justifyContent: "center", borderRadius: t.corner.control, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 	chipOn: { borderColor: t.color.info, backgroundColor: t.color.selected },
 	chipText: { ...t.type.meta, color: t.color.fg },
 } as const))

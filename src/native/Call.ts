@@ -75,7 +75,7 @@ const styles = themed((t) => ({
 	controls: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
 	problem: { flexDirection: "row", alignItems: "flex-start", gap: t.space.sm, paddingVertical: t.space.sm, paddingHorizontal: t.space.md, borderRadius: t.corner.control, backgroundColor: mix(t.color.warning, t.color.panel, 0.14) },
 	problemText: { ...t.type.meta, flex: 1, color: t.color.fg },
-	control: { width: 44, height: 44, borderRadius: t.corner.pill, alignItems: "center", justifyContent: "center", backgroundColor: t.color.hover },
+	control: { width: t.density.control, height: t.density.control, borderRadius: t.corner.pill, alignItems: "center", justifyContent: "center", backgroundColor: t.color.hover },
 	off: { backgroundColor: mix(t.color.danger, t.color.panel, 0.14) },
 	on: { backgroundColor: t.color.fg },
 	leave: { marginStart: "auto", width: 56, backgroundColor: t.color.danger },

@@ -44,7 +44,7 @@ const styles = themed((t) => ({
 	pressed: { backgroundColor: t.color.hover },
 	name: { ...t.type.body, flex: 1, color: t.color.fg },
 	input: { ...t.type.body, flex: 1, color: t.color.fg, paddingVertical: t.space.xxs, paddingHorizontal: t.space.xs, borderRadius: t.corner.control, borderWidth: t.stroke.hairline, borderColor: t.color.info, backgroundColor: t.color.panel },
-	button: { width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: t.corner.control },
+	button: { width: t.density.chip + t.space.lg, height: t.density.chip + t.space.lg, alignItems: "center", justifyContent: "center", borderRadius: t.corner.control },
 	hint: { ...t.type.meta, color: t.color.faint, paddingTop: t.space.sm },
 } as const))
 
