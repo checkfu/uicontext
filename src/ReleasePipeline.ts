@@ -61,7 +61,8 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 	},
-	closed: { opacity: 0.7 },
+	// a shipped or canceled release says so in quieter words, not by fading: faded text loses its contrast
+	closed: { color: color.muted },
 	name: { display: "grid", gap: space.xxs, minWidth: 0 },
 	open: {
 		justifySelf: "start", maxWidth: "100%", margin: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", cursor: "pointer", textAlign: "start",
@@ -116,9 +117,10 @@ export const ReleasePipeline = <M>(h: Html.H<M>, options: ReleasePipelineOptions
 		const schedule = scheduleOf(data, r, today)
 		const stage = stageOf(data, r)?.name ?? ""
 		const count = countLabel(h, r.issues.length, unit)
-		return h.li.key(r.id).attrs(sx(styles.row, releaseStatus(data, r) !== "open" && styles.closed)).children(
+		const closed = releaseStatus(data, r) !== "open"
+		return h.li.key(r.id).attrs(sx(styles.row)).children(
 			h.span.attrs(sx(styles.name)).children(
-				name(h, r, styles.open, options.href, options.onOpen),
+				name(h, r, [styles.open, closed && styles.closed], options.href, options.onOpen),
 				// on a narrow column the stage and count fold into this line
 				h.span.attrs(sx(styles.meta)).children(
 					r.version,
