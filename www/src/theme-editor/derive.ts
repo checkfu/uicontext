@@ -155,7 +155,7 @@ const mirrors: Readonly<Record<StatusKey, ReadonlyArray<readonly ["status" | "pr
 	success: [["choice", "green"]],
 }
 
-const fontSizes = ["xs", "meta", "sm", "base", "prose", "lg", "xl", "xxl"] as const
+const fontSizes = ["xxs", "xs", "meta", "sm", "base", "prose", "lg", "xl", "xxl"] as const
 const px = (n: number) => `${Math.round(n)}px`
 
 const scaleShadow = (value: string, k: number) =>
