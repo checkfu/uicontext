@@ -126,7 +126,7 @@ const LoopsPageNoDeps = Html.component(LoopsLogic).make({
 			},
 		})
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Loops" }] }),
+			PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Loops" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.contents)).children(body)),
 		)
 	},
