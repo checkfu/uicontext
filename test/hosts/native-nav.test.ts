@@ -546,7 +546,7 @@ describe("native app frame on a gray ground", () => {
 })
 
 // A pushed screen with three buttons at the bar's end and a title too long for the middle
-const icon = (s: Native.H<never>, name: string) => Pressable(s, {}).key(name).prop("role", "button").prop("accessibilityLabel", name).style({ width: 44, height: 44 })
+const icon = <M>(s: Native.H<M>, name: string) => Pressable(s, {}).key(name).prop("role", "button").prop("accessibilityLabel", name).style({ width: 44, height: 44 })
 const CrowdedBar = Native.component({ name: "CrowdedBar", props: Schema.Struct({}), model: Schema.Null, message: Message, reads: { theme: themeSource } }).make({
 	init: () => null,
 	update: { ChangedTab: ($) => $.model, PressedBack: ($) => $.model, PressedPlace: ($) => $.model },
