@@ -640,6 +640,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/changeSummary.ts"
         },
         {
+          "path": "src/locale/en/changesToolbar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/changesToolbar.ts"
+        },
+        {
           "path": "src/locale/en/channel.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/channel.ts"
@@ -2138,6 +2143,11 @@
           "path": "src/locale/en/changeSummary.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/changeSummary.ts"
+        },
+        {
+          "path": "src/locale/en/changesToolbar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/changesToolbar.ts"
         },
         {
           "path": "src/locale/en/channel.ts",
@@ -3645,6 +3655,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/changeSummary.ts"
         },
         {
+          "path": "src/locale/en/changesToolbar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/changesToolbar.ts"
+        },
+        {
           "path": "src/locale/en/channel.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/channel.ts"
@@ -5148,6 +5163,11 @@
           "path": "src/locale/en/changeSummary.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/changeSummary.ts"
+        },
+        {
+          "path": "src/locale/en/changesToolbar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/changesToolbar.ts"
         },
         {
           "path": "src/locale/en/channel.ts",
@@ -6658,6 +6678,11 @@
           "path": "src/locale/en/changeSummary.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/changeSummary.ts"
+        },
+        {
+          "path": "src/locale/en/changesToolbar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/changesToolbar.ts"
         },
         {
           "path": "src/locale/en/channel.ts",
@@ -40511,6 +40536,101 @@
       ]
     },
     {
+      "name": "changes-toolbar",
+      "type": "registry:item",
+      "title": "Changes Toolbar",
+      "description": "The bar over a change under review: files or commits, each with its count, the change's size, and your own controls.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/diff-stat"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/ChangesToolbar.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChangesToolbar.core.ts"
+        },
+        {
+          "path": "src/ChangesToolbar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChangesToolbar.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/ViewPill.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ViewPill.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/changesToolbar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/changesToolbar.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "flow-diagram",
       "type": "registry:item",
       "title": "Flow Diagram",
@@ -47823,6 +47943,16 @@
           "target": "~/src/ui/uicontext/components/ChangeSummary.ts"
         },
         {
+          "path": "src/ChangesToolbar.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChangesToolbar.core.ts"
+        },
+        {
+          "path": "src/ChangesToolbar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChangesToolbar.ts"
+        },
+        {
           "path": "src/Channel.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Channel.core.ts"
@@ -51081,6 +51211,11 @@
           "path": "src/locale/en/changeSummary.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/changeSummary.ts"
+        },
+        {
+          "path": "src/locale/en/changesToolbar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/changesToolbar.ts"
         },
         {
           "path": "src/locale/en/channel.ts",
@@ -65428,6 +65563,88 @@
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "changes-toolbar-native",
+      "type": "registry:item",
+      "title": "Changes Toolbar for Effect UI Native",
+      "description": "The changes toolbar for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/ChangesToolbar.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChangesToolbar.core.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/changesToolbar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/changesToolbar.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/ChangesToolbar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ChangesToolbar.ts"
+        },
+        {
+          "path": "src/native/Tabs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Tabs.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/custom.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/custom.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         }
       ]
     },
@@ -97144,6 +97361,7 @@
         "checkfu/uicontext/branch-strip",
         "checkfu/uicontext/button",
         "checkfu/uicontext/changed-files",
+        "checkfu/uicontext/changes-toolbar",
         "checkfu/uicontext/chat-find",
         "checkfu/uicontext/checkbox",
         "checkfu/uicontext/checkpoints",
@@ -109102,6 +109320,11 @@
           "target": "~/src/ui/uicontext/components/ChangeSummary.core.ts"
         },
         {
+          "path": "src/ChangesToolbar.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChangesToolbar.core.ts"
+        },
+        {
           "path": "src/ChatFind.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/ChatFind.core.ts"
@@ -109472,6 +109695,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/changeSummary.ts"
         },
         {
+          "path": "src/locale/en/changesToolbar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/changesToolbar.ts"
+        },
+        {
           "path": "src/locale/en/chatFind.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/chatFind.ts"
@@ -109695,6 +109923,11 @@
           "path": "src/native/ChangeSummary.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/ChangeSummary.ts"
+        },
+        {
+          "path": "src/native/ChangesToolbar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ChangesToolbar.ts"
         },
         {
           "path": "src/native/ChatFind.ts",

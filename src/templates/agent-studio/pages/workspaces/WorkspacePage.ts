@@ -41,6 +41,7 @@ import { pageTabs } from "../../domain/Artifact.ts"
 import { Prose } from "../../../../Prose.ts"
 import { overviewOf } from "../../domain/Reviews.ts"
 import { PullRequestOverview } from "../../../../PullRequestOverview.ts"
+import { ChangesToolbar } from "../../../../ChangesToolbar.ts"
 import { Attachment, changedFiles, findPartsOf, sentIn, harnesses, harnessOf, chatOf, chatRunning, chatsOf, diffSize, Effort, MAIN_CHAT, Mode, Model, models, planWaiting, running, statusOf, tasksOf, type Workspace, me } from "../../domain/Workspace.ts"
 import { type Capabilities, GetCapabilities, noCapabilities } from "../../queries/GetCapabilities.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
@@ -227,6 +228,7 @@ export const WorkspacePageMessage = UiSchema.TaggedEnum({
 	OpenedTask: { task: Schema.String },
 	ReviewedTurn: {},
 	ToggledChecks: { open: Schema.Boolean },
+	PickedChangesView: { view: Schema.Literals(["files", "commits"]) },
 	ClickedClosePane: {},
 	RequestedLayoutReview: { layout: Schema.Literals(["unified", "split"]) },
 	RequestedViewedReview: { path: Schema.String, viewed: Schema.Boolean },
@@ -364,6 +366,8 @@ const WorkspacePageModel = Schema.Struct({
 	effort: Schema.NullOr(Effort),
 	layout: Schema.Literals(["unified", "split"]),
 	checksOpen: Schema.Boolean,
+	/** the changes pane shows the changed files, or the commits (checkpoints) that made them */
+	changesView: Schema.optional(Schema.Literals(["files", "commits"])),
 	paneHidden: Schema.Boolean,
 	file: Schema.NullOr(Schema.String),
 	/** the line the open file scrolls to */
@@ -954,6 +958,7 @@ export const WorkspacePageNoDeps = Html.component({
 		ClosedPageTab: ($, { name }) => $.evolve({ pageTabs: (tabs) => closeArtifact(tabs ?? noArtifactTabs, name) }),
 		MovedPageTab: ($, { name, index }) => $.evolve({ pageTabs: (tabs) => moveArtifact(tabs ?? noArtifactTabs, name, index) }),
 		ToggledChecks: ($, { open }) => $.evolve({ checksOpen: open }),
+		PickedChangesView: ($, { view }) => $.evolve({ changesView: view }),
 		ClickedClosePane: ($) => $.evolve({ paneHidden: true }).run(push(workspaceRoute($.props.id))),
 		RequestedLayoutReview: ($, { layout }) => $.evolve({ layout }),
 		PickedRunTab: ($, { tab }) => $.evolve({ runTab: tab }),
@@ -1339,10 +1344,30 @@ export const WorkspacePageNoDeps = Html.component({
 		)
 
 		const paneBody = (p: Pane) => {
+		// the commits behind the change: a checkpoint after each turn
+		const toolbar = ChangesToolbar(h, {
+			key: "changes-toolbar", view: model.changesView ?? "files", files: changed.length, commits: (w.checkpoints ?? []).filter((c) => c.turn > 0).length,
+			// the review under it says the size
+			onView: (view) => WorkspacePageMessage.PickedChangesView({ view }),
+		})
+		const history = () => Checkpoints(h, {
+					key: w.id,
+					props: {
+						id: w.id, checkpoints: w.checkpoints ?? [], current: w.checkpoint ?? null, dirty: w.dirty === true, timeZone: timeZoneOf(h, props.timeZone),
+						// forking starts a workspace of your own, so it stays open on a teammate's
+						can: w.archived ? [] : [...(can.restore && mayChange ? ["restore" as const] : []), ...(can.fork ? ["fork" as const] : [])],
+						...(branchBusy || w.gate !== null ? { blocked: "The agent is working. Stop it to restore or fork." } : {}),
+						outcome: Object.values(model.outcomes).find((o) => (o.request.startsWith("restore:") || o.request.startsWith("fork:")) && o._tag !== "Accepted") ?? null,
+					},
+					onEmit: {
+						RequestedRestore: ({ checkpoint }) => WorkspacePageMessage.RequestedRestoreCheckpoint({ checkpoint }),
+						RequestedFork: ({ checkpoint }) => WorkspacePageMessage.RequestedForkCheckpoint({ checkpoint }),
+					},
+				})
 			switch (p) {
 				case "changes": return changed.length === 0
 					? EmptyState(h, { title: "No changes yet", hint: "The agent’s edits show here as it makes them." })
-					: [h.div.key("ai-review").attrs({ role: "status", ...sx(liveRegion.quiet, styles.review) }).children(
+					: (model.changesView ?? "files") === "commits" ? [toolbar, h.div.key("commits").children(history())] : [toolbar, h.div.key("ai-review").attrs({ role: "status", ...sx(liveRegion.quiet, styles.review) }).children(
 						((can.aiReview || w.aiReview !== undefined) && pr?.state !== "merged") ? [h.p.attrs(sx(styles.reviewText)).children(
 							w.aiReview?.state === "running" ? "An AI is reviewing the change…"
 								: w.aiReview?.state === "failed" ? (w.aiReview.summary ?? "The AI review didn’t finish. Try again.")
@@ -1464,20 +1489,7 @@ export const WorkspacePageNoDeps = Html.component({
 						RequestedStop: () => WorkspacePageMessage.RequestedStopComposer(),
 					},
 				})
-				case "history": return Checkpoints(h, {
-					key: w.id,
-					props: {
-						id: w.id, checkpoints: w.checkpoints ?? [], current: w.checkpoint ?? null, dirty: w.dirty === true, timeZone: timeZoneOf(h, props.timeZone),
-						// forking starts a workspace of your own, so it stays open on a teammate's
-						can: w.archived ? [] : [...(can.restore && mayChange ? ["restore" as const] : []), ...(can.fork ? ["fork" as const] : [])],
-						...(branchBusy || w.gate !== null ? { blocked: "The agent is working. Stop it to restore or fork." } : {}),
-						outcome: Object.values(model.outcomes).find((o) => (o.request.startsWith("restore:") || o.request.startsWith("fork:")) && o._tag !== "Accepted") ?? null,
-					},
-					onEmit: {
-						RequestedRestore: ({ checkpoint }) => WorkspacePageMessage.RequestedRestoreCheckpoint({ checkpoint }),
-						RequestedFork: ({ checkpoint }) => WorkspacePageMessage.RequestedForkCheckpoint({ checkpoint }),
-					},
-				})
+				case "history": return history()
 				case "files": {
 					const known = paths ?? w.files.map((f) => f.path)
 					const touched = w.files.find((f) => f.path === model.file)

@@ -46,4 +46,14 @@ describe("reviews on native", () => {
 			yield* play.expect(Locator.text("Running")).toExist()
 			yield* play.expect(Locator.text("Merges cleanly")).toExist()
 		})))
+
+	it("switches a change between its files and the commits that made them", () =>
+		run(Effect.gen(function* () {
+			yield* (yield* Router.Router).navigate("/w/invoices-paging?pane=changes")
+			const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+			yield* play.expect(Locator.testId("changes-toolbar")).toExist()
+			yield* play.expect(Locator.text("The files are at turn 1.")).toBeAbsent()
+			yield* play.fire(role("button", { name: "Commits 1" }), "press", press)
+			yield* play.expect(Locator.text("The files are at turn 1.")).toExist()
+		})))
 })

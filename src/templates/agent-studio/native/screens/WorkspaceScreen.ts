@@ -7,7 +7,7 @@ import { deviceClipboard } from "../../../../native/Clipboard.ts"
 import { Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { checksSummary } from "../../../../domain/Checks.ts"
-import { textFingerprint, viewedStates } from "../../../../domain/Diff.ts"
+import { sumChanges, textFingerprint, viewedStates } from "../../../../domain/Diff.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { only } from "../../../../Emit.ts"
 import { Approval } from "../../../../native/Approval.ts"
@@ -26,6 +26,7 @@ import { DiffReview } from "../../../../native/DiffReview.ts"
 import { Checks } from "../../../../native/Checks.ts"
 import { MergeDetails } from "./MergeDetails.ts"
 import { PullRequestOverview } from "../../../../native/PullRequestOverview.ts"
+import { ChangesToolbar } from "../../../../native/ChangesToolbar.ts"
 import { overviewOf } from "../../domain/Reviews.ts"
 import { ToolCallGroup } from "../../../../native/ToolCallGroup.ts"
 import { ChangeSummary } from "../../../../native/ChangeSummary.ts"
@@ -90,6 +91,7 @@ const answerOf = (turn: Turn) => turn.items.findLast((item) => item._tag === "Te
 const WorkspaceScreenMessage = UiSchema.TaggedEnum({
 	PickedPane: { pane: PhonePane },
 	PickedRunTab: { tab: Schema.Number },
+	PickedChangesView: { view: Schema.Literals(["files", "commits"]) },
 	/** shows what a server serves, in a sheet: a phone has no browser pane */
 	ToggledPreview: { open: Schema.Boolean },
 	SharedFile: { text: Schema.String },
@@ -248,6 +250,8 @@ export const WorkspaceScreen = Native.component({
 		sending: Schema.optional(Schema.NullOr(Schema.String)),
 		/** the terminal's tab: 0 is the agent's commands, 1 to 4 the person's */
 		runTab: Schema.optional(Schema.Number),
+		/** the changes tab shows the changed files, or the commits (checkpoints) that made them */
+		changesView: Schema.optional(Schema.Literals(["files", "commits"])),
 		previewOpen: Schema.optional(Schema.Boolean),
 		/** the action picked for Run */
 		runPick: Schema.optional(Schema.NullOr(Schema.String)),
@@ -364,6 +368,7 @@ export const WorkspaceScreen = Native.component({
 		ReceivedCatchUp: ($, { chat, catchUp }) => ($.model.catchUp?.chat === chat ? $.evolve({ catchUp: { ...$.model.catchUp, state: "ready" as const, summary: catchUp, reason: "" } }) : $.model),
 		FailedCatchUp: ($, { chat, reason }) => ($.model.catchUp?.chat === chat ? $.evolve({ catchUp: { ...$.model.catchUp, state: "failed" as const, reason } }) : $.model),
 		ClosedCatchUp: ($) => $.evolve({ catchUp: null }),
+		PickedChangesView: ($, { view }) => $.evolve({ changesView: view }),
 		PickedRunTab: ($, { tab }) => $.evolve({ runTab: tab }),
 		ToggledPreview: ($, { open }) => $.evolve({ previewOpen: open }),
 		SharedFile: ($, { text }) => $.run(Share.make({ message: text }).pipe(Command.asNoop)),
@@ -736,8 +741,14 @@ export const WorkspaceScreen = Native.component({
 				pr === null && changed.length > 0 && Button(h, { label: "Create pull request", tone: "accent", busy: model.busy === "CreatePullRequest", onPress: act({ _tag: "CreatePullRequest" }) }),
 				w.behind > 0 && Button(h, { label: `Update from ${w.base}`, emphasis: "outline", busy: model.busy === "UpdateBranch", onPress: act({ _tag: "UpdateBranch" }) }),
 			),
-			(w.checkpoints ?? []).length > 0 && h.view.key("checkpoints").style(s.turn).children(
-				h.text.style(s.section).prop("role", "heading").children("Checkpoints"),
+		]
+		const changesView = model.changesView ?? "files"
+		const toolbar = changed.length > 0 && ChangesToolbar(h, {
+			view: changesView, files: changed.length, commits: (w.checkpoints ?? []).filter((c) => c.turn > 0).length,
+			...sumChanges(changed), onView: (view) => WorkspaceScreenMessage.PickedChangesView({ view }), testID: "changes-toolbar",
+		})
+		// the commits behind the change: a checkpoint after each turn
+		const commits = h.view.key("checkpoints").style(s.turn).children(
 				Checkpoints(h, {
 					key: `checkpoints-${w.id}`,
 					props: {
@@ -752,14 +763,16 @@ export const WorkspaceScreen = Native.component({
 						RequestedFork: ({ checkpoint }) => act({ _tag: "Fork", checkpoint }),
 					}),
 				}),
-			),
-		]
-		const changes = opened !== undefined && openFile !== null ? fileView(opened, openFile.line) : many
+			)
+		const changes = opened !== undefined && openFile !== null ? fileView(opened, openFile.line)
+			: changesView === "commits" && changed.length > 0 ? h.scroll.key("commits").style(s.body).contentContainerStyle(s.content).children(toolbar, commits)
+			: many
 			? h.view.key("changes").style(s.body).children(
-				h.view.style({ ...s.content, paddingBottom: 0 }).children(...after),
+				h.view.style({ ...s.content, paddingBottom: 0 }).children(toolbar, ...after),
 				h.view.style({ ...s.content, flex: 1, paddingTop: 0 }).children(review(true)),
 			)
 			: h.scroll.key("changes").style(s.body).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
+				toolbar,
 				changed.length === 0 ? EmptyState(h, { title: "No changes yet", hint: "Files the agent changes show here." }) : review(false),
 				...after,
 			)
