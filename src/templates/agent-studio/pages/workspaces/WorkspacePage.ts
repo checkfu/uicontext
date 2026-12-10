@@ -32,8 +32,9 @@ import { Conversation, itemDomId, turnsFrom } from "../../components/Conversatio
 import { FindBar, FindHighlights, findMatches, FindShortcut, newestMatch, stepMatch } from "../../../../ChatFind.ts"
 import { TurnPlan } from "../../components/TurnPlan.ts"
 import { CatchUp, catchUpScope, mayCatchUp, newSince } from "../../domain/CatchUp.ts"
-import { effortOptions, modelOptions, ModeSwitch, PillSelect } from "../../components/Pickers.ts"
-import { effortsOf, tuned } from "../../../../domain/AgentDefault.ts"
+import { ModeSwitch, PillSelect } from "../../components/Pickers.ts"
+import { tuned } from "../../../../domain/AgentDefault.ts"
+import { AgentPicker } from "../../../../AgentPicker.ts"
 import { BrowserPreview } from "../../components/BrowserPreview.ts"
 import { Prose } from "../../../../Prose.ts"
 import { Attachment, changedFiles, findPartsOf, sentIn, harnesses, harnessOf, chatOf, chatRunning, chatsOf, diffSize, Effort, MAIN_CHAT, Mode, Model, models, planWaiting, running, statusOf, tasksOf, type Workspace } from "../../domain/Workspace.ts"
@@ -211,6 +212,8 @@ export const WorkspacePageMessage = UiSchema.TaggedEnum({
 	PickedMode: { mode: Mode },
 	PickedModel: { model: Schema.String },
 	PickedEffort: { effort: Schema.String },
+	/** the model and effort the next message runs on, from the agent picker */
+	PickedChoice: { model: Schema.String, effort: Schema.String },
 	AnsweredGate: { approve: Schema.Boolean },
 	AnsweredPlan: { approve: Schema.Boolean, note: Schema.optional(Schema.String) },
 	OpenedTurnFile: { path: Schema.String },
@@ -914,6 +917,7 @@ export const WorkspacePageNoDeps = Html.component({
 		PickedMode: ($, { mode }) => $.evolve({ mode }),
 		PickedModel: ($, { model }) => (Schema.is(Model)(model) ? $.evolve({ model }) : $.model),
 		PickedEffort: ($, { effort }) => (Schema.is(Effort)(effort) ? $.evolve({ effort }) : $.model),
+		PickedChoice: ($, { model, effort }) => (Schema.is(Model)(model) && Schema.is(Effort)(effort) ? $.evolve({ model, effort }) : $.model),
 		AnsweredGate: ($, { approve }) => $.evolve({ outcomes: (o) => ({ ...o, AnswerGate: pending("AnswerGate") }) })
 			.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "AnswerGate", approve } })),
 		AnsweredPlan: ($, { approve, note }) => $.evolve({ outcomes: (o) => ({ ...o, AnswerPlan: pending(approve ? "approve" : "revise") }) })
@@ -1273,8 +1277,13 @@ export const WorkspacePageNoDeps = Html.component({
 					slots: {
 						tools: mayChange && h.span.attrs(sx(styles.tools)).children(
 							chat.mode === undefined && ModeSwitch(h, { value: mode, plan: onMain, picked: (m) => WorkspacePageMessage.PickedMode({ mode: m }) }),
-							PillSelect(h, { label: "Model", value: model.model ?? w.model, options: modelOptions(modelList), picked: (m) => WorkspacePageMessage.PickedModel({ model: m }) }),
-							effortsOf(modelList, model.model ?? w.model).length > 1 && PillSelect(h, { label: "Effort", value: tuned(modelList, model.model ?? w.model, model.effort ?? w.effort, false).effort, options: effortOptions(model.model ?? w.model, modelList), picked: (e) => WorkspacePageMessage.PickedEffort({ effort: e }) }),
+							// the model and effort the next message runs on; fast mode and the agent were set when it started
+							AgentPicker(h, {
+								key: "agent-picker",
+								models: modelList.map((m) => ({ id: m.id, name: m.name, description: `$${m.price.input} in · $${m.price.output} out per million tokens`, ...(m.efforts === undefined ? {} : { efforts: m.efforts }) })),
+								value: { harness: w.harness ?? "", model: model.model ?? w.model, effort: tuned(modelList, model.model ?? w.model, model.effort ?? w.effort, false).effort, fast: false },
+								onChange: (c) => WorkspacePageMessage.PickedChoice({ model: c.model, effort: c.effort }),
+							}),
 							// what the agent may do alone, for this workspace only: the repository's mode or tighter
 							PillSelect(h, {
 								label: "Permissions",

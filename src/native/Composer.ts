@@ -142,6 +142,8 @@ const styles = themed((t) => ({
 		textAlignVertical: "top",
 	},
 	bar: { flexDirection: "row", alignItems: "center", gap: t.space.xs, paddingStart: t.space.xxs },
+	tools: { flexGrow: 0, flexShrink: 1, minWidth: 0 },
+	toolsRow: { flexDirection: "row", alignItems: "center", gap: t.space.xs },
 	// the field, and Send beside it while a collapsible composer rests
 	line: { flexDirection: "row", alignItems: "flex-end", gap: t.space.xs },
 	lineField: { flex: 1, minWidth: 0 },
@@ -375,6 +377,8 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 					Button(h, { label: picker.t(h, "filePicker.dismiss"), size: "sm", emphasis: "ghost", onPress: ComposerMessage.PressedDismissAttach() }),
 				),
 				!resting && h.view.style(s.bar).children(
+					// the tools scroll sideways when they outgrow the row, so Send never leaves it
+					h.scroll.key("tools").horizontal(true).prop("showsHorizontalScrollIndicator", false).style(s.tools).contentContainerStyle(s.toolsRow).children(
 					props.attachments === true && !blocked &&
 						Menu(h, {
 							key: "attach",
@@ -453,6 +457,7 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 							label: props.broadcast,
 							onToggle: (checked) => ComposerMessage.ToggledBroadcast({ checked }),
 						}),
+					),
 					h.view.style(s.spacer),
 					sending && h.text.style(s.status).prop("accessibilityLiveRegion", "polite").children(queue ? t(h, "composer.queuing") : t(h, "composer.sending")),
 					(props.schedule ?? []).length > 0 && !blocked && !stop &&

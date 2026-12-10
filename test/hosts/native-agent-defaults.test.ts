@@ -6,6 +6,11 @@ import { describe, expect, it } from "vitest"
 import { AgentStudioNative } from "../../src/templates/agent-studio/native/App.ts"
 import { StudioRoute } from "../../src/templates/agent-studio/routes.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
+import type { AgentPickerOptions } from "../../src/native/AgentPicker.ts"
+import type { AgentPickerOptions as WebAgentPickerOptions } from "../../src/AgentPicker.ts"
+import { type Accepts, parity, role } from "./native.ts"
+
+parity<Accepts<AgentPickerOptions<never>, WebAgentPickerOptions<never>>>(true)
 
 // Where a new workspace starts, on a phone: your default set in Settings, then New workspace opens on it;
 // a routine's effort lists only what its model takes.
@@ -44,5 +49,15 @@ describe("default agent on native", () => {
 			yield* play.fire(radio("Ember Pro"), "press", press)
 			yield* play.expect(radio("Extra high")).toBeAbsent()
 			yield* play.expect(Locator.text("Effort")).toBeAbsent()
+		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
+
+	it("picks the next message's model and effort from the composer, kept to what the model takes", () =>
+		Effect.gen(function* () {
+			yield* (yield* Router.Router).navigate("/w/webhook-retries")
+			const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+			yield* play.fire(role("button", { name: /^(Quill 4|Ember Pro)/u }), "press", press)
+			yield* play.fire(role("radio", { name: "Quill 4 Deep" }), "press", press)
+			yield* play.fire(role("radio", { name: "Max" }), "press", press)
+			yield* play.expect(role("button", { name: "Quill 4 Deep · Max" })).toExist()
 		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
 })

@@ -150,6 +150,7 @@ import { readReceiptsLabels } from "./en/readReceipts.ts"
 import { slaLabels } from "./en/sla.ts"
 import { meterLabels } from "./en/meter.ts"
 import { modePickerLabels } from "./en/modePicker.ts"
+import { agentPickerLabels } from "./en/agentPicker.ts"
 import { modelPickerLabels } from "./en/modelPicker.ts"
 import { multiSelectLabels } from "./en/multiSelect.ts"
 import { navLabels } from "./en/nav.ts"
@@ -428,6 +429,7 @@ export const en = {
 	...slaLabels,
 	...meterLabels,
 	...modePickerLabels,
+	...agentPickerLabels,
 	...modelPickerLabels,
 	...multiSelectLabels,
 	...navLabels,
