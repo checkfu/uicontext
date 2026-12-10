@@ -408,6 +408,38 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("renames, deletes and stars a view, and opens a team's documents, from a long press in the drawer", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				const drawer = () => play.fire(role("button", { name: "Show navigation" }), "press", press)
+				yield* drawer()
+				yield* play.fire(role("link", { name: "Backlog" }), "longPress", press)
+				yield* play.fire(role("menuitem", { name: "Rename…" }), "press", press)
+				yield* play.fire(Locator.testId("view-name"), "input", { value: "Later" })
+				yield* play.fire(Locator.testId("view-name-save"), "press", press)
+				yield* play.expect(Locator.testId("view-name")).toBeAbsent()
+				yield* drawer()
+				yield* play.fire(role("link", { name: "Board" }), "longPress", press)
+				yield* play.fire(role("menuitem", { name: "Delete view…" }), "press", press)
+				yield* play.fire(role("button", { name: "Delete view" }), "press", press)
+				yield* drawer()
+				yield* play.expect(role("link", { name: "Board" })).toBeAbsent()
+				// a starred view is in the favorites too
+				yield* play.fire(role("link", { name: "Later" }), "longPress", press)
+				yield* play.fire(role("menuitem", { name: "Add to favorites" }), "press", press)
+				// the favorites come first; the view's own link is the second
+				const views = Locator.make("the views' Later link", (root) => Locator.all(root, role("link", { name: "Later" })).slice(1))
+				yield* play.fire(views, "longPress", press)
+				yield* play.fire(role("menuitem", { name: "Remove from favorites" }), "press", press)
+				yield* play.expect(views).toBeAbsent()
+				yield* play.fire(role("link", { name: "Web" }), "longPress", press)
+				yield* play.fire(role("menuitem", { name: "Documents" }), "press", press)
+				yield* play.expect(role("heading", { name: "Documents" })).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("offers the AI menu over a view's issues and a team's, at the end of the views", () =>
 		run(
 			Effect.gen(function* () {

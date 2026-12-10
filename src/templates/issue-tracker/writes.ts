@@ -15,7 +15,8 @@ import { SuggestionsTag } from "./domain/Suggestions.ts"
 import { Cycle, CycleChange, InitiativeChange, Project, ProjectDraft, ProjectStatus, ProjectStatusDef, WorkspaceTag } from "./domain/Workspace.ts"
 import { Issues } from "./services/Issues.ts"
 import { Item, Value } from "../../domain/Record.ts"
-import { IssueNotFound, IssueRefused, IssuesTag, NewIssue, TriageDecision } from "./domain/Issue.ts"
+import { IssueNotFound, IssueRefused, IssuesTag, NewIssue, TriageDecision, ViewsTag } from "./domain/Issue.ts"
+import { Unreachable } from "../shared/sample.ts"
 import { SettingsChange, SettingsTag } from "./domain/Settings.ts"
 import { WorkflowChange } from "../../domain/Workflow.ts"
 import { SlaLength } from "../../domain/Sla.ts"
@@ -318,6 +319,27 @@ export class ChangeFavorites extends Command.Service<ChangeFavorites>()("issue-t
 	invalidates: () => [FavoritesTag],
 }) {
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ change }) => issues.changeFavorites(change)))
+}
+
+/** Renames a saved view, keeping how it shows the issues, or deletes it. */
+export const ViewChange = /* @__PURE__ */ Schema.Union([
+	Schema.TaggedStruct("Rename", { id: Schema.String, label: Schema.String }),
+	Schema.TaggedStruct("Delete", { id: Schema.String }),
+])
+export type ViewChange = typeof ViewChange.Type
+
+export class ChangeView extends Command.Service<ChangeView>()("issue-tracker/ChangeView", {
+	args: { change: ViewChange },
+	error: Unreachable,
+	invalidates: () => [ViewsTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ change }) =>
+		change._tag === "Delete"
+			? issues.deleteView(change.id)
+			: Effect.flatMap(issues.views, (all) => {
+					const saved = all.find((v) => v.id === change.id)
+					return saved === undefined ? Effect.void : Effect.asVoid(issues.saveView({ id: saved.id, label: change.label, view: saved.view }))
+				})))
 }
 
 /** Logs what a customer asked for against an issue. */
