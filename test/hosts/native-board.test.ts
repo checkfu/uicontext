@@ -5,6 +5,7 @@ import { BoardEvents, type BoardProps } from "../../src/Board.core.ts"
 import { CalendarEvents, type CalendarProps } from "../../src/Calendar.core.ts"
 import { Board } from "../../src/native/Board.ts"
 import { Calendar } from "../../src/native/Calendar.ts"
+import { languages } from "../../src/native/tokens.ts"
 import { role, run, styleOf } from "./native.ts"
 
 // The board on a phone: a long press picks a card up, a pan carries it, and the shared rules plan
@@ -111,7 +112,7 @@ describe("board on native", () => {
 				yield* play.fire(card("t3"), "pan", gesture(-150, 30))
 				const carried = play.root.get(Locator.testId("carried-card"))
 				expect(styleOf(carried)).toMatchObject({ pointerEvents: "none" })
-				expect(styleOf(play.root.get(card("t3")))).toMatchObject({ opacity: 0.35 })
+				expect(styleOf(play.root.get(card("t3")))).toMatchObject({ opacity: languages.default.state.dragged })
 				expect(styleOf(carried)).toMatchObject({ position: "absolute", left: 292 - 100 + 8, top: 40 + 44 + 0 - 20, width: 264 })
 				// the card in Doing stays, faded, holding the pan
 				yield* play.fire(card("t3"), "panEnd", gesture(-150, 30))
