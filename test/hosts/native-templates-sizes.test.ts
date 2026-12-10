@@ -223,7 +223,7 @@ describe("storefront at each size", () => {
 				yield* play.fire(role("link", { name: "Account" }), "press", tap)
 				yield* play.expect(Locator.text("No order open")).toExist()
 				yield* play.fire(firstOrder, "press", tap)
-				yield* play.expect(role("heading", { name: "Order" })).toExist()
+				yield* play.expect(role("heading", { name: /^Order /u })).toExist()
 				yield* play.expect(role("heading", { name: "Account" })).toExist()
 				yield* play.fire(Locator.testId("account-addresses"), "press", tap)
 				yield* play.expect(role("heading", { name: "Addresses" })).toExist()
@@ -235,7 +235,7 @@ describe("storefront at each size", () => {
 			Effect.gen(function* () {
 				yield* play.fire(role("button", { name: /^Account/u }), "press", tap)
 				yield* play.fire(firstOrder, "press", tap)
-				yield* play.expect(role("heading", { name: "Order" })).toExist()
+				yield* play.expect(role("heading", { name: /^Order /u })).toExist()
 				yield* play.expect(role("heading", { name: "Account" })).toBeAbsent()
 			})))
 })
