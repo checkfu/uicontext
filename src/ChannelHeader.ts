@@ -8,6 +8,7 @@ import { Avatar } from "./Glyph.ts"
 import { Menu } from "./Menu.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { sx } from "./Sx.ts"
+import { viewPill } from "./ViewPill.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { ConversationIcon, ConversationKind, Presence } from "./ChannelSidebar.ts"
 import { Spoken } from "./Spoken.ts"
@@ -108,8 +109,6 @@ export const ChannelHeaderEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 export type ChannelHeaderEvents = typeof ChannelHeaderEvents.Type
 
 const narrow = "@container (max-width: 560px)"
-const coarse = "@media (pointer: coarse)"
-const tabPad = "10px"
 
 const styles = stylex.create({
 	root: {
@@ -127,15 +126,15 @@ const styles = stylex.create({
 		display: { default: "none", [narrow]: "inline-grid" },
 		placeItems: "center",
 		flexShrink: 0,
-		inlineSize: { default: 40, "@media (pointer: coarse)": density.control },
-		blockSize: { default: 40, "@media (pointer: coarse)": density.control },
+		inlineSize: density.control,
+		blockSize: density.control,
 		marginInlineStart: `calc(-1 * ${space.sm})`,
 		borderRadius: corner.control,
 		color: color.fg,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
 	title: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, flexShrink: 1 },
-	name: { margin: 0, fontSize: font.lg, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.01em", color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	name: { margin: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	status: { flexShrink: 0, fontSize: font.base },
 	topic: {
 		display: { default: "block", [narrow]: "none" },
@@ -156,7 +155,7 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.sm,
-		blockSize: { default: 32, "@media (pointer: coarse)": density.control },
+		blockSize: density.control,
 		minInlineSize: { default: null, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
 		borderWidth: stroke.hairline,
@@ -182,40 +181,8 @@ const styles = stylex.create({
 	// three faces at a size their initials read at, each ringed in the bar's background
 	face: { display: "grid", marginInlineStart: { default: `calc(-1 * ${space.xs})`, ":first-child": 0 }, borderRadius: corner.pill, boxShadow: `0 0 0 2px ${color.panel}` },
 	callLabel: { display: { default: "inline", [narrow]: "none" } },
-	// on a touch screen each tab's padding makes the gap, so short tabs are whole targets and the
-	// labels still stand evenly apart
-	tabs: { display: "flex", gap: { default: space.lg, [coarse]: 0 }, paddingInline: { default: space.xl, [narrow]: space.md }, overflowX: "auto", scrollbarWidth: "none" },
-	tab: {
-		position: "relative",
-		display: "inline-flex",
-		alignItems: "center",
-		gap: space.xs,
-		blockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": density.control },
-		justifyContent: "center",
-		paddingBlock: 0,
-		paddingInline: { default: 0, [coarse]: tabPad },
-		// the underline spans the label, inside the touch padding
-		"--tab-pad": { default: "0px", [coarse]: tabPad },
-		borderWidth: 0,
-		backgroundColor: "transparent",
-		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
-		fontFamily: "inherit",
-		fontSize: font.sm,
-		fontWeight: weight.medium,
-		whiteSpace: "nowrap",
-		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		"::after": {
-			content: "''",
-			position: "absolute",
-			insetInline: "var(--tab-pad)",
-			insetBlockEnd: -1,
-			blockSize: 2,
-			borderRadius: corner.pill,
-			backgroundColor: "transparent",
-		},
-	},
-	tabOn: { color: color.fg, "::after": { content: "''", position: "absolute", insetInline: "var(--tab-pad)", insetBlockEnd: -1, blockSize: 2, borderRadius: corner.pill, backgroundColor: color.fg } },
+	// the channel's views wear the one look for a page's views: pills, the current one filled
+	tabs: { display: "flex", gap: space.xxs, paddingInline: { default: space.md, [narrow]: 0 }, paddingBlockEnd: space.sm, overflowX: "auto", scrollbarWidth: "none" },
 	tabCount: { color: color.faint, fontVariantNumeric: "tabular-nums" },
 	icon: { flexShrink: 0 },
 })
@@ -374,7 +341,7 @@ export const ChannelHeader = /* @__PURE__ */ Html.component({
 						"aria-selected": `${tab === props.tab}`,
 						// one Tab stop for the row; the arrow keys move within it
 						tabindex: tab === props.tab ? "0" : "-1",
-						...sx(styles.tab, tab === props.tab && styles.tabOn),
+						...sx(viewPill.pill, tab === props.tab && viewPill.current),
 					}).on("click", ChannelHeaderMessage.ClickedTab({ tab }))
 						.on("keydown", ({ key }) => ["ArrowLeft", "ArrowRight", "Home", "End"].includes(key) ? ChannelHeaderMessage.PressedTabKey({ key }) : undefined, { preventDefault: true })
 						.children(
