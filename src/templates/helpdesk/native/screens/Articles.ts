@@ -90,7 +90,7 @@ const ArticleScreenMessage = UiSchema.TaggedEnum({ PressedRetry: {} })
 
 export const ArticleScreen = Native.component({
 	name: "ArticleScreen",
-	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
+	props: Schema.Struct({ id: Schema.String, now: Schema.String, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({}),
 	message: ArticleScreenMessage,
 	reads: { theme: themeSource },
@@ -109,7 +109,8 @@ export const ArticleScreen = Native.component({
 		const a = result.value
 		const paragraph = (text: string, i: number) =>
 			h.text.key(`p${i}`).style(s.paragraph).prop("selectable", true).children(runs(text).map((r, j) => (r.bold ? h.text.key(`r${j}`).style(s.strong).children(r.text) : r.text)))
-		return h.scroll.style(s.screen).contentContainerStyle(s.page).children(
+		// the bar's title, the article's, fades in once this one is under the bar
+		return h.scroll.style(s.screen).contentContainerStyle(s.page).pipe(pageScroll(h, h.props.page)).children(
 			h.text.style(s.heading).prop("role", "heading").children(a.title),
 			h.text.style(s.meta).children([a.section, `Updated ${since(a.updatedAt, h.props.now)} by ${agentName(a.author)}`, a.status === "draft" ? "Draft" : views(a.views)].join(" · ")),
 			...a.body.split(/\n+/u).filter((p) => p.trim() !== "").map(paragraph),

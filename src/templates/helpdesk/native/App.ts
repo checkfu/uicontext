@@ -1,11 +1,12 @@
 import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
-import { type Page, pageOf, withPage } from "../../../native/LargeTitle.ts"
+import { headedPage, type Page, pageOf, pastPageTitle, withPage } from "../../../native/LargeTitle.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
-import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
+import { ThemeProvider, themeOf, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { topOf, switchTab, SwitchTab } from "../../../layout/stack.ts"
@@ -103,11 +104,11 @@ const screen = (s: Native.H<never>, route: HelpdeskRoute, now: string, page?: Pa
 		View: ({ params }) => Queue(s, { key: "queue", props: { view: isView(params.view) ? params.view : "unassigned", now, ...withPage(page) } }),
 		Ticket: ({ params }) => TicketScreen(s, { key: `ticket:${params.id}`, props: { id: params.id, now } }),
 		Customers: () => Customers(s, { key: "customers", props: { ...withPage(page) } }),
-		Customer: ({ params }) => CustomerScreen(s, { key: `customer:${params.id}`, props: { id: params.id } }),
+		Customer: ({ params }) => CustomerScreen(s, { key: `customer:${params.id}`, props: { id: params.id, ...withPage(page) } }),
 		Orgs: () => Orgs(s, { key: "orgs", props: { ...withPage(page) } }),
-		Org: ({ params }) => OrgScreen(s, { key: `org:${params.id}`, props: { id: params.id } }),
+		Org: ({ params }) => OrgScreen(s, { key: `org:${params.id}`, props: { id: params.id, ...withPage(page) } }),
 		Articles: () => Articles(s, { key: "articles", props: { ...withPage(page) } }),
-		Article: ({ params }) => ArticleScreen(s, { key: `article:${params.id}`, props: { id: params.id, now } }),
+		Article: ({ params }) => ArticleScreen(s, { key: `article:${params.id}`, props: { id: params.id, now, ...withPage(page) } }),
 		Reports: () => Reports(s, { key: "reports", props: { now, ...withPage(page) } }),
 		Settings: () => SettingsScreen(s, { key: "settings", props: { tab: null, ...withPage(page) } }),
 		SettingsTab: ({ params }) => SettingsScreen(s, { key: "settings", props: { tab: params.tab, ...withPage(page) } }),
@@ -123,6 +124,12 @@ const HelpdeskShell = Native.component({
 	model: HelpdeskModel,
 	message: HelpdeskMessage,
 	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
+	// the records that head themselves, named in the bar as they scroll under it
+	queries: {
+		customers: { query: ListCustomers, args: () => ({}) },
+		orgs: { query: ListOrgs, args: () => ({}) },
+		articles: { query: ListArticles, args: () => ({}) },
+	},
 }).make({
 	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false }),
 	update: {
@@ -148,9 +155,20 @@ const HelpdeskShell = Native.component({
 		clock((now) => HelpdeskMessage.Ticked({ now })),
 	],
 	view: (h, model) => {
+		// a customer, an organization or an article goes by its own name
+		const named = (route: HelpdeskRoute): string | undefined =>
+			route._tag === "Customer" ? AsyncResult.getOrElse(h.queries.customers, () => []).find((c) => c.id === route.params.id)?.name
+				: route._tag === "Org" ? AsyncResult.getOrElse(h.queries.orgs, () => []).find((o) => o.id === route.params.id)?.name
+					: route._tag === "Article" ? AsyncResult.getOrElse(h.queries.articles, () => []).find((a) => a.id === route.params.id)?.title
+						: undefined
+		const nameOf = (route: HelpdeskRoute) => named(route) ?? titleOf(route)
+		// and heads its own screen: the bar's title waits until that title is under the bar
+		const t = themeOf(h)
+		const headed = (entry: RouterStack.Entry<HelpdeskRoute>): Page | undefined =>
+			entry.route._tag === "Customer" || entry.route._tag === "Org" || entry.route._tag === "Article" ? headedPage(entry, nameOf(entry.route), pastPageTitle(t, t.space.xl)) : undefined
 		// a place at the bottom of the stack draws its large title and scrolls it away
 		const pageFor = (entry: RouterStack.Entry<HelpdeskRoute>): Page | undefined =>
-			entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route), entry.route._tag === "Settings" || entry.route._tag === "SettingsTab" ? "grouped" : undefined) : undefined
+			headed(entry) ?? (entry.id === model.stack[0]?.id && scrollsTitle(entry.route) ? pageOf(entry, titleOf(entry.route), entry.route._tag === "Settings" || entry.route._tag === "SettingsTab" ? "grouped" : undefined) : undefined)
 		const panes = stackPanes(h, {
 			entries: model.stack,
 			isRecord,
@@ -188,14 +206,15 @@ const HelpdeskShell = Native.component({
 					sections,
 					tabBar: tabs.items,
 					current: currentLink(topOf(model.stack)),
-					title: titleOf(top),
-					page: first === undefined ? undefined : pageFor(first),
+					title: nameOf(top),
+					// a list's large title on a first screen; a record's own title on any
+					page: first !== undefined ? pageFor(first) : panes.list.length === 0 ? undefined : headed(panes.list.at(-1)!),
 					account: { name: me.name, meta: me.email },
 					navigate: (href) => HelpdeskMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => HelpdeskMessage.ChangedDrawer({ open }) },
 					...(panes.list.length > 1 ? { back: { onPress: HelpdeskMessage.PressedBack() } } : {}),
 					main: panes.main,
-					...(panes.detail === undefined ? {} : { detail: panes.detail, detailTitle: panes.record === undefined ? undefined : titleOf(panes.record) }),
+					...(panes.detail === undefined ? {} : { detail: panes.detail, detailTitle: panes.record === undefined ? undefined : nameOf(panes.record) }),
 				}),
 			),
 		})
