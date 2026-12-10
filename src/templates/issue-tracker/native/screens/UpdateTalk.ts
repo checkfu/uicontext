@@ -18,6 +18,7 @@ const Message = UiSchema.TaggedEnum({
 	ToggledPicker: { open: Schema.Boolean },
 	RequestedReaction: { comment: Schema.NullOr(Schema.String), emoji: Schema.String, on: Schema.Boolean },
 	RequestedReply: { request: Schema.String, body: Schema.String },
+	RequestedEdit: { request: Schema.String, comment: Schema.String, body: Schema.String },
 	RequestedDelete: { request: Schema.String, comment: Schema.String },
 	Answered: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
 })
@@ -46,6 +47,8 @@ export const UpdateTalk = Native.component({
 		},
 		RequestedReply: ($, { request, body }) => $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] })
 			.run(talk(request, $.props.project, $.props.update.id, { _tag: "Post", body })),
+		RequestedEdit: ($, { request, comment, body }) => $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] })
+			.run(talk(request, $.props.project, $.props.update.id, { _tag: "Edit", comment, body })),
 		RequestedDelete: ($, { request, comment }) => $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] })
 			.run(talk(request, $.props.project, $.props.update.id, { _tag: "Delete", comment })),
 		Answered: ($, { request, reason }) => $.evolve({
@@ -74,6 +77,7 @@ export const UpdateTalk = Native.component({
 				onEmit: only({
 					RequestedPost: ({ request, body }) => Message.RequestedReply({ request, body }),
 					RequestedReaction: ({ comment, emoji, on }) => Message.RequestedReaction({ comment, emoji, on }),
+					RequestedEdit: ({ request, comment, body }) => Message.RequestedEdit({ request, comment, body }),
 					RequestedDelete: ({ request, comment }) => Message.RequestedDelete({ request, comment }),
 				}),
 			}),

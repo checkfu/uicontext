@@ -170,6 +170,8 @@ describe("issue tracker: sample workspace", () => {
 			const update = (yield* issues.workspace).projects.find((p) => p.id === "checkout")!.updates.at(-1)!
 			expect(update.reactions).toEqual([expect.objectContaining({ emoji: "🎉", count: 1, mine: true })])
 			expect(update.comments?.map((c) => c.body)).toEqual(["Nice work."])
+			yield* issues.changeUpdate("checkout", posted.id, { _tag: "Edit", comment: update.comments![0]!.id, body: "Nice work, all." })
+			expect((yield* issues.workspace).projects.find((p) => p.id === "checkout")!.updates.at(-1)!.comments?.[0]).toMatchObject({ body: "Nice work, all.", edited: true })
 			yield* issues.changeUpdate("checkout", posted.id, { _tag: "Delete", comment: update.comments![0]!.id })
 			expect((yield* issues.workspace).projects.find((p) => p.id === "checkout")!.updates.at(-1)!.comments).toEqual([])
 			const refused = yield* Effect.flip(issues.changeUpdate("checkout", "nope", { _tag: "Post", body: "Hi" }))

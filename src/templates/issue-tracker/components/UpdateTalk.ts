@@ -33,6 +33,7 @@ export interface UpdateTalkOptions<M> {
 	/** a reaction to the update (`comment` null) or to a reply */
 	readonly onReact: (comment: string | null, emoji: string, on: boolean) => M
 	readonly onReply: (request: string, body: string) => M
+	readonly onEdit: (request: string, comment: string, body: string) => M
 	readonly onDelete: (request: string, comment: string) => M
 }
 
@@ -59,6 +60,7 @@ export const UpdateTalk = <M>(h: Html.H<M>, o: UpdateTalkOptions<M>) => {
 			onEmit: only({
 				RequestedPost: ({ request, body }) => o.onReply(request, body),
 				RequestedReaction: ({ comment, emoji, on }) => o.onReact(comment, emoji, on),
+				RequestedEdit: ({ request, comment, body }) => o.onEdit(request, comment, body),
 				RequestedDelete: ({ request, comment }) => o.onDelete(request, comment),
 			}),
 		}),

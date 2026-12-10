@@ -1,6 +1,6 @@
 import { Option, Schema } from "effect"
 import { type Item, type Property, type PropertyOption, type SavedView, Value } from "../../domain/Record.ts"
-import type { CommandItem } from "../../CommandMenu.ts"
+import type { CommandItem } from "../../CommandMenu.core.ts"
 import type { MenuEntry } from "../../Menu.core.ts"
 import { snoozeChoices } from "./domain/Inbox.ts"
 import { issueShortcuts, relationLabels, relationsOf, type RelationKey, relationKeys, statusGlyph } from "./domain/Issue.ts"

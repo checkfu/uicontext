@@ -75,6 +75,7 @@ export const ProjectPageMessage = UiSchema.TaggedEnum({
 	/** a reaction to an update (`comment` null) or to a reply */
 	RequestedUpdateReaction: { update: Schema.String, comment: Schema.NullOr(Schema.String), emoji: Schema.String, on: Schema.Boolean },
 	RequestedReply: { request: Schema.String, update: Schema.String, body: Schema.String },
+	RequestedEditReply: { request: Schema.String, update: Schema.String, comment: Schema.String, body: Schema.String },
 	RequestedDeleteReply: { request: Schema.String, update: Schema.String, comment: Schema.String },
 	AnsweredUpdate: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
 })
@@ -221,6 +222,8 @@ export const ProjectPageNoDeps = Html.component({
 		},
 		RequestedReply: ($, { request, update, body }) => $.evolve({ talkOutcomes: (o) => [...o.slice(-40), pending(request)] })
 			.run(talk(request, $.props.id, update, { _tag: "Post", body })),
+		RequestedEditReply: ($, { request, update, comment, body }) => $.evolve({ talkOutcomes: (o) => [...o.slice(-40), pending(request)] })
+			.run(talk(request, $.props.id, update, { _tag: "Edit", comment, body })),
 		RequestedDeleteReply: ($, { request, update, comment }) => $.evolve({ talkOutcomes: (o) => [...o.slice(-40), pending(request)] })
 			.run(talk(request, $.props.id, update, { _tag: "Delete", comment })),
 		AnsweredUpdate: ($, { request, reason }) => $.evolve({
@@ -283,6 +286,7 @@ export const ProjectPageNoDeps = Html.component({
 				onPicker: (open) => ProjectPageMessage.ToggledPicker({ update: open ? update.id : null }),
 				onReact: (comment, emoji, on) => ProjectPageMessage.RequestedUpdateReaction({ update: update.id, comment, emoji, on }),
 				onReply: (request, body) => ProjectPageMessage.RequestedReply({ request, update: update.id, body }),
+				onEdit: (request, comment, body) => ProjectPageMessage.RequestedEditReply({ request, update: update.id, comment, body }),
 				onDelete: (request, comment) => ProjectPageMessage.RequestedDeleteReply({ request, update: update.id, comment }),
 			})
 			const prop = (label: string, value: unknown) => [h.dt.key(`${label}:l`).attrs(sx(styles.propLabel)).children(label), h.dd.key(`${label}:v`).attrs(sx(styles.propValue)).children(value as never)]
@@ -347,7 +351,7 @@ export const ProjectPageNoDeps = Html.component({
 							!writing && h.span.attrs(sx(styles.cardAction)).children(Button(h, { size: "sm", emphasis: "ghost" }).attr("type", "button").on("click", ProjectPageMessage.ClickedWriteUpdate()).children("Write an update")),
 						),
 						shownUpdate !== undefined && h.p.attrs(sx(styles.updateBody, model.posting !== null && styles.pendingUpdate)).children(shownUpdate.body),
-						latest !== undefined && model.posting === null && talkOf(latest, project.updates.at(-2)),
+						...(latest !== undefined && model.posting === null ? talkOf(latest, project.updates.at(-2)) : []),
 						(model.posting === null ? earlier : project.updates.slice().reverse()).length > 0 &&
 							h.details.children(
 								h.summary.attrs(sx(styles.cardHead)).children(`Earlier updates (${(model.posting === null ? earlier : project.updates).length})`),

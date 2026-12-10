@@ -97361,7 +97361,6 @@
         "@formatjs/intl-pluralrules@7.2.1",
         "@formatjs/intl-relativetimeformat@13.0.6",
         "@react-native-clipboard/clipboard",
-        "@stylexjs/stylex@0.19.2",
         "effect@4.2.1",
         "react-native-svg"
       ],
@@ -97397,11 +97396,6 @@
           "target": "~/src/ui/uicontext/components/BrowserClipboard.ts"
         },
         {
-          "path": "src/Button.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Button.ts"
-        },
-        {
           "path": "src/Calendar.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Calendar.core.ts"
@@ -97420,11 +97414,6 @@
           "path": "src/CommandMenu.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/CommandMenu.core.ts"
-        },
-        {
-          "path": "src/CommandMenu.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/CommandMenu.ts"
         },
         {
           "path": "src/CommentEditor.core.ts",
@@ -97467,16 +97456,6 @@
           "target": "~/src/ui/uicontext/components/Detail.core.ts"
         },
         {
-          "path": "src/Dialog.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Dialog.ts"
-        },
-        {
-          "path": "src/Direction.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Direction.ts"
-        },
-        {
           "path": "src/Editor.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Editor.core.ts"
@@ -97512,16 +97491,6 @@
           "target": "~/src/ui/uicontext/components/FilterValues.core.ts"
         },
         {
-          "path": "src/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Glyph.ts"
-        },
-        {
-          "path": "src/IconStroke.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/IconStroke.ts"
-        },
-        {
           "path": "src/Inbox.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Inbox.core.ts"
@@ -97530,16 +97499,6 @@
           "path": "src/InlineCreate.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/InlineCreate.core.ts"
-        },
-        {
-          "path": "src/Kbd.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Kbd.ts"
-        },
-        {
-          "path": "src/Locale.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
           "path": "src/Members.core.ts",
@@ -97612,11 +97571,6 @@
           "target": "~/src/ui/uicontext/components/Suggest.core.ts"
         },
         {
-          "path": "src/Sx.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
           "path": "src/Toast.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
@@ -97627,24 +97581,9 @@
           "target": "~/src/ui/uicontext/components/TriageActions.core.ts"
         },
         {
-          "path": "src/Truncated.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Truncated.ts"
-        },
-        {
           "path": "src/ViewToolbar.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/ViewToolbar.core.ts"
-        },
-        {
-          "path": "src/agent/Agent.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
-        },
-        {
-          "path": "src/button.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/button.stylex.ts"
         },
         {
           "path": "src/charts/ChartLayout.ts",
@@ -98065,11 +98004,6 @@
           "path": "src/locale/en/inlineCreate.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/inlineCreate.ts"
-        },
-        {
-          "path": "src/locale/en/locale.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
         },
         {
           "path": "src/locale/en/members.ts",
@@ -98567,11 +98501,6 @@
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/archive.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/archive.ts"
@@ -98950,11 +98879,6 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
           "path": "src/variants.ts",

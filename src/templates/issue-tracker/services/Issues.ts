@@ -139,7 +139,7 @@ export class Issues extends Context.Service<Issues, {
 	/** the cycles and projects */
 	readonly workspace: Effect.Effect<Workspace, Unreachable>
 	readonly postUpdate: (update: NewUpdate) => Effect.Effect<ProjectUpdate, IssueRefused>
-	/** a reply to a project update, a reaction to the update (`comment` null) or to a reply, or a reply taken back */
+	/** a reply to a project update, a reaction to the update (`comment` null) or to a reply, a reply reworded or taken back */
 	readonly changeUpdate: (project: string, update: string, change: UpdateChange) => Effect.Effect<void, IssueRefused>
 	/** renames a cycle, moves its dates or capacity, or starts or ends it today, by `changeCycle`'s rules */
 	readonly changeCycle: (id: string, change: CycleChange) => Effect.Effect<Cycle, IssueRefused>
@@ -604,12 +604,13 @@ export class Issues extends Context.Service<Issues, {
 			changeUpdate: (project, update, change) => roundTrip(Effect.gen(function* () {
 				const found = (yield* Ref.get(workspace)).projects.find((p) => p.id === project)?.updates.find((u) => u.id === update)
 				if (found === undefined) return yield* new IssueRefused({ reason: "This update no longer exists." })
-				if (change._tag === "Post" && change.body.trim() === "") return yield* new IssueRefused({ reason: "Write something before you post." })
+				if ((change._tag === "Post" || change._tag === "Edit") && change.body.trim() === "") return yield* new IssueRefused({ reason: "Write something before you post." })
 				const at = yield* now
 				const id = change._tag === "Post" ? yield* freshId("comment") : ""
 				const changed: ProjectUpdate = change._tag === "Post"
 					? { ...found, comments: [...(found.comments ?? []), { id, actor: meActor, at, body: change.body.trim(), mine: true }] }
 					: change._tag === "Delete" ? { ...found, comments: (found.comments ?? []).filter((c) => c.id !== change.comment) }
+					: change._tag === "Edit" ? { ...found, comments: (found.comments ?? []).map((c) => (c.id === change.comment ? { ...c, body: change.body.trim(), edited: true } : c)) }
 					: change.comment === null ? { ...found, reactions: toggleReaction(found.reactions ?? [], change.emoji, change.on, meActor.name) }
 					: { ...found, comments: (found.comments ?? []).map((c) => (c.id === change.comment ? { ...c, reactions: toggleReaction(c.reactions ?? [], change.emoji, change.on, meActor.name) } : c)) }
 				yield* Ref.update(workspace, (w) => ({ ...w, projects: w.projects.map((p) => (p.id === project ? { ...p, updates: p.updates.map((u) => (u.id === update ? changed : u)) } : p)) }))
@@ -710,8 +711,8 @@ export class Issues extends Context.Service<Issues, {
 			// a reminder is a notification asleep until its time: the inbox shows it then
 			remind: (issue, until) => roundTrip(Effect.gen(function* () {
 				const found = yield* find(issue)
-				const id = yield* freshId("note")
-				yield* Ref.update(inbox, (all) => [...all.filter((n) => !(n.issue === found.id && n.kind === "reminder")), { id, issue: found.id, kind: "reminder", actor: meActor.id, text: "You asked to be reminded", at: until, read: false, snoozedUntil: until }])
+				const reminder: Notification = { id: yield* freshId("note"), issue: found.id, kind: "reminder", actor: meActor.id, text: "You asked to be reminded", at: until, read: false, snoozedUntil: until }
+				yield* Ref.update(inbox, (all) => [...all.filter((n) => !(n.issue === found.id && n.kind === "reminder")), reminder])
 			})),
 			suggestions: read(currentSuggestions),
 			decideSuggestion: (id, { accept, value }) => roundTrip(Effect.gen(function* () {

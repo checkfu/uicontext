@@ -385,10 +385,11 @@ export const activeTeams = (workspace: Pick<Workspace, "teams">): ReadonlyArray<
 /** A project update to post. */
 export const NewUpdate = /* @__PURE__ */ Schema.Struct({ project: Schema.String, health: Health, body: Schema.String })
 
-/** What someone does with an update: reply, react to it (`comment` null) or to a reply, or take a reply back. */
+/** What someone does with an update: reply, react to it (`comment` null) or to a reply, reword a reply or take it back. */
 export const UpdateChange = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Post", { body: Schema.String }),
 	Schema.TaggedStruct("React", { comment: Schema.NullOr(Schema.String), emoji: Schema.String, on: Schema.Boolean }),
+	Schema.TaggedStruct("Edit", { comment: Schema.String, body: Schema.String }),
 	Schema.TaggedStruct("Delete", { comment: Schema.String }),
 ])
 export type UpdateChange = typeof UpdateChange.Type
