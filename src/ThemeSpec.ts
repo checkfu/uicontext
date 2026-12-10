@@ -7,7 +7,7 @@ import { specPlot } from "./themeSpec.stylex.ts"
 import { scheme } from "./themes.stylex.ts"
 import type { ThemeValues, TypeRoleName } from "./themeValues.ts"
 import { typeRoleNames } from "./themeValues.ts"
-import { color, corner, density, elevation, family, icon, motion, signal, space, stroke, typography, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, family, icon, motion, signal, space, stroke, typography, weight, leading } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { themeSpecLabels } from "./locale/en/themeSpec.ts"
 
@@ -141,7 +141,7 @@ const styles = stylex.create({
 	// type
 	families: { display: "grid", gap: space.md, gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" },
 	family: { display: "grid", gap: space.xxs, padding: space.lg, borderRadius: corner.control, backgroundColor: color.hover, minWidth: 0 },
-	familySample: { fontSize: "28px", lineHeight: "32px" },
+	familySample: { fontSize: "28px", lineHeight: leading.title },
 	sans: { fontFamily: family.sans },
 	mono: { fontFamily: family.mono },
 	serif: { fontFamily: family.serif },
@@ -205,7 +205,7 @@ const styles = stylex.create({
 		backgroundColor: `color-mix(in srgb, ${color.overlay} calc(${elevation.opacity} * 100%), transparent)`,
 		backdropFilter: `blur(${elevation.blur})`,
 	},
-	recipe: { fontFamily: family.mono, fontSize: "11px", lineHeight: "16px", color: color.muted, overflowWrap: "anywhere" },
+	recipe: { fontFamily: family.mono, fontSize: "11px", lineHeight: leading.body, color: color.muted, overflowWrap: "anywhere" },
 
 	// geometry
 	radii: { display: "grid", gap: space.md, gridTemplateColumns: "repeat(auto-fill, minmax(88px, 1fr))" },

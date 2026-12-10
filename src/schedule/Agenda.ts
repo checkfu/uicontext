@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { addDays, epochDay, type IsoDate, wallTime } from "../dates/DateMath.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, leading } from "../tokens.stylex.ts"
 import { eventAnchor, millis, type Occurrence } from "./Events.ts"
 import { allDayRange, dayStart } from "./Layout.ts"
 import { eventTints } from "./TimeGrid.ts"
@@ -62,12 +62,12 @@ const styles = stylex.create({
 	},
 	selected: { backgroundColor: { default: color.selected, "@media (hover: hover) and (pointer: fine)": color.selected } },
 	past: { color: color.muted },
-	time: { display: "grid", fontSize: font.xs, lineHeight: "18px", color: color.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+	time: { display: "grid", fontSize: font.xs, lineHeight: leading.prose, color: color.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	timeEnd: { color: color.faint },
 	bar: { alignSelf: "stretch", borderRadius: corner.pill, minBlockSize: 18, borderInlineStartWidth: 4, borderInlineStartStyle: "solid" },
 	main: { display: "grid", gap: space.xxs, minWidth: 0 },
-	title: { fontSize: font.sm, fontWeight: weight.semibold, lineHeight: "18px", overflowWrap: "anywhere" },
-	meta: { fontSize: font.xs, color: color.muted, lineHeight: "16px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	title: { fontSize: font.sm, fontWeight: weight.semibold, lineHeight: leading.label, overflowWrap: "anywhere" },
+	meta: { fontSize: font.xs, color: color.muted, lineHeight: leading.body, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	declined: { textDecoration: "line-through" },
 	empty: { display: "grid", justifyItems: "center", gap: space.md, paddingBlock: space.xxl, paddingInline: space.lg, textAlign: "center" },
 	emptyTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },

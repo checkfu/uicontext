@@ -479,6 +479,7 @@ const styles = stylex.create({
 		transitionProperty: "scale",
 		transitionDuration: motion.fast,
 	},
+	// eslint-disable-next-line no-restricted-syntax -- the line is the badge's height, so the text sits centered
 	count: { position: "absolute", top: 2, insetInlineEnd: 2, minWidth: 16, height: 16, paddingInline: space.xs, borderRadius: corner.pill, backgroundColor: color.accent, color: color.accentFg, fontSize: font.xxs, lineHeight: "16px", fontVariantNumeric: "tabular-nums", textAlign: "center", pointerEvents: "none" },
 	// content color: white on the followed person's own color
 	banner: { display: "flex", alignItems: "center", gap: space.sm, paddingBlock: space.xxs, paddingInlineStart: space.md, paddingInlineEnd: space.xxs, borderRadius: corner.pill, color: "#FFFFFF", fontSize: font.sm, fontWeight: weight.medium, pointerEvents: "auto", boxShadow: elevation.raised },

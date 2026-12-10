@@ -193,6 +193,7 @@ const styles = stylex.create({
 		boxShadow: `0 0 0 2px ${color.app}`,
 		fontSize: font.xxs,
 		fontWeight: weight.bold,
+		// eslint-disable-next-line no-restricted-syntax -- the line is the badge's height, so the text sits centered
 		lineHeight: "18px",
 		textAlign: "center",
 		fontVariantNumeric: "tabular-nums",

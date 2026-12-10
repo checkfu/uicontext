@@ -126,6 +126,7 @@ const styles = stylex.create({
 	undone: { opacity: 0.65 },
 	changeHead: { display: "flex", alignItems: "flex-start", gap: space.sm, minWidth: 0 },
 	changeTitle: { flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.sm, fontWeight: weight.semibold, lineHeight: leading.label, color: color.fg },
+	// eslint-disable-next-line no-restricted-syntax -- sits on the change title's first line
 	state: { flexShrink: 0, fontSize: font.xs, fontWeight: weight.medium, color: color.faint, lineHeight: "20px" },
 	applied: { color: color.success },
 	// the link to what the change targets: quiet until hovered

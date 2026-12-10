@@ -177,6 +177,7 @@ const styles = stylex.create({
 		color: color.muted,
 		fontSize: font.xs,
 		fontWeight: weight.medium,
+		// eslint-disable-next-line no-restricted-syntax -- the line is the chip's height, so the text sits centered
 		lineHeight: "20px",
 	},
 	fieldset: {

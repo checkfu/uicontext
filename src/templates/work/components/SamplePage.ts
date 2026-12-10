@@ -36,6 +36,7 @@ const styles = stylex.create({
 	plans: { display: "grid", gridTemplateColumns: { default: "repeat(3, minmax(0, 1fr))", [narrow]: "minmax(0, 1fr)" }, gap: space.md, padding: space.xl },
 	plan: { position: "relative", display: "flex", flexDirection: "column", gap: space.sm, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line },
 	popular: { borderColor: color.fg, borderWidth: 2 },
+	// eslint-disable-next-line no-restricted-syntax -- the line is the chip's height, so the text sits centered
 	badge: { position: "absolute", top: -10, insetInlineEnd: space.md, paddingInline: space.md, borderRadius: corner.pill, backgroundColor: color.fg, color: color.panel, fontSize: font.xs, fontWeight: weight.semibold, lineHeight: "20px" },
 	price: { fontSize: font.xxl, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums" },
 	features: { margin: 0, paddingInlineStart: space.xl, color: color.muted, lineHeight: leading.prose },

@@ -89,7 +89,7 @@ const styles = stylex.create({
 	chevronOpen: { transform: "rotate(180deg)" },
 	body: { display: "flex", flexDirection: "column", gap: space.xs, paddingInline: space.lg, paddingBottom: space.lg },
 	list: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
-	step: { display: "flex", alignItems: "flex-start", gap: space.md, minWidth: 0, fontSize: font.sm, lineHeight: "20px" },
+	step: { display: "flex", alignItems: "flex-start", gap: space.md, minWidth: 0, fontSize: font.sm, lineHeight: leading.body },
 	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 18, height: 18, marginTop: 1, borderRadius: corner.pill },
 	markDone: { backgroundColor: choice.blue, color: color.panel },
 	markNow: { boxShadow: `inset 0 0 0 1.5px ${choice.blue}`, color: choice.blue },

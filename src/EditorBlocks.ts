@@ -456,7 +456,7 @@ export const blockStyles = stylex.create({
 		borderRadius: corner.control,
 		color: color.muted,
 		fontSize: "0.9em",
-		lineHeight: "20px",
+		lineHeight: leading.body,
 		textDecoration: "underline",
 		textDecorationColor: { default: color.line, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "currentColor" } },
 		textUnderlineOffset: "3px",

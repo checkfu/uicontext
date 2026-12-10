@@ -740,12 +740,17 @@ const styles = stylex.create({
 	eventPast: { color: color.muted },
 	eventFree: { backgroundImage: `repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, ${color.panel} 55%, transparent) 5px 10px)` },
 	eventDeclined: { textDecoration: "line-through", opacity: 0.65 },
+	// eslint-disable-next-line no-restricted-syntax -- event text fits whole lines in its slot; the clamp counts assume this line
 	eventTitle: { fontSize: font.xs, fontWeight: weight.semibold, lineHeight: "14px", overflow: "hidden", overflowWrap: "break-word", hyphens: "auto", display: "-webkit-box", WebkitBoxOrient: "vertical" },
+	// eslint-disable-next-line no-restricted-syntax -- event text fits whole lines in its slot; the clamp counts assume this line
 	eventLine: { fontSize: font.xs, lineHeight: "14px", color: color.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontVariantNumeric: "tabular-nums" },
 	// a 15-minute event is 10 to 12px tall: no padding, a tighter line, centered, and a corner small
 	// enough that the color bar stays straight
+	// eslint-disable-next-line no-restricted-syntax -- a 15-minute event is 10 to 12px tall
 	eventTiny: { paddingBlock: 0, gap: 0, fontSize: font.xxs, lineHeight: "11px", justifyContent: "center", borderRadius: `calc(${corner.tag} / 2)` },
+	// eslint-disable-next-line no-restricted-syntax -- a 15-minute event is 10 to 12px tall
 	eventOneLineTiny: { fontSize: font.xxs, lineHeight: "11px" },
+	// eslint-disable-next-line no-restricted-syntax -- event text fits whole lines in its slot; the clamp counts assume this line
 	eventOneLine: { display: "flex", alignItems: "baseline", gap: space.xs, minWidth: 0, fontSize: font.xs, lineHeight: "14px", whiteSpace: "nowrap", overflow: "hidden" },
 	eventOneTitle: { fontWeight: weight.semibold, overflow: "hidden", textOverflow: "ellipsis", minWidth: 0, flexShrink: 1, flexGrow: 0 },
 	// the time gives way first, so a narrow column still reads the title
@@ -763,6 +768,7 @@ const styles = stylex.create({
 	ghost: {
 		position: "absolute", zIndex: 4, boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 1, overflow: "hidden", paddingBlock: space.xxs, paddingInline: space.sm,
 		borderWidth: stroke.hairline, borderStyle: "solid", borderRadius: corner.tag, pointerEvents: "none", boxShadow: elevation.raised,
+		// eslint-disable-next-line no-restricted-syntax -- event text fits whole lines in its slot; the clamp counts assume this line
 		fontSize: font.xs, lineHeight: "14px", fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums",
 	},
 	ghostTime: { fontWeight: weight.medium, color: color.muted },

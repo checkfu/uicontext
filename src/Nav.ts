@@ -455,7 +455,7 @@ const styles = stylex.create({
 		color: color.faint,
 		fontSize: font.xs,
 		fontWeight: weight.medium,
-		lineHeight: "18px",
+		lineHeight: leading.prose,
 	},
 	count: { flexShrink: 0, minWidth: 16, textAlign: "end", color: color.faint, fontSize: font.xs, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums" },
 	// the row's "…" and the section's "+": quiet until the row is hovered (people with a keyboard use
