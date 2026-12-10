@@ -33263,6 +33263,11 @@
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
+          "path": "src/ViewPill.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ViewPill.ts"
+        },
+        {
           "path": "src/agent/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"

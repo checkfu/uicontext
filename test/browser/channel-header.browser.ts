@@ -26,19 +26,17 @@ afterEach(async () => {
 	await commands.touchScreen(false)
 })
 
-it("spaces the tabs evenly on a touch screen, each a whole target", async () => {
+it("spaces the view pills evenly on a touch screen, each a whole target", async () => {
 	await commands.touchScreen(true)
 	expect(matchMedia("(pointer: coarse)").matches).toBe(true)
 	const mounted = mount(Host, {}, { width: 390 })
 	dispose = mounted.dispose
 	await find(mounted.root, "[role=tab]")
-	const tabs = [...mounted.root.querySelectorAll<HTMLElement>("[role=tab]")]
-	const label = (tab: HTMLElement) => {
-		const range = document.createRange()
-		range.selectNodeContents(tab.firstChild!)
-		return range.getBoundingClientRect()
-	}
-	const gaps = tabs.slice(1).map((tab, i) => label(tab).left - label(tabs[i]!).right)
+	const tabs = [...mounted.root.querySelectorAll<HTMLElement>("[role=tab]")].map((tab) => tab.getBoundingClientRect())
+	const gaps = tabs.slice(1).map((tab, i) => tab.left - tabs[i]!.right)
 	expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThanOrEqual(1)
-	for (const tab of tabs) expect(tab.getBoundingClientRect().width).toBeGreaterThanOrEqual(40)
+	for (const tab of tabs) {
+		expect(tab.width).toBeGreaterThanOrEqual(44)
+		expect(tab.height).toBeGreaterThanOrEqual(44)
+	}
 })
