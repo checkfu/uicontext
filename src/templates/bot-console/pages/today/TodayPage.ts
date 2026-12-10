@@ -30,14 +30,14 @@ const styles = stylex.create({
 	page: { display: "flex", flexDirection: "column", gap: space.xxl, width: "100%", maxWidth: 720, marginInline: "auto", boxSizing: "border-box",
 		paddingInline: { default: space.xxl, [phone]: space.lg }, paddingBlock: { default: 40, [phone]: space.lg } },
 	hello: { display: "flex", flexDirection: "column", gap: space.xs },
-	title: { margin: 0, fontSize: { default: 28, [phone]: font.xxl }, fontFamily: typography.pageTitleFamily, fontWeight: typography.pageTitleWeight, letterSpacing: typography.pageTitleTracking, lineHeight: 1.15 },
+	title: { margin: 0, fontSize: { default: typography.pageTitleSize, [phone]: font.xxl }, fontFamily: typography.pageTitleFamily, fontWeight: typography.pageTitleWeight, letterSpacing: typography.pageTitleTracking, lineHeight: 1.15 },
 	date: { margin: 0, color: color.muted, fontSize: font.base },
 	section: { display: "flex", flexDirection: "column", gap: space.xs },
 	heading: { display: "flex", alignItems: "baseline", gap: space.sm, margin: 0, paddingInline: space.md, fontSize: font.sm, fontWeight: weight.semibold, color: color.muted },
 	count: { fontVariantNumeric: "tabular-nums", color: color.faint, fontWeight: weight.medium },
 	rows: { display: "flex", flexDirection: "column", gap: 1, margin: 0, padding: 0, listStyle: "none" },
 	row: {
-		display: "flex", alignItems: "center", gap: space.lg, minWidth: 0, padding: space.md, borderRadius: `calc(${corner.control} + 4px)`, color: color.fg, textDecoration: "none",
+		display: "flex", alignItems: "center", gap: space.lg, minWidth: 0, padding: space.md, borderRadius: corner.card, color: color.fg, textDecoration: "none",
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: -2,
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
@@ -52,7 +52,7 @@ const styles = stylex.create({
 	when: { flexShrink: 0, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	time: { flexShrink: 0, width: 64, color: color.fg, fontSize: font.sm, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums" },
 	empty: { margin: 0, paddingInline: space.md, paddingBlock: space.sm, color: color.faint, fontSize: font.sm },
-	allClear: { display: "flex", alignItems: "center", gap: space.md, padding: space.lg, borderRadius: `calc(${corner.control} + 4px)`, backgroundColor: color.raised, color: color.muted, fontSize: font.sm },
+	allClear: { display: "flex", alignItems: "center", gap: space.md, padding: space.lg, borderRadius: corner.card, backgroundColor: color.raised, color: color.muted, fontSize: font.sm },
 	start: { color: color.fg, fontWeight: weight.medium },
 })
 

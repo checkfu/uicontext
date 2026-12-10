@@ -54,12 +54,12 @@ const phone = "@container group (max-width: 639px)"
 
 const styles = stylex.create({
 	root: { containerName: "group", containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, height: "100%", backgroundColor: color.panel },
-	head: { display: "flex", alignItems: "center", gap: space.md, flexShrink: 0, minHeight: 56, paddingInline: { default: space.lg, [phone]: space.sm },
+	head: { display: "flex", alignItems: "center", gap: space.md, flexShrink: 0, minHeight: density.header, paddingInline: { default: space.lg, [phone]: space.sm },
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	faces: { display: "flex", flexShrink: 0 },
 	face: { marginInlineStart: -4, borderRadius: corner.pill, boxShadow: `0 0 0 2px ${color.panel}`, ":first-child": { marginInlineStart: 0 } },
 	names: { display: "flex", flexDirection: "column", minWidth: 0, flexGrow: 1 },
-	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	title: { margin: 0, fontSize: font.sm, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	members: { display: "flex", gap: space.xs, flexWrap: "wrap", color: color.muted, fontSize: font.xs },
 	member: { color: color.muted, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
 	thread: { display: "grid", flexGrow: 1, minHeight: 0 },

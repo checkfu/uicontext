@@ -22,7 +22,7 @@ const fine = "@media (hover: hover) and (pointer: fine)"
 const styles = stylex.create({
 	card: {
 		display: "flex", flexDirection: "column", gap: space.md, width: "min(100%, 30rem)", boxSizing: "border-box", padding: space.xl,
-		borderRadius: `calc(${corner.card} + 4px)`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel,
+		borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel,
 		borderInlineStartWidth: 3,
 	},
 	cardHead: { display: "flex", alignItems: "flex-start", gap: space.md, minWidth: 0 },
@@ -60,7 +60,7 @@ const styles = stylex.create({
 	tile: { display: "flex", flexDirection: "column", gap: space.xs, padding: space.lg, borderRadius: corner.card, backgroundColor: color.raised, minWidth: 0 },
 	section: { display: "flex", flexDirection: "column", gap: space.md },
 	sectionTitle: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold },
-	prose: { fontSize: 15 },
+	prose: { fontSize: font.prose },
 	links: { display: "flex", flexDirection: "column", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
 	link: { display: "inline-flex", alignItems: "center", gap: space.sm, color: color.info, fontSize: font.sm, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, overflowWrap: "anywhere",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },

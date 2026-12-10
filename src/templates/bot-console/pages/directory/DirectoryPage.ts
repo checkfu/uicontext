@@ -22,13 +22,13 @@ const phone = "@container directory (max-width: 639px)"
 
 const styles = stylex.create({
 	root: { containerName: "directory", containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, height: "100%", backgroundColor: color.panel },
-	head: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minHeight: 56, paddingInlineStart: { default: space.xxl, [phone]: space.sm }, paddingInlineEnd: { default: space.xxl, [phone]: space.lg },
+	head: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minHeight: density.header, paddingInlineStart: { default: space.xxl, [phone]: space.sm }, paddingInlineEnd: { default: space.xxl, [phone]: space.lg },
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	title: { margin: 0, flexGrow: 1, fontSize: font.base, fontWeight: weight.semibold },
+	title: { margin: 0, flexGrow: 1, fontSize: font.sm, fontWeight: weight.medium },
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	grid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: space.lg, margin: 0, padding: { default: space.xxl, [phone]: space.lg }, listStyle: "none" },
 	card: {
-		position: "relative", display: "flex", flexDirection: "column", gap: space.md, height: "100%", boxSizing: "border-box", padding: space.xl, borderRadius: `calc(${corner.card} + 4px)`,
+		position: "relative", display: "flex", flexDirection: "column", gap: space.md, height: "100%", boxSizing: "border-box", padding: space.xl, borderRadius: corner.card,
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, color: color.fg, textDecoration: "none",
 		boxShadow: { default: "none", [fine]: { default: "none", ":hover": elevation.raised } },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: 2,

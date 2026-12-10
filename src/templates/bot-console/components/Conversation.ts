@@ -45,7 +45,7 @@ const styles = stylex.create({
 	working: { display: "flex", alignItems: "center", gap: space.md, minHeight: 32 },
 	stopped: { margin: 0, color: color.faint, fontSize: font.sm },
 	card: { width: "min(100%, 30rem)" },
-	prose: { fontSize: 15, lineHeight: 1.45, overflowWrap: "break-word" },
+	prose: { fontSize: font.prose, lineHeight: 1.45, overflowWrap: "break-word" },
 	quote: { display: "flex", alignItems: "center", gap: space.xs, alignSelf: "flex-end", maxWidth: "75%", marginBottom: space.xs, color: color.muted, fontSize: font.xs,
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" },
 	quoteText: { overflow: "hidden", textOverflow: "ellipsis" },
