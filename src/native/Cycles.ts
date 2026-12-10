@@ -24,6 +24,7 @@ const { t: say } = labels(cyclesLabels)
 //
 //   CycleTimeline(h, { label: "Cycles", cycles: timelineOrder(entries), now, onOpen: (id) => Msg.OpenedCycle({ id }) })
 //   CyclePanel(h, { cycle, now, days, breakdowns, breakdown: model.split, onBreakdown: (id) => Msg.PickedSplit({ id }), width })
+//   Breakdown(h, { breakdowns, breakdown: model.split, onBreakdown: (id) => Msg.PickedSplit({ id }), title: "Progress" })
 
 const styles = themed((t) => ({
 	list: { gap: 0 },
@@ -169,8 +170,6 @@ export const CyclePanel = <M>(h: Native.H<M>, options: CyclePanelOptions<M>) => 
 	const locale = options.locale ?? localeRead(h)?.locale
 	const state = cycleState(cycle, options.now)
 	const name = title(h, cycle)
-	const splits = options.breakdowns ?? []
-	const picked = splits.find((b) => b.id === options.breakdown) ?? splits[0]
 	const { scope, started, completed } = cycle.totals
 	const stat = (label: string, value: string) =>
 		h.view.style(s.stat).prop("accessible", true).prop("accessibilityLabel", `${label}, ${value}`).children(
@@ -213,6 +212,37 @@ export const CyclePanel = <M>(h: Native.H<M>, options: CyclePanelOptions<M>) => 
 							...(locale === undefined ? {} : { locale }),
 						}),
 				)
+	return h.view.style(s.panel).prop("testID", options.testID).children(
+		h.view.style(s.chips).children(
+			chip(h, say(h, `cycles.state.${state}`), state === "current"),
+			chip(h, formatRange({ start: cycle.start.slice(0, 10), end: cycle.end.slice(0, 10) }, locale, { month: "short", day: "numeric" }), false),
+		),
+		h.view.style(s.head).children(ring(h, cycle, state), h.text.style(s.title).prop("role", "heading").children(name)),
+		plan,
+		Breakdown(h, { breakdowns: options.breakdowns ?? [], breakdown: options.breakdown, onBreakdown: options.onBreakdown, locale }),
+	)
+}
+
+export interface BreakdownOptions<M> {
+	/** the ways to split the work; the first shows unless `breakdown` picks another */
+	readonly breakdowns: ReadonlyArray<CycleBreakdown>
+	/** the split shown; the caller keeps it */
+	readonly breakdown?: string | null | undefined
+	readonly onBreakdown?: ((id: string) => M) | undefined
+	/** the section's title: "Breakdown" by default */
+	readonly title?: string | undefined
+	readonly locale?: string | undefined
+}
+
+/** How a body of work splits: a row per person, label or priority with how much of it is done. Nothing when there's no split. */
+export const Breakdown = <M>(h: Native.H<M>, options: BreakdownOptions<M>) => {
+	const s = styles(themeOf(h))
+	const locale = options.locale ?? localeRead(h)?.locale
+	const splits = options.breakdowns
+	const picked = splits.find((b) => b.id === options.breakdown) ?? splits[0]
+	if (picked === undefined) return null
+	const heading = options.title ?? say(h, "cycles.breakdown")
+	const n = (x: number) => formatNumber(x, locale)
 	const rows = (split: CycleBreakdown) =>
 		split.rows.length === 0
 			? h.text.style(s.quiet).children(say(h, "cycles.nothingYet"))
@@ -227,19 +257,10 @@ export const CyclePanel = <M>(h: Native.H<M>, options: CyclePanelOptions<M>) => 
 						)
 					}),
 				)
-	return h.view.style(s.panel).prop("testID", options.testID).children(
-		h.view.style(s.chips).children(
-			chip(h, say(h, `cycles.state.${state}`), state === "current"),
-			chip(h, formatRange({ start: cycle.start.slice(0, 10), end: cycle.end.slice(0, 10) }, locale, { month: "short", day: "numeric" }), false),
-		),
-		h.view.style(s.head).children(ring(h, cycle, state), h.text.style(s.title).prop("role", "heading").children(name)),
-		plan,
-		picked !== undefined &&
-			h.view.key("breakdown").style(s.section).children(
-				h.text.style(s.sectionTitle).prop("role", "heading").children(say(h, "cycles.breakdown")),
-				splits.length > 1 && options.onBreakdown !== undefined &&
-					SegmentedControl(h, { key: "breakdown", label: say(h, "cycles.breakdown"), value: picked.id, options: splits.map((b) => ({ value: b.id, label: b.label })), onChange: options.onBreakdown, size: "sm", testID: "breakdown" }),
-				rows(picked),
-			),
+	return h.view.key("breakdown").style(s.section).children(
+		h.text.style(s.sectionTitle).prop("role", "heading").children(heading),
+		splits.length > 1 && options.onBreakdown !== undefined &&
+			SegmentedControl(h, { key: "breakdown", label: heading, value: picked.id, options: splits.map((b) => ({ value: b.id, label: b.label })), onChange: options.onBreakdown, size: "sm", testID: "breakdown" }),
+		rows(picked),
 	)
 }

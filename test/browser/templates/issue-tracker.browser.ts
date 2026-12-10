@@ -241,16 +241,40 @@ describe("issue tracker template", () => {
 		await until(() => ![...root.querySelectorAll("button")].some((b) => b.textContent?.startsWith("Move unfinished issues")), "nothing is left to move")
 	})
 
-	it("posts a project update, which becomes the latest", async () => {
+	it("posts a project update, which becomes the latest, and puts the composer away", async () => {
 		const root = start(IssueTrackerRoute.Project({ params: { id: "offline" } }))
+		const write = await found(() => [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Write an update"), "Write an update")
+		expect(root.querySelector('textarea[aria-label="What’s happening"]')).toBeNull()
+		await userEvent.click(write)
 		const box = await find<HTMLTextAreaElement>(root, 'textarea[aria-label="What’s happening"]')
+		await until(() => document.activeElement === box, "the box has focus")
 		await userEvent.click([...root.querySelectorAll<HTMLElement>('[role="radiogroup"] label')].find((e) => e.textContent?.includes("At risk"))!)
 		await userEvent.click(box)
 		await userEvent.keyboard("Android sync needs another week.")
 		await userEvent.keyboard("{Meta>}{Enter}{/Meta}")
 		await until(() => (root.querySelector('section[aria-labelledby="project-update"]')?.textContent ?? "").includes("Android sync needs another week."), "the update shows")
 		expect(root.querySelector('section[aria-labelledby="project-update"]')?.textContent).toContain("At risk")
-		expect(box.value).toBe("")
+		expect(root.querySelector('textarea[aria-label="What’s happening"]')).toBeNull()
+	})
+
+	it("asks for a project's first update, and Escape keeps what was written for later", async () => {
+		const root = start(IssueTrackerRoute.Project({ params: { id: "onboarding" } }))
+		const first = await found(() => [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.startsWith("Write the first update")), "the first-update ask")
+		await userEvent.click(first)
+		const box = await find<HTMLTextAreaElement>(root, 'textarea[aria-label="What’s happening"]')
+		await until(() => document.activeElement === box, "the box has focus")
+		await userEvent.keyboard("Invites are next.{Escape}")
+		await until(() => root.querySelector('textarea[aria-label="What’s happening"]') === null, "the composer goes")
+		await userEvent.click(await found(() => [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.startsWith("Write the first update")), "the ask again"))
+		expect((await find<HTMLTextAreaElement>(root, 'textarea[aria-label="What’s happening"]')).value).toBe("Invites are next.")
+	})
+
+	it("splits a project's issues by assignee, then by label", async () => {
+		const root = start(IssueTrackerRoute.Project({ params: { id: "checkout" } }))
+		const tab = await found(() => [...root.querySelectorAll<HTMLElement>('[role="tab"]')].find((t) => t.textContent === "Labels"), "the Labels tab")
+		expect(root.querySelector('ul[aria-label="Assignees"]')).not.toBeNull()
+		await userEvent.click(tab)
+		await find(root, 'ul[aria-label="Labels"]')
 	})
 
 	it("renames a label in place from Settings, and refuses a name taken", async () => {

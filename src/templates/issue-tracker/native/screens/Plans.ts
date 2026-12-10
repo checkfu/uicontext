@@ -36,8 +36,8 @@ import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { ChangeCycle, SaveProject, SetBlockers } from "../../writes.ts"
 import { ProjectSheet } from "./ProjectSheet.ts"
 import { IssueRow } from "./rows.ts"
-import { CyclePanel, CycleTimeline, timelineOrder } from "../../../../native/Cycles.ts"
-import { cycleBreakdowns, cycleEntry } from "../../domain/CycleEntry.ts"
+import { Breakdown, CyclePanel, CycleTimeline, timelineOrder } from "../../../../native/Cycles.ts"
+import { cycleBreakdowns, cycleEntry, projectBreakdowns } from "../../domain/CycleEntry.ts"
 
 // Cycles and projects on a phone. Each list is a column of cards with what to know at a glance (a
 // cycle's dates, days left and how much is done; a project's status, health, lead and target), and a
@@ -64,6 +64,8 @@ const ProjectsMessage = UiSchema.TaggedEnum({
 	FailedBlockers: { reason: Schema.String },
 	/** Display or a filter changed how the projects show */
 	ChangedView: { view: View },
+	/** the project's progress split: assignees, labels or priority */
+	PickedBreakdown: { id: Schema.String },
 	/** a card moved to another column, or a priority picked: the project as changed */
 	RequestedStatus: { request: Schema.String, project: Schema.String, draft: ProjectDraft },
 	SettledStatus: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
@@ -338,6 +340,7 @@ export const ProjectsScreen = Native.component({
 	init: () => ({ editing: false, view: viewOf(defaultProjectsView, "list"), outcomes: [] }),
 	update: {
 		ChangedView: ($, { view }) => $.evolve({ view }),
+		PickedBreakdown: ($) => $.model,
 		RequestedStatus: ($, { request, project, draft }) =>
 			$.run(SaveProject.make({ id: project, draft }).pipe(Command.match({
 				onSuccess: () => ProjectsMessage.SettledStatus({ request, reason: null }),
@@ -437,7 +440,7 @@ export const ProjectsScreen = Native.component({
 export const ProjectScreen = Native.component({
 	name: "TrackerProject",
 	props: Schema.Struct({ id: Schema.String, now: Schema.String, page: Schema.optional(PageProp) }),
-	model: Schema.Struct({ editing: Schema.Boolean }),
+	model: Schema.Struct({ editing: Schema.Boolean, breakdown: Schema.NullOr(Schema.String) }),
 	message: ProjectsMessage,
 	reads: { theme: themeSource, toast: { provider: ToastProvider, optional: true } },
 	queries: {
@@ -445,7 +448,7 @@ export const ProjectScreen = Native.component({
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ editing: false }),
+	init: () => ({ editing: false, breakdown: null }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadIssues.make()),
 		PressedCycle: ($, { id }) => $.run(push(IssueTrackerRoute.Cycle({ params: { id } }))),
@@ -467,6 +470,7 @@ export const ProjectScreen = Native.component({
 		FailedBlockers: ($, { reason }) => $.send(ToastProvider, showToast({ id: `blockers:${$.props.id}`, title: reason, variant: "danger" })),
 		// the list's Display and board moves; a project's own screen has neither
 		ChangedView: ($) => $.model,
+		PickedBreakdown: ($, { id }) => $.evolve({ breakdown: id }),
 		RequestedStatus: ($) => $.model,
 		SettledStatus: ($) => $.model,
 	},
@@ -484,11 +488,12 @@ export const ProjectScreen = Native.component({
 		const mine = all.filter((i) => i.values["project"] === project.id)
 		const blockers = (project.blockedBy ?? []).flatMap((b) => workspace.projects.filter((p) => p.id === b))
 		const choices = blockerChoices(workspace.projects, project.id)
+		const priority = priorityOptions.find((o) => o.value === project.priority)
 		return h.view.style(s.screen).children(
 			h.scroll.style(s.list).contentContainerStyle(s.issues).pipe(pageScroll(h, h.props.page)).children(
 				h.view.style(s.head).children(
 					h.text.style(s.title).prop("role", "heading").children(project.name),
-					h.text.style(s.meta).children(`${projectStatusName(project, workspace.projectStatuses)} · Led by ${personName(project.lead)} · Target ${targetLabel(project, now)}`),
+					h.text.style(s.meta).children(`${projectStatusName(project, workspace.projectStatuses)}${priority === undefined ? "" : ` · ${priority.label} priority`} · Led by ${personName(project.lead)} · Target ${targetLabel(project, now)}`),
 					(project.labels?.length ?? 0) > 0 && h.view.style(s.pills).prop("testID", "project-labels").children(...projectLabelsOf(project, workspace.projectLabels).map((l) => h.view.key(l.value).children(Pill(h, l)))),
 					h.view.style(s.actions).children(Button(h, { label: "Edit project", emphasis: "outline", size: "sm", onPress: ProjectsMessage.PressedEditProject(), testID: "edit-project" })),
 					project.summary !== "" && h.text.style(s.summary).children(project.summary),
@@ -512,6 +517,7 @@ export const ProjectScreen = Native.component({
 						),
 						h.text.style(s.summary).prop("numberOfLines", 6).children(update.body),
 					),
+					progress.issues > 0 && Breakdown(h, { title: "Progress", breakdowns: projectBreakdowns(project.id, all, workspace), breakdown: model.breakdown, onBreakdown: (id) => ProjectsMessage.PickedBreakdown({ id }) }),
 				),
 				...issuesByStatus(h, s, mine, all, workspace, (issue) => ProjectsMessage.PressedIssue({ id: issue })),
 			),

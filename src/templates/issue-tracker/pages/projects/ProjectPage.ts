@@ -17,14 +17,16 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { Progress } from "../../../../Progress.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, Toaster, ToastProvider } from "../../../../Toast.ts"
-import { color, corner, density, font, leading, space, stroke, tracking, weight, typography } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, tracking, weight, typography } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { commandOf, navigationCommands } from "../../commands.ts"
 import { HealthBadge, shortDate, UpdateComposer } from "../../components/ProjectParts.ts"
 import { ProjectEditor } from "../../components/ProjectEditor.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
-import { issueFieldsFor, IssuesTag, issueShortcuts, quietFields } from "../../domain/Issue.ts"
+import { issueFieldsFor, IssuesTag, issueShortcuts, priorityOptions, quietFields } from "../../domain/Issue.ts"
+import { projectBreakdowns } from "../../domain/CycleEntry.ts"
+import { Breakdown } from "../../../../Cycles.ts"
 import { blockerChoices, Health, latestUpdate, personName, projectLabelsOf, projectProgress, projectStatusName, targetLabel, WorkspaceTag, emptyWorkspace, teamIn } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { SetBlockers } from "../../writes.ts"
@@ -38,12 +40,15 @@ import { Menu } from "../../../../Menu.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 import { ColorDot } from "../../../../ColorDot.ts"
 
-// `/projects/:id`: one project. Its summary and properties (status, lead, members, dates, teams),
-// its milestones with their progress, the latest update with its health, and a composer to post the
-// next one ("On track", "At risk", "Off track", and what's happening). Below, its issues by
-// milestone, edited in place like any list.
+// `/projects/:id`: one project. Its summary and properties (status, priority, lead, members, dates,
+// teams), the latest update with its health and a composer for the next one, its milestones, how
+// its issues split by assignee, label and priority, and below, its issues by milestone, edited in
+// place like any list.
 
 export const ProjectPageMessage = UiSchema.TaggedEnum({
+	ClickedWriteUpdate: {},
+	ClickedCancelUpdate: {},
+	PickedBreakdown: { id: Schema.String },
 	PickedHealth: { health: Health },
 	UpdatedUpdateBody: { body: Schema.String },
 	SubmittedUpdate: {},
@@ -107,6 +112,16 @@ const styles = stylex.create({
 	face: { marginInlineStart: `calc(-1 * ${space.xs})` },
 	card: { display: "grid", gap: space.md, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	cardHead: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, color: color.muted, fontSize: font.sm },
+	cardAction: { marginInlineStart: "auto" },
+	// an empty slot asking to be filled: dashed, the whole card a button
+	firstUpdate: {
+		display: "grid", gap: space.xs, padding: space.lg, textAlign: "start", font: "inherit", color: color.fg, cursor: "pointer",
+		borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "dashed", borderColor: color.lineStrong,
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":active": color.pressed },
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
+		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
+	},
+	firstHint: { color: color.muted, fontSize: font.sm },
 	cardTitle: { margin: 0, fontSize: font.sm, fontFamily: typography.cardTitleFamily, fontWeight: typography.cardTitleWeight, letterSpacing: typography.cardTitleTracking, color: color.fg },
 	updateBody: { margin: 0, fontSize: font.base, lineHeight: leading.prose, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
 	pendingUpdate: { opacity: 0.6 },
@@ -133,6 +148,10 @@ const ProjectPageModel = Schema.Struct({
 	error: Schema.NullOr(Schema.String),
 	outcomes: Schema.Array(Outcome),
 	editing: Schema.Boolean,
+	/** the update composer is out */
+	writing: Schema.Boolean,
+	/** the progress split shown: assignees, labels or priority */
+	breakdown: Schema.NullOr(Schema.String),
 })
 
 const issueView = defaultView("list", { groupBy: "milestone", subGroupBy: null, sort: [{ key: "status", direction: "asc" }, { key: "priority", direction: "asc" }], hidden: [...quietFields, "project", "due"] })
@@ -157,10 +176,14 @@ export const ProjectPageNoDeps = Html.component({
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
-	restore: (model) => ({ ...model, posting: null, outcomes: [], editing: false }),
+	restore: (model) => ({ ...model, posting: null, outcomes: [], editing: false, writing: model.body !== "" }),
 }).make({
-	init: () => ({ health: "onTrack" as const, body: "", posting: null, error: null, outcomes: [], editing: false }),
+	init: () => ({ health: "onTrack" as const, body: "", posting: null, error: null, outcomes: [], editing: false, writing: false, breakdown: null }),
 	update: {
+		ClickedWriteUpdate: ($) => $.evolve({ writing: true }),
+		// what was written stays for next time
+		ClickedCancelUpdate: ($) => $.evolve({ writing: false, error: null }),
+		PickedBreakdown: ($, { id }) => $.evolve({ breakdown: id }),
 		ClickedEdit: ($) => $.evolve({ editing: true }),
 		ClosedEdit: ($) => $.evolve({ editing: false }),
 		SavedProject: ($) => $.evolve({ editing: false }).send(ToastProvider, showToast({ id: `project:${$.props.id}`, title: "Saved the project", variant: "success" })),
@@ -180,13 +203,13 @@ export const ProjectPageNoDeps = Html.component({
 			if ($.model.posting !== null) return $.model
 			if ($.model.body.trim() === "") return $.evolve({ error: "Say how the project is going before you post." })
 			const update = { health: $.model.health, body: $.model.body.trim() }
-			return $.evolve({ posting: update, body: "", error: null })
+			return $.evolve({ posting: update, body: "", error: null, writing: false })
 				.run(PostUpdate.make({ project: $.props.id, ...update }).pipe(Command.afterRefetch("3 seconds")))
 		},
 		SucceededPostUpdate: ($) =>
 			$.evolve({ posting: null }).send(ToastProvider, showToast({ id: `update:${$.props.id}`, title: "Update posted", variant: "success", timeout: 2500 })),
 		// the words come back to the composer, so nothing is lost
-		FailedPostUpdate: ($, { reason }) => $.evolve({ posting: null, body: $.model.posting?.body ?? $.model.body, error: reason }),
+		FailedPostUpdate: ($, { reason }) => $.evolve({ posting: null, body: $.model.posting?.body ?? $.model.body, error: reason, writing: true }),
 		RequestedEdit: ($, { request, item, key, value }) =>
 			$.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] })
 				.run(EditProjectIssue.make({ request, id: item, key, value }).pipe(Command.afterRefetch("3 seconds"))),
@@ -220,9 +243,11 @@ export const ProjectPageNoDeps = Html.component({
 			const blockers = (project.blockedBy ?? []).flatMap((b) => workspace.projects.filter((p) => p.id === b))
 			const choices = blockerChoices(workspace.projects, project.id)
 			const latest = latestUpdate(project)
+			const priority = priorityOptions.find((o) => o.value === project.priority)
 			const earlier = project.updates.slice(0, -1).reverse()
 			const records = all.filter((i) => i.values["project"] === project.id).map((i) => ({ ...i, href: IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id: i.id } })) }))
 			const shownUpdate = model.posting === null ? latest : { ...model.posting, author: "kwame", at: now, id: "posting" }
+			const writing = model.writing || model.error !== null
 			const prop = (label: string, value: unknown) => [h.dt.key(`${label}:l`).attrs(sx(styles.propLabel)).children(label), h.dd.key(`${label}:v`).attrs(sx(styles.propValue)).children(value as never)]
 			return h.div.attrs(sx(styles.body)).children(
 				model.editing && ProjectEditor(h, {
@@ -240,6 +265,7 @@ export const ProjectPageNoDeps = Html.component({
 				),
 				h.dl.attrs(sx(styles.props)).children(
 					...prop("Status", h.span.attrs(sx(styles.chip)).children(projectStatusName(project, workspace.projectStatuses), ` · ${Math.round(progress.share * 100)}%`)),
+					...prop("Priority", priority === undefined ? h.span.attrs(sx(styles.propLabel)).children("No priority") : Pill(h, priority)),
 					...((project.labels?.length ?? 0) === 0 ? [] : prop("Labels", h.span.attrs({ role: "list", "aria-label": "Labels", ...sx(styles.blockers) }).children(
 						...projectLabelsOf(project, workspace.projectLabels).map((l) => h.span.key(l.value).attrs({ role: "listitem" }).children(Pill(h, l)))))),
 					...prop("Lead", h.span.attrs(sx(styles.chip)).children(Avatar(h, { id: project.lead, name: personName(project.lead), size: "xs", decorative: true }), personName(project.lead))),
@@ -270,31 +296,37 @@ export const ProjectPageNoDeps = Html.component({
 						)
 					})),
 				),
-				h.section.attrs({ "aria-labelledby": "project-update", ...sx(styles.card) }).children(
-					h.div.attrs(sx(styles.cardHead)).children(
-						h.h2.attrs({ id: "project-update", ...sx(styles.cardTitle) }).children("Latest update"),
-						shownUpdate !== undefined && HealthBadge(h, shownUpdate.health),
-						shownUpdate !== undefined && h.span.children(`${personName(shownUpdate.author)} · ${model.posting === null ? ago(shownUpdate.at, now) : "Posting…"}`),
-					),
-					shownUpdate === undefined
-						? h.p.attrs(sx(styles.summary)).children("No updates yet. Write the first one below.")
-						: h.p.attrs(sx(styles.updateBody, model.posting !== null && styles.pendingUpdate)).children(shownUpdate.body),
-					(model.posting === null ? earlier : project.updates.slice().reverse()).length > 0 &&
-						h.details.children(
-							h.summary.attrs(sx(styles.cardHead)).children(`Earlier updates (${(model.posting === null ? earlier : project.updates).length})`),
-							h.ul.attrs(sx(styles.older)).children(...(model.posting === null ? earlier : project.updates.slice().reverse()).map((u) =>
-								h.li.key(u.id).attrs(sx(styles.olderItem)).children(
-									h.div.attrs(sx(styles.cardHead)).children(HealthBadge(h, u.health), h.span.children(`${personName(u.author)} · ${ago(u.at, now)}`)),
-									h.p.attrs(sx(styles.updateBody)).children(u.body),
-								))),
+				// before the first update, one ask to write it; after, the latest with a way to add the next
+				shownUpdate === undefined && !writing
+					? h.button.attrs({ type: "button", ...sx(styles.firstUpdate) }).on("click", ProjectPageMessage.ClickedWriteUpdate()).children(
+						h.span.attrs(sx(styles.cardTitle)).children("Write the first update"),
+						h.span.attrs(sx(styles.firstHint)).children("Say how it’s going. Everyone on the project sees it in their inbox."),
+					)
+					: h.section.attrs({ "aria-labelledby": "project-update", ...sx(styles.card) }).children(
+						h.div.attrs(sx(styles.cardHead)).children(
+							h.h2.attrs({ id: "project-update", ...sx(styles.cardTitle) }).children(shownUpdate === undefined ? "First update" : "Latest update"),
+							shownUpdate !== undefined && HealthBadge(h, shownUpdate.health),
+							shownUpdate !== undefined && h.span.children(`${personName(shownUpdate.author)} · ${model.posting === null ? ago(shownUpdate.at, now) : "Posting…"}`),
+							!writing && h.span.attrs(sx(styles.cardAction)).children(Button(h, { size: "sm", emphasis: "ghost" }).attr("type", "button").on("click", ProjectPageMessage.ClickedWriteUpdate()).children("Write an update")),
 						),
-					UpdateComposer(h, {
-						health: model.health, body: model.body, error: model.error, note: "Everyone on the project sees it in their inbox.",
-						onHealth: (health) => ProjectPageMessage.PickedHealth({ health }),
-						onBody: (body) => ProjectPageMessage.UpdatedUpdateBody({ body }),
-						onSubmit: ProjectPageMessage.SubmittedUpdate(),
-					}),
-				),
+						shownUpdate !== undefined && h.p.attrs(sx(styles.updateBody, model.posting !== null && styles.pendingUpdate)).children(shownUpdate.body),
+						(model.posting === null ? earlier : project.updates.slice().reverse()).length > 0 &&
+							h.details.children(
+								h.summary.attrs(sx(styles.cardHead)).children(`Earlier updates (${(model.posting === null ? earlier : project.updates).length})`),
+								h.ul.attrs(sx(styles.older)).children(...(model.posting === null ? earlier : project.updates.slice().reverse()).map((u) =>
+									h.li.key(u.id).attrs(sx(styles.olderItem)).children(
+										h.div.attrs(sx(styles.cardHead)).children(HealthBadge(h, u.health), h.span.children(`${personName(u.author)} · ${ago(u.at, now)}`)),
+										h.p.attrs(sx(styles.updateBody)).children(u.body),
+									))),
+							),
+						writing && UpdateComposer(h, {
+							health: model.health, body: model.body, error: model.error, note: "Everyone on the project sees it in their inbox.",
+							onHealth: (health) => ProjectPageMessage.PickedHealth({ health }),
+							onBody: (body) => ProjectPageMessage.UpdatedUpdateBody({ body }),
+							onSubmit: ProjectPageMessage.SubmittedUpdate(),
+							onCancel: ProjectPageMessage.ClickedCancelUpdate(),
+						}),
+					),
 				h.section.attrs({ "aria-labelledby": "project-milestones", ...sx(styles.section) }).children(
 					h.h2.attrs({ id: "project-milestones", ...sx(styles.sectionTitle) }).children("Milestones"),
 					h.ul.attrs(sx(styles.milestones)).children(...project.milestones.map((m) => {
@@ -309,6 +341,14 @@ export const ProjectPageNoDeps = Html.component({
 						)
 					})),
 				),
+				progress.issues > 0 && Breakdown(h, {
+					title: "Progress",
+					headingLevel: 2,
+					breakdowns: projectBreakdowns(project.id, all, workspace),
+					breakdown: model.breakdown,
+					onBreakdown: (id) => ProjectPageMessage.PickedBreakdown({ id }),
+					locale: localeOf(h, undefined) ?? "en-US",
+				}),
 				h.section.attrs({ "aria-labelledby": "project-issues", ...sx(styles.section) }).children(
 					h.h2.attrs({ id: "project-issues", ...sx(styles.sectionTitle) }).children(`Issues · ${progress.done} of ${progress.issues} done`),
 					h.div.attrs(sx(styles.issues)).children(RecordList(h, {

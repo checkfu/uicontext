@@ -1,3 +1,5 @@
+import { Component, Mount } from "effect/ui"
+import { Effect, Schema } from "effect"
 import { type Html, HtmlKeyboard } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Button } from "../../../Button.ts"
@@ -29,7 +31,7 @@ const styles = stylex.create({
 	healthInput: { position: "absolute", inset: 0, margin: 0, opacity: 0, cursor: "pointer" },
 	healthOn: { borderColor: color.controlLine, backgroundColor: color.selected, color: color.fg },
 	foot: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
-	note: { color: color.muted, fontSize: font.sm },
+	note: { flexGrow: 1, color: color.muted, fontSize: font.sm },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
 })
 
@@ -43,6 +45,15 @@ export const HealthBadge = <M>(h: Html.H<M>, health: Health) =>
 	)
 
 
+/** A composer that was asked for takes the focus as it opens, its words' end under the caret. */
+const TakeFocus = /* @__PURE__ */ Mount.make("ProjectParts.TakeFocus", { args: { take: Schema.Boolean } }, (node: HTMLTextAreaElement, { take }) =>
+	Effect.sync(() => {
+		if (!take) return
+		node.focus({ preventScroll: true })
+		node.setSelectionRange(node.value.length, node.value.length)
+	}).pipe(Effect.as(Component.noop)),
+)
+
 /** Health as radios, what's happening, and Post: ⌘Enter posts from the text. */
 export const UpdateComposer = <M>(h: Html.H<M>, options: {
 	readonly health: Health
@@ -53,11 +64,16 @@ export const UpdateComposer = <M>(h: Html.H<M>, options: {
 	readonly onHealth: (health: Health) => M
 	readonly onBody: (body: string) => M
 	readonly onSubmit: M
+	/** puts the composer away: a Cancel button, and Escape */
+	readonly onCancel?: M | undefined
 }) =>
 	h.form
 		.attrs({ "aria-label": "Post an update", novalidate: "", ...sx(styles.composer) })
 		.on("submit", options.onSubmit)
-		.on("keydown", HtmlKeyboard.shortcuts([{ key: "Enter", mod: true, whileTyping: true, message: options.onSubmit }]), { preventDefault: true })
+		.on("keydown", HtmlKeyboard.shortcuts([
+			{ key: "Enter", mod: true, whileTyping: true, message: options.onSubmit },
+			...(options.onCancel === undefined ? [] : [{ key: "Escape", whileTyping: true, message: options.onCancel }]),
+		]), { preventDefault: true })
 		.children(
 			// real radios: one Tab stop, and the arrow keys move and choose
 			h.div.attrs({ role: "radiogroup", "aria-label": "Health", ...sx(styles.health) }).children(...Health.literals.map((health) =>
@@ -67,11 +83,12 @@ export const UpdateComposer = <M>(h: Html.H<M>, options: {
 						.on("change", options.onHealth(health)),
 					options.health === health ? HealthBadge(h, health) : healthLabel[health],
 				))),
-			Textarea(h).attrs({ rows: "3", "aria-label": "What’s happening", placeholder: "What changed since the last update? What’s at risk?", "aria-invalid": options.error === null ? undefined : "true" })
+			Textarea(h).onMount(TakeFocus({ take: options.onCancel !== undefined })).attrs({ rows: "3", "aria-label": "What’s happening", placeholder: "What changed since the last update? What’s at risk?", "aria-invalid": options.error === null ? undefined : "true" })
 				.value(options.body).on("input", ({ value }) => options.onBody(value)),
 			options.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(options.error),
 			h.div.attrs(sx(styles.foot)).children(
 				h.span.attrs(sx(styles.note)).children(options.note),
+				options.onCancel !== undefined && Button(h, { emphasis: "ghost", size: "sm" }).attr("type", "button").on("click", options.onCancel).children("Cancel"),
 				Button(h, { tone: "primary", size: "sm" }).attrs({ type: "submit", "aria-keyshortcuts": "Meta+Enter Control+Enter" })
 					.children("Post update", Kbd(h, "mod+enter", { size: "sm", tone: "inherit" })),
 			),

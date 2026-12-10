@@ -9,6 +9,7 @@ import { issueFieldsFor } from "../../src/templates/issue-tracker/domain/Issue.t
 import { issueValues } from "../../src/templates/issue-tracker/domain/IssueValues.ts"
 import { addDays, blankProject, withPriority, blockerChoices, burnUp, changeCycle, targetLabel, draftOf, projectProblem, projectStatusName, cycleName, cycleState, cycleTotals, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { IssueTrackerRoute, viewRoute } from "../../src/templates/issue-tracker/routes.ts"
+import { projectBreakdowns } from "../../src/templates/issue-tracker/domain/CycleEntry.ts"
 import { isOverdue, nextMilestone, projectCompletion, projectFields, projectRecords } from "../../src/templates/issue-tracker/domain/ProjectBoard.ts"
 import { withinCompleted } from "../../src/domain/Completion.ts"
 import { filterItems, sortItems } from "../../src/domain/RecordQuery.ts"
@@ -206,6 +207,10 @@ describe("issue tracker: cycles and projects", () => {
 			expect(weekdaysLeft(c24, `${c24.end}T09:00:00.000Z`)).toBeLessThanOrEqual(1)
 			const progress = projectProgress("checkout", all, S)
 			expect(progress.issues).toBeGreaterThan(0)
+			// split by assignee, a project's issues add up to its progress, one each
+			const [assignees] = projectBreakdowns("checkout", all, { ...emptyWorkspace, states: S })
+			expect(assignees!.rows.reduce((n, r) => n + r.total, 0)).toBe(progress.issues)
+			expect(assignees!.rows.reduce((n, r) => n + r.done, 0)).toBe(progress.done)
 			expect(progress.share).toBeGreaterThanOrEqual(0)
 			expect(progress.share).toBeLessThanOrEqual(1)
 		})))
