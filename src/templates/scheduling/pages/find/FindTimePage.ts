@@ -88,7 +88,7 @@ const styles = stylex.create({
 	people: { display: "flex", flexWrap: "wrap", gap: space.md },
 	days: { display: "flex", gap: space.xs, overflowX: "auto", paddingBlockEnd: space.xxs },
 	day: {
-		display: "grid", justifyItems: "center", gap: 2, minInlineSize: 72, paddingBlock: space.sm, paddingInline: space.md, borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "solid",
+		display: "grid", justifyItems: "center", gap: space.xxs, minInlineSize: 72, paddingBlock: space.sm, paddingInline: space.md, borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "solid",
 		borderColor: color.line, backgroundColor: color.panel, color: color.fg, fontFamily: "inherit", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
@@ -104,10 +104,10 @@ const styles = stylex.create({
 	track: { position: "relative", blockSize: 20, borderRadius: corner.tag, overflow: "hidden",
 		backgroundImage: `repeating-linear-gradient(135deg, ${color.raised} 0 4px, ${color.hover} 4px 8px)` },
 	hours: { position: "absolute", insetBlock: 0, backgroundColor: color.panel, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
-	busy: { position: "absolute", insetBlock: 3, borderRadius: `calc(${corner.tag} - 3px)`, backgroundColor: color.neutral, opacity: 0.55 },
+	busy: { position: "absolute", insetBlock: 3, borderRadius: corner.tag, backgroundColor: color.neutral, opacity: 0.55 },
 	free: { position: "absolute", insetBlock: 0, backgroundColor: tint.successStrong, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.success}` },
 	scale: { display: "grid", gridTemplateColumns: { default: "11rem minmax(0, 1fr)", [narrow]: "minmax(0, 1fr)" }, gap: space.md },
-	ticks: { position: "relative", blockSize: 14, fontSize: 10, color: color.faint, fontVariantNumeric: "tabular-nums" },
+	ticks: { position: "relative", blockSize: 14, fontSize: font.xxs, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	tick: { position: "absolute", transform: "translateX(-50%)" },
 	slots: { margin: 0, padding: 0, listStyle: "none", display: "grid", gap: space.sm },
 	slot: {

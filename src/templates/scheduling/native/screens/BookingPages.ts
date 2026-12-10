@@ -57,8 +57,8 @@ const styles = themed((t) => ({
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.lg, paddingStart: t.space.xl, paddingEnd: t.space.md, paddingVertical: t.space.sm, backgroundColor: t.color.panel },
 	open: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: t.space.md, alignSelf: "stretch" },
 	pressed: { opacity: 0.6 },
-	dot: { width: 10, height: 10, borderRadius: 5 },
-	text: { flex: 1, minWidth: 0, gap: 2 },
+	dot: { width: 10, height: 10, borderRadius: t.corner.pill },
+	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	title: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	meta: { ...t.type.meta, color: t.color.muted },
 	off: { opacity: 0.6 },
@@ -66,9 +66,9 @@ const styles = themed((t) => ({
 	group: { gap: t.space.sm },
 	label: { ...t.type.control, color: t.color.fg },
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
-	swatch: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "transparent" },
+	swatch: { width: 32, height: 32, borderRadius: t.corner.pill, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "transparent" },
 	swatchOn: { borderColor: t.color.fg },
-	swatchFill: { width: 22, height: 22, borderRadius: 11 },
+	swatchFill: { width: 22, height: 22, borderRadius: t.corner.pill },
 	error: { ...t.type.meta, color: t.color.danger },
 } as const))
 

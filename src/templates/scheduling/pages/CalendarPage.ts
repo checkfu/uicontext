@@ -197,7 +197,7 @@ const styles = stylex.create({
 	monthBody: { display: "flex", flexDirection: "column", flexGrow: 1, minBlockSize: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	people: { display: "grid", gap: space.xs, padding: space.sm, minInlineSize: 240 },
 	peopleHead: { margin: 0, paddingInline: space.xs, paddingBlock: space.xs, fontSize: font.xs, fontWeight: weight.semibold, color: color.muted },
-	person: { display: "flex", alignItems: "center", gap: space.sm, minBlockSize: 32, paddingInline: space.xs, fontSize: font.sm },
+	person: { display: "flex", alignItems: "center", gap: space.sm, minBlockSize: density.menuRow, paddingInline: space.xs, fontSize: font.sm },
 	dot: { inlineSize: 8, blockSize: 8, borderRadius: corner.pill, flexShrink: 0 },
 	zone: { fontSize: font.xs, color: color.faint, marginInlineStart: "auto", whiteSpace: "nowrap" },
 	divider: { blockSize: 1, backgroundColor: color.line, marginBlock: space.xs },

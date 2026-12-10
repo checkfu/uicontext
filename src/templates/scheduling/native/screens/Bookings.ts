@@ -38,7 +38,7 @@ const styles = themed((t) => ({
 	row: { height: ROW, justifyContent: "center", gap: t.space.xs, paddingHorizontal: t.space.xl, backgroundColor: t.color.panel },
 	past: { opacity: 0.7 },
 	top: { flexDirection: "row", alignItems: "center", gap: t.space.md },
-	text: { flex: 1, minWidth: 0, gap: 2 },
+	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	name: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.semibold },
 	meta: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	actions: { flexDirection: "row", gap: t.space.xs },
