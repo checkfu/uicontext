@@ -125,7 +125,7 @@ const screen = (s: Native.H<never>, route: StoreRoute, now: string, page?: Page)
 		Checkout: () => Checkout(s, { key: "checkout", props: { now } }),
 		Confirmation: ({ params }) => OrderScreen(s, { key: `placed:${params.id}`, props: { id: params.id, confirmation: true } }),
 		Account: () => AccountScreen(s, { key: "account", props: { ...withPage(page) } }),
-		AccountOrder: ({ params }) => OrderScreen(s, { key: `order:${params.id}`, props: { id: params.id, confirmation: false } }),
+		AccountOrder: ({ params }) => OrderScreen(s, { key: `order:${params.id}`, props: { id: params.id, confirmation: false, ...withPage(page) } }),
 		Addresses: () => AddressesScreen(s, { key: "addresses", props: {} }),
 		Returns: () => ReturnsScreen(s, { key: "returns", props: {} }),
 		Dashboard: () => AdminDashboardScreen(s, { key: "admin-dashboard", props: { ...withPage(page) } }),
@@ -155,6 +155,7 @@ const StorefrontShell = Native.component({
 		cart: { query: GetCart, args: () => ({}) },
 		// an order heads its own page; the bar names it by number as that scrolls under
 		orders: { query: ListOrders, args: () => ({}) },
+		mine: { query: ListMyOrders, args: () => ({}) },
 	},
 }).make({
 	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false }),
@@ -220,7 +221,7 @@ const StorefrontShell = Native.component({
 				case "NewProduct": return "New product"
 				case "ProductEditor": return "Product"
 				case "NotFound": return "Not found"
-				case "AccountOrder": return "Order"
+				case "AccountOrder": return ((number) => (number === undefined ? "Order" : `Order ${number}`))(AsyncResult.getOrElse(h.queries.mine, () => []).find((o) => o.id === route.params.id)?.number)
 				default: return "Shop"
 			}
 		}
@@ -228,7 +229,7 @@ const StorefrontShell = Native.component({
 		const t = themeOf(h)
 		const headed = (entry: RouterStack.Entry<StoreRoute>): Page | undefined => {
 			const route = entry.route
-			if (route._tag === "AdminOrder") return headedPage(entry, titleOf(route), pastPageTitle(t, t.space.xl))
+			if (route._tag === "AdminOrder" || route._tag === "AccountOrder") return headedPage(entry, titleOf(route), pastPageTitle(t, t.space.xl))
 			if (route._tag !== "Product") return undefined
 			const product = catalog.find((p) => p.handle === route.params.handle)
 			return product === undefined ? undefined : headedPage(entry, product.title, productTitlePast(t, layoutOf(h), picturesOf(product)))

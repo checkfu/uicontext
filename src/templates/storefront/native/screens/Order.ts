@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { formatTime } from "../../../../domain/Time.ts"
 import { Badge } from "../../../../native/Badge.ts"
+import { PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { Button } from "../../../../native/Button.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
@@ -39,7 +40,7 @@ const styles = themed((t) => ({
 
 export const OrderScreen = Native.component({
 	name: "OrderScreen",
-	props: Schema.Struct({ id: Schema.String, confirmation: Schema.Boolean }),
+	props: Schema.Struct({ id: Schema.String, confirmation: Schema.Boolean, page: Schema.optional(PageProp) }),
 	model: Schema.Struct({}),
 	message: OrderMessage,
 	reads: { theme: themeSource },
@@ -69,7 +70,7 @@ export const OrderScreen = Native.component({
 				Price(h, theme, { min: l.price * l.quantity, compareAt: null }),
 			)
 		}
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).pipe(pageScroll(h, h.props.page)).children(
 			h.view.style(s.head).children(
 				h.text.style(s.title).prop("role", "heading").children(h.props.confirmation ? "Thanks for your order" : `Order ${order.number}`),
 				h.props.confirmation
