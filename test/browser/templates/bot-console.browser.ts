@@ -112,6 +112,20 @@ describe("bots template", () => {
 		await until(() => waiting().length === 0, "⌘↵ from the composer answers it")
 	})
 
+	it("shows the answer travelling on the card's button", async () => {
+		const mounted = mount(BotsTemplate, { route: bot("otto") }, { width: 1280, height: 820, layer: Layer.mergeAll(Layer.succeed(SampleLatency, 300), Layer.succeed(SampleOutage, false)) })
+		dispose = mounted.dispose
+		const approve = await button(mounted.root, /^Approve order/u)
+		// record every state the button passes through, so the check doesn't race the answer
+		let busy = false
+		const watch = new MutationObserver(() => { busy ||= mounted.root.querySelector('button[aria-busy="true"]')?.textContent?.startsWith("Approve order…") === true })
+		watch.observe(mounted.root, { subtree: true, childList: true, attributes: true, characterData: true })
+		await userEvent.click(approve)
+		await until(() => ![...mounted.root.querySelectorAll("button")].some((b) => b.textContent?.startsWith("Approve order") === true), "the card is answered")
+		watch.disconnect()
+		expect(busy).toBe(true)
+	})
+
 	it("titles a bot's memory and skills once, in the panel's head", async () => {
 		const shown = (root: HTMLElement, name: string) =>
 			[...root.querySelectorAll("h1, h2, h3")].filter((el) => el.textContent === name && el.getBoundingClientRect().width > 1).length
