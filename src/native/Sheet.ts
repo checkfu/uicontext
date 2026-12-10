@@ -61,7 +61,7 @@ const wideWidths = { sm: 320, md: 400, lg: 560 } as const
 const styles = themed((t) => ({
 	frame: { flex: 1 },
 	overlay: { position: "absolute", inset: 0 },
-	scrim: { position: "absolute", inset: 0, backgroundColor: alpha("#000000", 0.4) },
+	scrim: { position: "absolute", inset: 0, backgroundColor: t.color.scrim },
 	bottom: { flex: 1, justifyContent: "flex-end" },
 	center: { flex: 1, justifyContent: "center", alignItems: "center", padding: t.space.xxl },
 	panelCenter: { width: "100%", maxWidth: 560, maxHeight: "85%", borderRadius: t.os === "android" ? 28 : t.corner.modal, borderCurve: "continuous", overflow: "hidden" },

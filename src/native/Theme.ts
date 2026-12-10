@@ -326,6 +326,9 @@ export const mix = (a: string, b: string, amount: number): string => {
 	return `#${x.map((c, i) => Math.round(c * amount + y[i]! * (1 - amount)).toString(16).padStart(2, "0")).join("")}`
 }
 
+/** A tone a step toward black, as the theme deepens its accent: a held solid button of another tone. */
+export const deepen = (hex: string): string => mix(hex, "#000000", 0.88)
+
 /** A color at an opacity, for a scrim or a pressed tint: `alpha(t.color.fg, 0.08)`. */
 export const alpha = (hex: string, amount: number): string => {
 	const [r, g, b] = channels(hex)

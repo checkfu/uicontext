@@ -404,6 +404,7 @@ const calmStroke = stylex.createTheme(stroke, { hairline: "1px", control: "1px" 
 const narrowTop = "@container (max-width: 1199px)"
 
 const styles = stylex.create({
+	// content color: reads which scheme the page is in; never shown
 	schemeProbe: { position: "absolute", width: 0, height: 0, overflow: "hidden", pointerEvents: "none", color: "light-dark(#000000, #ffffff)" },
 	root: {
 		containerType: "inline-size",
@@ -479,7 +480,9 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 	},
 	count: { position: "absolute", top: 2, insetInlineEnd: 2, minWidth: 16, height: 16, paddingInline: space.xs, borderRadius: corner.pill, backgroundColor: color.accent, color: color.accentFg, fontSize: font.xxs, lineHeight: "16px", fontVariantNumeric: "tabular-nums", textAlign: "center", pointerEvents: "none" },
+	// content color: white on the followed person's own color
 	banner: { display: "flex", alignItems: "center", gap: space.sm, paddingBlock: space.xxs, paddingInlineStart: space.md, paddingInlineEnd: space.xxs, borderRadius: corner.pill, color: "#FFFFFF", fontSize: font.sm, fontWeight: weight.medium, pointerEvents: "auto", boxShadow: elevation.raised },
+	// content color: white on the followed person's own color
 	bannerButton: { height: density.chip, paddingInline: space.sm, borderWidth: 0, borderRadius: corner.pill, backgroundColor: "rgb(255 255 255 / 0.22)", color: "#FFFFFF", fontFamily: "inherit", fontSize: font.xs, fontWeight: weight.semibold, cursor: "pointer", outline: { default: "none", ":focus-visible": "2px solid #FFFFFF" } },
 	slides: { display: "flex", alignItems: "center", gap: space.xs, paddingInline: space.xs, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	slideName: { minWidth: 0, maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingInline: space.xs },

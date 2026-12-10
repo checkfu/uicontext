@@ -139,6 +139,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 	},
+	// content color: a swatch over the checkerboard that shows transparency, the same in any theme
 	chip: {
 		flexShrink: 0,
 		width: 16,

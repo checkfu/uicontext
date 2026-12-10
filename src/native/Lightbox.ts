@@ -53,7 +53,7 @@ const styles = themed((t) => {
 		bar: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.md, paddingVertical: t.space.sm },
 		count: { ...t.type.control, flex: 1, color: d.color.fg, opacity: 0.8, fontVariant: ["tabular-nums"] },
 		tool: { width: t.density.control, height: t.density.control, alignItems: "center", justifyContent: "center", borderRadius: t.corner.control },
-		toolPressed: { backgroundColor: alpha("#ffffff", 0.12), transform: [{ scale: t.motion.press }] },
+		toolPressed: { backgroundColor: alpha(t.color.onMedia, 0.12), transform: [{ scale: t.motion.press }] },
 		stage: { flex: 1, overflow: "hidden", alignItems: "center", justifyContent: "center" },
 		caption: { gap: t.space.xxs, paddingHorizontal: t.space.md, paddingVertical: t.space.sm, minHeight: t.density.control },
 		captionText: { ...t.type.body, color: d.color.fg, textAlign: "center" },
