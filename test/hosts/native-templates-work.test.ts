@@ -695,6 +695,27 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("lays projects on a board by status, and a move changes the status", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/projects")
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* play.fire(Locator.testId("projects-layout-board"), "press", press)
+				const card = Locator.testId("card-onboarding")
+				yield* play.expect(card.pipe(Locator.inside(Locator.testId("column-planned")))).toExist()
+				yield* play.expect(Locator.text("No issues yet").pipe(Locator.inside(card))).toExist()
+				yield* play.fire(card, "accessibilityAction", { actionName: "move" })
+				yield* play.fire(role("radio", { name: "In progress" }), "press", press)
+				yield* play.expect(card.pipe(Locator.inside(Locator.testId("column-started")))).toExist()
+				// drawn again from the saved projects, it stays where it was put
+				yield* play.fire(Locator.testId("projects-layout-list"), "press", press)
+				yield* play.expect(Locator.testId("project-onboarding")).toExist()
+				yield* play.fire(Locator.testId("projects-layout-board"), "press", press)
+				yield* play.expect(card.pipe(Locator.inside(Locator.testId("column-started")))).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("gives an issue row room around its two lines", () =>
 		run(
 			Effect.gen(function* () {

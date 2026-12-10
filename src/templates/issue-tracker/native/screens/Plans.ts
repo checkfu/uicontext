@@ -15,19 +15,23 @@ import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { Menu } from "../../../../native/Menu.ts"
+import { Board } from "../../../../native/Board.ts"
+import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
+import { accepted, Outcome, refused } from "../../../../domain/Outcome.ts"
+import { projectBoardCard, projectBoardFields, projectBoardRecords } from "../../domain/ProjectBoard.ts"
 import { only } from "../../../../Emit.ts"
 import { Progress } from "../../../../native/Progress.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { pushTo } from "../../../../layout/stack.ts"
 import { issueFieldsFor } from "../../domain/Issue.ts"
-import { blockerChoices, burnUp, changeCycle, targetLabel, type CycleChange, cycleName, cycleState, healthColor, healthLabel, latestUpdate, personName, type Project, projectLabelsOf, projectProgress, projectStatusName, shortDate, type Workspace, emptyWorkspace } from "../../domain/Workspace.ts"
+import { blockerChoices, burnUp, changeCycle, targetLabel, type CycleChange, cycleName, cycleState, draftOf, healthColor, healthLabel, latestUpdate, personName, type Project, ProjectDraft, projectLabelsOf, projectProgress, projectStatusName, shortDate, type Workspace, emptyWorkspace, withStatus } from "../../domain/Workspace.ts"
 import { Pill } from "../../../../native/Fields.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
-import { ChangeCycle, SetBlockers } from "../../writes.ts"
+import { ChangeCycle, SaveProject, SetBlockers } from "../../writes.ts"
 import { ProjectSheet } from "./ProjectSheet.ts"
 import { IssueRow } from "./rows.ts"
 import { CyclePanel, CycleTimeline, timelineOrder } from "../../../../native/Cycles.ts"
@@ -35,7 +39,8 @@ import { cycleBreakdowns, cycleEntry } from "../../domain/CycleEntry.ts"
 
 // Cycles and projects on a phone. Each list is a column of cards with what to know at a glance (a
 // cycle's dates, days left and how much is done; a project's status, health, lead and target), and a
-// card opens its page over the list: the summary up top, then its issues by status.
+// card opens its page over the list: the summary up top, then its issues by status. Projects also
+// lie on a board by status, where moving a card changes its status.
 
 const plansFields = {
 	PressedRetry: {},
@@ -55,6 +60,10 @@ const ProjectsMessage = UiSchema.TaggedEnum({
 	/** a project checked or unchecked under Blocked by */
 	ToggledBlocker: { project: Schema.String, on: Schema.Boolean },
 	FailedBlockers: { reason: Schema.String },
+	PickedLayout: { layout: Schema.Literals(["list", "board"]) },
+	/** a card moved to another column: the project's new status */
+	RequestedStatus: { request: Schema.String, project: Schema.String, draft: ProjectDraft },
+	SettledStatus: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
 })
 
 const push = pushTo(IssueTrackerRoute)
@@ -79,6 +88,9 @@ const styles = themed((t) => ({
 	link: { alignSelf: "flex-start", paddingVertical: t.space.xs, borderRadius: t.corner.control },
 	linkText: { ...t.type.meta, color: t.color.accent, fontWeight: t.weight.semibold },
 	actions: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm, paddingTop: t.space.xs },
+	// New project, then the layout at the row's end
+	tools: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: t.space.sm, paddingTop: t.space.xs },
+	boardActions: { paddingHorizontal: t.space.xl, paddingBottom: t.space.md },
 	problem: { ...t.type.body, color: t.color.danger },
 	form: { gap: t.space.lg },
 	blockers: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: t.space.md, rowGap: t.space.xs },
@@ -301,7 +313,7 @@ const projectCard = <M>(h: Native.H<M>, s: S, project: Project, issues: Readonly
 export const ProjectsScreen = Native.component({
 	name: "TrackerProjects",
 	props: Schema.Struct({ now: Schema.String, page: Schema.optional(PageProp) }),
-	model: Schema.Struct({ editing: Schema.Boolean }),
+	model: Schema.Struct({ editing: Schema.Boolean, layout: Schema.Literals(["list", "board"]), outcomes: Schema.Array(Outcome) }),
 	message: ProjectsMessage,
 	reads: { theme: themeSource, toast: { provider: ToastProvider, optional: true } },
 	queries: {
@@ -309,8 +321,15 @@ export const ProjectsScreen = Native.component({
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ editing: false }),
+	init: () => ({ editing: false, layout: "list" as const, outcomes: [] }),
 	update: {
+		PickedLayout: ($, { layout }) => $.evolve({ layout }),
+		RequestedStatus: ($, { request, project, draft }) =>
+			$.run(SaveProject.make({ id: project, draft }).pipe(Command.match({
+				onSuccess: () => ProjectsMessage.SettledStatus({ request, reason: null }),
+				onFailure: ({ reason }) => ProjectsMessage.SettledStatus({ request, reason }),
+			}))),
+		SettledStatus: ($, { request, reason }) => $.evolve({ outcomes: [...$.model.outcomes.filter((o) => o.request !== request).slice(-20), reason === null ? accepted(request) : refused(request, reason)] }),
 		PressedRetry: ($) => $.run(ReloadIssues.make()),
 		PressedCycle: ($, { id }) => $.run(push(IssueTrackerRoute.Cycle({ params: { id } }))),
 		PressedProject: ($, { id }) => $.run(push(IssueTrackerRoute.Project({ params: { id } }))),
@@ -334,16 +353,50 @@ export const ProjectsScreen = Native.component({
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const { projects } = workspace
 		const order = ["started", "planned", "paused", "completed"] as const
+		const actions = h.view.key("actions").style(s.tools).children(
+			Button(h, { label: "New project", emphasis: "outline", size: "sm", onPress: ProjectsMessage.PressedNewProject(), testID: "new-project" }),
+			SegmentedControl(h, {
+				key: "layout",
+				label: "Layout",
+				value: model.layout,
+				options: [{ value: "list", label: "List" }, { value: "board", label: "Board" }],
+				onChange: (layout) => ProjectsMessage.PickedLayout({ layout: layout === "board" ? "board" : "list" }),
+				testID: "projects-layout",
+			}),
+		)
 		return h.view.style(s.screen).children(
 			projects.length === 0
 				? h.view.key("empty").style(s.list).children(LargeTitle(h, page), EmptyState(h, { title: "No projects yet", hint: "Projects gather issues toward an outcome and a date.", actions: Button(h, { label: "New project", size: "sm", onPress: ProjectsMessage.PressedNewProject() }) }))
+				: model.layout === "board"
+				? h.view.key("board").style(s.list).children(
+					LargeTitle(h, page),
+					h.view.style(s.boardActions).children(actions),
+					Board(h, {
+						key: "projects-board",
+						props: {
+							label: "Projects", agentId: "issue-tracker-projects-board", noun: { one: "project", other: "projects" },
+							records: projectBoardRecords(projects, issues, workspace, now, (id) => IssueTrackerRoute.print(IssueTrackerRoute.Project({ params: { id } }))),
+							fields: projectBoardFields(workspace), view: { group: "status" }, card: projectBoardCard,
+							columnWidth: "narrow", outcomes: model.outcomes,
+						},
+						onEmit: only({
+							RequestedOpen: ({ item }) => ProjectsMessage.PressedProject({ id: item }),
+							RequestedEdit: ({ request, item, key, value }) => {
+								const project = projects.find((p) => p.id === item)
+								return key === "status" && typeof value === "string" && project !== undefined
+									? ProjectsMessage.RequestedStatus({ request, project: item, draft: withStatus(draftOf(project), workspace.projectStatuses, value) })
+									: undefined
+							},
+						}),
+					}),
+				)
 				: h.scroll.style(s.list).pipe(pageScroll(h, page)).children(
 					LargeTitle(h, page),
 					h.view.key("projects").style(s.content).children(
-						h.view.key("actions").style(s.actions).children(Button(h, { label: "New project", emphasis: "outline", size: "sm", onPress: ProjectsMessage.PressedNewProject(), testID: "new-project" })),
+						actions,
 						// a section per named status, the kinds in working order: In review follows In progress
 						...order.flatMap((kind) => workspace.projectStatuses.filter((st) => st.category === kind)).flatMap((status) => {
-							const these = projects.filter((p) => (p.statusId ?? p.status) === status.id)
+							const these = projects.filter((p) => p.trashed !== true && (p.statusId ?? p.status) === status.id)
 							return these.length === 0 ? [] : [
 								h.text.key(`h-${status.id}`).style(s.section).prop("role", "heading").children(status.name),
 								...these.map((p) => projectCard(h, s, p, issues, workspace, now, ProjectsMessage.PressedProject({ id: p.id }))),
