@@ -51,14 +51,14 @@ const CHROME = 108
 // What a board, a calendar and a form draw in a page, in pixels, from the kit's sizes: the toolbar
 // above them and the room around, a board column's header, a card and its wrapped title line, a
 // calendar's week row, a form question with its label (and its help line).
-const BOARD = 131
+const BOARD = 115
 const CARD = 73
 const CARD_LINE = 19
 const CARD_GAP = 6
-const CALENDAR = 148
+const CALENDAR = 140
 const WEEK = 121
-const FORM = 402
-const QUESTION = 66
+const FORM = 387
+const QUESTION = 62
 const HELP = 23
 const QUESTION_GAP = 28
 
@@ -116,7 +116,7 @@ export const blockHeight = (found: Collection, now: string): number => CHROME + 
 const styles = stylex.create({
 	body: { display: "flex", flexDirection: "column", gap: space.sm, minWidth: 0 },
 	// the view's toolbar: Filter at the start, Display and the count at the end
-	toolbar: { display: "flex", alignItems: "center", justifyContent: "space-between", height: density.control },
+	toolbar: { display: "flex", alignItems: "center", justifyContent: "space-between", height: density.field },
 	pill: { width: 64, height: 20 },
 	stage: { display: "flex", flexDirection: "column", overflow: "hidden", minWidth: 0 },
 	height: (height: string) => ({ height }),
