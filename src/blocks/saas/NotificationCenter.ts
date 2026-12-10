@@ -224,7 +224,7 @@ export const NotificationCenter = /* @__PURE__ */ Html.component({
 			Popover(h, {
 				id: "notification-center",
 				open,
-				placement: "bottom-end",
+				side: "bottom", align: "end",
 				label: "Notifications",
 				style: styles.panel,
 				onOpenChange: (open) => NotificationCenterMessage.ToggledPanel({ open }),

@@ -55,7 +55,7 @@ export const PopoverWorstCase = Html.component({
 				Popover(h, {
 					id: "worst-share-rtl",
 					open: open === "rtl",
-					placement: "bottom-end",
+					side: "bottom", align: "end",
 					label: "مشاركة هذا التقرير",
 					onOpenChange: (next) => Message.Toggled({ which: "rtl", open: next }),
 					children: [

@@ -85,7 +85,7 @@ export const TargetBranchNoDeps = Html.component({
 					.attrs({ "aria-label": "Change target branch", "aria-expanded": model.open ? "true" : "false", ...(h.props.pending ? { "aria-disabled": "true" } : {}) })
 					.children("Change"),
 				Popover(h, {
-					id: popover, open: model.open, label: "Target branches", placement: "bottom-start",
+					id: popover, open: model.open, label: "Target branches", side: "bottom", align: "start",
 					onOpenChange: (open) => Message.ToggledSearch({ open }),
 					children: [h.div.attrs(sx(styles.list)).children(
 						SearchList(h, {

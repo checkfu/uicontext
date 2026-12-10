@@ -456,7 +456,7 @@ export const PaintList = <M>(h: Html.H<M>, options: PaintListOptions<M>) => {
 								open: options.open === paint.id,
 								onOpenChange: (open) => options.onOpen(open ? paint.id : null),
 								label: t(h, "inspector.titleColor", { title: options.title }),
-								placement: "bottom-start",
+								side: "bottom", align: "start",
 								style: styles.picker,
 								children: options.open === paint.id ? pickerOf(h, options, paint, popover) : [],
 							}),

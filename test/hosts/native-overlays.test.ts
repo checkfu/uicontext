@@ -36,7 +36,7 @@ parity<Accepts<Omit<ContextMenuOptions<never>, "view">, Omit<WebContextMenuOptio
 parity<Accepts<Omit<ToasterOptions<never>, "children">, Omit<WebToasterOptions<never, []>, "children" | "style" | "action">>>(true)
 
 // a phone opens it as a sheet from the bottom, not beside its trigger; StyleX is the browser's
-parity<Accepts<Omit<PopoverOptions<never>, "children">, Omit<WebPopoverOptions<never, []>, "placement" | "style" | "children">>>(true)
+parity<Accepts<Omit<PopoverOptions<never>, "children">, Omit<WebPopoverOptions<never, []>, "side" | "align" | "placement" | "style" | "children">>>(true)
 
 const press = { x: 0, y: 0 }
 const dark = { name: "default", scheme: "dark", reduceMotion: false, fonts: {} } as const

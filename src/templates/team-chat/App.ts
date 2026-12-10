@@ -708,7 +708,7 @@ export const TeamChatNoDeps = Html.component({
 								open: model.statusOpen,
 								onOpenChange: (open) => TeamChatMessage.ToggledStatusPopover({ open }),
 								label: "Your status",
-								placement: "right-start",
+								side: "right", align: "start",
 								style: styles.statusPopover,
 								children: [model.statusOpen && StatusPanel(h, { key: "status-popover", props: { now, timeZone } }),
 									model.statusOpen && accountLinks("popover")],

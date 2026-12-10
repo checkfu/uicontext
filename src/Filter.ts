@@ -1805,7 +1805,7 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 				Popover(h, {
 					id: saveAsId,
 					open: model.naming,
-					placement: "bottom-end",
+					side: "bottom", align: "end",
 					onOpenChange: (open) => ViewToolbarMessage.ToggledSaveAs({ open }),
 					label: t(h, "filter.saveAsANew"),
 					children: [
@@ -1904,7 +1904,7 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 				Popover(h, {
 					id: displayId,
 					open: model.displaying === true,
-					placement: "bottom-end",
+					side: "bottom", align: "end",
 					onOpenChange: (open) => ViewToolbarMessage.ToggledDisplayPanel({ open }),
 					label: t(h, "filter.displayOptions"),
 					style: bar.sortPopover,
@@ -2131,7 +2131,7 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 						Popover(h, {
 							id: sortId,
 							open: model.sorting === true,
-							placement: "bottom-end",
+							side: "bottom", align: "end",
 							onOpenChange: (open) => ViewToolbarMessage.ToggledSortPanel({ open }),
 							label: t(h, "filter.sort"),
 							style: bar.sortPopover,

@@ -165,7 +165,7 @@ export const ContextMeter = /* @__PURE__ */ Html.component({
 				id,
 				open: model.open,
 				onOpenChange: (open) => ContextMeterMessage.ToggledPanel({ open }),
-				placement: "top-start",
+				side: "top", align: "start",
 				label: t(h, "contextMeter.contextWindow"),
 				children: [
 					h.div.attrs(sx(styles.panel)).children(

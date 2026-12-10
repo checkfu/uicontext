@@ -76,6 +76,10 @@ const styles = stylex.create({
 		inset: "auto", bottom: "anchor(top)", insetInlineStart: "anchor(self-start)", marginBottom: space.xs,
 		transformOrigin: { default: "bottom left", ":dir(rtl)": "bottom right", ...placed },
 	},
+	topEnd: {
+		inset: "auto", bottom: "anchor(top)", insetInlineEnd: "anchor(self-end)", marginBottom: space.xs,
+		transformOrigin: { default: "bottom right", ":dir(rtl)": "bottom left", ...placed },
+	},
 	// beside its trigger, on the reading direction's far side: a submenu
 	rightStart: {
 		inset: "auto",
@@ -85,23 +89,47 @@ const styles = stylex.create({
 		transformOrigin: { default: "top left", ":dir(rtl)": "top right", ...placed },
 		positionTryFallbacks: `flip-inline, ${below}`,
 	},
+	// beside its trigger, its bottom edge on the trigger's
+	rightEnd: {
+		inset: "auto",
+		bottom: "anchor(bottom)",
+		insetInlineStart: "anchor(self-end)",
+		marginInlineStart: space.xs,
+		transformOrigin: { default: "bottom left", ":dir(rtl)": "bottom right", ...placed },
+		positionTryFallbacks: `flip-inline, ${below}`,
+	},
 })
 
-/** Where the popover sits against its trigger. Sides follow the reading direction: "right-start" opens on the left in right-to-left text. */
-export type Placement = "bottom-start" | "bottom-end" | "top-start" | "right-start"
+/** Which side of its trigger the popover opens on. Sides follow the reading direction: "right" opens on the left in right-to-left text. */
+export type PopoverSide = "bottom" | "top" | "right"
+/** Which of the trigger's edges the popover lines up with: its start or its end. */
+export type PopoverAlign = "start" | "end"
+/** @deprecated Use `side` and `align`: "bottom-end" is `side: "bottom", align: "end"`. */
+export type Placement = `${PopoverSide}-${PopoverAlign}`
+
 const fallbacks: Record<Placement, { readonly side: Positioning.Side; readonly align: "start" | "end"; readonly sideOffset: number }> = {
 	"bottom-start": { side: "bottom", align: "start", sideOffset: 4 },
 	"bottom-end": { side: "bottom", align: "end", sideOffset: 4 },
 	"top-start": { side: "top", align: "start", sideOffset: 4 },
+	"top-end": { side: "top", align: "end", sideOffset: 4 },
 	"right-start": { side: "inline-end", align: "start", sideOffset: 4 },
+	"right-end": { side: "inline-end", align: "end", sideOffset: 4 },
 }
 
 const placements: Record<Placement, Style> = {
 	"bottom-start": styles.bottomStart,
 	"bottom-end": styles.bottomEnd,
 	"top-start": styles.topStart,
+	"top-end": styles.topEnd,
 	"right-start": styles.rightStart,
+	"right-end": styles.rightEnd,
 }
+
+/** Where it sits: `side` and `align`, else the deprecated `placement`, else below and lined up with the start. */
+const placementOf = (options: { readonly side?: PopoverSide | undefined; readonly align?: PopoverAlign | undefined; readonly placement?: Placement | undefined }): Placement =>
+	options.side === undefined && options.align === undefined && options.placement !== undefined
+		? options.placement
+		: `${options.side ?? "bottom"}-${options.align ?? "start"}`
 
 /** The button that opens the popover with this id. Style it with `buttonStyle` from Button.ts. */
 export const PopoverTrigger = <M>(
@@ -122,7 +150,11 @@ export interface PopoverOptions<M, C extends View.Input<M, unknown>> {
 	readonly open: boolean
 	/** the browser opened or closed it (its trigger, Escape, a click outside); the Model follows */
 	readonly onOpenChange: (open: boolean) => M
-	/** Where it opens beside its trigger; `bottom-start` by default. */
+	/** The side of its trigger it opens on; `bottom` by default. */
+	readonly side?: PopoverSide
+	/** The trigger's edge it lines up with; `start` by default. */
+	readonly align?: PopoverAlign
+	/** @deprecated Use `side` and `align`: "bottom-end" is `side: "bottom", align: "end"`. */
 	readonly placement?: Placement
 	/** The popover's accessible name, when its content has no heading. */
 	readonly label?: string
@@ -132,15 +164,17 @@ export interface PopoverOptions<M, C extends View.Input<M, unknown>> {
 	readonly style?: Style
 }
 
-export const Popover = <M, C extends View.Input<M, unknown>>(h: Html.H<M>, options: PopoverOptions<M, C>) =>
-	h.div
+export const Popover = <M, C extends View.Input<M, unknown>>(h: Html.H<M>, options: PopoverOptions<M, C>) => {
+	const placement = placementOf(options)
+	return h.div
 		.attrs({
 			id: options.id,
 			role: "dialog",
 			"aria-label": options.label,
-			...sx(styles.popover, placements[options.placement ?? "bottom-start"], anchoredTo(options.id), options.style),
+			...sx(styles.popover, placements[placement], anchoredTo(options.id), options.style),
 		})
 		.popover("auto", options.open)
 		.on("toggle", ({ open }) => options.onOpenChange(open))
-		.onMount(followAnchor(withAttr("popovertarget", options.id), fallbacks[options.placement ?? "bottom-start"]))
+		.onMount(followAnchor(withAttr("popovertarget", options.id), fallbacks[placement]))
 		.children(options.children)
+}

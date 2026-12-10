@@ -834,7 +834,7 @@ export const PageTitle = /* @__PURE__ */ Html.component({
 					open: model.picker === "cover",
 					onOpenChange: (open) => PageTitleMessage.ToggledPicker({ picker: "cover", open }),
 					label: t(h, "pageTitle.chooseACover"),
-					placement: "bottom-end",
+					side: "bottom", align: "end",
 					style: styles.picker,
 					children: [
 						h.div.attrs(sx(styles.pickerHead)).children(t(h, "pageTitle.cover")),

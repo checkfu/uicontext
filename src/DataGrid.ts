@@ -2794,7 +2794,7 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 								id: menuId,
 								open: model.calcMenu === column.key,
 								onOpenChange: (open) => DataGridMessage.ToggledCalcMenu({ key: column.key, open }),
-								placement: "top-start",
+								side: "top", align: "start",
 								label: t(h, "table.calculateLabel", { label: column.property.label }),
 								children: [null, ...calculationsFor(column.property)].map((c, index) =>
 									h.button

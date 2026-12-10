@@ -431,7 +431,7 @@ const actionMenu = <M>(
 			id: menuId,
 			open: options.open,
 			onOpenChange: options.onOpenChange,
-			placement: "bottom-end",
+			side: "bottom", align: "end",
 			label: t(h, "artifact.actionsForTitle", { title: options.title }),
 			children: [
 				h.div.attrs(sx(styles.menu)).children(
