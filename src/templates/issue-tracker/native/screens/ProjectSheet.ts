@@ -50,7 +50,7 @@ export const ProjectSheetMessage = UiSchema.TaggedEnum({
 const styles = themed((t) => ({
 	problem: { ...t.type.body, color: t.color.danger },
 	row: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
-}))
+} as const))
 
 const noGlyph = { _tag: "Text", text: "" } as const
 
