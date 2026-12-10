@@ -6,8 +6,9 @@ import { acceptAttribute, checkFiles, describeAccept, formatBytes, uploadFractio
 import { FileName } from "../FileList.ts"
 import { KeepFocus } from "../KeepFocus.ts"
 import { sx } from "../Sx.ts"
+import { touch } from "../Touch.ts"
 import { touchArea } from "../touch.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { CloseGlyph, FileThumb, ProgressTrack, uploadWords } from "./parts.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
@@ -72,16 +73,12 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
-		boxSizing: "border-box",
 		inlineSize: "100%",
 		minWidth: 0,
-		// on a touch screen the input inside, which takes the press, is a whole target
-		minBlockSize: density.field,
+		// its height and border are touch.fieldFrame's, so the input laid over it is a whole target
 		paddingBlock: space.xxs,
 		paddingInlineStart: space.xs,
 		paddingInlineEnd: space.xs,
-		borderWidth: stroke.control,
-		borderStyle: "solid",
 		borderColor: {
 			default: color.controlLine,
 			":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.controlLine} 50%, ${color.fg})` },
@@ -259,7 +256,7 @@ export const FileField = /* @__PURE__ */ Html.component({
 		return h.div.attrs(sx(styles.root)).children(
 			h.div
 				.key("control")
-				.attrs({ "data-over": model.over ? "" : undefined, ...sx(styles.control, invalid && styles.invalid, model.over && styles.over, disabled && styles.disabled) })
+				.attrs({ "data-over": model.over ? "" : undefined, ...sx(touch.fieldFrame, styles.control, invalid && styles.invalid, model.over && styles.over, disabled && styles.disabled) })
 				.onMount(ReceiveFiles({ page: false, disabled }).pipe(Mount.map(fromReceived)))
 				.children(
 					h.input
