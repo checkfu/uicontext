@@ -80,3 +80,24 @@ export const linkIssueRefs = (blocks: ReadonlyArray<Block>, keys: ReadonlyArray<
 /** The keys issues go by: the teams', and any an issue already carries ("WEB" in WEB-12). */
 export const issueKeysOf = (issues: ReadonlyArray<{ readonly id: string }>): ReadonlyArray<string> =>
 	[...new Set([...teams.map((t) => t.key), ...issues.map((i) => i.id.replace(/-\d+$/u, ""))])]
+
+/** The issue keys written in `text`, each once, in the order they first appear. */
+export const issueRefsIn = (text: string, keys: ReadonlyArray<string>): ReadonlyArray<string> =>
+	keys.length === 0 ? [] : [...new Set(Array.from(text.matchAll(keyPattern(keys, true)), (m) => m[0]))]
+
+/**
+ * The issues writing in `after` names that become related to `issue`: each named in it and not in
+ * `before` (what it said until now), that exists, isn't this issue and isn't related already. So
+ * a link someone removes stays removed while the same words are saved again.
+ */
+export const newlyMentioned = (
+	issue: { readonly id: string; readonly values: Readonly<Record<string, unknown>> },
+	before: string,
+	after: string,
+	all: ReadonlyArray<{ readonly id: string }>,
+): ReadonlyArray<string> => {
+	const keys = issueKeysOf(all)
+	const had = new Set(issueRefsIn(before, keys))
+	const related = Array.isArray(issue.values["related"]) ? issue.values["related"] : []
+	return issueRefsIn(after, keys).filter((id) => !had.has(id) && id !== issue.id && !related.includes(id) && all.some((i) => i.id === id))
+}
