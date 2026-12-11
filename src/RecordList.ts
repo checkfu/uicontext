@@ -1557,6 +1557,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 									},
 								}),
 						notice: props.notice,
+						variant: props.selectionBar,
 					})
 				: props.notice !== null && props.notice !== undefined
 					? h.div

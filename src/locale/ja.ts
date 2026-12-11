@@ -3372,6 +3372,7 @@ export const ja: Translation = {
 	"search.searching2": "検索中",
 	"search.sourcesLength": "ソース（{length}）",
 	"search.stop": "停止",
+	"selectionBar.actions": "アクション",
 	"secret.areRequired": "{names} は必須です。",
 	"secret.cancel": "キャンセル",
 	"secret.copied": "コピーしました",

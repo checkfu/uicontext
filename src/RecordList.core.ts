@@ -97,6 +97,8 @@ export const RecordListProps = /* @__PURE__ */ Schema.Struct({
 	 * while it's open ("card", the default), or a side sheet that takes focus ("sheet").
 	 */
 	peek: Schema.optional(Schema.Literals(["card", "sheet"])),
+	/** the selection bar: "compact" (the default) reads "2 selected · Actions · ✕"; "full" has a button per field and action */
+	selectionBar: Schema.optional(Schema.Literals(["compact", "full"])),
 	/** a peek button at each row's end, for a mouse; off by default: Space peeks, and the row is the record's link */
 	peekButton: Schema.optional(Schema.Boolean),
 	/**

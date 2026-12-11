@@ -3372,6 +3372,7 @@ export const de: Translation = {
 	"search.searching2": "Suche läuft",
 	"search.sourcesLength": "Quellen ({length})",
 	"search.stop": "Stoppen",
+	"selectionBar.actions": "Aktionen",
 	"secret.areRequired": "{names} sind erforderlich.",
 	"secret.cancel": "Abbrechen",
 	"secret.copied": "Kopiert",

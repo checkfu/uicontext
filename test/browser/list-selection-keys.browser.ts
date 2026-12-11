@@ -6,7 +6,7 @@ import { userEvent } from "vitest/browser"
 import type { Item, Property } from "../../src/domain/Record.ts"
 import { Edit } from "../../src/domain/RecordQuery.ts"
 import { RecordList } from "../../src/RecordList.ts"
-import { mount, until } from "./harness.ts"
+import { find, mount, until } from "./harness.ts"
 
 // A long list sorted by priority, driven by real keys: the selection bar offers each field a key
 // changes, and a change that sorts the focused row far down keeps focus on it.
@@ -57,8 +57,11 @@ it("changes the selection's field from the selection bar", async () => {
 	;(root.querySelector<HTMLElement>("[role=gridcell][tabindex='0']")!).focus()
 	await userEvent.keyboard("xjx")
 	await until(() => root.querySelector("[role=toolbar]") !== null, "the selection bar")
-	const priority = [...root.querySelector("[role=toolbar]")!.querySelectorAll("button")].find((b) => b.textContent === "Priority")!
-	expect(priority.getAttribute("aria-keyshortcuts")).toBe("p")
+	// the calm bar keeps the fields in its one Actions menu, each with its key
+	const actions = [...root.querySelector("[role=toolbar]")!.querySelectorAll("button")].find((b) => b.textContent === "Actions")!
+	await userEvent.click(actions)
+	const priority = await find(document, "[data-menu-item='selection-bar:field:priority']")
+	expect(priority.textContent).toContain("Priority")
 	await userEvent.click(priority)
 	await until(() => (document.activeElement as HTMLInputElement | null)?.placeholder === "Priority for 2 issues…", "the picker names the selection")
 	await userEvent.keyboard("Low{Enter}")

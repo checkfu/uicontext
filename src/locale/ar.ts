@@ -3673,6 +3673,7 @@ export const ar: Translation = {
 	"search.searching2": "جارٍ البحث",
 	"search.sourcesLength": "المصادر ({length})",
 	"search.stop": "إيقاف",
+	"selectionBar.actions": "إجراءات",
 	"secret.areRequired": "{names} مطلوبة.",
 	"secret.cancel": "إلغاء",
 	"secret.copied": "تم النسخ",

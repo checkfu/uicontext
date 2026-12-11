@@ -71,6 +71,7 @@ const Host = Html.component({
 								label: "Backlog",
 								// the side sheet: these steps check it takes focus and gives it back
 								peek: "sheet",
+								peekButton: true,
 								records: model.records,
 								fields,
 								shortcuts: [{ key: "s", field: "status" }],
