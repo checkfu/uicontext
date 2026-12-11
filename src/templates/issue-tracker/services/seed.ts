@@ -8,7 +8,7 @@ import { type Block, fromMarkdown } from "../../../Blocks.ts"
 import type { CommentThread } from "../../../domain/Comment.ts"
 import type { SampleTime } from "../../shared/sample.ts"
 import type { Notification } from "../domain/Inbox.ts"
-import { type IssuePullRequest, members, quietFields, statusOptions } from "../domain/Issue.ts"
+import { type IssuePullRequest, listQuietFields, members, quietFields, statusOptions } from "../domain/Issue.ts"
 import { defaultNotify, noCycles, type WorkspaceSettings } from "../domain/Settings.ts"
 import { addDays, type Cycle, type Project, people, teams } from "../domain/Workspace.ts"
 
@@ -489,7 +489,7 @@ export const seedNotifications = (time: SampleTime): ReadonlyArray<Notification>
 	{ id: "n8", issue: "WEB-35", kind: "assigned", actor: "sam", text: "Sam Rivera assigned the issue to you", at: time.instant("2026-11-27T14:20:00.000Z"), read: true },
 ]
 
-const columns = { hidden: quietFields }
+const columns = { hidden: listQuietFields }
 const active = { match: "all" as const, conditions: [{ key: "status", op: "is" as const, value: ["todo", "started", "review"] }] }
 /** The projects list's saved views: their ids start with `projects-`, so they never mix with the issues'. */
 export const seedProjectViews: ReadonlyArray<SavedView> = [
