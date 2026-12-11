@@ -260,6 +260,8 @@ export const TablePageNoDeps = Html.component({
 			RequestedReorder: () => undefined,
 			RequestedView: ({ view }: { readonly view: View }) => TablePageMessage.RequestedView({ view }),
 			Selected: () => undefined,
+			// every record is already here
+			RequestedMore: () => undefined,
 		}
 		const key = `${table}:${saved?.id ?? "unsaved"}:${view?.layout ?? "none"}`
 		const agentId = `tables:${key}`

@@ -174,7 +174,7 @@ const styles = stylex.create({
 		resize: "none",
 		fieldSizing: "content",
 		minBlockSize: "4lh",
-		maxBlockSize: "40dvh",
+		maxBlockSize: "16lh",
 		"::placeholder": { color: color.faint },
 	},
 	composeFoot: { display: "flex", alignItems: "flex-end", gap: space.sm, paddingBlockStart: space.md },
