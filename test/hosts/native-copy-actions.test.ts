@@ -39,13 +39,13 @@ describe("copy actions on native", () => {
 		)
 	})
 
-	it("says it couldn't copy when the clipboard refuses", () =>
+	it("reads out that it couldn't copy, and asks the app to toast it", () =>
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(CopyActions, props)
 				yield* play.fire(Locator.testId("copy-link"), "press", press)
 				yield* play.expect(role("alert", { name: "Couldn't copy" })).toExist()
-				expect(play.root.emitted).toEqual([])
+				expect(play.root.emitted.map((e) => e._tag)).toEqual(["CopyFailed"])
 			}).pipe(Effect.provide(device(() => { throw new Error("denied") }))),
 		))
 })

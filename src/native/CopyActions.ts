@@ -17,7 +17,8 @@ const { t } = labels(copyActionsLabels)
 
 const styles = themed((t) => ({
 	root: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.xs },
-	failed: { ...t.type.meta, color: t.color.danger },
+	// read out, never shown: the app toasts the result
+	failed: { position: "absolute", width: 1, height: 1, overflow: "hidden", opacity: 0 },
 } as const))
 
 export const CopyActions = Native.component(CopyActionsLogic).make({

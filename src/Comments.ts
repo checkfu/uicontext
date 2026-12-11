@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
 import { Avatar } from "./Glyph.ts"
-import { Kbd, KeyHint } from "./Kbd.ts"
+import { formatKeys } from "./Kbd.ts"
 import { blinking } from "./Loop.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
@@ -832,12 +832,15 @@ const commentBox = (
 				h.span
 					.attrs(sx(styles.hint, state.agents.length > 0 && styles.agentHint))
 					.children(
-						state.agents.length > 0 ? t(h, "comments.joinWillStartWork", { join: state.agents.map((a) => a.name).join(" and ") }) : [rich ? "@ to mention" : "Markdown · @ to mention", KeyHint(h).children(" · ", Kbd(h, "Meta+Enter", { size: "sm", mac }), " ", t(h, "comments.toPost"))],
+						// the keys live in the button's tooltip; only who an agent mention sets to work shows here
+						state.agents.length > 0 ? t(h, "comments.joinWillStartWork", { join: state.agents.map((a) => a.name).join(" and ") }) : null,
 					),
 				h.button
 					.attrs({
 						type: "submit",
 						disabled: state.draft.trim() === "" ? "" : undefined,
+						title: `${box === NEW ? t(h, "comments.comment") : t(h, "comments.reply")} (${formatKeys("Meta+Enter", { mac })}) · ${rich ? "" : "Markdown · "}@ ${t(h, "comments.toMention")}`,
+						"aria-keyshortcuts": "Meta+Enter Control+Enter",
 						...sx(...buttonStyle({ size: "sm", tone: "primary" })),
 					})
 					.children(box === NEW ? t(h, "comments.comment") : t(h, "comments.reply")),

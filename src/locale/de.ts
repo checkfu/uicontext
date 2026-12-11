@@ -739,7 +739,7 @@ export const de: Translation = {
 	"comments.openOneBelow": "Öffne eine unten, um sie erneut zu lesen.",
 	"comments.posting": "Wird gesendet",
 	"comments.posting2": "Wird gepostet…",
-	"comments.toPost": "zum Posten",
+	"comments.toMention": "zum Erwähnen",
 	"comments.reopen": "Wieder öffnen",
 	"comments.reopenOneBelowOr": "Öffnen Sie unten eine wieder oder starten Sie eine neue Diskussion.",
 	"comments.reply": "Antworten",

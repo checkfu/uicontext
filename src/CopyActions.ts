@@ -33,7 +33,6 @@ const styles = stylex.create({
 	check: { color: color.success },
 	stroke: { fill: "none", stroke: "currentColor", strokeWidth: icon.stroke, strokeLinecap: "round", strokeLinejoin: "round" },
 	quiet: { color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } } },
-	failed: { color: color.danger, fontSize: font.sm, paddingInlineStart: space.xs },
 })
 
 /** A shortcut's key once Shift is down, on a US layout: Mod+Shift+, arrives as "<". */
@@ -80,7 +79,8 @@ export const CopyActions = /* @__PURE__ */ Html.component(CopyActionsLogic).make
 						),
 					)
 			}),
-			h.span.attrs({ role: "status", ...sx(failedItem === undefined ? visuallyHidden : styles.failed) }).children(
+			// read out, never shown: the app toasts the result
+			h.span.attrs({ role: "status", ...sx(visuallyHidden) }).children(
 				copied !== null ? t(h, "copyActions.copied") : failedItem === undefined ? "" : t(h, "copyActions.couldnTCopy"),
 			),
 		)
