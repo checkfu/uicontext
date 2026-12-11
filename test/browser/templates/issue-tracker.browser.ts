@@ -235,10 +235,10 @@ describe("issue tracker template", () => {
 	it("moves a Workspace link in the sidebar with Alt+Shift+Up, as Favorites move", async () => {
 		const root = start()
 		const names = () => [...root.querySelectorAll<HTMLElement>('ul[aria-labelledby] a')].map((a) => a.textContent?.trim() ?? "")
-		const settings = await found(() => [...root.querySelectorAll<HTMLAnchorElement>("a")].find((a) => a.textContent?.trim() === "Settings" && a.hasAttribute("aria-keyshortcuts")), "the Workspace links")
-		settings.focus()
+		const projects = await found(() => [...root.querySelectorAll<HTMLAnchorElement>("a")].find((a) => a.textContent?.trim() === "Projects" && a.hasAttribute("aria-keyshortcuts")), "the Workspace links")
+		projects.focus()
 		await userEvent.keyboard("{Alt>}{Shift>}{ArrowUp}{/Shift}{/Alt}")
-		await until(() => names().indexOf("Settings") === names().indexOf("Archive") - 1, "Settings moves above Archive")
+		await until(() => names().indexOf("Projects") === names().indexOf("Cycles") - 1, "Projects moves above Cycles")
 	})
 
 	it("stars a project into the sidebar's Favorites, and takes it off from the Favorites page", async () => {

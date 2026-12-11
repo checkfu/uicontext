@@ -30,7 +30,7 @@ import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListIssues } from "../queries/ListIssues.ts"
 import { ListNotifications } from "../queries/ListNotifications.ts"
 import { ListProjectViews, ListViews } from "../queries/ListViews.ts"
-import { IssueTrackerRoute, MINE, searchRoute } from "../routes.ts"
+import { defaultSidebar, IssueTrackerRoute, MINE, searchRoute } from "../routes.ts"
 import { IssuesLive } from "../services/Issues.ts"
 import { isSnoozed } from "../components/triage.ts"
 import { SidebarCustomizer } from "../../../native/SidebarCustomizer.ts"
@@ -301,7 +301,7 @@ const TrackerShell = Native.component({
 		projectDrafts: { query: ListProjectDrafts, args: () => ({}) },
 	},
 }).make({
-	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, creating: null, opened: 0, linkMenu: contextMenuClosed, lift: noLift, renaming: null, deleting: null, sidebar: {}, customizing: false, preferring: false }),
+	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, creating: null, opened: 0, linkMenu: contextMenuClosed, lift: noLift, renaming: null, deleting: null, sidebar: defaultSidebar, customizing: false, preferring: false }),
 	update: {
 		// a link from the drawer closes it as the screen changes
 		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(IssueTrackerRoute, stack, navigation), drawer: false }),

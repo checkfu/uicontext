@@ -1,5 +1,6 @@
 import { Route } from "effect/ui"
 import { Schema } from "effect"
+import type { SidebarLayout } from "../../domain/SidebarLayout.ts"
 
 // Every screen of the issue tracker has a URL. Build links with `IssueTrackerRoute.print`, never by
 // hand: under a base path (an app mounted at `/tracker`) the printed URL carries it.
@@ -75,3 +76,9 @@ export const searchRoute = (q: string) => IssueTrackerRoute.Search({ search: q.t
 
 /** The sidebar's id: on a phone it is a drawer, opened from the button that leads each page's header */
 export const SIDEBAR = "issue-tracker-sidebar"
+
+/**
+ * The sidebar before the person changes it: Triage only while it has issues; Archive and Settings
+ * wait in Customize sidebar (Settings is also in the account menu, and both are in Mod+K).
+ */
+export const defaultSidebar: SidebarLayout = { show: { triage: "badged", archive: "never", settings: "never" } }
