@@ -138,6 +138,7 @@ export const ar: Translation = {
 	"appFrame.moveDown": "نقل لأسفل",
 	"appFrame.moveUp": "نقل لأعلى",
 	"appFrame.nameNavigation": "تنقل {name}",
+	"appFrame.places": "الأقسام",
 	"appFrame.showNavigation": "عرض التنقل",
 	"appShell.closePanellabel": "إغلاق {panelLabel}",
 	"appShell.keyboardShortcuts": "اختصارات لوحة المفاتيح (⌘/)",

@@ -15,6 +15,7 @@ import { NavigationLinks } from "effect/ui/kit"
 import { AccountMenu } from "./AccountMenu.ts"
 import { Button } from "./Button.ts"
 import { Kbd } from "./Kbd.ts"
+import { safeArea } from "./safeArea.stylex.ts"
 
 const { t } = labels(appFrameLabels)
 
@@ -56,17 +57,17 @@ export const frame = stylex.create({
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	bar: {
 		display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: space.md, flexShrink: 0,
-		minHeight: density.header, paddingBlock: space.sm, paddingInline: { default: space.xl, [compact]: space.lg },
+		boxSizing: "border-box", minHeight: density.header, paddingBlock: space.sm, paddingInline: { default: space.xl, [compact]: space.lg },
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
 	},
 	// the trail keeps room for the current page's name; the actions give way first
-	trail: { display: "flex", alignItems: "center", gap: space.sm, minWidth: "min(7rem, 40%)", color: color.muted, fontSize: font.sm, whiteSpace: "nowrap", overflow: "hidden" },
+	trail: { display: "flex", alignItems: "center", gap: space.xxs, minWidth: "min(7rem, 40%)", color: color.muted, fontSize: font.sm, whiteSpace: "nowrap", overflow: "hidden" },
 	trailLink: { color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)`,
 		// a finger gets the bar's height to tap
 		display: { default: null, "@media (pointer: coarse)": "inline-block" }, lineHeight: { default: null, "@media (pointer: coarse)": density.control } },
 	// one crumb and its separator, on one line; only the current page's label shrinks
-	crumb: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, flexShrink: 0, whiteSpace: "nowrap" },
+	crumb: { display: "flex", alignItems: "center", gap: space.xxs, minWidth: 0, flexShrink: 0, whiteSpace: "nowrap" },
 	crumbLast: { flexShrink: 1 },
 	// the sidebar's button and the trail, at the start of a page's header row on a phone
 	lead: { display: "flex", alignItems: "center", gap: space.sm, minWidth: "min(9rem, 50%)", flexShrink: 1 },
@@ -82,7 +83,7 @@ export const frame = stylex.create({
 	trailCurrent: { color: color.fg, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis" },
 	// the page's heading, read as one but drawn as the trail's last crumb
 	trailHeading: { margin: 0, fontSize: "inherit", lineHeight: "inherit" },
-	trailSep: { color: color.faint },
+	trailSep: { color: color.faint, paddingInline: space.xs },
 	actions: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: space.sm, flexShrink: 1, minWidth: 0 },
 	heading: { display: "flex", flexWrap: "wrap", alignItems: "end", justifyContent: "space-between", gap: space.md,
 		paddingTop: space.xl, paddingBottom: space.md, paddingInline: { default: space.xl, [compact]: space.lg } },
@@ -115,6 +116,9 @@ const side = stylex.create({
 		fontSize: font.base, fontWeight: weight.semibold, letterSpacing: tracking.title, color: color.fg, textDecoration: "none", borderRadius: corner.control,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` } },
 	brandName: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	// the section's name where the brand would be, beside a rail of sections
+	heading: { margin: 0, paddingInline: space.xs, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+		fontSize: font.sm, fontWeight: weight.medium, lineHeight: leading.label, color: color.fg },
 	// the brand with the sidebar's own buttons at its end: organize, display options
 	brandRow: { display: "flex", alignItems: "center", gap: space.xxs, minWidth: 0 },
 	brandGrow: { flexGrow: 1 },
@@ -135,13 +139,14 @@ const side = stylex.create({
 	createKey: { marginInlineStart: "auto" },
 	label: { color: color.faint, fontSize: font.xs, fontWeight: weight.medium, paddingInline: space.md, paddingBlock: space.xs },
 	link: {
-		display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: density.navRow, paddingInline: space.md, borderRadius: corner.control,
+		display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: density.navRow, paddingInline: space.md, borderRadius: `calc(${corner.control} - ${space.xxs})`,
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		fontSize: font.sm, fontWeight: weight.medium, textDecoration: "none",
 		transitionProperty: "background-color, color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
-	current: { color: color.fg, backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
+	// the current link wears the hover fill, nothing brighter
+	current: { color: color.fg, backgroundColor: color.hover },
 	linkLabel: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	count: { marginInlineStart: "auto", fontSize: font.xs, fontVariantNumeric: "tabular-nums", color: color.faint },
 	// a count drawn as a dot: something's there, without the number
@@ -164,6 +169,73 @@ const side = stylex.create({
 })
 
 export type FrameIconName = IconName
+
+// the shell's narrow frame, where the rail is a tab bar along the bottom (AppShell's NARROW)
+const phone = "@container shell (max-width: 639px)"
+
+const rail = stylex.create({
+	// a slim column of the app's places; its first button sits in the middle of the header row
+	nav: {
+		boxSizing: "border-box", display: "flex", flexDirection: { default: "column", [phone]: "row" }, alignItems: "center",
+		gap: { default: space.sm, [phone]: 0 }, inlineSize: { default: 48, [phone]: "100%" }, blockSize: { default: "100%", [phone]: "auto" },
+		paddingBlockStart: { default: `calc(${space.md} + 1px + (${density.header} - ${density.field}) / 2)`, [phone]: 0 },
+		paddingBlockEnd: { default: space.md, [phone]: `max(${space.xxs}, ${safeArea.bottom})` },
+		borderBlockStartWidth: { default: 0, [phone]: stroke.hairline }, borderBlockStartStyle: "solid", borderBlockStartColor: color.line,
+		backgroundColor: { default: "transparent", [phone]: color.app },
+	},
+	list: { display: "contents", margin: 0, padding: 0, listStyle: "none" },
+	item: { display: "flex", flexGrow: { default: 0, [phone]: 1 }, justifyContent: "center" },
+	// what the app adds at the rail's foot: search, settings
+	end: { display: "flex", flexDirection: { default: "column", [phone]: "row" }, alignItems: "center", gap: space.sm, marginBlockStart: { default: "auto", [phone]: 0 } },
+	// a field's height and an icon button's corner; on a phone a tab: the icon over its name, a finger tall
+	button: {
+		position: "relative", display: "grid", placeItems: "center", alignContent: "center", rowGap: space.xxs,
+		inlineSize: { default: density.field, [phone]: "100%" }, blockSize: { default: density.field, [phone]: "auto" },
+		minBlockSize: { default: null, [phone]: density.listRow }, borderRadius: corner.control, textDecoration: "none",
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
+		backgroundColor: { default: "transparent", ":active": color.pressed, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		transitionProperty: "background-color, color", transitionDuration: { default: motion.base, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "0s" } }, transitionTimingFunction: motion.ease,
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: { default: null, [phone]: `calc(-1 * ${stroke.focusGap})` },
+	},
+	current: { color: color.fg, backgroundColor: { default: color.hover, [phone]: "transparent" } },
+	// the name: read aloud beside the icon; shown under it only on a phone
+	name: {
+		fontSize: font.xs, fontWeight: weight.medium, lineHeight: leading.label, whiteSpace: "nowrap",
+		position: { default: "absolute", [phone]: "static" }, inlineSize: { default: 1, [phone]: "auto" }, blockSize: { default: 1, [phone]: "auto" },
+		overflow: "hidden", clipPath: { default: "inset(50%)", [phone]: "none" },
+	},
+})
+
+/**
+ * The app's sections as a slim column of icons, for an app with several places (code, docs,
+ * agents): 48 wide on a wide frame, a tab bar along the bottom on a phone. `end` adds buttons at its
+ * foot (search, settings). AppFrame draws it from `tabBar`.
+ */
+export const SectionRail = <M, const E extends View.Input<M, unknown> = never>(
+	h: Html.H<M>,
+	options: {
+		readonly items: ReadonlyArray<FrameLink>
+		/** the id of the current section */
+		readonly current: string | undefined
+		/** the rail's accessible name; "Sections" when left out */
+		readonly label?: string | undefined
+		readonly end?: E
+	},
+) =>
+	h.nav.attrs({ "aria-label": options.label ?? t(h, "appFrame.places"), ...sx(rail.nav) }).children(
+		h.ul.attrs(sx(rail.list)).children(
+			options.items.map((item) => {
+				const here = item.id === options.current
+				return h.li.key(item.id).attrs(sx(rail.item)).children(
+					h.a.attrs({ href: item.href, title: item.label, "aria-current": here ? "page" : undefined, ...sx(rail.button, here && rail.current) }).children(
+						FrameIcon(h, item.icon ?? "grid", 16),
+						h.span.attrs(sx(rail.name)).children(item.label),
+					),
+				)
+			}),
+		),
+		options.end !== undefined && h.div.attrs(sx(rail.end)).children(options.end),
+	)
 
 /** A stroked 24px icon, drawn at `size`, hidden from assistive tech. */
 export const FrameIcon = <M>(h: Html.H<M>, name: FrameIconName, size = 15) => h.svg.attrs({
@@ -231,7 +303,16 @@ export interface AppFrameOptions<M, Main, Panel, Top, Rail = never, Tabs = never
 		/** false: the panel draws its own header and close button */
 		readonly header?: boolean | undefined
 	} | undefined
-	/** the far-start rail: a WorkspaceRail */
+	/**
+	 * the app's sections (code, docs, agents): a 48px rail of icons at the far start, a tab bar on a
+	 * phone. The sidebar beside it narrows to the section's own links, under `heading`
+	 */
+	readonly tabBar?: ReadonlyArray<FrameLink> | undefined
+	/** the id of the current section in `tabBar` */
+	readonly currentTab?: string | undefined
+	/** the sidebar's heading in place of the brand: the current section's name. With `tabBar`, that section's label by default */
+	readonly heading?: string | undefined
+	/** the far-start rail: a WorkspaceRail. With `tabBar`, buttons at the rail's foot (search, settings) */
 	readonly rail?: Rail
 	/** document tabs over the page: a TabStrip */
 	readonly tabs?: Tabs
@@ -247,6 +328,9 @@ export interface AppFrameOptions<M, Main, Panel, Top, Rail = never, Tabs = never
 	 */
 	readonly sidebarId?: string | undefined
 }
+
+// the sidebar beside a rail of sections: one section's links need less room than a whole app's
+const CONTEXT_SIDEBAR = 226
 
 const initials = (name: string) => name.split(/\s+/u).map((part) => part[0] ?? "").join("").slice(0, 2).toUpperCase()
 
@@ -271,6 +355,8 @@ export const AppFrame = <
 	const records = list !== null
 	// beside a list of records only the end groups show: the records take the links' place
 	const shownSections = records ? sections.filter((section) => section.end === true) : sections
+	const tabBar = options.tabBar !== undefined && options.tabBar.length > 0 ? options.tabBar : undefined
+	const heading = options.heading ?? tabBar?.find((tab) => tab.id === (options.currentTab ?? current))?.label
 	const brand = h.a.attrs({ href: app.href, ...sx(side.brand, options.sidebarActions !== undefined && side.brandGrow) }).children(
 		h.span.attrs({ "aria-hidden": "true", ...sx(side.mark) }).children(app.mark),
 		h.span.attrs(sx(side.brandName)).children(app.name),
@@ -299,11 +385,15 @@ export const AppFrame = <
 			...(options.shortcuts === undefined ? {} : { shortcuts: options.shortcuts }),
 			...(panel?.header === false ? { panelHeader: false } : {}),
 			...(options.sidebarId === undefined ? {} : { sidebarId: options.sidebarId, headerToggle: true }),
+			// beside a rail of sections the sidebar holds one section's links: a narrower column
+			...(tabBar === undefined ? {} : { sidebarWidth: CONTEXT_SIDEBAR }),
 		},
 		onEmit: (event) => (event._tag === "RequestedClosePanel" ? panel?.closed : event._tag === "RequestedTogglePanel" ? panel?.toggled : undefined),
 		slots: {
-			rail: options.rail,
-			sidebarHeader: bare ? undefined : options.sidebarHeader !== undefined ? options.sidebarHeader : account?.workspace !== undefined ? accountMenu("bottom")
+			rail: tabBar === undefined ? options.rail : SectionRail(h, { items: tabBar, current: options.currentTab ?? current, end: options.rail }),
+			sidebarHeader: bare ? undefined : options.sidebarHeader !== undefined ? options.sidebarHeader
+				: heading !== undefined ? h.h2.attrs(sx(side.heading)).children(heading)
+				: account?.workspace !== undefined ? accountMenu("bottom")
 				: options.sidebarActions === undefined ? brand
 				: h.div.attrs(sx(side.brandRow)).children(brand, h.div.attrs(sx(side.brandActions)).children(options.sidebarActions)),
 			sidebar: bare ? undefined : h.div.attrs(sx(side.body)).children(
@@ -414,7 +504,7 @@ export const PageBar = <M, const A extends View.Input<M, unknown> = never>(
 				const early = hides(index)
 				const leads = index > 0 && !early && hides(index - 1)
 				return h.span.key(`${index}`).attrs(sx(frame.crumb, last && frame.crumbLast, (early || (last && options.titleBelow === true)) && frame.trailHide)).children(
-					index > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(frame.trailSep, leads && frame.trailHide) }).children("/"),
+					index > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(frame.trailSep, leads && frame.trailHide) }).children("›"),
 					last && options.heading !== false
 						? h.h1.attrs({ "aria-current": "page", ...sx(frame.trailCurrent, frame.trailHeading) }).children(crumb.label)
 					: last || crumb.href === undefined
