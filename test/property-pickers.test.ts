@@ -4,7 +4,7 @@ import { Locator, Play, Story } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import type { Property, Value } from "../src/domain/Record.ts"
-import { NONE, pickerItems, pickerWords, PropertyPickersEvents } from "../src/PropertyPickers.core.ts"
+import { NONE, pickerItems, pickerName, pickerWords, PropertyPickersEvents } from "../src/PropertyPickers.core.ts"
 import { PropertyPickers as WebPropertyPickers } from "../src/PropertyPickers.ts"
 import { PropertyPickers } from "../src/native/PropertyPickers.ts"
 import { themeSource } from "../src/native/Theme.ts"
@@ -36,6 +36,8 @@ describe("property pickers", () => {
 	it("words a field by its value, or its prompt while empty, and numbers its choices with No … first", () => {
 		expect(pickerWords(base, fields[0]!)).toEqual({ text: "Backlog", empty: false })
 		expect(pickerWords(base, fields[1]!)).toEqual({ text: "Assign", empty: true })
+		// the prompt leads the name, as speech input hears it
+		expect(pickerName(base, fields[1]!, "None")).toBe("Assign, No assignee")
 		expect(pickerWords(base, fields[3]!)).toEqual({ text: "Due date", empty: true })
 		// "No assignee" leads once there's someone to take off
 		expect(pickerItems(fields[1]!, null).map((i) => i.value)).toEqual(["ada", "lin"])
@@ -76,7 +78,7 @@ describe("property pickers", () => {
 		const chips = await ssr(WebPropertyPickers, base)
 		expect(chips).toContain('role="group"')
 		expect(chips).toContain('aria-label="Status: Backlog"')
-		expect(chips).toContain('aria-label="Assignee: No assignee"')
+		expect(chips).toContain('aria-label="Assign, No assignee"')
 		expect(chips).toContain('aria-haspopup="menu"')
 		expect(chips).toContain('popovertarget=')
 		expect(textOf(chips)).toContain("Assign")
@@ -101,7 +103,7 @@ describe("property pickers", () => {
 		return run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(Host, {})
-				yield* play.fire(role("button", { name: "Assignee: No assignee" }), "press", { x: 0, y: 0 })
+				yield* play.fire(role("button", { name: "Assign, No assignee" }), "press", { x: 0, y: 0 })
 				yield* play.expect(Locator.make("sheet", (root) => Locator.elements(root).filter((n) => n.props?.role === "radiogroup"))).toExist()
 				yield* play.fire(role("radio", { name: "Ada" }), "press", { x: 0, y: 0 })
 				expect(play.root.model()?.values.assignee).toBe("ada")

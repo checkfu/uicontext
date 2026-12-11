@@ -13,7 +13,7 @@ import { GlyphView, NoOne } from "./Glyph.ts"
 import { labels, localeOf } from "./Locale.ts"
 import { propertyPickersLabels } from "./locale/en/propertyPickers.ts"
 import { motionStyles } from "./Motion.ts"
-import { NONE, pickerItems, pickerOf, PropertyPickersEvents, PropertyPickersLogic, PropertyPickersMessage, PropertyPickersProps, pickerWords } from "./PropertyPickers.core.ts"
+import { NONE, pickerItems, pickerOf, PropertyPickersEvents, PropertyPickersLogic, PropertyPickersMessage, PropertyPickersProps, pickerName, pickerWords } from "./PropertyPickers.core.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, space, stroke, weight } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
@@ -56,6 +56,7 @@ const styles = stylex.create({
 	},
 	chip: {
 		blockSize: density.control,
+		minInlineSize: { default: null, "@media (pointer: coarse)": density.control },
 		paddingInline: `${space.sm} ${space.md}`,
 		borderRadius: corner.pill,
 		borderWidth: stroke.control,
@@ -115,10 +116,7 @@ export const PropertyPickers = /* @__PURE__ */ Html.component(PropertyPickersLog
 				h.span.attrs(sx(styles.text, words.empty && styles.empty)).children(words.text),
 			]
 		}
-		const name = (property: Property) => {
-			const words = pickerWords(props, property, locale)
-			return `${property.label}: ${words.empty ? property.empty ?? t(h, "propertyPickers.none") : words.text}`
-		}
+		const name = (property: Property) => pickerName(props, property, t(h, "propertyPickers.none"), locale)
 
 		return Menu(h, {
 			props: {

@@ -7,7 +7,7 @@ import { deviceToday } from "../dates/DateMath.ts"
 import { labels, localeRead } from "../locale/labels.ts"
 import { propertyPickersLabels } from "../locale/en/propertyPickers.ts"
 import { agentPlanLabels } from "../locale/en/agentPlan.ts"
-import { foundItems, NONE, pickerItems, pickerOf, PropertyPickersLogic, PropertyPickersMessage, pickerWords } from "../PropertyPickers.core.ts"
+import { foundItems, NONE, pickerItems, pickerOf, PropertyPickersLogic, PropertyPickersMessage, pickerName, pickerWords } from "../PropertyPickers.core.ts"
 import { a11yState } from "./AccessibilityState.ts"
 import { Button } from "./Button.ts"
 import { GlyphView, NoOne } from "./Glyph.ts"
@@ -74,15 +74,13 @@ export const PropertyPickers = /* @__PURE__ */ Native.component(PropertyPickersL
 			return null
 		}
 
-		const named = (field: Property) => {
-			const words = pickerWords(props, field, locale)
-			return `${field.label}: ${words.empty ? field.empty ?? t(h, "propertyPickers.none") : words.text}`
-		}
+		const named = (field: Property) => pickerName(props, field, t(h, "propertyPickers.none"), locale)
 		const inside = (field: Property) => {
 			const words = pickerWords(props, field, locale)
 			const shown = mark(field, look === "chips" ? 14 : 16)
 			return [
-				shown !== null && h.view.style(s.mark).children(shown),
+				// the press is named for the field and its value, so the mark stays out of it
+				shown !== null && h.view.style(s.mark).prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true).children(shown),
 				h.text.style({ ...s.text, ...(look === "rows" ? s.rowText : {}), ...(words.empty ? s.empty : {}) }).prop("numberOfLines", 1).children(words.text),
 			]
 		}
