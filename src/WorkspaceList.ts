@@ -17,7 +17,7 @@ import { Spoken } from "./Spoken.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { workspaceListLabels } from "./locale/en/workspaceList.ts"
-import { actionsOf, displayEntries as entriesOf, displayPicked as pickedOf, foldWorking, statusWords, type WorkspaceAction, type WorkspaceDisplay, WorkspaceGroup, WorkspaceListEvents, WorkspaceListProps, WorkspaceRow, WorkspaceStatus, type WorkspaceFact } from "./WorkspaceList.core.ts"
+import { actionsOf, displayEntries as entriesOf, displayPicked as pickedOf, foldWorking, nounWords, statusWords, type WorkspaceAction, type WorkspaceDisplay, WorkspaceGroup, WorkspaceListEvents, WorkspaceListProps, WorkspaceRow, WorkspaceStatus, type WorkspaceFact } from "./WorkspaceList.core.ts"
 import { countLabel } from "./locale/labels.ts"
 
 const { t } = labels(workspaceListLabels)
@@ -34,7 +34,7 @@ const { t } = labels(workspaceListLabels)
 //     onEmit: { RequestedOpen: ..., RequestedArchive: ..., RequestedNew: ..., RequestedToggleGroup: ... } })
 
 export { statusWords, WorkspaceGroup, WorkspaceListEvents, WorkspaceListProps, WorkspaceRow, WorkspaceStatus }
-export { arrangeWorkspaces, defaultWorkspaceDisplay, displayEntries, displayPicked, dueToArchive, foldWorking, isWorking, statusGroupName, WorkspaceAction, WorkspaceDisplay } from "./WorkspaceList.core.ts"
+export { arrangeWorkspaces, defaultWorkspaceDisplay, displayEntries, displayPicked, dueToArchive, foldWorking, isWorking, nounWords, statusGroupName, WorkspaceAction, WorkspaceDisplay } from "./WorkspaceList.core.ts"
 
 const WorkspaceListMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedGroup: { group: Schema.String },
@@ -339,6 +339,7 @@ export const WorkspaceList = /* @__PURE__ */ Html.component({
 	view: (h, model) => {
 		const props = h.props
 		const firstOpen = props.groups.findIndex((g) => g.readOnly !== true)
+		const words = nounWords(props, (key, vars) => t(h, key, vars))
 		const picking = props.selected !== undefined
 		// while picking, a row only picks: no hover actions
 		const actions: ReadonlyArray<WorkspaceAction> = picking ? [] : actionsOf(props).filter((a) => a !== "select")
@@ -403,12 +404,12 @@ export const WorkspaceList = /* @__PURE__ */ Html.component({
 								.children(Spinner(h, ""), h.span.attrs(sx(styles.newLabel)).children(t(h, "workspaceList.working", { agents: countLabel(h, folded, "agent") }))),
 						),
 					),
-					!collapsed && group.workspaces.length === 0 && EmptyState(h, { title: t(h, "workspaceList.noWorkspacesYet"), density: "compact", style: styles.empty }),
+					!collapsed && group.workspaces.length === 0 && EmptyState(h, { title: words.none, density: "compact", style: styles.empty }),
 					!collapsed && group.readOnly !== true && h.button.attrs({ type: "button", ...sx(styles.newRow) })
 						.on("click", WorkspaceListMessage.ClickedNew({ group: group.id }))
 						.children(
 							Glyph(h, paths.plus),
-							h.span.attrs(sx(styles.newLabel)).children(t(h, "workspaceList.newWorkspace")),
+							h.span.attrs(sx(styles.newLabel)).children(words.start),
 							index === firstOpen && props.newShortcut !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.kbd) }).children(Kbd(h, props.newShortcut, { size: "sm" })),
 						),
 				)

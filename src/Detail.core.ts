@@ -3,6 +3,7 @@ import { Schema } from "effect"
 import { MenuEntry } from "./Menu.core.ts"
 import { Outcome } from "./domain/Outcome.ts"
 import { FieldShortcut, Item, NewChoice, Property, RecordViewEvents, type Value } from "./domain/Record.ts"
+import type { Glyph } from "./domain/Glyph.ts"
 import { choicesOf, choiceValue, type Edit, editorOf, fieldLocked, isEmpty, ItemAction, picksMany, readValue, shownEdit, TITLE } from "./domain/RecordQuery.ts"
 
 // What a record's detail page is, on any host: its props, the edits and actions it asks for, and
@@ -116,12 +117,13 @@ export const choiceItems = (
 	field: Property,
 	value: Value,
 	none: string,
-): ReadonlyArray<{ readonly value: string; readonly label: string; readonly checked?: boolean }> => {
+): ReadonlyArray<{ readonly value: string; readonly label: string; readonly checked?: boolean; readonly glyph?: Glyph }> => {
 	const many = picksMany(field)
 	const list = Array.isArray(value) ? value : []
+	const noneLabel = field.empty ?? `No ${field.label.toLowerCase()}`
 	return [
 		...(!many && field.kind !== "rating" && !isEmpty(value)
-			? [{ value: none, label: field.empty ?? `No ${field.label.toLowerCase()}` }]
+			? [field.kind === "person" ? { value: none, label: noneLabel, glyph: { _tag: "NoOne" as const, label: noneLabel } } : { value: none, label: noneLabel }]
 			: []),
 		...choicesOf(field).map((o) => ({
 			value: o.value,

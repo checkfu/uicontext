@@ -2,10 +2,10 @@ import { Mount, type View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Stream } from "effect"
-import { GlyphView } from "./Glyph.ts"
+import { GlyphView, NoOne } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, leading, space, stroke, tracking, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, space, tracking, weight } from "./tokens.stylex.ts"
 
 // Typed properties, as the work-object kit shares them: List, Table, Board, Timeline and Detail
 // describe their rows, columns and fields with these, so an app maps its own domain onto plain
@@ -146,16 +146,6 @@ const styles = stylex.create({
 	},
 	outdated: { width: 6, height: 6, flexShrink: 0, borderRadius: corner.pill, backgroundColor: color.warning },
 	error: { color: color.danger, fontSize: font.xs },
-	ring: {
-		display: "inline-block",
-		boxSizing: "border-box",
-		width: 16,
-		height: 16,
-		borderRadius: corner.pill,
-		borderWidth: stroke.hairline,
-		borderStyle: "dashed",
-		borderColor: color.lineStrong,
-	},
 	pill: {
 		display: "inline-flex",
 		flexShrink: 0,
@@ -386,7 +376,7 @@ export const ValueView = <M>(
 			case "ring":
 				return h.span
 					.attrs({ title: words, ...sx(styles.value) })
-					.children(h.span.attrs({ role: "img", "aria-label": words, ...sx(styles.ring) }))
+					.children(NoOne(h, words, 16))
 			default:
 				return h.span.attrs({ title: words, ...sx(styles.value) })
 		}

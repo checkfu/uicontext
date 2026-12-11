@@ -3,7 +3,7 @@ import { isComputedKind, type Item, type Property, type PropertyOption, type Val
 import { fileExtension, fileName, formatValue, isEmpty, listOf, optionOf, ratingMax, readValue, TITLE, valueKind } from "../domain/RecordQuery.ts"
 import { labels, localeRead } from "../locale/labels.ts"
 import { propertyLabels } from "../locale/en/property.ts"
-import { GlyphView } from "./Glyph.ts"
+import { GlyphView, NoOne } from "./Glyph.ts"
 import { mix, themed, themeOf } from "./Theme.ts"
 
 // How each field kind's value looks on a phone: a choice as a colored pill, several as chips, a
@@ -32,7 +32,6 @@ const styles = themed((t) => ({
 	// fixed shape: a star glyph drawn at one size
 	star: { fontSize: 16, color: t.color.lineStrong },
 	starOn: { color: t.color.caution },
-	ring: { width: 20, height: 20, borderRadius: t.corner.pill, borderWidth: 1, borderStyle: "dashed", borderColor: t.color.lineStrong },
 	fields: { gap: t.space.xs, marginVertical: t.space.xs },
 	field: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.chip + t.space.xs },
 	fieldName: { ...t.type.meta, color: t.color.muted, width: "36%", flexShrink: 0 },
@@ -97,7 +96,7 @@ export const FieldValue = <M>(h: Native.H<M>, options: FieldValueOptions) => {
 		const look = options.labelEmpty === true ? "label" : (property.emptyAs ?? (property.kind === "person" ? "ring" : "blank"))
 		return look === "label" ? text(words, s.empty)
 			: look === "dash" ? text("–", s.empty)
-			: look === "ring" ? h.view.style(s.ring).prop("accessibilityLabel", words)
+			: look === "ring" ? NoOne(h, words, 20)
 			: null
 	}
 	switch (valueKind(property)) {

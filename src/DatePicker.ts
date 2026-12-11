@@ -5,7 +5,7 @@ import { Calendar as KitCalendar } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { DateTime, Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { sx, visuallyHidden } from "./Sx.ts"
+import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { DateField } from "./DateField.ts"
 import { anchoredTo } from "./Anchor.ts"
 import {
@@ -63,6 +63,16 @@ export { DatePickerEvents, DatePickerProps } from "./DatePicker.core.ts"
 // Opened from another control (`openedFrom`, a list's date cell or a property's button), it draws
 // only the calendar, open at once beside that control, and asks to close after a pick.
 //
+// With `look: "trigger"` there's no field either, and nothing for the caller to track: its own
+// button, in the `trigger` slot, opens the calendar, so a chip or a property row picks a day and keeps
+// its look. Spread `datePickerTrigger(id, ...styles)` on that button, with the picker's `id`:
+//
+//   DatePicker(h, {
+//     props: { label: "Target date", id: "target", look: "trigger", value, today },
+//     onEmit: { RequestedChange: ({ value }) => Msg.PickedTarget({ value }) },
+//     slots: { trigger: h.button.attrs(datePickerTrigger("target", styles.chip)).children("Dec 31") },
+//   })
+//
 //   DatePicker(h, {
 //     props: { label: "Due date", value: model.due, today: model.today },
 //     onEmit: { RequestedChange: ({ value }) => Msg.PickedDue({ value }) },
@@ -70,6 +80,8 @@ export { DatePickerEvents, DatePickerProps } from "./DatePicker.core.ts"
 
 const styles = stylex.create({
 	root: { display: "grid", minInlineSize: 0 },
+	// a trigger picker leaves its button where the caller put it
+	contents: { display: "contents" },
 	// a field that takes spans: the label over a button that shows the value
 	spanField: { display: "grid", gap: space.xs, justifyItems: "start", minInlineSize: 0 },
 	label: { fontWeight: weight.medium, fontSize: font.sm, color: color.fg },
@@ -190,6 +202,17 @@ const DatePickerMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 })
 type DatePickerMessage = typeof DatePickerMessage.Type
 
+/**
+ * What a `look: "trigger"` picker's button carries: it opens the calendar, and the calendar hangs
+ * under it. `id` is the picker's `id`; `styles` are the button's own.
+ */
+export const datePickerTrigger = (id: string, ...styles: ReadonlyArray<Style>) => ({
+	type: "button",
+	popovertarget: `${id}-calendar`,
+	"aria-haspopup": "dialog",
+	"data-field-control": id,
+	...sx(...styles, anchorName(id)),
+}) as const
 
 const idOf = (props: DatePickerProps) => props.id ?? `date-${(props.name ?? props.label).toLowerCase().replaceAll(/[^a-z0-9]+/gu, "-")}`
 
@@ -225,6 +248,7 @@ export const DatePicker = /* @__PURE__ */ Html.component({
 	message: DatePickerMessage,
 	events: DatePickerEvents,
 	reads: { locale: localeSource },
+	slots: ["trigger"],
 	restore: (model) => ({ ...model, open: false }),
 }).make({
 	init: () => ({ open: false, month: null, text: "", view: null }),
@@ -402,8 +426,8 @@ export const DatePicker = /* @__PURE__ */ Html.component({
 			year: t(h, "datePicker.year"),
 		}
 
-		return h.div.attrs(sx(styles.root)).children(
-			from !== undefined ? null : field ?? DateField(h, {
+		return h.div.attrs(sx(p.look === "trigger" && from === undefined ? styles.contents : styles.root)).children(
+			from !== undefined ? null : p.look === "trigger" ? h.slots.trigger : field ?? DateField(h, {
 				props: {
 					value: p.value,
 					today: p.today,
@@ -552,7 +576,7 @@ export const DatePicker = /* @__PURE__ */ Html.component({
 						h.div.attrs(sx(pickerStyles.footer)).children(
 							h.span.children(p.value === null ? t(h, "datePicker.noDate") : valuePeriod === "day" ? formatDate(p.value, p.locale, { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : valueText),
 							// with no field of its own, the calendar clears the value itself
-							from !== undefined && p.value !== null && p.clearable !== false && p.readOnly !== true &&
+							(from !== undefined || p.look === "trigger") && p.value !== null && p.clearable !== false && p.readOnly !== true &&
 								h.button
 									.attrs({ type: "button", ...sx(pickerStyles.text, styles.clear) })
 									.disabled(p.disabled === true)

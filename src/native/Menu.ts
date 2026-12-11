@@ -9,8 +9,8 @@ import { themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 
 // Menu on a phone: a button that opens its entries in a sheet from the bottom, where a thumb reaches
-// them. Actions close it; checkbox and radio items leave it open to pick again; a submenu takes the
-// sheet's place, with a row back up. With `search`, a field above the rows finds any item, a
+// them. Actions close it; checkbox and radio items leave it open to pick again (with `closeOnPick`, a
+// radio pick closes it too); a submenu takes the sheet's place, with a row back up. With `search`, a field above the rows finds any item, a
 // submenu's too. It takes the browser's props and emits the same events:
 //
 //   Menu(h, { props: { label: "Options", entries }, onEmit: { RequestedPick: ({ value }) => ... } })

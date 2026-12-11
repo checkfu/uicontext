@@ -16,7 +16,12 @@ const MARKS = {
 	check: "M4.4 7.2l1.8 1.8 3.4-3.6",
 	cross: "M5 5l4 4M9 5l-4 4",
 	arrow: "M4.5 7h5M7.5 5l2 2-2 2",
+	slash: "M4.6 5.9h4.8M4.6 8.1h4.8",
+	swap: "M4.3 7h5.4M5.7 5.5 4.2 7l1.5 1.5M8.3 5.5 9.8 7 8.3 8.5",
 } as const
+
+/** The figure inside no one's dashed circle, on a 14-unit grid. */
+const NO_ONE = "M7 3.8a1.7 1.7 0 1 1 0 3.4 1.7 1.7 0 0 1 0-3.4zM4.2 10.3c.6-1.4 1.6-2.1 2.8-2.1s2.2.7 2.8 2.1"
 
 const TEXT_ICONS = {
 	lock: "M5 7V5a3 3 0 0 1 6 0v2M4 7h8v6H4z",
@@ -121,6 +126,8 @@ export const GlyphView = <M>(h: Native.H<M>, glyph: Glyph, size = 16) => {
 					}),
 			)
 		}
+		case "NoOne":
+			return NoOne(h, glyph.label, size)
 		case "Swatch":
 			return h.view.style({ ...s.swatch, backgroundColor: glyph.color }).prop("importantForAccessibility", "no")
 		case "Text":
@@ -128,4 +135,14 @@ export const GlyphView = <M>(h: Native.H<M>, glyph: Glyph, size = 16) => {
 				? PathIcon(h, TEXT_ICONS[glyph.icon], { viewBox: 16, size: 14, color: t.color.faint })
 				: h.text.style(s.text).prop("importantForAccessibility", "no").children(glyph.text)
 	}
+}
+
+/** No one: a dashed circle with a figure in it, where a person's avatar would be (no assignee, no lead). */
+export const NoOne = <M>(h: Native.H<M>, label: string, size = 14) => {
+	const t = themeOf(h)
+	const s = styles(t)
+	return named(h, { ...s.box, width: size, height: size }, label).children(
+		h.view.style({ ...s.ring, width: size - 1, height: size - 1, borderWidth: 1, borderStyle: "dashed", borderColor: t.color.faint }),
+		h.view.style(s.layer).children(PathIcon(h, NO_ONE, { viewBox: 14, size, fill: t.color.faint })),
+	)
 }

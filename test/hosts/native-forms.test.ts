@@ -594,6 +594,25 @@ const Target = Native.component({
 		}),
 })
 
+const ChipMessage = UiSchema.TaggedEnum({ Picked: { value: Schema.NullOr(Schema.String) } })
+
+// a chip of the caller's own opens the sheet
+const DateChip = Native.component({
+	name: "DateChip",
+	model: Schema.Struct({ target: Schema.NullOr(Schema.String) }),
+	message: ChipMessage,
+	reads: { theme: themeSource },
+}).make({
+	init: () => ({ target: "2026-12-10" }),
+	update: { Picked: ($, { value }) => $.evolve({ target: () => value }) },
+	view: (h, model) =>
+		DatePicker(h, {
+			props: { label: "Target", value: model.target, today: "2026-12-07", locale: "en-US", look: "trigger" },
+			onEmit: { RequestedClose: () => undefined, RequestedChange: ({ value }) => ChipMessage.Picked({ value }) },
+			slots: { trigger: h.text.children(model.target ?? "Target") },
+		}),
+})
+
 describe("native date and time pickers", () => {
 	it("DatePicker: the sheet's month picks a day, steps months, takes words, and holds the rules", () =>
 		run(
@@ -646,6 +665,21 @@ describe("native date and time pickers", () => {
 				yield* play.fire(role("button", { name: "Target date, May 2027" }), "press", tap)
 				yield* play.fire(role("button", { name: "End of this week" }), "press", tap)
 				expect(play.root.model()).toEqual({ target: "2026-12-12", period: "day" })
+			}),
+		))
+
+	it("DatePicker: with look \"trigger\", the caller's own view opens the sheet, and the sheet clears", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DateChip, {})
+				yield* play.expect(Locator.text("2026-12-10")).toExist()
+				yield* play.expect(Locator.text("Target date")).toBeAbsent()
+				yield* play.fire(role("button", { name: "Target, Dec 10, 2026" }), "press", tap)
+				yield* play.fire(role("button", { name: "Friday, December 18, 2026" }), "press", tap)
+				expect(play.root.model()?.target).toBe("2026-12-18")
+				yield* play.fire(role("button", { name: "Target, Dec 18, 2026" }), "press", tap)
+				yield* play.fire(role("button", { name: "Clear" }), "press", tap)
+				expect(play.root.model()?.target).toBeNull()
 			}),
 		))
 

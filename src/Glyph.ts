@@ -9,6 +9,7 @@ import { agentMark, agentSpark } from "./icons/agent.ts"
 
 const styles = stylex.create({
 	icon: { flexShrink: 0 },
+	noOne: { flexShrink: 0, color: color.faint },
 	avatar: {
 		display: "inline-flex",
 		flexShrink: 0,
@@ -72,6 +73,8 @@ const MARKS = {
 	check: "M4.4 7.2l1.8 1.8 3.4-3.6",
 	cross: "M5 5l4 4M9 5l-4 4",
 	arrow: "M4.5 7h5M7.5 5l2 2-2 2",
+	slash: "M4.6 5.9h4.8M4.6 8.1h4.8",
+	swap: "M4.3 7h5.4M5.7 5.5 4.2 7l1.5 1.5M8.3 5.5 9.8 7 8.3 8.5",
 } as const
 
 export const Ring = <M>(h: Html.H<M>, ring: Extract<Glyph, { _tag: "Ring" }>) => {
@@ -238,12 +241,24 @@ export const GlyphView = <M>(h: Html.H<M>, glyph: Glyph, size = 16) =>
 				? glyph.presence === undefined
 					? Avatar(h, glyph, size)
 					: h.span.attrs(sx(styles.face)).children(Avatar(h, glyph, size), h.span.attrs({ "aria-hidden": "true", ...sx(styles.presence, styles[glyph.presence]) }))
-				: glyph._tag === "Swatch"
+				: glyph._tag === "NoOne"
+					? NoOne(h, glyph.label, size)
+					: glyph._tag === "Swatch"
 					? h.span.attrs(sx(styles.swatch, styles.swatchColor(glyph.color)))
 					: glyph.icon !== undefined
 						? h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(styles.text) })
 							.children(h.path.attrs({ d: TEXT_ICONS[glyph.icon], stroke: "currentColor", "stroke-width": "1.5", "stroke-linejoin": "round", "stroke-linecap": "round", ...sx(iconStroke.w150) }))
 						: h.span.attrs(sx(styles.text)).children(glyph.text)
+
+/** No one: a dashed circle with a figure in it, where a person's avatar would be (no assignee, no lead). */
+export const NoOne = <M>(h: Html.H<M>, label: string, size = 14) =>
+	h.svg
+		.attrs({ width: String(size), height: String(size), viewBox: "0 0 14 14", role: "img", "aria-label": label, ...sx(styles.noOne) })
+		.children(
+			h.circle.attrs({ cx: "7", cy: "7", r: "6.25", fill: "none", stroke: "currentColor", "stroke-width": "1.2", "stroke-dasharray": "2.2 1.7" }),
+			h.circle.attrs({ cx: "7", cy: "5.5", r: "1.7", fill: "currentColor" }),
+			h.path.attrs({ d: "M4.2 10.3c.6-1.4 1.6-2.1 2.8-2.1s2.2.7 2.8 2.1z", fill: "currentColor" }),
+		)
 
 /** An app's mark: one letter on the accent, drawn rather than text, so it never joins a name. */
 export const Mark = <M>(h: Html.H<M>, letter: string, size = 18) =>

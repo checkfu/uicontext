@@ -6,7 +6,7 @@ import { only } from "../Emit.ts"
 import type { MenuEntry } from "../Menu.core.ts"
 import { countLabel, labels } from "../locale/labels.ts"
 import { workspaceListLabels } from "../locale/en/workspaceList.ts"
-import { actionsOf, displayEntries, displayPicked, foldWorking, statusWords, type WorkspaceAction, type WorkspaceDisplay, WorkspaceListEvents, WorkspaceListProps, type WorkspaceRow, type WorkspaceStatus } from "../WorkspaceList.core.ts"
+import { actionsOf, displayEntries, displayPicked, foldWorking, nounWords, statusWords, type WorkspaceAction, type WorkspaceDisplay, WorkspaceListEvents, WorkspaceListProps, type WorkspaceRow, type WorkspaceStatus } from "../WorkspaceList.core.ts"
 import type { Tone } from "../variants.ts"
 import { a11yState } from "./AccessibilityState.ts"
 import { EmptyState } from "./EmptyState.ts"
@@ -120,6 +120,7 @@ export const WorkspaceList = /* @__PURE__ */ Native.component({
 		const theme = themeOf(h)
 		const s = styles(theme)
 		const props = h.props
+		const words = nounWords(props, (key, vars) => t(h, key, vars))
 		const picking = props.selected !== undefined
 		// while picking, a row only picks: no done check, no long press
 		const can: ReadonlyArray<WorkspaceAction> = picking ? [] : actionsOf({ can: props.can, archivable: props.archivable })
@@ -200,10 +201,10 @@ export const WorkspaceList = /* @__PURE__ */ Native.component({
 							.style(s.quiet).prop("role", "button").prop("testID", `workspace-working-${group.id}`)
 							.prop("accessibilityLabel", t(h, "workspaceList.showWorking", { agents }))
 							.children(Icon(h, "pulse", { size: 14, color: theme.color.info }), h.text.style(s.quietText).children(t(h, "workspaceList.working", { agents }))),
-						!collapsed && group.workspaces.length === 0 && EmptyState(h, { title: t(h, "workspaceList.noWorkspacesYet"), density: "compact" }),
+						!collapsed && group.workspaces.length === 0 && EmptyState(h, { title: words.none, density: "compact" }),
 						!collapsed && group.readOnly !== true && Pressable(h, { onPress: Message.PressedNew({ group: group.id }), props: { ...pressFeedback(s.pressed) } })
 							.style(s.quiet).prop("role", "button").prop("testID", `workspace-new-${group.id}`)
-							.children(Icon(h, "plus", { size: 14, color: theme.color.muted }), h.text.style(s.quietText).children(t(h, "workspaceList.newWorkspace"))),
+							.children(Icon(h, "plus", { size: 14, color: theme.color.muted }), h.text.style(s.quietText).children(words.start)),
 					),
 				)
 			}),

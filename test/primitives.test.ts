@@ -128,6 +128,26 @@ describe("Menu", () => {
 			),
 		))
 
+	it("closes on a radio pick with closeOnPick, and a checkbox still leaves it open", () =>
+		Effect.runPromise(
+			Effect.scoped(
+				Effect.gen(function* () {
+					const plain = yield* Story.make(Menu, { label: "View", entries })
+					plain.send({ _tag: "RequestedOpenMenu" })
+					plain.send({ _tag: "PickedMenuItem", value: "radio:sort:created", checked: true }).emitted(MenuEvents.RequestedPickRadio({ group: "sort", value: "created" }))
+					expect(plain.model.open).toBe(true)
+					const picker = yield* Story.make(Menu, { label: "View", entries, closeOnPick: true })
+					picker.send({ _tag: "RequestedOpenMenu" })
+					picker.send({ _tag: "PickedMenuItem", value: "pinned", checked: true }).emitted(MenuEvents.RequestedToggle({ value: "pinned", checked: true }))
+					expect(picker.model.open).toBe(true)
+					picker.send({ _tag: "PickedMenuItem", value: "radio:sort:created", checked: true }).emitted(
+						MenuEvents.RequestedPickRadio({ group: "sort", value: "created" }),
+					)
+					expect(picker.model).toEqual({ open: false, submenu: null, query: "" })
+				}),
+			),
+		))
+
 	it("won't open while disabled", () =>
 		Effect.runPromise(
 			Effect.scoped(
