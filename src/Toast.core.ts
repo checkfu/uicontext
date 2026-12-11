@@ -25,9 +25,9 @@ export const ToastPost = /* @__PURE__ */ Schema.Struct({
 	toast: Schema.Struct({
 		id: Schema.String,
 		title: Schema.String,
-		description: Schema.optionalKey(Schema.String),
-		variant: Schema.optionalKey(ToastVariant),
-		timeout: Schema.optionalKey(Schema.Number),
+		description: Schema.optional(Schema.String),
+		variant: Schema.optional(ToastVariant),
+		timeout: Schema.optional(Schema.Number),
 	}),
 })
 export type ToastPost = typeof ToastPost.Type
