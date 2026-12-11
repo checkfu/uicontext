@@ -38,6 +38,8 @@ export const TrackerCommand = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("remind", { until: Schema.String, label: Schema.String }),
 	Schema.TaggedStruct("create", {}),
 	Schema.TaggedStruct("shortcuts", {}),
+	/** stars or unstars what the page shows: a view or a team */
+	Schema.TaggedStruct("favorite", { kind: Schema.String, target: Schema.String, label: Schema.String, on: Schema.Boolean }),
 ])
 export type TrackerCommand = typeof TrackerCommand.Type
 

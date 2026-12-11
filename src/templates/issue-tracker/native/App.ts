@@ -504,7 +504,8 @@ const TrackerShell = Native.component({
 					drawer: { open: model.drawer, onOpenChange: (open) => TrackerMessage.ChangedDrawer({ open }) },
 					...(panes.list.length > 1 ? { back: { onPress: TrackerMessage.PressedBack() } } : {}),
 					actions: h.view.style({ flexDirection: "row" }).children(
-						starOn !== undefined && FavoriteStar(h, { key: `favorite:${starOn.kind}:${starOn.target}`, props: starOn }),
+						// a record's star; a list's view or team is starred from its link in the drawer
+						starOn !== undefined && isRecord(top) && FavoriteStar(h, { key: `favorite:${starOn.kind}:${starOn.target}`, props: starOn }),
 						// a record's bar keeps what acts on it, so its name has room; search and New issue are a list's.
 						// The search screen has its own field
 						!isRecord(top) && top._tag !== "Search" && Button(h, { label: "Search", iconOnly: true, emphasis: "ghost", icon: Icon(h, "search", 20), onPress: TrackerMessage.PressedSearch(), testID: "search-issues" }),
