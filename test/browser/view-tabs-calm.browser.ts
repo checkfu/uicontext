@@ -60,3 +60,15 @@ it("keeps the shown view among the four when it's past them", async () => {
 	expect(tabsOf(mounted.root).map((b) => b.textContent)).toEqual(["All", "Mine", "Open", "Shared"])
 	expect((await find(mounted.root, "nav button[aria-haspopup]")).textContent).toContain("2 more")
 })
+
+it("keeps the filter and display row behind a button until it's asked for", async () => {
+	const mounted = mount(Host, { active: "all" }, { width: 900, height: 300 })
+	dispose = mounted.dispose
+	const toggle = await find(mounted.root, "button[aria-label='Filter and display']")
+	expect(toggle.getAttribute("aria-expanded")).toBe("false")
+	expect(mounted.root.querySelector("[role=group] > div:nth-child(2)")).toBeNull()
+	await userEvent.click(toggle)
+	await until(() => toggle.getAttribute("aria-expanded") === "true", "the row comes out")
+	const row = document.getElementById(toggle.getAttribute("aria-controls")!)
+	expect(row?.textContent).toContain("Filter")
+})

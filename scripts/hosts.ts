@@ -719,6 +719,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 				agentId: "agents reach the browser's toolbar; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
 				outcome: "a phone's name sheet closes as it asks for the new view, so it has no pending state to settle",
 				display: "a phone always gathers the layout, grouping, order and fields in one sheet",
+				controls: "a phone's filter row is one short scrolling line under the views, so it stays out",
 			},
 		},
 	},

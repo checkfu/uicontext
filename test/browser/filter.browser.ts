@@ -154,6 +154,7 @@ const ToolbarHost = Html.component({
 						: {}),
 					layouts: ["table", "board", "calendar"],
 					can: ["editFields"],
+					controls: "shown",
 				},
 				onEmit: {
 					RequestedView: ({ view }) => ToolbarMessage.RequestedViewToolbar({ view }),

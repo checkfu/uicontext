@@ -2031,6 +2031,7 @@ export const ar: Translation = {
 	"filter.fieldsHiddencountHidden": "الحقول: {hiddenCount} مخفية",
 	"filter.fileName": "اسم الملف",
 	"filter.filter": "≡ تصفية",
+	"filter.filterAndDisplay": "التصفية والعرض",
 	"filter.filter2": "+ تصفية",
 	"filter.filterBy": "التصفية حسب…",
 	"filter.filterGroupG": "مجموعة التصفية {g}",

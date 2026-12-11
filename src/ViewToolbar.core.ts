@@ -238,6 +238,11 @@ export const ViewToolbarProps = /* @__PURE__ */ Schema.Struct({
 	 * keeps to filters.
 	 */
 	display: Schema.optional(Schema.Boolean),
+	/**
+	 * the filter, display and count row: "onDemand" (the default under a row of views or layouts) keeps
+	 * it behind a filter button until asked for, or while a filter applies; "shown" always shows it
+	 */
+	controls: Schema.optional(Schema.Literals(["shown", "onDemand"])),
 })
 export type ViewToolbarProps = typeof ViewToolbarProps.Type
 
