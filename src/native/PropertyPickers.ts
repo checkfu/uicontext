@@ -155,7 +155,7 @@ export const PropertyPickers = /* @__PURE__ */ Native.component(PropertyPickersL
 										o.glyph !== undefined ? GlyphView(h, o.glyph, 16) : o.value === NONE && open.kind === "person" ? NoOne(h, o.label, 16) : null,
 									),
 									h.text.style(s.optionLabel).prop("numberOfLines", 1).children(o.label),
-									o.checked === true && Icon(h, "check", { size: 18, color: theme.color.accent }),
+									o.checked === true && Icon(h, "check", { size: 18, color: theme.color.fg }),
 								),
 						),
 						items.length === 0 && h.text.style({ ...s.optionLabel, ...s.empty }).children(t(h, "propertyPickers.noMatches")),

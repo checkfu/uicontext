@@ -78,13 +78,14 @@ const styles = stylex.create({
 		lineHeight: leading.body,
 		paddingBlock: space.xs,
 		paddingInline: { default: space.lg, [stylex.when.ancestor("[data-control-frame]")]: space.md },
-		// focus is the shared ring, on the field's border; an error draws it in red
+		// focus is the shared ring, over the field's border; an error draws it in red
 		outline: {
 			default: "none",
 			":focus-visible": { default: `${stroke.focus} solid ${color.focusRing}`, [stylex.when.ancestor("[data-control-frame]")]: "none" },
 			':is([aria-invalid="true"]):focus-visible': { default: `${stroke.focus} solid ${color.danger}`, [stylex.when.ancestor("[data-control-frame]")]: "none" },
 		},
-		outlineOffset: 0,
+		// the ring lies over the hairline, so focus reads as one 2px ring, not a ring around a border
+		outlineOffset: `calc(-1 * ${stroke.control})`,
 		// a value the browser filled in keeps the field's own colors, not the browser's tint: a fill drawn
 		// inside the field covers the tint, which nothing else can override
 		boxShadow: { default: "none", ":autofill": autofilled },
@@ -146,7 +147,8 @@ const styles = stylex.create({
 			":has(:focus-visible)": `${stroke.focus} solid ${color.focusRing}`,
 			":has([aria-invalid='true']):has(:focus-visible)": `${stroke.focus} solid ${color.danger}`,
 		},
-		outlineOffset: 0,
+		// over the frame's hairline: one ring
+		outlineOffset: `calc(-1 * ${stroke.control})`,
 	},
 	inGroup: {
 		flexGrow: 1,

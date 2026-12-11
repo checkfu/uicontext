@@ -87,7 +87,7 @@ export const menuRows = <M>(h: Native.H<M>, entries: ReadonlyArray<MenuEntry | F
 			.prop("accessibilityLabel", o.description === undefined ? o.label : `${o.label}, ${o.description}`)
 			.prop("accessibilityState", a11yState({ disabled: o.disabled === true, ...(o.checked === undefined ? {} : { checked: o.checked }) }))
 			.children(
-				gutter && h.view.style(s.gutter).children(o.checked === true && Icon(h, "check", { size: 18, color: t.color.accent })),
+				gutter && h.view.style(s.gutter).children(o.checked === true && Icon(h, "check", { size: 18, color: t.color.fg })),
 				o.glyph !== undefined && h.view.prop("importantForAccessibility", "no-hide-descendants").children(GlyphView(h, o.glyph, 18)),
 				h.view.style(s.text).children(
 					h.text.style({ ...s.label, ...(o.danger === true ? s.danger : {}) }).prop("numberOfLines", 1).children(o.label),

@@ -35,7 +35,8 @@ const styles = stylex.create({
 		lineHeight: leading.body,
 		cursor: "text",
 		outline: { default: "none", ":has(:focus-visible)": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: 0,
+		// over the hairline: one ring
+		outlineOffset: `calc(-1 * ${stroke.hairline})`,
 		transitionProperty: "border-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
