@@ -741,6 +741,7 @@ export const ar: Translation = {
 	"comments.posting": "جارٍ النشر",
 	"comments.posting2": "جارٍ النشر…",
 	"comments.toMention": "للإشارة",
+	"comments.postHint": "{action} ({keys}) · {markdown}@ {mention}",
 	"comments.reopen": "إعادة فتح",
 	"comments.reopenOneBelowOr": "أعد فتح إحدى المناقشات أدناه، أو ابدأ مناقشة جديدة.",
 	"comments.reply": "رد",

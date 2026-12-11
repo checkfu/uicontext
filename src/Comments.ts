@@ -839,7 +839,7 @@ const commentBox = (
 					.attrs({
 						type: "submit",
 						disabled: state.draft.trim() === "" ? "" : undefined,
-						title: `${box === NEW ? t(h, "comments.comment") : t(h, "comments.reply")} (${formatKeys("Meta+Enter", { mac })}) · ${rich ? "" : "Markdown · "}@ ${t(h, "comments.toMention")}`,
+						title: t(h, "comments.postHint", { action: box === NEW ? t(h, "comments.comment") : t(h, "comments.reply"), keys: formatKeys("Meta+Enter", { mac }), markdown: rich ? "" : "Markdown · ", mention: t(h, "comments.toMention") }),
 						"aria-keyshortcuts": "Meta+Enter Control+Enter",
 						...sx(...buttonStyle({ size: "sm", tone: "primary" })),
 					})

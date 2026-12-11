@@ -139,6 +139,7 @@ export const IssuePageMessage = UiSchema.TaggedEnum({
 	FailedSuggestion: { id: Schema.String, reason: Schema.String },
 	/** the header's copy action `id` put its value on the clipboard */
 	Copied: { id: Schema.String },
+	CopyFailed: { id: Schema.String },
 })
 type IssuePageMessage = typeof IssuePageMessage.Type
 
@@ -367,6 +368,7 @@ export const IssuePageNoDeps = Html.component({
 		AddedLabel: ($) => $.model,
 		FailedNewLabel: ($, { reason }) => $.send(ToastProvider, showToast({ id: "new-label", title: reason })),
 		Copied: ($, { id }) => $.send(ToastProvider, showToast({ id: `copied:${$.props.id}`, title: copiedTitle(id) })),
+		CopyFailed: ($, { id }) => $.send(ToastProvider, showToast({ id: `copied:${$.props.id}`, title: copiedToast(false, id === "link" ? "link" : id === "id" ? "ID" : id === "branch" ? "branch name" : "text") })),
 		ClickedDetailAction: ($, { action }) => (action === "accept"
 			? $.run(TriageFromPage.make({ id: $.props.id, decision: { _tag: "Accept" } }).pipe(Command.afterRefetch("3 seconds")))
 			: $.model),
@@ -706,7 +708,7 @@ export const IssuePageNoDeps = Html.component({
 					CopyActions(h, {
 						key: `copy:${issue.id}`,
 						props: { label: "Copy", items: issueCopyActions(issue, `${typeof location === "undefined" ? "" : location.origin}${IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id: issue.id } }))}`) },
-						onEmit: { Copied: ({ id }) => IssuePageMessage.Copied({ id }) },
+						onEmit: { Copied: ({ id }) => IssuePageMessage.Copied({ id }), CopyFailed: ({ id }) => IssuePageMessage.CopyFailed({ id }) },
 					}),
 					FavoriteStar(h, { key: `favorite:${issue.id}`, props: { kind: "issue", target: issue.id, label: `${issue.id} ${issue.title}` } }),
 				] }),
