@@ -40,6 +40,7 @@ import { labels, localeOf, localeSource } from "./Locale.ts"
 import { ChoicePicker, type ChoicePickerItem, choicePickerStyle, digitPick, NEW_CHOICE, newChoiceItem } from "./ChoicePicker.ts"
 import { choiceItems, DetailEvents, DetailProps, lockedReason, menuKind, NONE, panelOf, pickedValue, propertyOf, shownValue } from "./Detail.core.ts"
 import { detailLabels } from "./locale/en/detail.ts"
+import { pickerItems } from "./PropertyPickers.core.ts"
 import { isPlainDay } from "./DatePicker.core.ts"
 import { anchorName } from "./Anchor.ts"
 import { deviceToday } from "./dates/DateMath.ts"
@@ -663,8 +664,7 @@ export const Detail = /* @__PURE__ */ Html.component({
 		const menuOpen = editingProperty !== undefined && menuKind(editingProperty)
 		const editingValue = model.editing === null ? null : shownValue(model, props, model.editing)
 		const multi = editingProperty !== undefined && picksMany(editingProperty)
-		const menuOptions = menuOpen ? choicesOf(editingProperty) : []
-		const menuItems: ReadonlyArray<ChoicePickerItem> = menuOpen ? [...choiceItems(editingProperty, editingValue, NONE), ...newChoiceItem(editingProperty, model.query)] : []
+		const menuItems: ReadonlyArray<ChoicePickerItem> = menuOpen ? [...pickerItems(editingProperty, editingValue), ...newChoiceItem(editingProperty, model.query)] : []
 		/** a date field's calendar is open, hanging from the field */
 		const dateEditing = editingProperty?.kind === "date" && editorOf(editingProperty) === "input" && isPlainDay(editingValue)
 			? { property: editingProperty, value: editingValue }
@@ -1029,7 +1029,7 @@ export const Detail = /* @__PURE__ */ Html.component({
 											label: editingProperty?.label ?? t(h, "detail.filter"),
 											placeholder: editingProperty === undefined ? "" : t(h, "detail.changeLabel", { label: editingProperty.label.toLowerCase() }),
 											shortcut: props.shortcuts?.find((sc) => sc.field === editingProperty?.key)?.key,
-											items: menuItems.map((mi) => ({ ...mi, glyph: menuOptions.find((o) => o.value === mi.value)?.glyph })),
+											items: menuItems,
 											none: NONE,
 											multi,
 											empty: t(h, "detail.noMatches"),

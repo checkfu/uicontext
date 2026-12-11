@@ -1295,6 +1295,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/property.ts"
         },
         {
+          "path": "src/locale/en/propertyPickers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/propertyPickers.ts"
+        },
+        {
           "path": "src/locale/en/prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/prose.ts"
@@ -2803,6 +2808,11 @@
           "path": "src/locale/en/property.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/property.ts"
+        },
+        {
+          "path": "src/locale/en/propertyPickers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/propertyPickers.ts"
         },
         {
           "path": "src/locale/en/prose.ts",
@@ -4320,6 +4330,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/property.ts"
         },
         {
+          "path": "src/locale/en/propertyPickers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/propertyPickers.ts"
+        },
+        {
           "path": "src/locale/en/prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/prose.ts"
@@ -5833,6 +5848,11 @@
           "path": "src/locale/en/property.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/property.ts"
+        },
+        {
+          "path": "src/locale/en/propertyPickers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/propertyPickers.ts"
         },
         {
           "path": "src/locale/en/prose.ts",
@@ -7353,6 +7373,11 @@
           "path": "src/locale/en/property.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/property.ts"
+        },
+        {
+          "path": "src/locale/en/propertyPickers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/propertyPickers.ts"
         },
         {
           "path": "src/locale/en/prose.ts",
@@ -23507,6 +23532,11 @@
           "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
+          "path": "src/PropertyPickers.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PropertyPickers.core.ts"
+        },
+        {
           "path": "src/RecordKeys.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RecordKeys.ts"
@@ -23610,6 +23640,203 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/custom.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/custom.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tints.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "property-pickers",
+      "type": "registry:item",
+      "title": "Property Pickers",
+      "description": "A record's fields as chips or quiet rows that pick their values from one menu.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/date-picker",
+        "checkfu/uicontext/glyphs",
+        "checkfu/uicontext/kbd"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Anchor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Anchor.ts"
+        },
+        {
+          "path": "src/ChoicePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChoicePicker.core.ts"
+        },
+        {
+          "path": "src/ChoicePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChoicePicker.ts"
+        },
+        {
+          "path": "src/Detail.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Detail.core.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
+          "path": "src/PropertyPickers.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PropertyPickers.core.ts"
+        },
+        {
+          "path": "src/PropertyPickers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PropertyPickers.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/dates/CalendarParts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/CalendarParts.ts"
+        },
+        {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/AiFill.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
+        },
+        {
+          "path": "src/domain/RecordQuery.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/propertyPickers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/propertyPickers.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/safeArea.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/theme/custom.ts",
@@ -49155,6 +49382,16 @@
           "target": "~/src/ui/uicontext/components/Property.ts"
         },
         {
+          "path": "src/PropertyPickers.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PropertyPickers.core.ts"
+        },
+        {
+          "path": "src/PropertyPickers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PropertyPickers.ts"
+        },
+        {
           "path": "src/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Prose.ts"
@@ -52088,6 +52325,11 @@
           "path": "src/locale/en/property.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/property.ts"
+        },
+        {
+          "path": "src/locale/en/propertyPickers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/propertyPickers.ts"
         },
         {
           "path": "src/locale/en/prose.ts",
@@ -85476,6 +85718,330 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "property-pickers-core",
+      "type": "registry:item",
+      "title": "Property Pickers core",
+      "description": "The property pickers's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.1"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/ChoicePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChoicePicker.core.ts"
+        },
+        {
+          "path": "src/Detail.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Detail.core.ts"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
+          "path": "src/PropertyPickers.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PropertyPickers.core.ts"
+        },
+        {
+          "path": "src/domain/AiFill.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
+        },
+        {
+          "path": "src/domain/RecordQuery.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/custom.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/custom.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "property-pickers-native",
+      "type": "registry:item",
+      "title": "Property Pickers for Effect UI Native",
+      "description": "The property pickers for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.1",
+        "effect@4.2.1",
+        "react-native-svg"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/ChoicePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChoicePicker.core.ts"
+        },
+        {
+          "path": "src/DatePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DatePicker.core.ts"
+        },
+        {
+          "path": "src/Detail.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Detail.core.ts"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
+          "path": "src/PropertyPickers.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PropertyPickers.core.ts"
+        },
+        {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
+          "path": "src/dates/Periods.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/Periods.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/AiFill.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/OptionTone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/OptionTone.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
+        },
+        {
+          "path": "src/domain/RecordQuery.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
+        },
+        {
+          "path": "src/icons/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/layout/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/agentPlan.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/agentPlan.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/datePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/datePicker.ts"
+        },
+        {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/propertyPickers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/propertyPickers.ts"
+        },
+        {
+          "path": "src/locale/en/segmentField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/segmentField.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/BarActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/BarActions.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/DatePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/DatePicker.ts"
+        },
+        {
+          "path": "src/native/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/PropertyPickers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/PropertyPickers.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/custom.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/custom.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
         }
       ]
     },

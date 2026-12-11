@@ -140,6 +140,7 @@ import { heldRunsLabels } from "./en/heldRuns.ts"
 import { workspaceMapLabels } from "./en/workspaceMap.ts"
 import { runPolicyLabels } from "./en/runPolicy.ts"
 import { branchRulesLabels } from "./en/branchRules.ts"
+import { propertyPickersLabels } from "./en/propertyPickers.ts"
 import { clientGrantsLabels } from "./en/clientGrants.ts"
 import { eventTriggersLabels } from "./en/eventTriggers.ts"
 import { triggerAddressLabels } from "./en/triggerAddress.ts"
@@ -431,6 +432,7 @@ export const en = {
 	...recordChartLabels,
 	...runPolicyLabels,
 	...branchRulesLabels,
+	...propertyPickersLabels,
 	...clientGrantsLabels,
 	...eventTriggersLabels,
 	...heldRunsLabels,
