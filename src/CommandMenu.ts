@@ -423,8 +423,7 @@ export const CommandMenu = /* @__PURE__ */ Html.component(CommandMenuLogic).make
 			title: props.label ?? t(h, "commandMenu.commandMenu"),
 			hideTitle: true,
 			style: styles.dialog,
-			// opened from the keyboard many times a day: it appears and goes at once
-			instant: true,
+			// fades and grows in like every dialog; Escape takes it away at once
 			children: model.open
 				? [
 						h.div.attrs(sx(styles.frame)).children(

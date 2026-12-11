@@ -43,7 +43,7 @@ const styles = stylex.create({
 		backgroundColor: color.scrim,
 		opacity: { default: 1, ":is([data-starting-style], [data-ending-style])": 0 },
 		transitionProperty: "opacity",
-		transitionDuration: { default: motion.enter, ":is([data-ending-style]:not([data-instant]))": motion.exit, ":is([data-instant])": "0s" },
+		transitionDuration: { default: motion.enter, ":is([data-ending-style]:not([data-instant]))": motion.exit, ":is([data-ending-style][data-instant])": "0s" },
 		transitionTimingFunction: motion.easeOut,
 	},
 	// centers the window; presses beside it fall through to the backdrop. On a phone the window sits
@@ -89,8 +89,8 @@ const styles = stylex.create({
 			},
 		},
 		transitionProperty: "opacity, transform",
-		// opened or closed from the keyboard, it shows and leaves at once (data-instant)
-		transitionDuration: { default: motion.enter, ":is([data-ending-style]:not([data-instant]))": motion.exit, ":is([data-instant])": "0s" },
+		// it always fades and grows in; closed from the keyboard, it leaves at once (data-instant)
+		transitionDuration: { default: motion.enter, ":is([data-ending-style]:not([data-instant]))": motion.exit, ":is([data-ending-style][data-instant])": "0s" },
 		transitionTimingFunction: { default: motion.easeOut, "@media (max-width: 639px)": motion.easeDrawer },
 	},
 	sm: { width: { default: "min(100%, 400px)", "@media (max-width: 639px)": "100%" } },
@@ -258,9 +258,9 @@ const keepPopupEscape = (node: HTMLElement) =>
 	)
 
 /**
- * Marks a dialog the keyboard opened or closed (a shortcut, Escape) with `data-instant`, so it shows
- * and leaves at once, as the command menu does; one opened by a click or tap animates. Escape in a
- * popup inside the dialog is that popup's: see `keepPopupEscape`.
+ * Marks a dialog the keyboard closed (Escape, a shortcut) with `data-instant`, so it leaves at once;
+ * every dialog still fades and grows in, however it opened. Escape in a popup inside the dialog is
+ * that popup's: see `keepPopupEscape`.
  */
 const markInstant = (node: HTMLElement) =>
 	Stream.callback<never>(() =>
