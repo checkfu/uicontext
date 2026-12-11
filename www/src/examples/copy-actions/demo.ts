@@ -17,15 +17,15 @@ const styles = stylex.create({
 
 const ticket = { id: "T-4821", title: "Refund stuck in pending for three days", url: "https://help.lumen.example/tickets/T-4821", email: "mara.okafor@fernhill.example" }
 
-const Message = UiSchema.TaggedEnum({ Copied: { value: Schema.String } })
+const Message = UiSchema.TaggedEnum({ Copied: { value: Schema.String }, CopyFailed: {} })
 
 export const TicketHeader = Html.component({
 	name: "TicketHeader",
-	model: Schema.Struct({ last: Schema.NullOr(Schema.String) }),
+	model: Schema.Struct({ last: Schema.NullOr(Schema.String), failed: Schema.Boolean }),
 	message: Message,
 }).make({
-	init: () => ({ last: null }),
-	update: { Copied: ($, { value }) => $.evolve({ last: value }) },
+	init: () => ({ last: null, failed: false }),
+	update: { Copied: ($, { value }) => $.evolve({ last: value, failed: false }), CopyFailed: ($) => $.evolve({ failed: true }) },
 	view: (h, model) =>
 		h.header.attrs(sx(styles.header)).children(
 			h.div.attrs(sx(styles.row)).children(
@@ -39,10 +39,10 @@ export const TicketHeader = Html.component({
 							{ id: "email", label: "Copy customer email", value: ticket.email, icon: "mail" },
 						],
 					},
-					onEmit: { Copied: ({ value }) => Message.Copied({ value }) },
+					onEmit: { Copied: ({ value }) => Message.Copied({ value }), CopyFailed: () => Message.CopyFailed() },
 				}),
 			),
-			h.p.attrs(sx(styles.meta)).children(model.last === null ? `${ticket.id} · ${ticket.email}` : `On the clipboard: ${model.last}`),
+			h.p.attrs(sx(styles.meta)).children(model.failed ? "Couldn’t reach the clipboard; select the text instead." : model.last === null ? `${ticket.id} · ${ticket.email}` : `On the clipboard: ${model.last}`),
 		),
 })
 

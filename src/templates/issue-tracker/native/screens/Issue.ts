@@ -85,6 +85,7 @@ const IssueMessage = UiSchema.TaggedEnum({
 	PressedLink: { url: Schema.String },
 	/** a copy action `id` put its value on the clipboard */
 	Copied: { id: Schema.String },
+	CopyFailed: { id: Schema.String },
 	/** an item of a comment's "…" menu */
 	PickedCommentAction: { action: Schema.String, comment: Schema.String },
 	CopiedCommentLink: { copied: Schema.Boolean },
@@ -299,6 +300,7 @@ export const IssueScreen = Native.component({
 		AddedLabel: ($) => $.model,
 		FailedNewLabel: ($, { reason }) => $.send(ToastProvider, showToast({ id: "new-label", title: reason, variant: "danger" })),
 		Copied: ($, { id }) => $.send(ToastProvider, showToast({ id: `copied:${$.props.id}`, title: copiedTitle(id) })),
+		CopyFailed: ($, { id }) => $.send(ToastProvider, showToast({ id: `copied:${$.props.id}`, title: copiedToast(false, id === "link" ? "link" : id === "id" ? "ID" : id === "branch" ? "branch name" : "text") })),
 		PickedCommentAction: ($, { action, comment }) => {
 			if (action === "copy-link") return $.run(CopyText.make({ text: commentLink("", $.props.id, comment) }).pipe(Command.map((copied) => IssueMessage.CopiedCommentLink({ copied }))))
 			const detail = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value : undefined
@@ -497,7 +499,7 @@ export const IssueScreen = Native.component({
 						CopyActions(h, {
 							key: `copy:${issue.id}`,
 							props: { label: "Copy", items: issueCopyActions(issue, `${WEB}${IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id: issue.id } }))}`) },
-							onEmit: { Copied: ({ id }) => IssueMessage.Copied({ id }) },
+							onEmit: { Copied: ({ id }) => IssueMessage.Copied({ id }), CopyFailed: ({ id }) => IssueMessage.CopyFailed({ id }) },
 						}),
 						activity.length > 0 && h.text.style(s.heading).prop("role", "heading").children("Activity"),
 						...activity.slice(-6).map((entry) =>
