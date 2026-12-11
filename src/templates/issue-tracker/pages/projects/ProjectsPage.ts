@@ -18,7 +18,7 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { Timeline } from "../../../../Timeline.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../../AppFrame.ts"
+import { frame, FrameIcon, PageBar } from "../../../../AppFrame.ts"
 import { commandOf, navigationCommands } from "../../commands.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
@@ -68,14 +68,14 @@ const styles = stylex.create({
 // priority bars before the name; the rest on the end side, the least needed ones wide-only
 const listColumns = [
 	{ key: "priority", at: "start" as const, iconOnly: true },
-	{ key: "status", wide: true, width: 100 },
+	{ key: "status", at: "start" as const, iconOnly: true },
 	{ key: "health", width: 92 },
 	{ key: "milestone", wide: true, width: 120 },
 	{ key: "labels", wide: true, width: 132 },
-	{ key: "lead", iconOnly: true },
 	{ key: "start", wide: true },
 	{ key: "target", wide: true },
 	{ key: "progress" },
+	{ key: "lead", iconOnly: true },
 ]
 
 export const ProjectsPageNoDeps = Html.component({
@@ -205,7 +205,7 @@ export const ProjectsPageNoDeps = Html.component({
 				props: { project: null, projects, me: "kwame", now },
 				onEmit: { Saved: ({ id, name }) => ProjectsPageMessage.CreatedProject({ id, name }), Kept: ({ id }) => ProjectsPageMessage.KeptNewProject({ id }), Trashed: () => ProjectsPageMessage.ClosedNewProject(), Closed: () => ProjectsPageMessage.ClosedNewProject() },
 			}),
-			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Projects" }], actions: [Button(h, { emphasis: "ghost" }).attr("type", "button").on("click", ProjectsPageMessage.ClickedNewProject()).children("New project")] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Projects" }], actions: [Button(h, { emphasis: "ghost" }).attr("type", "button").on("click", ProjectsPageMessage.ClickedNewProject()).children(FrameIcon(h, "plus"), "New project")] }),
 			projects.length > 0 && h.div.attrs(sx(styles.bar)).children(ViewToolbar(h, {
 				props: {
 					label: "Projects", agentId: "issue-tracker-projects-view", fields, view, views, active: saved?.id ?? null, can: ["shareViews"],

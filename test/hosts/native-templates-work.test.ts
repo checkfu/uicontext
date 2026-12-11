@@ -878,19 +878,20 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
-	it("leaves finished projects out and hides a property, from Display", () =>
+	it("leaves finished projects out and shows a property, from Display", () =>
 		run(
 			Effect.gen(function* () {
 				yield* (yield* Router.Router).navigate("/projects")
 				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
 				yield* play.expect(Locator.testId("project-magic-links")).toExist()
-				yield* play.expect(Locator.text("◇ Sync engine", { exact: false }).pipe(Locator.inside(Locator.testId("project-offline")))).toExist()
+				// the next milestone waits in Display
+				yield* play.expect(Locator.text("◇ Sync engine", { exact: false }).pipe(Locator.inside(Locator.testId("project-offline")))).toBeAbsent()
 				yield* play.fire(role("button", { name: "Display" }), "press", press)
 				yield* play.fire(role("radio", { name: "None" }).pipe(Locator.inside(role("radiogroup", { name: "Finished" }))), "press", press)
-				yield* play.fire(role("switch", { name: "Next milestone" }), "change", { checked: false })
+				yield* play.fire(role("switch", { name: "Next milestone" }), "change", { checked: true })
 				yield* play.fire(role("button", { name: "Close" }), "press", press)
 				yield* play.expect(Locator.testId("project-magic-links")).toBeAbsent()
-				yield* play.expect(Locator.text("◇ Sync engine", { exact: false }).pipe(Locator.inside(Locator.testId("project-offline")))).toBeAbsent()
+				yield* play.expect(Locator.text("◇ Sync engine", { exact: false }).pipe(Locator.inside(Locator.testId("project-offline")))).toExist()
 			}),
 			{ routes: IssueTrackerRoute },
 		))

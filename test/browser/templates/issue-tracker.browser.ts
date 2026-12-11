@@ -491,6 +491,9 @@ describe("issue tracker template: projects", () => {
 		const finished = await found(() => [...document.querySelectorAll<HTMLSelectElement>("select")].find((s) => [...s.options].some((o) => o.value === "none")), "the Finished choice")
 		await userEvent.selectOptions(finished, "none")
 		await until(() => !text(root).includes("Sign in by email link"), "the finished project leaves")
+		// the list groups by status: one run of rows, so the order shows
+		const group = await find<HTMLSelectElement>(document.body, 'select[id$="-group"]')
+		await userEvent.selectOptions(group, [...group.options].find((o) => o.value === "" || o.value === "none")!.value)
 		const order = await find<HTMLSelectElement>(document.body, 'select[aria-label="Order by"]')
 		await userEvent.selectOptions(order, "priority")
 		await until(() => {

@@ -493,7 +493,8 @@ const columns = { hidden: listQuietFields }
 const active = { match: "all" as const, conditions: [{ key: "status", op: "is" as const, value: ["todo", "started", "review"] }] }
 /** The projects list's saved views: their ids start with `projects-`, so they never mix with the issues'. */
 export const seedProjectViews: ReadonlyArray<SavedView> = [
-	{ id: "projects-all", label: "All projects", shared: true, view: defaultView("list", { hidden: ["start", "labels"] }) },
+	// a row reads priority, status, name, target date, progress and lead; Display shows the rest
+	{ id: "projects-all", label: "All projects", shared: true, view: defaultView("list", { groupBy: "status", hidden: ["start", "labels", "milestone", "health"] }) },
 	{ id: "projects-attention", label: "Needs attention", shared: true, icon: "alert", tone: "orange", view: defaultView("list", {
 		hidden: ["start", "labels"], filter: { match: "all", conditions: [{ key: "health", op: "is", value: ["atRisk", "offTrack"] }] },
 	}) },
