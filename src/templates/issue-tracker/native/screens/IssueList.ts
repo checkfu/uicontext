@@ -27,7 +27,7 @@ import { undoToastId } from "./Issue.ts"
 import { copiedToast, rowAction, rowMenu, withColumn } from "../../components/rowMenu.ts"
 import { CopyText } from "../../../../Clipboard.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
-import { issueFieldsFor, issueShortcuts } from "../../domain/Issue.ts"
+import { issueFieldsFor, issueShortcuts, tabViews } from "../../domain/Issue.ts"
 import { emptyWorkspace, type Workspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
@@ -306,7 +306,7 @@ export const IssueList = Native.component({
 			saved !== undefined && shown !== undefined && h.view.style(s.tabs).prop("testID", "views-row").children(ViewToolbar(h, {
 				key: "views",
 				props: {
-					label: "Issues", fields, view: shown, views, active: saved.id, layouts: ["list", "board"],
+					label: "Issues", fields, view: shown, views: tabViews(views, saved.id), active: saved.id, layouts: ["list", "board"],
 					// the issues the filter picks from: each choice counts its issues, dates offer quick picks
 					items: scoped(all, scope, workspace), today: sampleNow.slice(0, 10),
 					count: loading ? undefined : { shown: shown.layout === "board" ? filterItems(scoped(all, scope, workspace), shown.filter, fields).length : ordered(all, scope, workspace, shown, fields).issues.length, total: scoped(all, scope, workspace).length, noun: { one: "issue", other: "issues" } },
