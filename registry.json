@@ -67772,9 +67772,19 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/layout/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/key.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -67785,6 +67795,11 @@
           "path": "src/locale/en/dialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/dialog.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -67802,6 +67817,11 @@
           "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
         },
         {
+          "path": "src/native/BarActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/BarActions.ts"
+        },
+        {
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
@@ -67810,6 +67830,21 @@
           "path": "src/native/Dialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Dialog.ts"
+        },
+        {
+          "path": "src/native/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -75340,6 +75375,11 @@
           "target": "~/src/ui/uicontext/components/AgentEditor.core.ts"
         },
         {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
           "path": "src/domain/AgentOption.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/AgentOption.ts"
@@ -75395,6 +75435,11 @@
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
         },
         {
+          "path": "src/layout/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
           "path": "src/locale/en/callout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/callout.ts"
@@ -75423,6 +75468,11 @@
           "path": "src/locale/en/settings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/settings.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -75455,6 +75505,11 @@
           "target": "~/src/ui/uicontext/components/native/Badge.ts"
         },
         {
+          "path": "src/native/BarActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/BarActions.ts"
+        },
+        {
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
@@ -75475,6 +75530,11 @@
           "target": "~/src/ui/uicontext/components/native/Dialog.ts"
         },
         {
+          "path": "src/native/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
@@ -75483,6 +75543,11 @@
           "path": "src/native/LargeTitle.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/LargeTitle.ts"
+        },
+        {
+          "path": "src/native/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Layout.ts"
         },
         {
           "path": "src/native/RadioGroup.ts",
@@ -75498,6 +75563,11 @@
           "path": "src/native/Settings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Settings.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
         },
         {
           "path": "src/native/StatusBadge.ts",
@@ -76345,6 +76415,11 @@
           "target": "~/src/ui/uicontext/components/Skills.core.ts"
         },
         {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
           "path": "src/domain/AiFill.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
@@ -76400,6 +76475,11 @@
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
         },
         {
+          "path": "src/layout/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
           "path": "src/locale/en/callout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/callout.ts"
@@ -76418,6 +76498,11 @@
           "path": "src/locale/en/formControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
         },
         {
           "path": "src/locale/en/skills.ts",
@@ -76445,6 +76530,11 @@
           "target": "~/src/ui/uicontext/components/native/Badge.ts"
         },
         {
+          "path": "src/native/BarActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/BarActions.ts"
+        },
+        {
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
@@ -76460,6 +76550,11 @@
           "target": "~/src/ui/uicontext/components/native/Dialog.ts"
         },
         {
+          "path": "src/native/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
@@ -76468,6 +76563,16 @@
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
         },
         {
           "path": "src/native/Skeleton.ts",
@@ -76598,6 +76703,11 @@
           "target": "~/src/ui/uicontext/components/Computer.core.ts"
         },
         {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
           "path": "src/domain/Computer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Computer.ts"
@@ -76616,6 +76726,11 @@
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/layout/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/key.ts"
         },
         {
           "path": "src/locale/en/callout.ts",
@@ -76638,6 +76753,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/dialog.ts"
         },
         {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -76658,6 +76778,11 @@
           "target": "~/src/ui/uicontext/components/native/Badge.ts"
         },
         {
+          "path": "src/native/BarActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/BarActions.ts"
+        },
+        {
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
@@ -76676,6 +76801,21 @@
           "path": "src/native/Dialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Dialog.ts"
+        },
+        {
+          "path": "src/native/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
         },
         {
           "path": "src/native/StatusBadge.ts",
@@ -76822,6 +76962,11 @@
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
         },
         {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
           "path": "src/domain/AiFill.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
@@ -76887,6 +77032,11 @@
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
         },
         {
+          "path": "src/layout/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
           "path": "src/locale/en/callout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/callout.ts"
@@ -76917,6 +77067,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
         },
         {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -76937,6 +77092,11 @@
           "target": "~/src/ui/uicontext/components/native/Badge.ts"
         },
         {
+          "path": "src/native/BarActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/BarActions.ts"
+        },
+        {
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
@@ -76952,6 +77112,11 @@
           "target": "~/src/ui/uicontext/components/native/Dialog.ts"
         },
         {
+          "path": "src/native/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
@@ -76962,6 +77127,11 @@
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
         },
         {
+          "path": "src/native/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
           "path": "src/native/Memory.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Memory.ts"
@@ -76970,6 +77140,11 @@
           "path": "src/native/QueryView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/QueryView.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
         },
         {
           "path": "src/native/Skeleton.ts",

@@ -1237,6 +1237,7 @@ export const es: Translation = {
 	"dialog.cancel": "Cancelar",
 	"dialog.expand": "Ampliar",
 	"dialog.shrink": "Reducir",
+	"dialog.addDescription": "Añadir descripción…",
 	"diff.aLargeChangePlural": "Un cambio grande: {plural} en ambos lados.",
 	"diff.accept": "Aceptar",
 	"diff.acceptAll": "Aceptar todo",

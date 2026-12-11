@@ -26,7 +26,7 @@ import { role, run, styleOf, type Accepts, parity } from "./native.ts"
 
 // a phone opens a dialog from its own press, has no form to submit and no StyleX; the body and footer take native views;
 // its sheet already fills the screen, so there's no Expand
-parity<Accepts<DialogOptions<never>, Omit<WebDialogOptions<never, [], []>, "trigger" | "onSubmit" | "style" | "children" | "footer" | "expanded" | "onExpandedChange">>>(true)
+parity<Accepts<DialogOptions<never>, Omit<WebDialogOptions<never, [], []>, "trigger" | "onSubmit" | "submitDisabled" | "variant" | "style" | "children" | "footer" | "expanded" | "onExpandedChange">>>(true)
 // the body takes native views
 parity<Accepts<ConfirmDialogOptions<never>, Omit<Parameters<typeof WebConfirmDialog<never>>[1], "body">>>(true)
 

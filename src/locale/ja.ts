@@ -1237,6 +1237,7 @@ export const ja: Translation = {
 	"dialog.cancel": "キャンセル",
 	"dialog.expand": "拡大",
 	"dialog.shrink": "縮小",
+	"dialog.addDescription": "説明を追加…",
 	"diff.aLargeChangePlural": "大きな変更です：両側で{plural}。",
 	"diff.accept": "承認",
 	"diff.acceptAll": "すべて承認",
