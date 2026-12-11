@@ -31,6 +31,7 @@ export const filterLabels = {
 	"filter.fieldsHiddencountHidden": "Fields: {hiddenCount} hidden",
 	"filter.fileName": "File name",
 	"filter.filter": "≡ Filter",
+	"filter.filterAndDisplay": "Filter and display",
 	"filter.filter2": "+ Filter",
 	"filter.filterBy": "Filter by…",
 	"filter.filterGroupG": "Filter group {g}",

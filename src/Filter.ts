@@ -47,6 +47,7 @@ import { only } from "./Emit.ts"
 import { Rating } from "./Rating.ts"
 import { given, labels, localeOf, localeSource } from "./Locale.ts"
 import { formatNumber } from "./domain/Format.ts"
+import { iconPaths } from "./icons/paths.ts"
 import { filterLabels } from "./locale/en/filter.ts"
 import { viewMarkLabels } from "./locale/en/viewMark.ts"
 import {
@@ -1275,6 +1276,8 @@ export const ViewToolbarModel = /* @__PURE__ */ Schema.Struct({
 	sorting: Schema.optional(Schema.Boolean),
 	/** the Display panel is open */
 	displaying: Schema.optional(Schema.Boolean),
+	/** the filter and display row is out, though nothing is filtered */
+	controlsOpen: Schema.optional(Schema.Boolean),
 	saving: Schema.NullOr(Schema.String),
 	saveError: Schema.NullOr(Schema.String),
 	/** a per-instance prefix for save requests, re-seeded on restore; `seq` counts requests under it */
@@ -1312,6 +1315,7 @@ export const ViewToolbarMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedMakeDefault: {},
 	/** the Display panel opened or closed */
 	ToggledDisplayPanel: { open: Schema.Boolean },
+	ToggledControls: {},
 	ToggledField: { key: Schema.String, shown: Schema.Boolean },
 	PickedShowAllFields: {},
 	PickedHideAllFields: {},
@@ -1580,6 +1584,8 @@ const bar = stylex.create({
 		paddingTop: space.sm,
 	},
 	controlsAlone: { paddingTop: 0 },
+	tuckedCount: { flexShrink: 0, color: color.faint, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", display: { default: null, "@container (max-width: 559px)": "none" } },
+	toggleIcon: { width: 16, height: 16, flexShrink: 0 },
 	// on a narrow bar the chips scroll, so the filter asks only for room to show Filter
 	filter: { flexGrow: 1, flexShrink: 1, flexBasis: { default: "auto", "@container (max-width: 559px)": 0 }, minWidth: { default: 0, "@container (max-width: 559px)": 64 } },
 	menus: {
@@ -1863,6 +1869,7 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 			ClickedMakeDefault: () =>
 				allows(props.can, "makeDefault") && displayChanged(props) ? $.emit(ViewToolbarEvents.RequestedMakeDefault({ view })) : $.model,
 			ToggledDisplayPanel: ({ open }) => (open === (model.displaying === true) ? $.model : $.evolve({ displaying: open })),
+			ToggledControls: () => $.evolve({ controlsOpen: model.controlsOpen !== true }),
 			ToggledField: ({ key, shown }) =>
 				props.fields.every((f) => f.key !== key)
 					? $.model
@@ -2391,6 +2398,29 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 		const overflow = allViews.filter((v) => !tabbed.includes(v))
 		// no saved views, no layout switch and no lock: the top row would be an empty band
 		const top = props.views !== undefined || props.locked !== undefined || layoutSwitch !== false
+		// calm by default: the filter and display row waits behind a button in the top row, and comes out
+		// by itself while a filter applies
+		const tuckable = top && props.controls !== "shown" && isEmptyFilter(view.filter)
+		const tucked = tuckable && model.controlsOpen !== true
+		const controlsId = h.id("controls")
+		const controlsToggle =
+			tuckable &&
+			h.button
+				.key("controls")
+				.attrs({
+					type: "button",
+					"aria-label": t(h, "filter.filterAndDisplay"),
+					title: t(h, "filter.filterAndDisplay"),
+					"aria-expanded": tucked ? "false" : "true",
+					"aria-controls": tucked ? undefined : controlsId,
+					...sx(...buttonStyle({ size: "sm", emphasis: tucked ? "ghost" : "outline", iconOnly: true })),
+				})
+				.on("click", ViewToolbarMessage.ToggledControls())
+				.children(
+					h.svg
+						.attrs({ viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(bar.toggleIcon) })
+						.children(h.path.attr("d", iconPaths.filter)),
+				)
 		const countText = props.count !== undefined ? formatCount(h, props.count, !isEmptyFilter(view.filter) || props.count.shown < props.count.total, localeOf(h, props.locale)) : null
 		return h.div.attrs({ role: "group", "aria-label": t(h, "filter.labelView", { label: props.label }), ...sx(bar.root) }).children(
 			top && h.div.attrs(sx(bar.top, deleting !== undefined && bar.topWrap)).children(
@@ -2474,13 +2504,17 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 								.children(t(h, "filter.deleteView")),
 						)
 					: h.div.attrs(sx(bar.actions)).children(...saveActions(), saveAs),
+				// the count and Display stay in reach while the row is tucked away
+				h.span.attrs({ role: "status", ...sx(liveRegion.quiet, bar.tuckedCount) }).children(tucked ? countText : null),
+				controlsToggle,
+				tucked && displayPanel,
 				viewMenu,
 				markPanel,
 				props.locked !== undefined && h.span.attrs(sx(bar.locked)).children(props.locked),
 				layouts.length > 1 && !alone && h.span.attrs({ "aria-hidden": "true", ...sx(bar.divider, bar.wide) }),
 				...(layoutSwitch || []),
 			),
-			h.div.attrs(sx(bar.controls, !top && bar.controlsAlone)).children(
+			!tucked && h.div.attrs({ id: controlsId, ...sx(bar.controls, !top && bar.controlsAlone) }).children(
 				h.div.attrs(sx(bar.filter)).children(
 					FilterBar(h, {
 						props: {
@@ -2501,7 +2535,7 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 					}),
 				),
 				h.div.attrs(sx(bar.menus)).children(
-					displayPanel,
+					!tucked && displayPanel,
 					props.display !== true &&
 					h.div.key("sort").attrs(sx(bar.saveAs)).children(
 						PopoverTrigger(h, { target: sortId, style: buttonStyle({ size: "sm", emphasis: primary === undefined ? "ghost" : "outline" }) })

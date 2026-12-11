@@ -1730,6 +1730,7 @@ export const ja: Translation = {
 	"filter.fieldsHiddencountHidden": "フィールド：{hiddenCount} 件非表示",
 	"filter.fileName": "ファイル名",
 	"filter.filter": "≡ フィルタ",
+	"filter.filterAndDisplay": "フィルターと表示",
 	"filter.filter2": "+ フィルタ",
 	"filter.filterBy": "フィルタ条件…",
 	"filter.filterGroupG": "フィルタグループ {g}",

@@ -1730,6 +1730,7 @@ export const es: Translation = {
 	"filter.fieldsHiddencountHidden": "Campos: {hiddenCount} ocultos",
 	"filter.fileName": "Nombre de archivo",
 	"filter.filter": "≡ Filtrar",
+	"filter.filterAndDisplay": "Filtrar y mostrar",
 	"filter.filter2": "+ Filtrar",
 	"filter.filterBy": "Filtrar por…",
 	"filter.filterGroupG": "Grupo de filtros {g}",
