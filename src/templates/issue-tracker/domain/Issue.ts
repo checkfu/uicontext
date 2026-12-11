@@ -367,6 +367,9 @@ export const issueCopyActions = (issue: { readonly id: string; readonly title: s
 	{ id: "branch", label: "Copy branch name", value: branchName(issue.id, issue.title, me.name), icon: "branch", keys: { key: ".", mod: true, shift: true } },
 ]
 
+/** The toast for one of `issueCopyActions` once it copied. */
+export const copiedTitle = (id: string) => (id === "link" ? "Copied link" : id === "id" ? "Copied ID" : id === "branch" ? "Copied branch name" : "Copied")
+
 /** Everyone who can be assigned or mentioned, as actors. */
 export const members: ReadonlyArray<Actor> = people.map((p) => ({ id: p.id, name: p.name, kind: "person" as const }))
 export const meActor: Actor = { id: me.id, name: me.name, kind: "person" }

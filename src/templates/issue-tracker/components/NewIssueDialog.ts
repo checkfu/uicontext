@@ -217,7 +217,7 @@ export const NewIssueDialogNoDeps = Html.component({
 					issues,
 					teamKeys: issueKeysOf(issues),
 					emptyPlaceholder: "Add a description…",
-					placeholder: "Type / for blocks, @ to mention",
+					placeholder: "Add description…",
 					onChange: (blocks) => NewIssueDialogMessage.UpdatedDescription({ blocks }),
 				}))),
 				// likely duplicates, from the words typed so far

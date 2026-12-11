@@ -26,7 +26,7 @@ import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
-import { subIssueStart, statusGlyph, commentCount, editSaid, unrelatedValue, type IssueDetail, issueCopyActions, issueFieldsFor, issuePanel, meActor, members, mergeProblem, pullRequestLine } from "../../domain/Issue.ts"
+import { subIssueStart, statusGlyph, commentCount, copiedTitle, editSaid, unrelatedValue, type IssueDetail, issueCopyActions, issueFieldsFor, issuePanel, meActor, members, mergeProblem, pullRequestLine } from "../../domain/Issue.ts"
 import { canArchive, emptyWorkspace, isArchived, isClosed, isDeleted, teamIn } from "../../domain/Workspace.ts"
 import { issueValues } from "../../domain/IssueValues.ts"
 import { InlineCreate } from "../../../../native/InlineCreate.ts"
@@ -298,7 +298,7 @@ export const IssueScreen = Native.component({
 		}))),
 		AddedLabel: ($) => $.model,
 		FailedNewLabel: ($, { reason }) => $.send(ToastProvider, showToast({ id: "new-label", title: reason, variant: "danger" })),
-		Copied: ($, { id }) => (id === "branch" ? $.send(ToastProvider, showToast({ id: `copied:${$.props.id}`, title: "Copied branch name" })) : $.model),
+		Copied: ($, { id }) => $.send(ToastProvider, showToast({ id: `copied:${$.props.id}`, title: copiedTitle(id) })),
 		PickedCommentAction: ($, { action, comment }) => {
 			if (action === "copy-link") return $.run(CopyText.make({ text: commentLink("", $.props.id, comment) }).pipe(Command.map((copied) => IssueMessage.CopiedCommentLink({ copied }))))
 			const detail = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value : undefined

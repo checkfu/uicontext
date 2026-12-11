@@ -89,7 +89,7 @@ export const SearchPageNoDeps = Html.component({
 						label: "Search issues",
 						placeholder: "Search issues",
 						autoFocus: true,
-						hint: "Titles, descriptions and comments. Narrow it with is:, team: or assignee:.",
+						hint: "Narrow with is:, team: or assignee:",
 						recent: model.recent,
 						scopes: searchScopes(workspace),
 						agentId: "issue-tracker-search",

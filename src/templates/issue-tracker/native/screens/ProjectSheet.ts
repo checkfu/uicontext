@@ -192,7 +192,7 @@ export const ProjectSheetNoDeps = Native.component({
 			onOpenChange: (open) => (open ? undefined : ProjectSheetMessage.Closed()),
 			children: [
 				TextField(h, { key: "name", label: "Name", value: draft.name, placeholder: "Offline mode", onChange: edit("name"), testID: "project-name" }),
-				TextField(h, { key: "summary", label: "Summary", optional: true, multiline: true, value: draft.summary, placeholder: "The outcome, in a sentence.", onChange: edit("summary"), testID: "project-summary" }),
+				TextField(h, { key: "summary", label: "Summary", optional: true, multiline: true, value: draft.summary, placeholder: "Summary…", onChange: edit("summary"), testID: "project-summary" }),
 				h.text.key("description-label").style({ ...theme.type.meta, color: theme.color.muted }).prop("importantForAccessibility", "no").children("Description"),
 				RichEditor(h, {
 					key: "description",

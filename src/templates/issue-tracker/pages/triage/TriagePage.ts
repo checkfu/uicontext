@@ -413,7 +413,7 @@ export const TriagePageNoDeps = Html.component({
 					SearchList(h, {
 						key: `merge:${model.merge?.id}`,
 						props: {
-							label: "Find the issue it duplicates", placeholder: "Find an issue by title or key…", filter: "none", empty: "No issue matches.",
+							label: "Find the issue it duplicates", placeholder: "Find an issue…", filter: "none", empty: "No issue matches.",
 							items: targets.map((t) => ({ value: t.id, key: t.id, label: t.title, glyph: statusGlyph(states, issueValues(t).status) })),
 						},
 						onEmit: only({
