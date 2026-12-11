@@ -1540,6 +1540,7 @@ export const ar: Translation = {
 	"dialog.expand": "توسيع",
 	"dialog.shrink": "تصغير",
 	"dialog.addDescription": "أضف وصفًا…",
+	"dialog.createAndKeepOpen": "إنشاء مع إبقائه مفتوحًا",
 	"diff.aLargeChangePlural": "تغيير كبير: {plural} على الجانبين.",
 	"diff.accept": "قبول",
 	"diff.acceptAll": "قبول الكل",

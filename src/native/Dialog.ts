@@ -159,6 +159,8 @@ export interface CreateDialogOptions<M, R = never> {
 	/** "Add description…" by default */
 	readonly descriptionPlaceholder?: string | undefined
 	readonly onDescription?: ((description: string) => M) | undefined
+	/** an editor in place of the description box, for @-mentions: `CommentEditor` with `bare: true` */
+	readonly editor?: Native.NoTextInput<M, R> | undefined
 	/** one row of property chips under the text: `PropertyPickers` with `look: "chips"` */
 	readonly chips?: Native.NoTextInput<M, R> | undefined
 	/** anything more, under the chips: the fuller form, for an app that wants it */
@@ -170,6 +172,8 @@ export interface CreateDialogOptions<M, R = never> {
 	readonly busy?: boolean | undefined
 	/** sent by the button, once there's a title */
 	readonly onSubmit: M
+	/** the browser's Mod+Shift+Enter; a phone has no keys, so the sheet closes on create */
+	readonly onSubmitAndStay?: M | undefined
 	/** why the last save failed, in a sentence */
 	readonly error?: string | null | undefined
 }
@@ -211,7 +215,9 @@ export const CreateDialog = <M, R = never>(h: Native.H<M>, options: CreateDialog
 					.prop("editable", !busy)
 					.prop("returnKeyType", "next")
 					.on("input", ({ value }) => options.onTitle(value)),
-				onDescription !== undefined &&
+				options.editor !== undefined
+					? options.editor
+					: onDescription !== undefined &&
 					h.input
 						.style(s.text)
 						.value(options.description ?? "")

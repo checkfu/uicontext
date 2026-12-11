@@ -21,6 +21,7 @@ const Message = UiSchema.TaggedEnum({
 	TypedDescription: { text: Schema.String },
 	Picked: { group: Schema.String, value: Schema.String },
 	Submitted: {},
+	SubmittedAndStayed: {},
 })
 
 export const NewIssue = Html.component({
@@ -35,6 +36,8 @@ export const NewIssue = Html.component({
 		TypedDescription: ($, { text }) => $.evolve({ description: text }),
 		Picked: ($, { group, value }) => $.evolve(group === "status" ? { status: value } : { priority: value }),
 		Submitted: ($) => $.model.title.trim() === "" ? $.model : $.evolve({ open: false, made: $.model.title.trim(), title: "", description: "" }),
+		// Mod+Shift+Enter: file it and clear the draft for the next one
+		SubmittedAndStayed: ($) => $.model.title.trim() === "" ? $.model : $.evolve({ made: $.model.title.trim(), title: "", description: "" }),
 	},
 	view: (h, model) => {
 		// each chip steps to the next value; PropertyPickers gives chips their menus
@@ -55,6 +58,7 @@ export const NewIssue = Html.component({
 				onTitle: (title) => Message.TypedTitle({ title }),
 				description: model.description,
 				onDescription: (text) => Message.TypedDescription({ text }),
+				onSubmitAndStay: Message.SubmittedAndStayed(),
 				chips: [chip("status", model.status, statuses), chip("priority", model.priority, priorities)],
 				submitLabel: "Create issue",
 				onSubmit: Message.Submitted(),
@@ -65,6 +69,6 @@ export const NewIssue = Html.component({
 
 export const example = {
 	title: "Create, as a composer",
-	description: "CreateDialog: no heading or labels, a borderless title and description, a row of chips, and the primary button once there's a title. Escape closes it.",
+	description: "CreateDialog: no heading or labels, a borderless title and description, a row of chips, and the primary button once there's a title. Mod+Shift+Enter creates and stays open; `editor` takes a mention-aware editor for the description. Escape closes it.",
 	order: 4,
 }

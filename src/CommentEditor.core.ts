@@ -25,6 +25,8 @@ export const CommentEditorProps = /* @__PURE__ */ Schema.Struct({
 	placeholder: Schema.optional(Schema.String),
 	/** who "@" offers */
 	mentionables: Schema.optional(Schema.Array(Actor)),
+	/** no box around it: the text alone, at body size, as a create dialog's description */
+	bare: Schema.optional(Schema.Boolean),
 	/** take focus when it arrives, caret at the end, unless something else has it: the plain box it replaces had it */
 	focus: Schema.optional(Schema.Boolean),
 })

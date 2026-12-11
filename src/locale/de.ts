@@ -1239,6 +1239,7 @@ export const de: Translation = {
 	"dialog.expand": "Vergrößern",
 	"dialog.shrink": "Verkleinern",
 	"dialog.addDescription": "Beschreibung hinzufügen…",
+	"dialog.createAndKeepOpen": "Erstellen und offen lassen",
 	"diff.aLargeChangePlural": "Eine große Änderung: {plural} auf beiden Seiten.",
 	"diff.accept": "Annehmen",
 	"diff.acceptAll": "Alle annehmen",

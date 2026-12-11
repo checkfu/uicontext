@@ -4,6 +4,7 @@ import { Effect, Schema } from "effect"
 import * as stylex from "@stylexjs/stylex"
 import { CommentEditorLogic, CommentEditorMessage, commentBlockTypes, mentionOptionsOf } from "./CommentEditor.core.ts"
 import { Editor } from "./Editor.ts"
+import { editor } from "./editor.stylex.ts"
 import { only } from "./Emit.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, leading, motion, space, stroke } from "./tokens.stylex.ts"
@@ -39,6 +40,16 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 	},
+	bare: {
+		minHeight: "4lh",
+		maxHeight: "40dvh",
+		paddingBlock: 0,
+		paddingInline: 0,
+		borderWidth: 0,
+		backgroundColor: "transparent",
+		lineHeight: leading.body,
+		outline: { default: "none", ":has(:focus-visible)": "none" },
+	},
 })
 
 /**
@@ -73,10 +84,13 @@ const TakeFocus = /* @__PURE__ */ Mount.make("CommentEditor.TakeFocus", { args: 
 	}),
 )
 
+// bare, the text reads at the body size a description has, not a comment's smaller one
+const proseText = /* @__PURE__ */ stylex.createTheme(editor, { body: "16px", bodyCompact: "15px", lineHeight: "1.5", h1: "1.875em", h2: "1.5em", h3: "1.25em", indent: "1.625em", gap: "2px", marker: "1.625em" })
+
 export const CommentEditor = /* @__PURE__ */ Html.component(CommentEditorLogic).make({
 	view: (h, model) =>
 		h.div
-			.attrs(sx(styles.field))
+			.attrs(sx(styles.field, h.props.bare === true && styles.bare, h.props.bare === true && proseText))
 			.onMount(TakeFocus({ take: h.props.focus === true }))
 			.on("keydown", ({ key, ctrl, meta, composing }) => (!composing && key === "Enter" && (ctrl || meta) ? CommentEditorMessage.PressedPost() : undefined), {
 				preventDefault: true,

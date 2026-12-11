@@ -10,6 +10,7 @@ import { color, corner, elevation, font, leading, motion, space, stroke, typogra
 import { safeArea } from "./safeArea.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { dialogLabels } from "./locale/en/dialog.ts"
+import { formatKeys } from "./Kbd.ts"
 
 const { t } = labels(dialogLabels)
 
@@ -160,6 +161,7 @@ const styles = stylex.create({
 		lineHeight: leading.title,
 		"::placeholder": { color: color.faint },
 	},
+	composeEditor: { minBlockSize: "4lh", fontSize: font.prose },
 	composeText: {
 		borderWidth: 0,
 		outline: "none",
@@ -215,6 +217,8 @@ export interface DialogOptions<M, C extends View.Input<M, any>, F extends View.I
 	readonly onSubmit?: M | undefined
 	/** holds `onSubmit` back, so Enter and Mod+Enter do nothing, as until a required name is typed */
 	readonly submitDisabled?: boolean | undefined
+	/** sent by Mod+Shift+Enter: make it and keep the dialog open for the next one */
+	readonly onSubmitAndStay?: M | undefined
 	/** fills the page: room for a long draft. Shown with a button in the header when `onExpandedChange` is set */
 	readonly expanded?: boolean | undefined
 	/** the header's Expand button was pressed: the caller keeps `expanded`. A phone's sheet is full already */
@@ -357,7 +361,11 @@ export const Dialog = <M, C extends View.Input<M, any>, F extends View.Input<M, 
 									h.form
 										.attrs({ novalidate: "", ...sx(styles.form, expanded && styles.expandedForm) })
 										.on("submit", () => (options.submitDisabled === true ? undefined : submit), { preventDefault: true })
-										.on("keydown", HtmlKeyboard.shortcuts(options.submitDisabled === true ? [] : [{ key: "Enter", mod: true, whileTyping: true, message: submit }]), {
+										.on("keydown", HtmlKeyboard.shortcuts(options.submitDisabled === true ? [] : [
+											// the first row that matches wins: Shift picks staying open
+											...(options.onSubmitAndStay === undefined ? [] : [{ key: "Enter", mod: true, shift: true, whileTyping: true, message: options.onSubmitAndStay }]),
+											{ key: "Enter", mod: true, whileTyping: true, message: submit },
+										]), {
 											preventDefault: true,
 										})
 										.children(header(dialog), options.children, footer),
@@ -398,6 +406,12 @@ export interface CreateDialogOptions<M> {
 	/** "Add description…" by default */
 	readonly descriptionPlaceholder?: string | undefined
 	readonly onDescription?: ((description: string) => M) | undefined
+	/**
+	 * an editor in place of the description box, for @-mentions and links: `CommentEditor` with
+	 * `bare: true` sits borderless at body size. Mod+Enter in it reaches the dialog, so leave its
+	 * `RequestedPost` out.
+	 */
+	readonly editor?: View.Input<M, any> | undefined
 	/** one row of property chips under the text: `PropertyPickers` with `look: "chips"` */
 	readonly chips?: View.Input<M, any> | undefined
 	/** anything more, under the chips: the fuller form, for an app that wants it */
@@ -409,6 +423,8 @@ export interface CreateDialogOptions<M> {
 	readonly busy?: boolean | undefined
 	/** sent by the button and by Mod+Enter, once there's a title */
 	readonly onSubmit: M
+	/** sent by Mod+Shift+Enter: make it, clear the draft and stay open for the next; the button's tooltip says so */
+	readonly onSubmitAndStay?: M | undefined
 	/** why the last save failed, in a sentence */
 	readonly error?: string | null | undefined
 	readonly trigger?: ((dialog: AlertDialogParts) => View.Input<M>) | undefined
@@ -440,13 +456,16 @@ export const CreateDialog = <M>(h: Html.H<M>, options: CreateDialogOptions<M>) =
 		trigger: options.trigger,
 		// Enter in the name, Mod+Enter and the button send it only once there's a name
 		onSubmit: options.onSubmit,
+		onSubmitAndStay: options.onSubmitAndStay,
 		submitDisabled: !ready,
 		children: h.div.attrs({ "aria-busy": busy ? "true" : undefined, ...sx(styles.compose) }).children(
 			h.input
 				.attrs({ name: "title", placeholder: options.titlePlaceholder, "aria-label": options.titlePlaceholder, autocomplete: "off", autofocus: "", readonly: busy ? "" : undefined, ...sx(styles.composeTitle) })
 				.value(options.title)
 				.on("input", ({ value }) => options.onTitle(value)),
-			onDescription !== undefined &&
+			options.editor !== undefined
+				? h.div.attrs(sx(styles.composeEditor)).children(options.editor)
+				: onDescription !== undefined &&
 				h.textarea
 					.attrs({ name: "description", placeholder: options.descriptionPlaceholder ?? t(h, "dialog.addDescription"), "aria-label": options.descriptionPlaceholder ?? t(h, "dialog.addDescription"), readonly: busy ? "" : undefined, ...sx(styles.composeText) })
 					.value(options.description ?? "")
@@ -454,6 +473,8 @@ export const CreateDialog = <M>(h: Html.H<M>, options: CreateDialogOptions<M>) =
 			h.div.attrs(sx(styles.composeFoot)).children(
 				h.div.attrs(sx(styles.composeChips)).children(options.chips),
 				Button(h, { tone: "primary", type: "submit" })
+					.attr("title", options.onSubmitAndStay === undefined ? `${options.submitLabel} (${formatKeys("Mod+Enter")})` : `${options.submitLabel} (${formatKeys("Mod+Enter")}) · ${t(h, "dialog.createAndKeepOpen")} (${formatKeys("Mod+Shift+Enter")})`)
+					.attr("aria-keyshortcuts", options.onSubmitAndStay === undefined ? "Meta+Enter Control+Enter" : "Meta+Enter Control+Enter Meta+Shift+Enter Control+Shift+Enter")
 					.disabled(!ready)
 					.attr("aria-busy", busy ? "true" : undefined)
 					.children(options.busyLabel === undefined ? options.submitLabel : ButtonLabel(h, busy, options.submitLabel, options.busyLabel)),
