@@ -9,7 +9,8 @@ import { Edit, fieldLocked, formatValue, isEmpty, optionOf, recordName, shownEdi
 import { countLabel, labels, localeRead } from "../locale/labels.ts"
 import { localeSource } from "../locale/key.ts"
 import { recordListLabels } from "../locale/en/recordList.ts"
-import { createIn, type Entry, foldKey, groupKey, iconOnly, layoutOf, type RecordListColumn, RecordListEvents, RecordListProps, rowKey, unfiltered } from "../RecordList.core.ts"
+import { only } from "../Emit.ts"
+import { asksMore, createIn, type Entry, foldKey, groupKey, iconOnly, layoutOf, nearEnd, type RecordListColumn, RecordListEvents, RecordListProps, rowKey, unfiltered } from "../RecordList.core.ts"
 import { themeSource } from "../theme/key.ts"
 import { Button } from "./Button.ts"
 import { EmptyState } from "./EmptyState.ts"
@@ -43,6 +44,8 @@ const RecordListMessage = UiSchema.TaggedEnum({
 	PressedRow: { item: Schema.String },
 	LongPressedRow: { item: Schema.String },
 	ToggledGroup: { group: Schema.String },
+	/** the reader came near the list's end */
+	NearedEnd: {},
 	PressedAction: { action: Schema.String },
 	PressedClear: {},
 	PressedCreate: { group: Schema.optional(Schema.String) },
@@ -66,7 +69,7 @@ const SELECT = ":select"
  * `RequestedRefresh`; keep `refreshing` true until the reload is done.
  */
 export const RecordListNativeProps = /* @__PURE__ */ Schema.Struct({ ...RecordListProps.fields, refreshing: Schema.optional(Schema.Boolean) })
-export const RecordListNativeEvents = /* @__PURE__ */ UiSchema.TaggedEnum({ ...RecordViewEvents, RequestedNewChoice: NewChoice, RequestedRefresh: {} })
+export const RecordListNativeEvents = /* @__PURE__ */ UiSchema.TaggedEnum({ ...RecordViewEvents, RequestedNewChoice: NewChoice, RequestedRefresh: {}, RequestedMore: {} })
 
 const RecordListModel = Schema.Struct({
 	selected: Schema.Array(Schema.String),
@@ -80,6 +83,8 @@ const RecordListModel = Schema.Struct({
 	seq: Schema.Number,
 	/** the long-press menu, with the app's `menu`: open, and on which row */
 	menu: ContextMenuState,
+	/** how many records the list held when it last asked for more; -1 before it asks */
+	askedAt: Schema.optionalKey(Schema.Number),
 })
 
 /** Kinds a chip changes in place: a choice from a sheet, or a tick. */
@@ -230,8 +235,14 @@ export const RecordList = Native.component({
 				const edits = choiceEdits(property, rows, (record, key) => record.values[key] ?? null, pick)
 				return askEach(edits.flatMap((e) => { const record = layout.byId.get(e.item); return record === undefined ? [] : [{ record, value: e.value }] }), pick.key).evolve(done)
 			},
-			ToggledGroup: ({ group }) =>
-				$.evolve({ collapsed: model.collapsed.includes(group) ? model.collapsed.filter((g) => g !== group) : [...model.collapsed, group] }),
+			ToggledGroup: ({ group }) => {
+				const collapsed = model.collapsed.includes(group) ? model.collapsed.filter((g) => g !== group) : [...model.collapsed, group]
+				// a fold can leave the list too short to scroll: ask for the next page now
+				return asksMore(props, model.askedAt ?? -1)
+					? $.evolve({ collapsed, askedAt: props.records.length }).emit(RecordListNativeEvents.RequestedMore())
+					: $.evolve({ collapsed })
+			},
+			NearedEnd: () => (asksMore(props, model.askedAt ?? -1) ? $.evolve({ askedAt: props.records.length }).emit(RecordListNativeEvents.RequestedMore()) : $.model),
 			PressedAction: ({ action }) => {
 				const items = model.selected.filter((id) => layout.byId.has(id))
 				return items.length === 0 || !(props.actions ?? []).some((a) => a.id === action) ? $.model : $.emit(RecordListNativeEvents.RequestedAction({ action, items }))
@@ -417,13 +428,13 @@ export const RecordList = Native.component({
 				Pressable(h, { onPress: RecordListMessage.ToggledGroup({ group: entry.group.value }), props: { ...pressFeedback(s.pressed) } })
 					.style(s.groupToggle)
 					.prop("role", "button")
-					.prop("accessibilityLabel", `${entry.group.label}, ${entry.total === undefined ? formatNumber(entry.group.items.length, locale) : t(h, "recordList.shownOfTotal", { shown: formatNumber(entry.group.items.length, locale), total: formatNumber(entry.total, locale) })}`)
+					.prop("accessibilityLabel", `${entry.group.label}, ${entry.whole !== undefined ? formatNumber(entry.whole, locale) : entry.total === undefined ? formatNumber(entry.group.items.length, locale) : t(h, "recordList.shownOfTotal", { shown: formatNumber(entry.group.items.length, locale), total: formatNumber(entry.total, locale) })}`)
 					.prop("accessibilityState", a11yState({ expanded: !entry.collapsed }))
 					.children(
 						h.view.style({ ...s.chevron, ...(entry.collapsed ? s.closed : {}) }).children(Icon(h, "chevronDown", { size: 14, color: theme.color.muted })),
 						entry.group.glyph !== undefined && h.view.prop("importantForAccessibility", "no-hide-descendants").children(GlyphView(h, entry.group.glyph)),
 						h.text.style(s.groupLabel).prop("numberOfLines", 1).children(entry.group.label),
-						h.text.style(s.count).children(entry.total === undefined ? formatNumber(entry.group.items.length, locale) : `${formatNumber(entry.group.items.length, locale)} / ${formatNumber(entry.total, locale)}`),
+						h.text.style(s.count).children(entry.whole !== undefined ? formatNumber(entry.whole, locale) : entry.total === undefined ? formatNumber(entry.group.items.length, locale) : `${formatNumber(entry.group.items.length, locale)} / ${formatNumber(entry.total, locale)}`),
 					),
 				props.create !== undefined &&
 					Button(h, {
@@ -513,6 +524,8 @@ export const RecordList = Native.component({
 				// a new order starts at the top, rather than keeping the row that was first in view
 				key: orderKey(props.view),
 				props: { keys: layout.keys, itemSize: props.rowHeight ?? 56, initialCount: 20, overscan: 6 },
+				// the app holds more records: ask for them before the reader reaches the last row
+				onEmit: only({ Scrolled: ({ last, atEnd }) => (props.more === true && nearEnd(last, atEnd, layout.keys.length) ? RecordListMessage.NearedEnd() : undefined) }),
 				view: (list) =>
 					list
 						.list(h.scroll.style(s.list).prop("accessibilityLabel", props.label))

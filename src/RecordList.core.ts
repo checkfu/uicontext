@@ -57,6 +57,14 @@ export const RecordListProps = /* @__PURE__ */ Schema.Struct({
 	completion: Schema.optional(Completion),
 	/** today in the reader's time zone, an ISO day, for the finished window; the device's by default */
 	today: Schema.optional(Schema.String),
+	/**
+	 * the app holds only the first records and has more: the list sends `RequestedMore` once per page,
+	 * when the reader comes near the end or a fold leaves the list short. Give records in the order the
+	 * view sorts and groups them, so a new page lands at the end
+	 */
+	more: Schema.optional(Schema.Boolean),
+	/** how many records each top group has in all, by its value, while the list holds only some: its header says this */
+	totals: Schema.optional(Schema.Record(Schema.String, Schema.Number)),
 	/** show placeholder rows while the records load */
 	loading: Schema.optional(Schema.Boolean),
 	/** the empty state; `create` adds a button that emits `RequestedCreate` */
@@ -103,6 +111,8 @@ export const RecordListEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	...RecordViewEvents,
 	/** a choice named in a field's picker that the field doesn't have yet (its `create`) */
 	RequestedNewChoice: NewChoice,
+	/** with `more`: the next page of records, please */
+	RequestedMore: {},
 })
 export type RecordListEvents = typeof RecordListEvents.Type
 
@@ -117,6 +127,8 @@ export type Entry =
 			readonly depth: 1 | 2
 			/** while the filter hides some of the group's records: how many it has in all ("2 / 3") */
 			readonly total?: number
+			/** the app's count for the whole group (`totals`), loaded or not: the header says this alone */
+			readonly whole?: number
 		}
 	| {
 			readonly _tag: "Row"
@@ -188,7 +200,7 @@ const placeIn = (items: ReadonlyArray<Item>, item: string, before: string | null
 /** The rows and group headers a list draws for its props and collapsed groups, in order. */
 export const layoutOf = (props: RecordListProps, collapsed: ReadonlyArray<string>, moves: Moves = noMoves): Layout => {
 	const moving = moves.values.length > 0 || moves.placed.length > 0
-	const cacheKey = JSON.stringify([props.view, props.columns, collapsed, props.locale, props.completion, props.today, ...(moving ? [moves.values, moves.placed] : [])])
+	const cacheKey = JSON.stringify([props.view, props.columns, collapsed, props.locale, props.completion, props.today, props.totals, ...(moving ? [moves.values, moves.placed] : [])])
 	const cached = layouts.get(props.records)
 	if (cached !== undefined && cached.key === cacheKey && cached.fields === props.fields) {
 		return cached.layout
@@ -263,7 +275,8 @@ export const layoutOf = (props: RecordListProps, collapsed: ReadonlyArray<string
 		const groups = groupItems(sorted, grouped, { locale: props.locale, all: view.emptyGroups === true }).filter((g) => g.value !== "" || g.items.length > 0)
 		for (const group of groups) {
 			const closed = collapsed.includes(group.value)
-			entries.push({ _tag: "Group", group, collapsed: closed, depth: 1, ...totalOf(group.value, group.items.length) })
+			const whole = props.totals?.[group.value]
+			entries.push({ _tag: "Group", group, collapsed: closed, depth: 1, ...totalOf(group.value, group.items.length), ...(whole === undefined ? {} : { whole }) })
 			if (subGrouped === undefined) {
 				rowsOf(group.items, group.value, !closed)
 				continue
@@ -313,3 +326,18 @@ export const createIn = (layout: Layout, group: string | undefined): typeof Reco
 		? RecordListEvents.RequestedCreate({ group })
 		: RecordListEvents.RequestedCreate({ group: top, values: { [layout.subGrouped.key]: sub === "" ? null : sub } })
 }
+
+// --- paging ----------------------------------------------------------------------------------------
+
+/** How many rows from the end the reader is when a list with `more` asks for the next page. */
+export const MORE_WITHIN = 40
+
+/** Whether a visible stretch ending at `last` of `length` rows is near enough the end to ask for more. */
+export const nearEnd = (last: number, atEnd: boolean, length: number) => atEnd || last >= length - MORE_WITHIN
+
+/**
+ * Whether a list with `more` asks now: not yet at this many records, so it asks once per page.
+ * `askedAt` is how many records it held when it last asked.
+ */
+export const asksMore = (props: { readonly more?: boolean | undefined; readonly records: ReadonlyArray<unknown> }, askedAt: number) =>
+	props.more === true && props.records.length !== askedAt

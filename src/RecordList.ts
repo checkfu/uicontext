@@ -15,7 +15,7 @@ import {
 } from "./domain/Record.ts"
 import { GlyphView } from "./Glyph.ts"
 import { groupValue, sortedDropValues } from "./domain/RecordQuery.ts"
-import { createIn, type Entry, foldKey, groupKey, iconOnly, type Layout, layoutOf, type Moves, placingKeys, type RecordListColumn, RecordListEvents, RecordListProps, unfiltered } from "./RecordList.core.ts"
+import { asksMore, createIn, type Entry, foldKey, groupKey, iconOnly, type Layout, layoutOf, type Moves, nearEnd, placingKeys, type RecordListColumn, RecordListEvents, RecordListProps, unfiltered } from "./RecordList.core.ts"
 import { slot } from "./Slot.ts"
 import { EmptyState } from "./EmptyState.ts"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
@@ -134,6 +134,8 @@ export const RecordListModel = /* @__PURE__ */ Schema.Struct({
 	peek: Schema.NullOr(Schema.String),
 	/** the right-click menu: open, and on which row's area */
 	rowMenu: ContextMenuState,
+	/** how many records the list held when it last asked for more; -1 before it asks */
+	askedAt: Schema.optionalKey(Schema.Number),
 })
 export type RecordListModel = typeof RecordListModel.Type
 
@@ -147,6 +149,8 @@ export const RecordListMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedSelectionField: { field: Schema.String },
 	ClickedAction: { action: Schema.String },
 	ToggledGroup: { group: Schema.String },
+	/** the reader came near the list's end */
+	NearedEnd: {},
 	ActivatedRow: { item: Schema.String },
 	CommittedEdit: { item: Schema.String, key: Schema.String, value: Value },
 	UpdatedDraft: { text: Schema.String },
@@ -1359,12 +1363,14 @@ export const RecordList = /* @__PURE__ */ Html.component({
 					? $.model
 					: $.emit(RecordListEvents.RequestedAction({ action, items }))
 			},
-			ToggledGroup: ({ group }) =>
-				$.evolve({
-					collapsed: model.collapsed.includes(group)
-						? model.collapsed.filter((g) => g !== group)
-						: [...model.collapsed, group],
-				}),
+			ToggledGroup: ({ group }) => {
+				const collapsed = model.collapsed.includes(group) ? model.collapsed.filter((g) => g !== group) : [...model.collapsed, group]
+				// a fold can leave the list too short to scroll: ask for the next page now
+				return asksMore(props, model.askedAt ?? -1)
+					? $.evolve({ collapsed, askedAt: props.records.length }).emit(RecordListEvents.RequestedMore())
+					: $.evolve({ collapsed })
+			},
+			NearedEnd: () => (asksMore(props, model.askedAt ?? -1) ? $.evolve({ askedAt: props.records.length }).emit(RecordListEvents.RequestedMore()) : $.model),
 			ActivatedRow: ({ item }) => (layout.byId.has(item) ? $.emit(RecordListEvents.RequestedOpen({ item })) : $.model),
 			CommittedEdit: ({ item, key, value }) => commitMany(key, [item], () => value, false),
 			UpdatedDraft: ({ text }) => $.evolve({ draft: text }),
@@ -1929,7 +1935,9 @@ export const RecordList = /* @__PURE__ */ Html.component({
 											.children(h.svg.attrs({ width: "10", height: "10", viewBox: "0 0 10 10", fill: "currentColor" }).children(h.path.attr("d", "M1.5 3h7L5 7.5z"))),
 										entry.group.glyph !== undefined && GlyphView(h, entry.group.glyph),
 										h.span.attrs(sx(styles.groupLabel)).children(entry.group.label),
-										entry.total === undefined
+										entry.whole !== undefined
+											? h.span.attrs(sx(styles.count)).children(formatNumber(entry.whole, localeOf(h, props.locale)))
+											: entry.total === undefined
 											? h.span.attrs(sx(styles.count)).children(formatNumber(entry.group.items.length, localeOf(h, props.locale)))
 											: h.span
 													.attrs({ "aria-label": t(h, "recordList.shownOfTotal", { shown: formatNumber(entry.group.items.length, localeOf(h, props.locale)), total: formatNumber(entry.total, localeOf(h, props.locale)) }), ...sx(styles.count) })
@@ -1955,6 +1963,8 @@ export const RecordList = /* @__PURE__ */ Html.component({
 					const body = h.div.attrs(sx(styles.body))
 					const rows = (area: ContextMenuArea | undefined) => VirtualList(h, {
 							props: virtualProps,
+							// the app holds more records: ask for them before the reader reaches the last row
+							onEmit: only({ Scrolled: ({ last, atEnd }) => (props.more === true && nearEnd(last, atEnd, layout.keys.length) ? RecordListMessage.NearedEnd() : undefined) }),
 							view: (virtualList) =>
 								virtualList
 									.viewport(h.div)

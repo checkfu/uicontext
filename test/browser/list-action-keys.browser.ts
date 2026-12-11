@@ -35,7 +35,7 @@ const Host = Html.component({
 			key: "list",
 			props: { label: "Backlog", records: model.records, fields, columns: [{ key: "priority", at: "start", iconOnly: true }], actions: [{ id: "done", label: "Done", key: "e" }] },
 			onEmit: {
-				RequestedNewChoice: () => undefined,
+				RequestedNewChoice: () => undefined, RequestedMore: () => undefined,
 				RequestedAction: ({ items }) => Message.Done({ items }),
 				RequestedOpen: ({ item }) => Message.Opened({ item }),
 				RequestedEdit: () => undefined, RequestedCreate: () => undefined, RequestedReorder: () => undefined, RequestedView: () => undefined, Selected: () => undefined,
