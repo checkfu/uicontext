@@ -438,7 +438,7 @@ describe("native lists and records", () => {
 
 	const DetailScreen = Native.component({
 		name: "DetailScreen",
-		props: Schema.Struct({ titleEditable: Schema.Boolean, create: Schema.optional(Schema.String) }),
+		props: Schema.Struct({ titleEditable: Schema.Boolean, create: Schema.optional(Schema.String), compact: Schema.optional(Schema.Boolean) }),
 		model: Schema.Struct({ heard: Schema.Array(Schema.String) }),
 		message: UiSchema.TaggedEnum({ Heard: { event: DetailEvents } }),
 		reads: { theme: themeSource },
@@ -449,7 +449,7 @@ describe("native lists and records", () => {
 			h.view.children(
 				h.text.prop("testID", "heard").children(model.heard.join(", ")),
 				Detail(h, {
-					props: { record: task, fields: h.props.create === undefined ? fields : fields.map((f) => (f.key === "labels" ? { ...f, create: h.props.create! } : f)), titleEditable: h.props.titleEditable, position: { index: 2, count: 40, previous: "t0", next: null }, today: "2026-12-10" },
+					props: { record: task, fields: h.props.create === undefined ? fields : fields.map((f) => (f.key === "labels" ? { ...f, create: h.props.create! } : f)), titleEditable: h.props.titleEditable, position: { index: 2, count: 40, previous: "t0", next: null }, today: "2026-12-10", ...(h.props.compact === true ? { look: "compact" as const, tools: [{ id: "copy-link", label: "Copy link", icon: "link" as const }] } : {}) },
 					onEmit: (event) => ({ _tag: "Heard", event }) as const,
 					slots: { body: h.text.children("Users get sent back to sign in.") },
 				}),
@@ -469,6 +469,17 @@ describe("native lists and records", () => {
 				yield* play.fire(role("switch", { name: "Urgent" }), "change", { checked: true })
 				yield* play.fire(role("button", { name: "Previous record" }), "press", press)
 				yield* play.expect(Locator.testId("heard").pipe(Locator.and(Locator.text('status="done", urgent=true, open t0')))).toExist()
+			}),
+		))
+
+	it("Detail: compact rows show values alone, and a round tool asks for its action", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DetailScreen, { titleEditable: true, compact: true })
+				yield* play.expect(role("button", { name: "Status: Todo" })).toExist()
+				yield* play.expect(Locator.text("Status")).toBeAbsent()
+				yield* play.fire(role("button", { name: "Copy link" }), "press", press)
+				yield* play.expect(Locator.testId("heard").pipe(Locator.and(Locator.text("copy-link")))).toExist()
 			}),
 		))
 

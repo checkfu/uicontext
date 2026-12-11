@@ -12,6 +12,7 @@ export const detailLabels = {
 	"detail.previousK": "Previous (K)",
 	"detail.previousRecord": "Previous record",
 	"detail.properties": "Properties",
+	"detail.tools": "Tools",
 	"detail.records": "Records",
 	"detail.title": "Title",
 	"detail.titleTitletextEdit": "Title: {titleText}. Edit",

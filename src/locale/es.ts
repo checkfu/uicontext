@@ -1229,6 +1229,7 @@ export const es: Translation = {
 	"detail.previousK": "Anterior (K)",
 	"detail.previousRecord": "Registro anterior",
 	"detail.properties": "Propiedades",
+	"detail.tools": "Herramientas",
 	"detail.records": "Registros",
 	"detail.title": "Título",
 	"detail.titleTitletextEdit": "Título: {titleText}. Editar",

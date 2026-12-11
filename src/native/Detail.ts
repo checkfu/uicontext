@@ -116,6 +116,12 @@ const styles = themed((t) => ({
 	drawn: { flex: 1, minWidth: 0, alignItems: "flex-start" },
 	pending: { opacity: 0.6 },
 	refusal: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingVertical: t.space.xs },
+	tools: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
+	tool: { width: t.density.row, height: t.density.row, alignItems: "center", justifyContent: "center", borderRadius: t.corner.pill, borderWidth: t.stroke.hairline, borderColor: t.color.line },
+	// compact: rows with no label or hairline, the value alone
+	compactFields: { borderTopWidth: 0 },
+	compactHeading: { ...t.type.meta, fontWeight: t.weight.medium, color: t.color.muted },
+	compactField: { borderBottomWidth: 0, minHeight: t.density.listRow, paddingVertical: 0 },
 	refusalText: { ...t.type.body, flex: 1, color: t.color.danger },
 	options: { marginHorizontal: -t.space.md },
 	option: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.md, borderRadius: t.corner.control, borderCurve: "continuous" },
@@ -194,7 +200,7 @@ export const Detail = Native.component({
 			DismissedRefusal: ({ request }) =>
 				$.evolve({ dismissed: [...model.dismissed.slice(-49), request], pending: pending.filter((e) => e.request !== request) }),
 			PressedAction: ({ action }) =>
-				(props.actions ?? []).some((a) => a.id === action) ? $.emit(DetailEvents.RequestedAction({ action, items: [props.record.id] })) : $.model,
+				[...(props.actions ?? []), ...(props.tools ?? [])].some((a) => a.id === action) ? $.emit(DetailEvents.RequestedAction({ action, items: [props.record.id] })) : $.model,
 			PickedMore: ({ action }) => $.emit(DetailEvents.RequestedAction({ action, items: [props.record.id] })),
 			PressedBannerAction: () =>
 				props.banner?.action === undefined ? $.model : $.emit(DetailEvents.RequestedAction({ action: props.banner.action.id, items: [props.record.id] })),
@@ -224,6 +230,7 @@ export const Detail = Native.component({
 		const titleText = String(shown(TITLE) ?? "")
 		const titleLocked = lockedReason(props, TITLE)
 		const position = props.position
+		const compact = props.look === "compact"
 		const bannerTone = props.banner?.tone === "neutral" || props.banner === undefined || props.banner === null ? theme.color.muted : theme.color[props.banner.tone]
 
 		const refusal = (key: string) =>
@@ -246,7 +253,7 @@ export const Detail = Native.component({
 			// a checkbox is a switch on a phone, with the row's label beside it rather than a press around it
 			if (toggle) {
 				return h.view.key(property.key).children(
-					h.view.style({ ...s.field, ...(busy(property.key) ? s.pending : {}) }).children(
+					h.view.style({ ...s.field, ...(compact ? s.compactField : {}), ...(busy(property.key) ? s.pending : {}) }).children(
 						h.text.style(s.label).prop("numberOfLines", 1).prop("importantForAccessibility", "no").prop("accessibilityElementsHidden", true).children(property.label),
 						h.view.style(s.toggle).children(
 							Switch(h, { checked: value === true, readOnly: !pressable, ariaLabel: property.label, testID: `detail-${property.key}`, onToggle: () => DetailMessage.PressedProperty({ key: property.key }) }),
@@ -257,14 +264,14 @@ export const Detail = Native.component({
 			}
 			return h.view.key(property.key).children(
 				Pressable(h, pressable ? { onPress: DetailMessage.PressedProperty({ key: property.key }), props: { ...pressFeedback(s.pressed) } } : {})
-					.style({ ...s.field, ...(busy(property.key) ? s.pending : {}) })
+					.style({ ...s.field, ...(compact ? s.compactField : {}), ...(busy(property.key) ? s.pending : {}) })
 					.prop("role", pressable ? "button" : undefined)
 					.prop("accessibilityLabel", `${property.label}: ${text === "" ? none : text}`)
 					.prop("accessibilityHint", locked)
 					.prop("accessibilityState", a11yState({ busy: busy(property.key), ...(pressable ? {} : { disabled: true }) }))
 					.prop("testID", `detail-${property.key}`)
 					.children(
-						h.text.style(s.label).prop("numberOfLines", 1).children(property.label),
+						!compact && h.text.style(s.label).prop("numberOfLines", 1).children(property.label),
 						// a choice, chips, stars or files are drawn by kind, as the browser's panel does
 						drawn.has(valueKind(property)) && !isEmpty(value)
 							? h.view.style(s.drawn).children(FieldValue(h, { property, value, locale, size: "lg" }))
@@ -426,11 +433,25 @@ export const Detail = Native.component({
 					.children(h.text.style(s.title).children(titleText)),
 				refusal(TITLE),
 			),
+			(props.tools ?? []).length > 0 &&
+				h.view.style(s.tools).prop("role", "toolbar").prop("accessibilityLabel", t(h, "detail.tools")).children(
+					(props.tools ?? []).map((tool) =>
+						Pressable(h, { onPress: DetailMessage.PressedAction({ action: tool.id }), props: { ...pressFeedback(s.pressed), hitSlop: 4 } })
+							.key(tool.id)
+							.style(s.tool)
+							.prop("role", "button")
+							.prop("accessibilityLabel", tool.label)
+							.prop("testID", `detail-tool-${tool.id}`)
+							.children(Icon(h, tool.icon, { size: 16, color: theme.color.muted })),
+					),
+				),
 			h.slots.body,
-			h.view.style({ gap: theme.space.sm }).children(
-				h.text.style(s.heading).prop("role", "heading").children(props.panelLabel ?? t(h, "detail.properties")),
-				h.view.style(s.fields).children(panelOf(props).map(field)),
-			),
+			// compact draws no panel with nothing in it
+			(!compact || panelOf(props).length > 0) &&
+				h.view.style({ gap: theme.space.sm }).children(
+					h.text.style(compact ? { ...s.heading, ...s.compactHeading } : s.heading).prop("role", "heading").children(props.panelLabel ?? t(h, "detail.properties")),
+					h.view.style(compact ? { ...s.fields, ...s.compactFields } : s.fields).children(panelOf(props).map(field)),
+				),
 			h.slots.activity,
 			h.slots.footer,
 			editor,

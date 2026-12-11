@@ -411,3 +411,32 @@ describe("Detail stepping", () => {
 		expect(last.current.emitted).toEqual([])
 	})
 })
+
+describe("Detail compact", () => {
+	const Compact = Html.component({ name: "CompactDetail", model: Schema.Struct({}), message: UiSchema.TaggedEnum({ Noop: {} }) }).make({
+		init: () => ({}),
+		update: { Noop: ($) => $.model },
+		view: (h) =>
+			Detail(h, {
+				props: props({ look: "compact", tools: [{ id: "copy-link", label: "Copy link", icon: "link" }, { id: "archive-tool", label: "Archive", icon: "archive" }] }),
+				onEmit: () => undefined,
+			}),
+	})
+
+	it("shows each property's value without its label, and the tools as named round buttons", async () => {
+		const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Compact, {}))
+		expect(html).toContain('role="toolbar"')
+		expect(html).toContain('aria-label="Copy link"')
+		expect(html).toContain('aria-label="Status: Todo"')
+		// the label column is gone: the only "Estimate" left names the row and its button
+		expect(html).not.toMatch(/aria-hidden="true"[^>]*>Estimate</u)
+	})
+
+	it("asks for a tool's action, and nothing for an id it doesn't have", () => {
+		const s = Story.start(Detail, props({ look: "compact", tools: [{ id: "copy-link", label: "Copy link", icon: "link" }] }))
+		s.send(DetailMessage.ClickedAction({ action: "copy-link" }))
+		s.emitted(DetailEvents.RequestedAction({ action: "copy-link", items: ["t1"] }))
+		s.send(DetailMessage.ClickedAction({ action: "nope" }))
+		expect(s.current.emitted).toEqual([])
+	})
+})

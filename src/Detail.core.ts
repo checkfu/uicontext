@@ -10,6 +10,13 @@ import { choicesOf, choiceValue, type Edit, editorOf, fieldLocked, isEmpty, Item
 // the rules for which field can change and what it shows meanwhile. The browser's view is
 // Detail.ts, the phone's native/Detail.ts.
 
+/** The icons a detail tool can show. */
+export const DetailToolIcon = /* @__PURE__ */ Schema.Literals(["link", "copy", "archive", "trash", "star", "bell", "branch", "attach", "download", "upload", "pencil", "doc", "more"])
+
+/** A small round icon button under a record's header: copy link, copy ID, archive. */
+export const DetailTool = /* @__PURE__ */ Schema.Struct({ id: Schema.String, label: Schema.String, icon: DetailToolIcon })
+export type DetailTool = typeof DetailTool.Type
+
 /** A line above the body: "This is a duplicate of ENG-2", with an optional button ("Restore"). */
 export const DetailBanner = /* @__PURE__ */ Schema.Struct({
 	tone: Schema.Literals(["neutral", "warning", "danger"]),
@@ -47,6 +54,17 @@ export const DetailProps = /* @__PURE__ */ Schema.Struct({
 	banner: Schema.optional(Schema.NullOr(DetailBanner)),
 	/** buttons in the header: "Archive", "Delete" (consequential) */
 	actions: Schema.optional(Schema.Array(ItemAction)),
+	/**
+	 * small round icon buttons in a row under the header, named by their labels: copy link, copy ID,
+	 * archive. A press asks for `RequestedAction` with the tool's id.
+	 */
+	tools: Schema.optional(Schema.Array(DetailTool)),
+	/**
+	 * "compact": a calm page. A 580 main column and a 24/600 title; property rows with no labels,
+	 * borderless at 32; nothing drawn for an empty panel. "full" (the default) labels each row in a
+	 * bordered panel.
+	 */
+	look: Schema.optional(Schema.Literals(["full", "compact"])),
 	/**
 	 * the record's "…" menu after the header's buttons: "Make a copy", a "Remind me" submenu,
 	 * "Delete". Picking an item asks for `RequestedAction` with its value.
