@@ -23,7 +23,7 @@ const empty = UiSchema.TaggedEnum({ Noop: {} })
 const ListHost = Html.component({ name: "PeekCardList", props: Schema.Struct({}), model: Schema.Struct({}), message: empty }).make({
 	init: () => ({}),
 	update: { Noop: ($) => $.model },
-	view: (h) => h.div.attrs({ style: "height:100%;display:flex;flex-direction:column" }).children(RecordList(h, { props: { label: "Chores", records, fields }, onEmit: only({}) })),
+	view: (h) => h.div.attrs({ style: "height:100%;display:flex;flex-direction:column" }).children(RecordList(h, { props: { label: "Chores", records, fields, peekButton: true }, onEmit: only({}) })),
 })
 const BoardHost = Html.component({ name: "PeekCardBoard", props: Schema.Struct({}), model: Schema.Struct({}), message: empty }).make({
 	init: () => ({}),

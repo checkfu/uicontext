@@ -479,7 +479,14 @@ const styles = stylex.create({
 		flexWrap: { default: "nowrap", [NARROW]: "wrap" },
 		columnGap: space.xs,
 		rowGap: space.xxs,
-		minHeight: `calc(${density.row} + 4px)`,
+		// the title's link stretches over the row, so the row is the record's link
+		position: "relative",
+		// a 40px band inside clear 2px borders: bands never touch each other or the group's header
+		minHeight: density.listRow,
+		borderBlockWidth: 2,
+		borderBlockStyle: "solid",
+		borderBlockColor: "transparent",
+		backgroundClip: "padding-box",
 		boxSizing: "border-box",
 		// no lines between rows: a row's hover, focus and selection are a rounded band, inset from the
 		// list's edges, and its content stays where it was
@@ -490,6 +497,8 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		// no fade: the highlight keeps up with the arrow keys
 	},
+	// the start gutter the selection checkbox sits in, out of sight until it's wanted
+	rowGutter: { paddingInlineStart: { default: density.control, [NARROW]: space.xs } },
 	rowSelected: { backgroundColor: { default: tint.accentWash, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": tint.accentSoft } } },
 	rowPeeked: { boxShadow: `inset 2px 0 0 ${color.accent}` },
 	rowMenuOpen: { backgroundColor: color.hover },
@@ -503,8 +512,9 @@ const styles = stylex.create({
 	group: {
 		display: "flex",
 		alignItems: "center",
-		gap: space.sm,
-		height: 40,
+		// between the chevron, the mark and the label
+		gap: `calc(${space.md} + ${space.xxs})`,
+		height: density.row,
 		boxSizing: "border-box",
 		// a group's header is a filled band, inset like the rows under it
 		marginInline: { default: space.md, [NARROW]: space.xs },
@@ -519,15 +529,21 @@ const styles = stylex.create({
 		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	// a sub-group sits inside its group: indented, on the row color, its label quieter
+	// beside rows with a gutter, the group's mark sits right over the rows' first mark (a compact
+	// cell centers its 14px mark in a control-wide box)
+	groupGutter: { paddingInlineStart: { default: `calc(${density.control} * 1.5 - 7px - 16px - ${space.md} - ${space.xxs})`, [NARROW]: space.md } },
 	subGroup: { paddingInlineStart: { default: `calc(${space.md} + 20px)`, [NARROW]: `calc(${space.md} + 16px)` }, backgroundColor: "transparent", color: color.muted, height: 34 },
 	groupLabel: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	chevron: {
-		width: 12,
+		display: "inline-grid",
+		placeItems: "center",
+		flexShrink: 0,
+		width: 16,
+		height: 16,
 		color: color.faint,
-		fontSize: font.xs,
 	},
 	chevronClosed: { rotate: { default: "-90deg", ":dir(rtl)": "90deg" } },
-	count: { color: color.faint, fontWeight: weight.regular, fontVariantNumeric: "tabular-nums" },
+	count: { color: color.muted, fontWeight: weight.regular, fontVariantNumeric: "tabular-nums" },
 	groupAdd: {
 		marginInlineStart: "auto",
 		opacity: {
@@ -552,6 +568,8 @@ const styles = stylex.create({
 		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 		cursor: "default",
 	},
+	// a cell over the title's stretched link, so it still takes its own clicks
+	lift: { position: "relative", zIndex: 1 },
 	cellEditable: { backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } } },
 	cellPending: { opacity: 0.7 },
 	cellRefused: { boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.danger}` },
@@ -616,6 +634,31 @@ const styles = stylex.create({
 	reserve4: { flexBasis: { default: 0, [NARROW]: "calc(100% - 128px)" } },
 	lineTwo: { order: { default: 0, [NARROW]: 1 } },
 	check: { margin: 0, accentColor: color.accent, flexShrink: 0 },
+	// the row's checkbox in its start gutter: shown on hover or focus, on every row once anything is
+	// selected, and always on a touch screen or a phone, where nothing hovers
+	gutter: {
+		position: { default: "absolute", [NARROW]: "relative" },
+		zIndex: 2,
+		insetBlock: { default: 0, [NARROW]: "auto" },
+		insetInlineStart: { default: 0, [NARROW]: "auto" },
+		width: { default: density.control, [NARROW]: "auto" },
+		display: "inline-flex",
+		alignItems: "center",
+		justifyContent: "center",
+		cursor: "pointer",
+		opacity: {
+			default: 0,
+			":focus-within": 1,
+			[stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 },
+			[stylex.when.ancestor(":focus-within")]: 1,
+			"@media (hover: none)": 1,
+			[NARROW]: 1,
+		},
+		transitionProperty: "opacity",
+		transitionDuration: { default: motion.fast, "@media (prefers-reduced-motion: reduce)": "0s" },
+	},
+	gutterBox: { width: 14, height: 14 },
+	shown: { opacity: 1 },
 	// a fingertip reaches the row's checkbox anywhere within 40px of it, not only on the 13px box
 	hit: {
 		position: "relative",
@@ -630,6 +673,11 @@ const styles = stylex.create({
 			insetInlineEnd: collectionTouch.checkInsetEnd,
 		},
 	},
+	// the id as its own column, as wide as the longest, so the titles after it line up; under the
+	// title on a phone instead
+	idColumn: { display: { default: "block", [NARROW]: "none" }, flexShrink: 0, paddingInline: space.xs, color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+	idWidth: (width: string) => ({ width }),
+	narrowOnly: { display: { default: "none", [NARROW]: "inline" } },
 	prefix: {
 		flexShrink: 0,
 		fontVariantNumeric: "tabular-nums",
@@ -653,13 +701,16 @@ const styles = stylex.create({
 		textOverflow: "ellipsis",
 		whiteSpace: "nowrap",
 		overflowWrap: "anywhere",
+		fontSize: font.base,
 		fontWeight: weight.medium,
 		color: "inherit",
-		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
+		textDecoration: "none",
 		// the link reaches the cell's edges for a finger, without making the line any taller
 		paddingBlock: { default: null, "@media (pointer: coarse)": space.lg },
 		marginBlock: { default: null, "@media (pointer: coarse)": `calc(-1 * ${space.lg})` },
 	},
+	// the title's link reaches over the whole row
+	stretch: { "::after": { content: '""', position: "absolute", inset: 0 } },
 	// the note takes only the room the title leaves: it starts from nothing and grows into the rest,
 	// so the title keeps its words and the note is what ends in an ellipsis
 	note: {
@@ -768,10 +819,15 @@ const styles = stylex.create({
 	},
 	foldSpace: { flexShrink: 0, width: 16 },
 	foldGlyph: { fill: "none", stroke: "currentColor", strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round" },
-	handle: { cursor: "grab", color: color.faint, fontSize: font.sm, userSelect: "none" },
+	// shown on hover or focus only: a calm list doesn't show how to drag it
+	handle: {
+		cursor: "grab", color: color.faint, fontSize: font.sm, userSelect: "none",
+		opacity: { default: 0, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, [stylex.when.ancestor(":focus-within")]: 1, "@media (hover: none)": 1 },
+	},
 	skeleton: {
 		height: 12,
-		marginBlock: 14,
+		// as tall as a row in all
+		marginBlock: `calc((${density.listRow} - 12px) / 2)`,
 		marginInline: space.xl,
 		borderRadius: corner.tag,
 		backgroundColor: color.hover,
@@ -1686,6 +1742,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 									trailing && editing && styles.chipOpen,
 									trailing && locked !== undefined && styles.chipLocked,
 									!trailing && locked === undefined && styles.cellEditable,
+									styles.lift,
 									compact && styles.cellCompact,
 									!trailing && column.wide && styles.wideOnly,
 									shown._tag === "Pending" && styles.cellPending,
@@ -1717,6 +1774,9 @@ export const RecordList = /* @__PURE__ */ Html.component({
 					}
 
 					const across = crossGroups(props, layout)
+					// the id column is as wide as the longest id (a little over a digit a letter), so titles line up
+					const longestId = props.records.reduce((n, r) => Math.max(n, r.prefix?.length ?? 0), 0)
+					const idWidth = longestId === 0 ? undefined : `${(longestId * 1.1).toFixed(1)}ch`
 					const rowView = (entry: Extract<Entry, { _tag: "Row" }>, element: ReturnType<typeof rowElement>, area: ContextMenuArea | undefined) => {
 						const { item } = entry
 						const isSelected = selected.has(item.id)
@@ -1749,29 +1809,33 @@ export const RecordList = /* @__PURE__ */ Html.component({
 													type: "button",
 													tabindex: "-1",
 													"aria-label": t(h, entry.folded === true ? "recordList.showSubItems" : "recordList.hideSubItems", { count: String(entry.children) }),
-													...sx(styles.fold, entry.folded === true && styles.chevronClosed),
+													...sx(styles.fold, styles.lift, entry.folded === true && styles.chevronClosed),
 												})
 												.on("click", RecordListMessage.ToggledGroup({ group: foldKey(item.id) }))
 												.children(FoldGlyph(h))),
 								props.reorderable === true &&
 									h.span.attrs({ "aria-hidden": "true", ...sx(styles.handle) }).children("⋮⋮"),
 								selectable &&
-									h.label.attrs(sx(styles.hit)).children(
+									h.label.attrs(sx(styles.hit, styles.gutter, selected.size > 0 && styles.shown)).children(
 										h.input
 											.attrs({
 												type: "checkbox",
 												tabindex: "-1",
 												"aria-label": t(h, "recordList.selectTitle", { title: item.title }),
-												...sx(styles.check),
+												...sx(styles.check, styles.gutterBox),
 											})
 											.checked(isSelected)
 											.on("click", ({ shift }) => RecordListMessage.ClickedSelect({ item: item.id, shift })),
 									),
 								h.span.attrs(sx(styles.titleStack)).children(
-									item.prefix !== undefined && h.span.attrs(sx(styles.prefix)).children(item.prefix),
+									item.prefix !== undefined && h.span.attrs(sx(styles.prefix, styles.narrowOnly)).children(item.prefix),
 									item.href === undefined
 										? h.span.attrs({ dir: "auto", ...sx(styles.titleText) }).children(item.title)
-										: h.a.attrs({ href: item.href, tabindex: "-1", dir: "auto", ...sx(styles.titleText) }).children(item.title),
+										: h.a
+												.attrs({ href: item.href, tabindex: "-1", dir: "auto", draggable: props.reorderable === true ? "false" : undefined, ...sx(styles.titleText, styles.stretch) })
+												// the whole row is the link; Shift+click extends the selection instead of opening a window
+												.on("click", ({ shift }) => (shift && selectable ? RecordListMessage.ClickedSelect({ item: item.id, shift: true }) : undefined), { preventDefault: true })
+												.children(item.title),
 								),
 								item.busy !== undefined && BusyMark(h, item.busy),
 								item.note !== undefined && h.span.attrs(sx(styles.note)).children(item.note),
@@ -1784,7 +1848,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 												.attrs(sx(styles.refusalText))
 												.children(`${propertyOf(props, r.key)?.label ?? r.key}: ${r.message}`),
 											h.button
-												.attrs({ type: "button", tabindex: "-1", "aria-label": t(h, "recordList.dismiss"), ...sx(styles.dismiss) })
+												.attrs({ type: "button", tabindex: "-1", "aria-label": t(h, "recordList.dismiss"), ...sx(styles.dismiss, styles.lift) })
 												.on("click", RecordListMessage.ClickedDismissRefusal({ request: r.request }))
 												.children("×"),
 										),
@@ -1794,6 +1858,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 									menu
 										.trigger({ element: h.button.attr("id", editorTriggerId) })
 										.attrs({ "aria-label": editingProperty.label, tabindex: "-1", ...sx(styles.anchor) }),
+								props.peekButton === true &&
 								h.button
 									.key("peek")
 									.attrs({
@@ -1801,7 +1866,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 										tabindex: "-1",
 										"aria-label": t(h, "recordList.peekAtName", { name }),
 										title: t(h, "recordList.peekSpace"),
-										...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.peekButton })),
+										...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.peekButton }), styles.lift),
 									})
 									.on("click", RecordListMessage.ClickedPeek({ item: item.id }))
 									.children(PeekGlyph(h)),
@@ -1809,6 +1874,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 						const rowStyle: ReadonlyArray<Style> = [
 							stylex.defaultMarker(),
 							styles.row,
+							selectable && styles.rowGutter,
 							motionStyles.hoverFade,
 							isSelected && styles.rowSelected,
 							item.attention === true && !isSelected && styles.rowAttention,
@@ -1835,8 +1901,11 @@ export const RecordList = /* @__PURE__ */ Html.component({
 						const row = props.peek !== "sheet" && model.peek !== null
 							? menuRow.on("pointerenter", ({ pointerType }) => (pointerType === "mouse" ? RecordListMessage.HoveredRow({ item: item.id }) : undefined))
 							: menuRow
+						const at = Math.min(props.idAfter ?? 1, starts.length)
 						return row.children(
-							...starts.map((c) => cellView(item, c.column, c.property, false)),
+							...starts.slice(0, at).map((c) => cellView(item, c.column, c.property, false)),
+							idWidth !== undefined && h.span.key("id").attrs(sx(styles.idColumn, styles.idWidth(idWidth))).children(item.prefix ?? ""),
+							...starts.slice(at).map((c) => cellView(item, c.column, c.property, false)),
 							title,
 							...ends.map((c) => cellView(item, c.column, c.property, true)),
 						)
@@ -1851,13 +1920,13 @@ export const RecordList = /* @__PURE__ */ Html.component({
 							.children(
 								h.div
 									.ref(cellRef(id, TITLE))
-									.attrs({ role: "gridcell", tabindex: isFocus ? "0" : "-1", ...sx(stylex.defaultMarker(), styles.group, entry.depth === 2 && styles.subGroup) })
+									.attrs({ role: "gridcell", tabindex: isFocus ? "0" : "-1", ...sx(stylex.defaultMarker(), styles.group, selectable && styles.groupGutter, entry.depth === 2 && styles.subGroup) })
 									.on("focusin", RecordListMessage.FocusedCell({ item: id, key: TITLE }))
 									.on("click", RecordListMessage.ToggledGroup({ group: entry.group.value }))
 									.children(
 										h.span
 											.attrs({ "aria-hidden": "true", ...sx(styles.chevron, entry.collapsed && styles.chevronClosed) })
-											.children("▾"),
+											.children(h.svg.attrs({ width: "10", height: "10", viewBox: "0 0 10 10", fill: "currentColor" }).children(h.path.attr("d", "M1.5 3h7L5 7.5z"))),
 										entry.group.glyph !== undefined && GlyphView(h, entry.group.glyph),
 										h.span.attrs(sx(styles.groupLabel)).children(entry.group.label),
 										entry.total === undefined
@@ -1881,7 +1950,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 					}
 
 					const rowElement = (key: string) => h.div.key(key)
-					const sized = { keys: layout.keys, itemSize: props.rowHeight ?? 40, initialCount: 40, overscan: 6 }
+					const sized = { keys: layout.keys, itemSize: props.rowHeight ?? 44, initialCount: 40, overscan: 6 }
 					const virtualProps = model.scroll === null ? sized : { ...sized, scrollTo: model.scroll }
 					const body = h.div.attrs(sx(styles.body))
 					const rows = (area: ContextMenuArea | undefined) => VirtualList(h, {
