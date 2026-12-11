@@ -9,6 +9,8 @@ import { buttonStyle } from "./Button.ts"
 import { type Property, Value } from "./domain/Record.ts"
 import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
+import { iconPaths } from "./icons/paths.ts"
+import { iconStroke } from "./IconStroke.ts"
 import { showToast, ToastProvider } from "./Toast.ts"
 import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, leading, motion, space, stroke, tracking, weight, state } from "./tokens.stylex.ts"
@@ -285,6 +287,30 @@ const styles = stylex.create({
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.fg}, 0 0 0 3px ${tint.fgWash}`,
 	},
 	actions: { display: "flex", gap: space.sm, flexShrink: 0 },
+	tools: { display: "flex", flexWrap: "wrap", gap: space.sm },
+	tool: {
+		display: "grid",
+		placeItems: "center",
+		inlineSize: { default: density.control, "@media (pointer: coarse)": 44 },
+		blockSize: { default: density.control, "@media (pointer: coarse)": 44 },
+		padding: 0,
+		borderWidth: stroke.hairline,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: corner.pill,
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		color: { default: color.muted, ":hover": color.fg },
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
+		outlineOffset: stroke.focusGap,
+	},
+	// compact: a narrow main column, a calm title, and a borderless panel of label-less rows
+	compactMain: { flexBasis: 580, flexGrow: 0, maxInlineSize: 580 },
+	compactTitle: { lineHeight: leading.title, letterSpacing: tracking.title },
+	compactAside: { flexBasis: { default: 300, [stacked]: "auto" }, padding: 0, borderWidth: 0, backgroundColor: "transparent", boxShadow: "none" },
+	compactRow: { gridTemplateColumns: "minmax(0, 1fr)", minHeight: density.field },
+	compactRefusal: { gridColumn: "1" },
+	compactField: { minHeight: { default: density.field, "@media (pointer: coarse)": 44 } },
 	banner: {
 		display: "flex",
 		alignItems: "center",
@@ -452,6 +478,11 @@ const styles = stylex.create({
 	positioner: { margin: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", outline: { default: "none", ":focus": "2px solid transparent" } },
 })
 
+const toolIcon = <M>(h: Html.H<M>, d: string) =>
+	h.svg
+		.attrs({ width: "15", height: "15", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(iconStroke.w150) })
+		.children(h.path.attrs({ d }))
+
 const bannerTone = { neutral: styles.bannerNeutral, warning: styles.bannerWarning, danger: styles.bannerDanger }
 
 // --- the component ---------------------------------------------------------------------------------------
@@ -608,7 +639,7 @@ export const Detail = /* @__PURE__ */ Html.component({
 					pending: pending.filter((e) => e.request !== request),
 				}),
 			ClickedAction: ({ action }) =>
-				(props.actions ?? []).some((a) => a.id === action)
+				[...(props.actions ?? []), ...(props.tools ?? [])].some((a) => a.id === action)
 					? $.emit(DetailEvents.RequestedAction({ action, items: [props.record.id] }))
 					: $.model,
 			PickedMore: ({ action }) => $.emit(DetailEvents.RequestedAction({ action, items: [props.record.id] })),
@@ -670,6 +701,7 @@ export const Detail = /* @__PURE__ */ Html.component({
 			? { property: editingProperty, value: editingValue }
 			: undefined
 		const dateAnchor = h.id("date-field")
+		const compact = props.look === "compact"
 
 		if (props.loading === true) {
 			return h.div
@@ -696,7 +728,7 @@ export const Detail = /* @__PURE__ */ Html.component({
 			model.editing === TITLE
 				? h.textarea
 						.ref(TitleEditor)
-						.attrs({ rows: "1", "aria-label": t(h, "detail.title"), ...sx(styles.title, styles.titleInput) })
+						.attrs({ rows: "1", "aria-label": t(h, "detail.title"), ...sx(styles.title, compact && styles.compactTitle, styles.titleInput) })
 						.value(model.draft)
 						.on("input", ({ value }) => DetailMessage.UpdatedDraft({ text: value }))
 						.on(
@@ -710,7 +742,7 @@ export const Detail = /* @__PURE__ */ Html.component({
 							{ preventDefault: true },
 						)
 						.on("blur", DetailMessage.BlurredEditor())
-				: h.h1.attrs(sx(styles.title)).children(
+				: h.h1.attrs(sx(styles.title, compact && styles.compactTitle)).children(
 						titleLocked === undefined
 							? h.button
 									.ref(Field.at(TITLE))
@@ -808,7 +840,7 @@ export const Detail = /* @__PURE__ */ Html.component({
 					},
 				}),
 			h.div.attrs(sx(styles.layout)).children(
-			h.div.attrs(sx(styles.main)).children(
+			h.div.attrs(sx(styles.main, compact && styles.compactMain)).children(
 				props.trail !== undefined &&
 					props.trail.length > 0 &&
 					h.nav.attrs({ "aria-label": t(h, "detail.trail"), ...sx(styles.trail, styles.lead) }).children(
@@ -850,6 +882,16 @@ export const Detail = /* @__PURE__ */ Html.component({
 							}),
 						),
 				),
+				(props.tools ?? []).length > 0 &&
+					h.div.attrs({ role: "toolbar", "aria-label": t(h, "detail.tools"), ...sx(styles.tools, styles.lead) }).children(
+						...(props.tools ?? []).map((tool) =>
+							h.button
+								.key(tool.id)
+								.attrs({ type: "button", "aria-label": tool.label, title: tool.label, ...sx(styles.tool, motionStyles.hoverFade) })
+								.on("click", DetailMessage.ClickedAction({ action: tool.id }))
+								.children(toolIcon(h, iconPaths[tool.icon])),
+						),
+					),
 				titleShown._tag === "Refused" &&
 					h.div.attrs(sx(styles.refusal, styles.lead)).children(
 						h.span.children(titleShown.message),
@@ -943,6 +985,7 @@ export const Detail = /* @__PURE__ */ Html.component({
 							shown._tag === "Refused" && styles.fieldRefused,
 							editing && styles.fieldOpen,
 							editing && dateEditing !== undefined && anchorName(dateAnchor),
+							compact && styles.compactField,
 						)
 						const field =
 							editing && editorOf(property) === "input" && dateEditing === undefined
@@ -989,16 +1032,17 @@ export const Detail = /* @__PURE__ */ Html.component({
 						const refusal = refused.find((r) => r.key === key)
 						return h.div
 							.key(key)
-							.attrs({ role: "group", "aria-label": property.label, ...sx(styles.row) })
+							.attrs({ role: "group", "aria-label": property.label, ...sx(styles.row, compact && styles.compactRow) })
 							.children(
-								h.span.attrs({ "aria-hidden": "true", ...sx(styles.label) }).children(property.label),
+								// compact rows show the value alone; the group and the button still name the field
+								!compact && h.span.attrs({ "aria-hidden": "true", ...sx(styles.label) }).children(property.label),
 								field,
 								property.error !== undefined &&
 									h.div
-										.attrs({ "aria-hidden": "true", ...sx(styles.refusal, styles.computedError) })
+										.attrs({ "aria-hidden": "true", ...sx(styles.refusal, compact && styles.compactRefusal, styles.computedError) })
 										.children(h.span.children(property.error)),
 								refusal !== undefined &&
-									h.div.attrs(sx(styles.refusal)).children(
+									h.div.attrs(sx(styles.refusal, compact && styles.compactRefusal)).children(
 										h.span.children(refusal.message),
 										h.button
 											.attrs({ type: "button", "aria-label": t(h, "detail.dismiss"), ...sx(styles.dismiss) })
@@ -1009,7 +1053,9 @@ export const Detail = /* @__PURE__ */ Html.component({
 					}
 
 					const open = model.panelClosed !== true
-					return h.aside.attrs({ "aria-label": props.panelLabel ?? t(h, "detail.properties"), ...sx(styles.aside) }).children(
+					// compact draws no panel with nothing in it
+					if (compact && panel.length === 0) return h.div.attrs({ hidden: "" })
+					return h.aside.attrs({ "aria-label": props.panelLabel ?? t(h, "detail.properties"), ...sx(styles.aside, compact && styles.compactAside) }).children(
 						h.h2.attrs(sx(styles.asideTitle)).children(
 							h.button
 								.attrs({ type: "button", "aria-expanded": `${open}`, ...sx(styles.asideToggle) })

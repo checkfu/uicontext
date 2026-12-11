@@ -1530,6 +1530,7 @@ export const ar: Translation = {
 	"detail.previousK": "السابق (K)",
 	"detail.previousRecord": "السجل السابق",
 	"detail.properties": "الخصائص",
+	"detail.tools": "الأدوات",
 	"detail.records": "السجلات",
 	"detail.title": "العنوان",
 	"detail.titleTitletextEdit": "العنوان: {titleText}. تعديل",

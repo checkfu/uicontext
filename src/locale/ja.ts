@@ -1229,6 +1229,7 @@ export const ja: Translation = {
 	"detail.previousK": "前へ（K）",
 	"detail.previousRecord": "前のレコード",
 	"detail.properties": "プロパティ",
+	"detail.tools": "ツール",
 	"detail.records": "レコード",
 	"detail.title": "タイトル",
 	"detail.titleTitletextEdit": "タイトル：{titleText}。編集",
