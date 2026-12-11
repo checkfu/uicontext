@@ -118,16 +118,6 @@ describe("agent studio template", () => {
 		await until(() => root.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message the agent"]')?.value === "Add a test for an empty log", "the message is back in the field")
 	})
 
-	it("stands the draft pull request switch off from Create", async () => {
-		const root = start()
-		const createButton = () => [...root.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Create"))
-		await until(() => createButton() !== undefined && root.querySelector('[role="switch"]') !== null, "Create and the switch show")
-		const create = createButton()!
-		const draft = root.querySelector<HTMLElement>('[role="switch"]')!
-		const label = draft.closest("label") ?? draft.parentElement!
-		expect(create.getBoundingClientRect().left - label.getBoundingClientRect().right).toBeGreaterThanOrEqual(12)
-	})
-
 	it("sends a line comment to the agent, which answers it", async () => {
 		const root = start(workspaceRoute("webhook-retries", "changes"))
 		const add = await find<HTMLButtonElement>(root, '[aria-label="src/webhooks/send.ts"] button[aria-label="Comment on line 5"]')
@@ -157,6 +147,8 @@ describe("agent studio template", () => {
 		await until(() => heading(root) === "What should an agent work on?", "home takes the screen")
 		// the sidebar is a drawer, shut until asked for
 		expect(getComputedStyle(root.querySelector('aside[data-shell-region="sidebar"]')!).display).toBe("none")
+		// every workspace folds away under the composer
+		await userEvent.click(await find(root, "main details summary"))
 		await userEvent.click(await find(root, 'main a[href="/w/dark-mode"]'))
 		await until(() => heading(root) === "Dark mode for settings", "the workspace takes the screen")
 		expect(root.querySelector('main a[aria-label="All workspaces"]')?.getAttribute("href")).toBe("/")
@@ -226,15 +218,16 @@ describe("agent studio template: workspace", () => {
 		// the home's own field has focus, so N would type into it: open the dialog from the sidebar
 		root.querySelector<HTMLButtonElement>('button[aria-keyshortcuts="N"]')!.click()
 		const task = await find<HTMLTextAreaElement>(document.body, '[role="dialog"] textarea[aria-label="What should the agent work on?"]')
-		const trigger = await find<HTMLButtonElement>(document.body, '[role="dialog"] button[aria-label$=": start from branch"]')
-		await userEvent.click(trigger)
+		// the branch and a draft pull request wait under More
+		const more = await find<HTMLButtonElement>(document.body, '[role="dialog"] form button[aria-label="More options"]')
+		await userEvent.click(more)
+		const item = (label: string) => [...document.querySelectorAll<HTMLElement>('[role^="menuitem"]')].find((i) => i.textContent?.includes(label))
+		await until(() => item("Draft pull request") !== undefined, "the menu opens")
+		expect(item("Draft pull request")!.getAttribute("aria-checked")).toBe("true")
+		await userEvent.click(item("Start from")!)
 		const search = await find<HTMLInputElement>(document.body, 'input[aria-label="Find a branch"]')
 		await userEvent.type(search, "zzz-none")
 		await until(() => document.body.textContent?.includes("No branch matches") === true, "an unmatched search says so")
-		// the dialog also has Fast mode; pick the draft switch by its label
-		const draftSwitch = () => [...document.querySelectorAll('[role="dialog"] label')].find((l) => l.textContent?.includes("Draft pull request"))?.querySelector('[role="switch"]')
-		await until(() => draftSwitch() != null, "the draft switch shows")
-		expect(draftSwitch()!.getAttribute("aria-checked")).toBe("true")
 		await userEvent.keyboard("{Escape}")
 		await userEvent.type(task, "Add a health check for the queue")
 		await userEvent.keyboard("{Enter}")
@@ -506,7 +499,7 @@ describe("agent studio template: inside an app", () => {
 		await userEvent.keyboard("{Enter}")
 		const create = () => root.querySelector<HTMLButtonElement>('form[aria-label="New workspace"] button[type="submit"]')
 		// the repositories aren't in yet: the click is held and says so, not dropped
-		expect(create()?.textContent).toBe("Loading repositories…")
+		expect(create()?.closest("form")?.querySelector('[role="status"]')?.textContent).toBe("Loading repositories…")
 		expect(create()?.getAttribute("aria-disabled")).toBe("true")
 		await until(() => heading(root) === "Add a health check for the queue", "the workspace starts once the repositories load")
 	})
