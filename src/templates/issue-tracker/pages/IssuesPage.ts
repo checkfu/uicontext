@@ -1,5 +1,4 @@
 import { Command, Component, Mount, Router, UiSchema } from "effect/ui"
-import { FavoriteStar } from "../components/FavoriteStar.ts"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Queue, Schema, Stream } from "effect"
@@ -9,7 +8,6 @@ import { Button } from "../../../Button.ts"
 import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
 import { type Item, type SavedView, Value, View, ViewMark } from "../../../domain/Record.ts"
 import { CopyText } from "../../../Clipboard.ts"
-import { Input } from "../../../FormControls.ts"
 import { Kbd } from "../../../Kbd.ts"
 import { Board } from "../../../Board.ts"
 import { filterItems, ViewToolbar } from "../../../Filter.ts"
@@ -25,13 +23,16 @@ import { showToast, Toaster, ToastProvider } from "../../../Toast.ts"
 import { Change, changeOf, describeChange } from "../../../domain/EditHistory.ts"
 import { color, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { frame, PageBar, FrameIcon } from "../../../AppFrame.ts"
-import { commandOf, navigationCommands } from "../commands.ts"
+import { commandId, commandOf, joinCommands, navigationCommands } from "../commands.ts"
+import { isFavorite } from "../../../domain/Favorites.ts"
+import { ListFavorites } from "../queries/Favorites.ts"
+import type { CommandItem } from "../../../CommandMenu.core.ts"
 import { changeToast, PageEvents, scopeIssues } from "../components/scope.ts"
 import { boardFields, issueCard as card } from "../components/board.ts"
 import { TrackerCommands } from "../components/TrackerCommands.ts"
 import { issueFieldsFor, IssuesTag, issueShortcuts, ViewsTag } from "../domain/Issue.ts"
 import { addDays, emptyWorkspace, teamIn } from "../domain/Workspace.ts"
-import { AddLabelTo, ArchiveIssues, ChangeView, ConvertToProject, CopyIssue, DeleteIssues, FavoriteIssues } from "../writes.ts"
+import { AddLabelTo, ArchiveIssues, ChangeFavorites, ChangeView, ConvertToProject, CopyIssue, DeleteIssues, FavoriteIssues } from "../writes.ts"
 import { copiedToast, rowAction, rowMenu, withColumn } from "../components/rowMenu.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListIssues } from "../queries/ListIssues.ts"
@@ -174,8 +175,6 @@ const ObserveLayout = Mount.makeStream("IssuesPage/ObserveLayout", {}, (node: HT
 )
 
 const styles = stylex.create({
-	// narrower on a phone, so the page's name keeps its room beside it
-	search: { width: { default: "13rem", "@container (max-width: 639px)": "10rem" }, minWidth: 0 },
 	bar: { paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg }, paddingTop: space.md, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	stage: { position: "relative", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, overflow: "hidden" },
 	loading: { padding: space.xl },
@@ -270,6 +269,17 @@ const IssuesAgent = Agent.contract({
 })
 
 
+// one list per command, so the menu's joined list stays the same list while nothing changed
+const favoriteCommands = new Map<string, ReadonlyArray<CommandItem>>()
+const favoriteCommand = (id: string, starred: boolean, group: string): ReadonlyArray<CommandItem> => {
+	const found = favoriteCommands.get(id)
+	if (found !== undefined) return found
+	const made = [{ id, label: starred ? "Remove from favorites" : "Add to favorites", group, keywords: ["star", "favorite", "pin"] }]
+	if (favoriteCommands.size > 100) favoriteCommands.clear()
+	favoriteCommands.set(id, made)
+	return made
+}
+
 /** On a timeline, an issue with no start date runs from the day it was created to its due date. */
 const withStart = (records: ReadonlyArray<Item>): ReadonlyArray<Item> =>
 	records.map((r) => (r.values["start"] == null && typeof r.values["created"] === "string" ? { ...r, values: { ...r.values, start: r.values["created"].slice(0, 10) } } : r))
@@ -286,6 +296,7 @@ export const IssuesPageNoDeps = Html.component({
 		issues: { query: ListIssues, args: () => ({}) },
 		views: { query: ListViews, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
+		favorites: { query: ListFavorites, args: () => ({}) },
 	},
 	restore: (model) => ({ ...model, outcomes: [] }),
 }).make({
@@ -407,6 +418,13 @@ export const IssuesPageNoDeps = Html.component({
 				case "go": return $.run(Router.push(IssueTrackerRoute, command.route).pipe(Command.asNoop))
 				case "create": return $.emit(PageEvents.RequestedCreate({ values: $.props.scope._tag === "Team" ? { team: $.props.scope.team } : {} }))
 				case "shortcuts": return $.emit(PageEvents.RequestedShortcuts())
+				case "favorite": {
+					const { kind, target, label, on } = command
+					return $.run(ChangeFavorites.make({ change: { _tag: "Set", kind, target, label, on } }).pipe(Command.match({
+						onSuccess: () => IssuesPageMessage.Settled(),
+						onFailure: () => IssuesPageMessage.Refused({ reason: "Couldn’t change your favorites." }),
+					}))).send(ToastProvider, showToast({ id: "favorited", title: on ? `Added ${label} to favorites` : `Removed ${label} from favorites` }))
+				}
 				default: return $.model
 			}
 		},
@@ -423,14 +441,19 @@ export const IssuesPageNoDeps = Html.component({
 		const issues = scopeIssues(all, scope, workspace.states)
 		const saved = savedView(views, h.props.view)
 		const fields = issueFieldsFor(workspace, all)
-		const label = saved?.label ?? (AsyncResult.isSuccess(viewsResult) ? "View not found" : "Issues")
 		const view = draftOf(model, h.props) ?? saved?.view
 		const needle = query.trim().toLowerCase()
 		// each title links to its page, so a click, a middle click and "copy link" all work
 		const linked = issues.map((item) => ({ ...item, href: IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id: item.id } })) }))
 		const records = needle === "" ? linked : linked.filter((item) => `${item.id} ${item.title}`.toLowerCase().includes(needle))
-		const scopeName = scope._tag === "Team" ? (teamIn(workspace, scope.team)?.name ?? "Team") : scope._tag === "Mine" ? "My issues" : "Workspace"
-		const scopeHref = IssueTrackerRoute.print(scope._tag === "Team" ? IssueTrackerRoute.Team({ params: { team: scope.team } }) : scope._tag === "Mine" ? IssueTrackerRoute.MyIssues() : IssueTrackerRoute.Issues())
+		// the bar names the place; the tabs under it name the view
+		const title = scope._tag === "Team" ? (teamIn(workspace, scope.team)?.name ?? "Team") : scope._tag === "Mine" ? "My issues" : "Issues"
+		// the command menu stars a team's page, or else the saved view on screen
+		const star = scope._tag === "Team"
+			? { kind: "team", target: scope.team, label: title }
+			: saved === undefined ? undefined : { kind: "view", target: saved.id, label: scope._tag === "Mine" ? `My issues: ${saved.label}` : saved.label }
+		const starred = star !== undefined && isFavorite(AsyncResult.getOrElse(h.queries.favorites, () => []), star.kind, star.target)
+		const pageCommands = star === undefined ? [] : favoriteCommand(commandId({ _tag: "favorite", ...star, on: !starred }), starred, scope._tag === "Team" ? "This team" : "This view")
 		const common = {
 			RequestedEdit: (e: Edit) => IssuesPageMessage.RequestedEdit(e),
 			// "New label …" from the labels picker; no other field makes new choices
@@ -495,14 +518,9 @@ export const IssuesPageNoDeps = Html.component({
 		})
 		return h.div.attrs(sx(frame.page)).onMount(ObserveLayout()).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR,
-				trail: [{ label: scopeName, href: scopeHref }, { label }],
+				// the name and one action; search is the sidebar's and Mod+K's
+				trail: [{ label: title }],
 				actions: [
-					// a team's page stars the team; anywhere else, the saved view
-					scope._tag === "Team"
-						? FavoriteStar(h, { key: `favorite:team:${scope.team}`, props: { kind: "team", target: scope.team, label: scopeName } })
-						: saved !== undefined && FavoriteStar(h, { key: `favorite:view:${saved.id}`, props: { kind: "view", target: saved.id, label: scope._tag === "Mine" ? `My issues: ${saved.label}` : saved.label } }),
-					h.div.attrs(sx(styles.search)).children(Input(h, { style: frame.control }).attrs({ type: "search", "aria-label": "Search issues", placeholder: "Search…" })
-						.value(query).on("input", ({ value }) => IssuesPageMessage.SearchedIssues({ query: value }))),
 					Button(h, { emphasis: "ghost" }).attrs({ "aria-label": "New issue", "aria-keyshortcuts": "C" }).on("click", IssuesPageMessage.RequestedCreate({}))
 						.children(FrameIcon(h, "plus"), h.span.attrs(sx(styles.newLabel)).children("New issue")),
 				],
@@ -541,7 +559,7 @@ export const IssuesPageNoDeps = Html.component({
 				h.div.attrs(sx(styles.legend)).children(KeymapLegend(h, collectionKeymap(issueShortcuts), "Issue keyboard shortcuts")),
 			),
 			TrackerCommands(h, {
-				commands: navigationCommands(all, allViews, workspace, now),
+				commands: joinCommands(pageCommands, navigationCommands(all, allViews, workspace, now)),
 				placeholder: "Jump to a view or an issue…",
 				onCommand: (id) => IssuesPageMessage.RequestedCommand({ id }),
 			}),
@@ -551,5 +569,5 @@ export const IssuesPageNoDeps = Html.component({
 
 /** The page with its queries and Commands, over the root's `Issues`. */
 export const IssuesPage = IssuesPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, UpdateIssue.layer, ReorderIssue.layer, SaveView.layer, DeleteView.layer, ShareView.layer, ChangeView.layer, FavoriteIssues.layer, ArchiveIssues.layer, DeleteIssues.layer, AddLabelTo.layer, CopyIssue.layer, ConvertToProject.layer).pipe(Layer.provide(IssuesLive)),
+	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, ListFavorites.layer, ChangeFavorites.layer, UpdateIssue.layer, ReorderIssue.layer, SaveView.layer, DeleteView.layer, ShareView.layer, ChangeView.layer, FavoriteIssues.layer, ArchiveIssues.layer, DeleteIssues.layer, AddLabelTo.layer, CopyIssue.layer, ConvertToProject.layer).pipe(Layer.provide(IssuesLive)),
 ))
