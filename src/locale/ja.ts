@@ -1748,6 +1748,7 @@ export const ja: Translation = {
 	"filter.labelValue": "{label}の値",
 	"filter.labelView": "{label}ビュー",
 	"filter.labelViews": "{label}のビュー",
+	"filter.moreViews": "他 {n} 件",
 	"filter.layout": "レイアウト",
 	"filter.makePrivate": "非公開にする",
 	"filter.manual": "手動",

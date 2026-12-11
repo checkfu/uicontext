@@ -1748,6 +1748,7 @@ export const fr: Translation = {
 	"filter.labelValue": "Valeur {label}",
 	"filter.labelView": "Vue {label}",
 	"filter.labelViews": "Vues {label}",
+	"filter.moreViews": "{n} de plus",
 	"filter.layout": "Disposition",
 	"filter.makePrivate": "Rendre privée",
 	"filter.manual": "Manuel",

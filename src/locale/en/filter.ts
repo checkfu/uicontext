@@ -49,6 +49,7 @@ export const filterLabels = {
 	"filter.labelValue": "{label} value",
 	"filter.labelView": "{label} view",
 	"filter.labelViews": "{label} views",
+	"filter.moreViews": "{n} more",
 	"filter.layout": "Layout",
 	"filter.makePrivate": "Make private",
 	"filter.manual": "Manual",

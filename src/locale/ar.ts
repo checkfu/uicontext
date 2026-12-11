@@ -2049,6 +2049,7 @@ export const ar: Translation = {
 	"filter.labelValue": "قيمة {label}",
 	"filter.labelView": "طريقة عرض {label}",
 	"filter.labelViews": "طرق عرض {label}",
+	"filter.moreViews": "{n} أخرى",
 	"filter.layout": "التخطيط",
 	"filter.makePrivate": "جعله خاصًا",
 	"filter.manual": "يدوي",
