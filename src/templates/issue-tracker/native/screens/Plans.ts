@@ -41,7 +41,7 @@ import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { ChangeCycle, ChangeView, SaveProject, SetBlockers, ViewChange } from "../../writes.ts"
 import { ProjectSheet } from "./ProjectSheet.ts"
 import { Prose } from "../../../../native/Prose.ts"
-import { IssueRow } from "./rows.ts"
+import { IssueRow, keyWidth } from "./rows.ts"
 import { Breakdown, CyclePanel, CycleTimeline, timelineOrder } from "../../../../native/Cycles.ts"
 import { cycleBreakdowns, cycleEntry, projectBreakdowns } from "../../domain/CycleEntry.ts"
 
@@ -130,10 +130,11 @@ const issuesByStatus = <M>(h: Native.H<M>, s: S, issues: ReadonlyArray<Item>, al
 	const status = fields.find((f) => f.key === "status")
 	if (issues.length === 0) return [h.view.key("empty").children(EmptyState(h, { art: "statuses", title: "No issues yet", hint: "Issues planned into it show here.", variant: "compact" }))]
 	const groups = status === undefined ? [{ value: "all", label: "Issues", items: issues }] : groupItems(issues, status, {})
+	const keys = keyWidth(issues, themeOf(h).type.meta.fontSize)
 	return groups.map((g) =>
 		h.view.key(g.value).children(
 			h.text.style(s.group).prop("role", "heading").children(`${g.label} · ${g.items.length}`),
-			...g.items.map((issue) => h.view.key(issue.id).children(IssueRow(h, { issue, fields, onPress: open(issue.id) }))),
+			...g.items.map((issue) => h.view.key(issue.id).children(IssueRow(h, { issue, fields, keyWidth: keys, onPress: open(issue.id) }))),
 		),
 	)
 }
