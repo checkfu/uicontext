@@ -94,7 +94,7 @@ it("keeps the selection bar to one line on a narrow list", async () => {
 	await userEvent.keyboard("xjx")
 	const bar = await find(mounted.root, "[role=toolbar]")
 	const buttons = [...bar.querySelectorAll("button")]
-	expect(buttons.length).toBeGreaterThan(4)
+	expect(buttons.length).toBeGreaterThanOrEqual(2)
 	expect(new Set(buttons.map((b) => b.offsetTop)).size).toBe(1)
 	expect(bar.clientWidth).toBeLessThanOrEqual(360)
 })

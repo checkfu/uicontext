@@ -3373,6 +3373,7 @@ export const es: Translation = {
 	"search.searching2": "Buscando",
 	"search.sourcesLength": "Fuentes ({length})",
 	"search.stop": "Detener",
+	"selectionBar.actions": "Acciones",
 	"secret.areRequired": "{names} son obligatorios.",
 	"secret.cancel": "Cancelar",
 	"secret.copied": "Copiado",

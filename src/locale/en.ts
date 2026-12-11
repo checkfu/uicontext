@@ -222,6 +222,7 @@ import { scheduledTasksLabels } from "./en/scheduledTasks.ts"
 import { schemaEditorLabels } from "./en/schemaEditor.ts"
 import { scopeLabels } from "./en/scope.ts"
 import { searchLabels } from "./en/search.ts"
+import { selectionBarLabels } from "./en/selectionBar.ts"
 import { secretLabels } from "./en/secret.ts"
 import { segmentFieldLabels } from "./en/segmentField.ts"
 import { sessionLabels } from "./en/session.ts"
@@ -518,6 +519,7 @@ export const en = {
 	...schemaEditorLabels,
 	...scopeLabels,
 	...searchLabels,
+	...selectionBarLabels,
 	...secretLabels,
 	...segmentFieldLabels,
 	...sessionLabels,

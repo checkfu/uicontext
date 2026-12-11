@@ -9,6 +9,7 @@ import { Edit, fieldLocked, formatValue, isEmpty, optionOf, recordName, shownEdi
 import { countLabel, labels, localeRead } from "../locale/labels.ts"
 import { localeSource } from "../locale/key.ts"
 import { recordListLabels } from "../locale/en/recordList.ts"
+import { selectionBarLabels } from "../locale/en/selectionBar.ts"
 import { only } from "../Emit.ts"
 import { asksMore, createIn, type Entry, foldKey, groupKey, iconOnly, layoutOf, nearEnd, type RecordListColumn, RecordListEvents, RecordListProps, rowKey, unfiltered } from "../RecordList.core.ts"
 import { themeSource } from "../theme/key.ts"
@@ -28,6 +29,9 @@ import { choiceEdits, recordMenuEntries, recordMenuPick } from "../RecordMenu.co
 
 export { RecordListColumn, RecordListEvents, RecordListProps } from "../RecordList.core.ts"
 
+const { t: tBar } = labels(selectionBarLabels)
+// the Actions menu's values for the app's actions, apart from the record menu's
+const BAR_ACTION = "selection-bar:action:"
 const { t } = labels(recordListLabels)
 
 // Record List on a phone: grouped, sorted rows of records, filtered by the view, as the browser's
@@ -494,14 +498,47 @@ export const RecordList = Native.component({
 					}),
 				]
 
+		const compactActions = () => {
+			const actions = props.actions ?? []
+			const rest = props.menu === undefined || selected[0] === undefined ? [] : recordMenuEntries({ fields: props.fields, shortcuts: props.shortcuts ?? [], menu: props.menu, targets: selected.flatMap((id) => layout.byId.get(id) ?? []), shown: (record, key) => record.values[key] ?? null })
+			const only1 = rest.length === 0 && actions.length === 1 ? actions[0]! : undefined
+			if (only1 !== undefined)
+				return Button(h, { label: only1.label, size: "sm", tone: only1.tone ?? "neutral", emphasis: "outline", ...(selected.length === 0 ? { disabled: true } : { onPress: RecordListMessage.PressedAction({ action: only1.id }) }) }).key(only1.id)
+			const entries: ReadonlyArray<MenuEntry> = [
+				...actions.map((a): MenuEntry => ({ _tag: "Item", value: `${BAR_ACTION}${a.id}`, label: a.label, ...(a.tone === "danger" ? { tone: "danger" as const } : {}) })),
+				...(actions.length > 0 && rest.length > 0 ? [{ _tag: "Separator" } as const] : []),
+				...rest,
+			]
+			const pick = (event: typeof MenuEvents.Type) =>
+				event._tag === "RequestedPick" && event.value.startsWith(BAR_ACTION)
+					? RecordListMessage.PressedAction({ action: event.value.slice(BAR_ACTION.length) })
+					: selected[0] === undefined
+						? undefined
+						: RecordListMessage.PickedRowMenu({ item: selected[0], event })
+			return (
+				entries.length > 0 &&
+				Menu(h, {
+					key: "actions",
+					props: { label: tBar(h, "selectionBar.actions"), emphasis: "outline", size: "sm", entries, ...(selected.length === 0 ? { disabled: true } : {}) },
+					onEmit: {
+						RequestedPick: ({ value }) => pick(MenuEvents.RequestedPick({ value })),
+						RequestedToggle: ({ value, checked }) => pick(MenuEvents.RequestedToggle({ value, checked })),
+						RequestedPickRadio: ({ group, value }) => pick(MenuEvents.RequestedPickRadio({ group, value })),
+					},
+				})
+			)
+		}
+
 		const screen = h.view.style(s.root).children(
 			model.selecting &&
 				h.view.style(s.bar).prop("role", "toolbar").prop("accessibilityLabel", t(h, "recordList.labelSelectedRows", { label: props.label })).children(
 					h.text.style(s.barText).prop("accessibilityLiveRegion", "polite").children(t(h, "recordList.sizeSelected", { size: formatNumber(selected.length, locale) })),
-					(props.actions ?? []).map((a) =>
+					// calm by default: one Actions menu of the app's actions and every other change
+					props.selectionBar !== "full" && compactActions(),
+					props.selectionBar === "full" && (props.actions ?? []).map((a) =>
 						Button(h, { label: a.label, size: "sm", tone: a.tone ?? "neutral", emphasis: a.tone === "danger" ? "soft" : "outline", ...(selected.length === 0 ? { disabled: true } : { onPress: RecordListMessage.PressedAction({ action: a.id }) }) }).key(a.id),
 					),
-					props.menu !== undefined && selected[0] !== undefined &&
+					props.selectionBar === "full" && props.menu !== undefined && selected[0] !== undefined &&
 						Menu(h, {
 							key: "more",
 							props: {

@@ -1490,6 +1490,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/segmentField.ts"
         },
         {
+          "path": "src/locale/en/selectionBar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/selectionBar.ts"
+        },
+        {
           "path": "src/locale/en/session.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/session.ts"
@@ -3003,6 +3008,11 @@
           "path": "src/locale/en/segmentField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/segmentField.ts"
+        },
+        {
+          "path": "src/locale/en/selectionBar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/selectionBar.ts"
         },
         {
           "path": "src/locale/en/session.ts",
@@ -4525,6 +4535,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/segmentField.ts"
         },
         {
+          "path": "src/locale/en/selectionBar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/selectionBar.ts"
+        },
+        {
           "path": "src/locale/en/session.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/session.ts"
@@ -6043,6 +6058,11 @@
           "path": "src/locale/en/segmentField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/segmentField.ts"
+        },
+        {
+          "path": "src/locale/en/selectionBar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/selectionBar.ts"
         },
         {
           "path": "src/locale/en/session.ts",
@@ -7568,6 +7588,11 @@
           "path": "src/locale/en/segmentField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/segmentField.ts"
+        },
+        {
+          "path": "src/locale/en/selectionBar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/selectionBar.ts"
         },
         {
           "path": "src/locale/en/session.ts",
@@ -20725,6 +20750,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/recordList.ts"
         },
         {
+          "path": "src/locale/en/selectionBar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/selectionBar.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -20971,6 +21001,11 @@
           "path": "src/locale/en/locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/selectionBar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/selectionBar.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -52537,6 +52572,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/segmentField.ts"
         },
         {
+          "path": "src/locale/en/selectionBar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/selectionBar.ts"
+        },
+        {
           "path": "src/locale/en/session.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/session.ts"
@@ -82557,6 +82597,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/recordList.ts"
         },
         {
+          "path": "src/locale/en/selectionBar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/selectionBar.ts"
+        },
+        {
           "path": "src/locale/en/sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
@@ -105934,6 +105979,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/segmentField.ts"
         },
         {
+          "path": "src/locale/en/selectionBar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/selectionBar.ts"
+        },
+        {
           "path": "src/locale/en/settings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/settings.ts"
@@ -108569,6 +108619,11 @@
           "path": "src/locale/en/segmentField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/segmentField.ts"
+        },
+        {
+          "path": "src/locale/en/selectionBar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/selectionBar.ts"
         },
         {
           "path": "src/locale/en/sheet.ts",
@@ -113381,6 +113436,11 @@
           "path": "src/locale/en/segmentField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/segmentField.ts"
+        },
+        {
+          "path": "src/locale/en/selectionBar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/selectionBar.ts"
         },
         {
           "path": "src/locale/en/settings.ts",

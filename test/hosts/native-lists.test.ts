@@ -625,6 +625,23 @@ describe("native lists and records", () => {
 			}),
 		))
 
+	it("RecordList: the selection's bar is calm: the count, one Actions menu, and Clear", () =>
+		run(
+			Effect.gen(function* () {
+				const actions = [{ id: "archive", label: "Archive" }, { id: "trash", label: "Delete", tone: "danger" as const }]
+				const play = yield* Play.make(RecordList, { ...listProps, actions })
+				yield* play.fire(role("button", { name: /^ENG-3 Slow search/ }), "longPress", press)
+				yield* play.expect(role("button", { name: "Archive" })).toBeAbsent()
+				yield* play.fire(role("button", { name: "Actions" }), "press", press)
+				yield* play.fire(role("menuitem", { name: "Delete" }), "press", press)
+				expect(play.root.emitted.at(-1)).toEqual(RecordListEvents.RequestedAction({ action: "trash", items: ["i3"] }))
+				const full = yield* Play.make(RecordList, { ...listProps, actions, selectionBar: "full" as const })
+				yield* full.fire(role("button", { name: /^ENG-3 Slow search/ }), "longPress", press)
+				yield* full.expect(role("button", { name: "Archive" })).toExist()
+				yield* full.expect(role("button", { name: "Delete" })).toExist()
+			}),
+		))
+
 	it("RecordList: with the app's menu, a long press opens it: Select, each field's choices, then the app's entries", () =>
 		run(
 			Effect.gen(function* () {
