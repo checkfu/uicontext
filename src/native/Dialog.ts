@@ -36,9 +36,9 @@ export interface DialogOptions<M, R = never> {
 	/** shows and leaves at once, without fading */
 	readonly instant?: boolean | undefined
 	/** the body */
-	readonly children?: Native.NoTextInput<M, R>
+	readonly children?: Native.NoTextInput<M, R> | undefined
 	/** actions at the bottom: secondary first, the primary action last */
-	readonly footer?: Native.NoTextInput<M, R>
+	readonly footer?: Native.NoTextInput<M, R> | undefined
 }
 
 const widths = { sm: 360, md: 480, lg: 640 } as const
@@ -113,11 +113,11 @@ export interface ConfirmDialogOptions<M, R = never> {
 	/** Sent by the confirm button. */
 	readonly onConfirm: M
 	/** keeps the confirm button disabled, as until a name is typed */
-	readonly confirmDisabled?: boolean
+	readonly confirmDisabled?: boolean | undefined
 	/** More content between the description and the buttons, such as a field to type the name. */
-	readonly body?: Native.NoTextInput<M, R>
+	readonly body?: Native.NoTextInput<M, R> | undefined
 	/** names the confirmation among dialogs in the same view, "confirm" by default */
-	readonly key?: string
+	readonly key?: string | undefined
 }
 
 /**

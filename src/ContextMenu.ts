@@ -74,7 +74,7 @@ export type ContextMenuArea = <B extends View.PartTarget<"div">>(builder: B, id?
 
 export interface ContextMenuOptions<M, C extends View.Content<M>> {
 	/** Names the menu among others in the same view; needed for more than one. */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** Whether it's open, for which area, and which submenu: the app keeps it. */
 	readonly state: ContextMenuState
 	/** The state the menu asks for next. */
@@ -84,7 +84,7 @@ export interface ContextMenuOptions<M, C extends View.Content<M>> {
 	/** An action picked, a checkbox toggled or a radio option chosen, with the area it was for. */
 	readonly onSelect: (event: typeof MenuEvents.Type, target: string | null) => M | undefined
 	/** The browser's own menu shows instead: a text field, a read-only view. */
-	readonly disabled?: boolean
+	readonly disabled?: boolean | undefined
 	/**
 	 * Draws the page. `area(builder, id)` makes an element open this menu, and the id comes back as
 	 * `state.target`; leave the id out for a single area.

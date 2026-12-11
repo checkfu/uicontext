@@ -40,13 +40,13 @@ export interface InlineNoticeOptions<M> {
 	/** What happened or what's wrong. Empty draws only the live region, so the next text is heard. */
 	readonly text: string
 	/** `danger` is announced at once; the others wait for a pause. */
-	readonly tone?: Tone
+	readonly tone?: Tone | undefined
 	/** Something to do about it, after the text: a Retry button, a link. */
-	readonly action?: View.Content<M>
-	readonly size?: "sm" | "md"
+	readonly action?: View.Content<M> | undefined
+	readonly size?: "sm" | "md" | undefined
 	/** An id, for the field whose `aria-describedby` points here. */
-	readonly id?: string
-	readonly style?: Style
+	readonly id?: string | undefined
+	readonly style?: Style | undefined
 }
 
 /** One line that says what just happened or what's wrong, announced when it changes. */

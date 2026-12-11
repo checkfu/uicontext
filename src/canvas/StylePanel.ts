@@ -120,9 +120,9 @@ export const StylePanel = <M>(h: Html.H<M>, options: {
 	readonly value: DrawStyle
 	readonly onChange: (pick: StylePick) => M
 	/** show what applies: connectors add the route, notes their color */
-	readonly show?: { readonly route?: boolean; readonly sticky?: boolean }
+	readonly show?: { readonly route?: boolean; readonly sticky?: boolean } | undefined
 	/** StyleX styles applied after the panel's own: a docked panel drops its float */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }) => {
 	const v = options.value
 	// real radios: one Tab stop per row, and the arrow keys move and choose

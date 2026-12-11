@@ -39,18 +39,18 @@ const styles = stylex.create({
 })
 
 export interface SeparatorOptions {
-	readonly orientation?: "horizontal" | "vertical"
+	readonly orientation?: "horizontal" | "vertical" | undefined
 	/** Words on the line: "or", "Today", "New". */
-	readonly label?: string
+	readonly label?: string | undefined
 	/** Where the words sit; `center` by default. */
-	readonly align?: "center" | "start"
+	readonly align?: "center" | "start" | undefined
 	/** The line in the danger color, for "New" above unread messages. */
-	readonly tone?: "accent"
+	readonly tone?: "accent" | undefined
 	/** Room above and below (or beside, when vertical). */
-	readonly spaced?: boolean
+	readonly spaced?: boolean | undefined
 	/** Only draws a line: no role for a screen reader. */
-	readonly decorative?: boolean
-	readonly style?: Style
+	readonly decorative?: boolean | undefined
+	readonly style?: Style | undefined
 }
 
 /** A thin line between things, with optional words on it. */

@@ -21,9 +21,9 @@ export const platform = <ROut, E, RIn>(
 	options: {
 		readonly routes: Router.Routes
 		readonly allow: AgentPage.AllowList
-		readonly tasks?: ReadonlyArray<AgentPage.TaskTool>
+		readonly tasks?: ReadonlyArray<AgentPage.TaskTool> | undefined
 		/** AgentConfirm's options: how long a step waits for a person (2 minutes by default) */
-		readonly confirm?: Parameters<typeof AgentConfirm.layer>[0]
+		readonly confirm?: Parameters<typeof AgentConfirm.layer>[0] | undefined
 	},
 ) =>
 	mounted.pipe(

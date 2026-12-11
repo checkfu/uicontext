@@ -244,7 +244,7 @@ export interface CyclePanelOptions<M> {
 	readonly breakdown?: string | null | undefined
 	readonly onBreakdown?: ((id: string) => M) | undefined
 	/** controls after the title: a menu, a favorite star */
-	readonly actions?: View.Input<M, unknown>
+	readonly actions?: View.Input<M, unknown> | undefined
 	/** the title's level, 2 by default */
 	readonly headingLevel?: 2 | 3 | undefined
 	readonly locale?: string | undefined

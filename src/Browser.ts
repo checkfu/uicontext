@@ -30,9 +30,9 @@ export interface BrowserTab {
 	/** the full address */
 	readonly url: string
 	/** the site's mark: a letter on a color, for sites without an icon */
-	readonly mark?: { readonly letter: string; readonly tone: SiteTone }
+	readonly mark?: { readonly letter: string; readonly tone: SiteTone } | undefined
 	/** still loading: the mark spins */
-	readonly loading?: boolean
+	readonly loading?: boolean | undefined
 }
 
 export interface BrowserPanelOptions<M, C extends View.Input<M, unknown>> {
@@ -41,19 +41,19 @@ export interface BrowserPanelOptions<M, C extends View.Input<M, unknown>> {
 	readonly tabs: ReadonlyArray<BrowserTab>
 	/** the shown tab's id */
 	readonly current: string | undefined
-	readonly onCurrentChange?: (id: string) => M
-	readonly onClose?: (id: string) => M
-	readonly onNew?: M
-	readonly onBack?: M
-	readonly onForward?: M
-	readonly onReload?: M
-	readonly canBack?: boolean
-	readonly canForward?: boolean
+	readonly onCurrentChange?: ((id: string) => M) | undefined
+	readonly onClose?: ((id: string) => M) | undefined
+	readonly onNew?: M | undefined
+	readonly onBack?: M | undefined
+	readonly onForward?: M | undefined
+	readonly onReload?: M | undefined
+	readonly canBack?: boolean | undefined
+	readonly canForward?: boolean | undefined
 	/** the shown tab's page */
 	readonly children: C
 	/** what shows with no tabs open */
-	readonly empty?: string
-	readonly style?: Style
+	readonly empty?: string | undefined
+	readonly style?: Style | undefined
 }
 
 const fine = "@media (hover: hover) and (pointer: fine)"

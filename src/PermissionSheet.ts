@@ -31,10 +31,10 @@ export interface AppPermission {
 	readonly name: string
 	readonly mark: WorkConnector["mark"]
 	/** what the agent does there, in a few words: "Read and send email" */
-	readonly description?: string
+	readonly description?: string | undefined
 	readonly access: AppAccess
 	/** the app isn't connected: the row shows it and can't change */
-	readonly disconnected?: boolean
+	readonly disconnected?: boolean | undefined
 }
 
 const styles = stylex.create({
@@ -85,8 +85,8 @@ const choices = (["always", "ask", "never"] as const).map((value) => ({ value, l
 export const PermissionList = <M>(h: Html.H<M>, options: {
 	readonly apps: ReadonlyArray<AppPermission>
 	readonly onChange: (app: string, access: AppAccess) => M
-	readonly label?: string
-	readonly style?: Style
+	readonly label?: string | undefined
+	readonly style?: Style | undefined
 }) =>
 	h.div.attrs(sx(styles.wrap, options.style)).children(
 		h.ul.attrs({ "aria-label": options.label ?? t(h, "permissionSheet.appPermissions"), ...sx(styles.list) }).children(options.apps.map((app) => h.li.key(app.id).attrs(sx(styles.row)).children(
@@ -111,7 +111,7 @@ export interface RequestedApp {
 	/** "full": it can act; "view": it can only look */
 	readonly scope: "full" | "view"
 	/** a reach worth saying out loud: "Can send email as you" */
-	readonly warning?: string
+	readonly warning?: string | undefined
 }
 
 export interface PermissionRequestOptions<M> {
@@ -119,13 +119,13 @@ export interface PermissionRequestOptions<M> {
 	readonly agent: string
 	readonly apps: ReadonlyArray<RequestedApp>
 	/** a sentence under the apps: what happens while it works */
-	readonly note?: string
+	readonly note?: string | undefined
 	readonly state: "pending" | "allowed" | "denied"
 	readonly onAllow: M
 	readonly onDeny: M
 	/** the answer is on its way: the buttons wait */
-	readonly answering?: boolean
-	readonly style?: Style
+	readonly answering?: boolean | undefined
+	readonly style?: Style | undefined
 }
 
 const names = (apps: ReadonlyArray<RequestedApp>) =>

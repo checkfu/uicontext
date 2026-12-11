@@ -18,13 +18,13 @@ export interface SvgOptions {
 	 * a design tool's layers: frames and boxes with every fill, strokes inside, effects, no names.
 	 */
 	// eslint-disable-next-line props/names -- an export format that saved files and the file library store as `look`
-	readonly look?: "board" | "design"
+	readonly look?: "board" | "design" | undefined
 	/** the page color behind the shapes; null leaves it transparent */
 	readonly background: string | null
 	/** a dark export: colors inverted, as the board looks in dark mode */
-	readonly dark?: boolean
+	readonly dark?: boolean | undefined
 	/** space around the shapes, in board units */
-	readonly padding?: number
+	readonly padding?: number | undefined
 }
 
 const esc = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\"", "&quot;")

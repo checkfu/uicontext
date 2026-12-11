@@ -11,22 +11,22 @@ export interface Fact {
 	/** The value as people read it: "$48,200", "48 of 50", "2 hours ago". */
 	readonly value: string
 	/** A quieter line under the value: "+12% this month", "Renews 1 March". */
-	readonly hint?: string
+	readonly hint?: string | undefined
 	/** Colors the value: `success`, `warning` or `danger`. */
-	readonly tone?: "success" | "warning" | "danger"
+	readonly tone?: "success" | "warning" | "danger" | undefined
 }
 
 export interface FactGridOptions {
 	/** What the facts are about: "Account", "This agent". */
-	readonly label?: string
+	readonly label?: string | undefined
 	/** The tiles, in order. */
 	readonly facts: ReadonlyArray<Fact>
 	/** The most tiles in a row; 2 by default on a phone. */
-	readonly columns?: number
+	readonly columns?: number | undefined
 	/** `tiles` (the default) on a bordered surface, or `plain` with no border, for inside a card. */
-	readonly variant?: "tiles" | "plain"
+	readonly variant?: "tiles" | "plain" | undefined
 	/** A larger value, for the facts at the top of a screen. */
-	readonly size?: "md" | "lg"
+	readonly size?: "md" | "lg" | undefined
 }
 
 const styles = themed((t) => ({

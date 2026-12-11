@@ -101,25 +101,25 @@ export interface AgentRowOptions<M> {
 	readonly name: string
 	readonly persona: Persona
 	/** what it's doing, shown on its face; idle by default */
-	readonly state?: PersonaState
+	readonly state?: PersonaState | undefined
 	/** what it's doing right now, shown when the pointer rests on the row: "Reading Priya's reply" */
-	readonly activity?: string
+	readonly activity?: string | undefined
 	/** a short role beside the name: "SEO content" */
-	readonly role?: string
+	readonly role?: string | undefined
 	/** when it last spoke, already formatted: "7:34 PM", "Yesterday" (see `formatStamp`) */
-	readonly stamp?: string
+	readonly stamp?: string | undefined
 	/** its latest status, as a result and what's next: "Inbox at 3. Two need replies." */
-	readonly preview?: string
+	readonly preview?: string | undefined
 	/** lines of preview before it's cut; 2 by default */
-	readonly lines?: 1 | 2
-	readonly unread?: boolean
-	readonly starred?: boolean
+	readonly lines?: 1 | 2 | undefined
+	readonly unread?: boolean | undefined
+	readonly starred?: boolean | undefined
 	/** the open conversation */
-	readonly current?: boolean
+	readonly current?: boolean | undefined
 	/** a link to its conversation; or `onSelect` for a list that isn't routed */
-	readonly href?: string
-	readonly onSelect?: M
-	readonly style?: Style
+	readonly href?: string | undefined
+	readonly onSelect?: M | undefined
+	readonly style?: Style | undefined
 }
 
 /** One agent as a conversation: face, name, when, and its status in two lines. */
@@ -169,10 +169,10 @@ export interface PinnedAgent {
 	readonly id: string
 	readonly name: string
 	readonly persona: Persona
-	readonly state?: PersonaState
+	readonly state?: PersonaState | undefined
 	readonly href: string
-	readonly unread?: boolean
-	readonly current?: boolean
+	readonly unread?: boolean | undefined
+	readonly current?: boolean | undefined
 }
 
 /** The agents people open most, as big faces in a row: a phone's home above its agent list. */

@@ -174,11 +174,11 @@ const styles = stylex.create({
 
 export interface ControlOptions {
 	/** Marks the value as wrong: a red border, and `aria-invalid` for assistive technology. */
-	readonly invalid?: boolean
+	readonly invalid?: boolean | undefined
 	/** `sm` for toolbars, table rows and side panels, a control's height; `md` for forms; `md` by default. */
-	readonly size?: "sm" | "md"
+	readonly size?: "sm" | "md" | undefined
 	/** StyleX styles applied after the control's own. */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 const controlAttrs = ({ invalid, size, style }: ControlOptions, variant?: Style) => ({
@@ -219,11 +219,11 @@ export const InputGroup = <M, C extends View.Input<M, unknown>>(
 	h: Pick<Html.H<M>, "div" | "span">,
 	options: {
 		/** fixed text before the input: "https://" */
-		readonly start?: string
+		readonly start?: string | undefined
 		/** fixed text after it: "kg" */
-		readonly end?: string
+		readonly end?: string | undefined
 		/** StyleX styles applied after the group's own */
-		readonly style?: Style
+		readonly style?: Style | undefined
 	},
 	input: C,
 ) =>
@@ -242,39 +242,39 @@ export interface FieldOptions {
 	/** The label's text, which names the control. */
 	readonly label: string
 	/** A hint under the control, read out with it. */
-	readonly description?: string
+	readonly description?: string | undefined
 	/** What's wrong with the value. Shown under the control, announced, and marks the control invalid. */
-	readonly error?: string
+	readonly error?: string | undefined
 	/** A short note at the end of the label's line: a count such as "12/48", or "Max 5 MB". */
-	readonly hint?: string
+	readonly hint?: string | undefined
 	/** The hint warns, as a count past its limit does. */
-	readonly hintOver?: boolean
+	readonly hintOver?: boolean | undefined
 	/** An empty value is an error: a mark after the label, and `aria-required` on the control. */
-	readonly required?: boolean
+	readonly required?: boolean | undefined
 	/** May stay empty, said after the label: for a form where most fields are required. */
-	readonly optional?: boolean
+	readonly optional?: boolean | undefined
 	/** Where an async check stands, in the error's place while there's no error: "Checking…", "acme is available". */
-	readonly status?: { readonly tone: "pending" | "success"; readonly text: string }
+	readonly status?: { readonly tone: "pending" | "success"; readonly text: string } | undefined
 	/**
 	 * Keeps a line under the control for the error while there's none, so an error shown on blur
 	 * doesn't push what's below (a Save someone is pressing) out from under the pointer. On by
 	 * default for a required stacked field; turn it on for one with other checks, such as an email.
 	 */
-	readonly reserveError?: boolean
+	readonly reserveError?: boolean | undefined
 	/**
 	 * where the label sits: above the control (text fields, selects, a radio group), or beside it, with
 	 * the control first (a checkbox) or last (a switch in a settings row); `stacked` by default
 	 */
-	readonly layout?: "stacked" | "inline" | "inline-end"
+	readonly layout?: "stacked" | "inline" | "inline-end" | undefined
 	/**
 	 * the control is a group of controls (a radio group, a segmented control): a group can't be the
 	 * target of a `<label for>`, so the label names it through `aria-labelledby` instead
 	 */
-	readonly group?: boolean
+	readonly group?: boolean | undefined
 	/** StyleX styles for the label: a row field's label that hides behind column headings. */
-	readonly labelStyle?: Style
+	readonly labelStyle?: Style | undefined
 	/** StyleX styles for the field's wrapper. */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 /** What a field hands its control: spread it on a native control, or pass it as a control's `field`. */

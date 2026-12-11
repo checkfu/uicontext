@@ -21,13 +21,13 @@ export interface FileItem {
 	/** the file's name, with its extension */
 	readonly name: string
 	/** in bytes */
-	readonly size?: number
+	readonly size?: number | undefined
 	/** what else to say, before the size: "12 pages" */
-	readonly detail?: string
+	readonly detail?: string | undefined
 	/** which step made it, or where it came from: "Downloaded from the bank" */
-	readonly source?: string
+	readonly source?: string | undefined
 	/** opens or downloads it */
-	readonly href?: string
+	readonly href?: string | undefined
 }
 
 const kinds = {
@@ -152,8 +152,8 @@ export const FileList = <M>(h: Html.H<M>, options: {
 	readonly label: string
 	readonly files: ReadonlyArray<FileItem>
 	/** shown with no files: what will appear here */
-	readonly empty?: string
-	readonly locale?: string
+	readonly empty?: string | undefined
+	readonly locale?: string | undefined
 }) =>
 	options.files.length === 0
 		? EmptyState(h, { title: t(h, "fileList.noFilesYet"), ...(options.empty === undefined ? {} : { hint: options.empty }), density: "compact" })

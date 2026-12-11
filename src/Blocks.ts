@@ -1721,7 +1721,7 @@ export interface HtmlNodeLike {
 	readonly nodeName: string
 	readonly textContent: string | null
 	readonly childNodes: ArrayLike<HtmlNodeLike>
-	readonly getAttribute?: (name: string) => string | null
+	readonly getAttribute?: ((name: string) => string | null) | undefined
 }
 
 const SKIP = new Set(["SCRIPT", "STYLE", "TEMPLATE", "NOSCRIPT", "IFRAME", "OBJECT", "EMBED", "SVG", "HEAD", "TITLE", "META", "LINK", "BUTTON", "SELECT", "TEXTAREA"])

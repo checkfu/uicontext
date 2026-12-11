@@ -75,7 +75,7 @@ export interface Swatch {
 	 * The check's color on this swatch: "light" on a dark color, "dark" on a pale one, "scheme" for a
 	 * theme color that's dark on a light page and pale on a dark one. Guessed from a hex value otherwise.
 	 */
-	readonly ink?: "light" | "dark" | "scheme"
+	readonly ink?: "light" | "dark" | "scheme" | undefined
 }
 
 export interface SwatchPickerOptions<M> {
@@ -84,7 +84,7 @@ export interface SwatchPickerOptions<M> {
 	/** What's being colored: "Label color". */
 	readonly label: string
 	/** Hides the label, for a picker whose purpose shows around it. Screen readers still hear it. */
-	readonly hideLabel?: boolean
+	readonly hideLabel?: boolean | undefined
 	/** The colors, in order. */
 	readonly swatches: ReadonlyArray<Swatch>
 	/** The chosen color, or null for none. */
@@ -92,12 +92,12 @@ export interface SwatchPickerOptions<M> {
 	/** Called with the color chosen, or null for none. */
 	readonly onChange: (value: string | null) => M
 	/** Adds a first swatch for no color, named this: "No color". */
-	readonly none?: string
+	readonly none?: string | undefined
 	/** 20, 28 or 36px; `md` by default. */
-	readonly size?: "sm" | "md" | "lg"
+	readonly size?: "sm" | "md" | "lg" | undefined
 	/** `round` by default. */
-	readonly shape?: "round" | "square"
-	readonly style?: Style
+	readonly shape?: "round" | "square" | undefined
+	readonly style?: Style | undefined
 }
 
 /** Whether a check on this color should be light: true for a dark hex color. */

@@ -22,10 +22,10 @@ export interface Segment {
 	readonly value: string
 	readonly label: string
 	/** a short glyph before the label, such as "☰"; hidden from screen readers */
-	readonly icon?: string
+	readonly icon?: string | undefined
 	/** How many it holds, after the label: "In progress 3". None shows for 0. */
-	readonly count?: number
-	readonly disabled?: boolean
+	readonly count?: number | undefined
+	readonly disabled?: boolean | undefined
 }
 
 const styles = stylex.create({
@@ -138,7 +138,7 @@ export const indicatorPlace = (segments: ReadonlyArray<{ readonly value: string 
 
 export interface SegmentedControlOptions<M> {
 	/** names the control among others in the same view; needed for more than one */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** The picked segment's value, or null for none. The caller keeps it. */
 	readonly value: string | null
 	/** two to eight segments */
@@ -146,21 +146,21 @@ export interface SegmentedControlOptions<M> {
 	/** what a pick asks for: the value to store and pass back as `value` */
 	readonly onChange: (value: string) => M
 	/** the accessible name of the group, such as "View"; leave it out inside a FormField */
-	readonly label?: string
+	readonly label?: string | undefined
 	/** The control's height; `md` by default. */
-	readonly size?: "sm" | "md"
+	readonly size?: "sm" | "md" | undefined
 	/** stretch to the container's width */
-	readonly fullWidth?: boolean
+	readonly fullWidth?: boolean | undefined
 	/** No segment can be picked. */
-	readonly disabled?: boolean
+	readonly disabled?: boolean | undefined
 	/** Shows the pick and stays focusable, but no segment can be picked. */
-	readonly readOnly?: boolean
+	readonly readOnly?: boolean | undefined
 	/** the form field: the picked value submits under `name` */
-	readonly name?: string
+	readonly name?: string | undefined
 	/** a FormField's attributes (with `group: true`): its label names the control */
-	readonly field?: FieldControlAttrs
+	readonly field?: FieldControlAttrs | undefined
 	/** StyleX styles applied after the control’s own. */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 export const SegmentedControl = <M>(h: Html.H<M>, options: SegmentedControlOptions<M>) => {

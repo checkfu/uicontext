@@ -282,7 +282,7 @@ export interface ShownCommand {
 	readonly label: string
 	readonly group: string | null
 	/** the characters of `label` the query matched, to highlight */
-	readonly ranges?: ReadonlyArray<readonly [number, number]>
+	readonly ranges?: ReadonlyArray<readonly [number, number]> | undefined
 }
 
 /** The group recent commands are listed under, above the rest. */

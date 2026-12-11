@@ -38,43 +38,43 @@ export type Scheme = "system" | "light" | "dark"
 
 export interface AppThemeOptions {
 	/** buttons, links, selection, the focus ring and the first chart series */
-	readonly accent?: ColorValue
+	readonly accent?: ColorValue | undefined
 	/** text on the accent; picked for contrast when left out */
-	readonly accentFg?: ColorValue
+	readonly accentFg?: ColorValue | undefined
 	/** the focus ring; the accent when left out */
-	readonly focusRing?: ColorValue
+	readonly focusRing?: ColorValue | undefined
 	/**
 	 * which of light and dark to show: "system" (default) leaves it to the page, which follows the
 	 * device or the person's pick (see `schemeScript` and `ChangeScheme`)
 	 */
-	readonly scheme?: Scheme
+	readonly scheme?: Scheme | undefined
 	/** any other color token: surfaces, text, lines, tones */
-	readonly color?: Partial<Record<Exclude<ColorToken, "accent" | "accentFg" | "focusRing">, ColorValue>>
-	readonly status?: Partial<Record<StatusToken, ColorValue>>
-	readonly priority?: Partial<Record<PriorityToken, ColorValue>>
-	readonly choice?: Partial<Record<ChoiceToken, ColorValue>>
-	readonly font?: Partial<Record<FontToken, string>>
-	readonly signal?: Partial<Record<Tokens<typeof signal>, ColorValue>>
+	readonly color?: Partial<Record<Exclude<ColorToken, "accent" | "accentFg" | "focusRing">, ColorValue>> | undefined
+	readonly status?: Partial<Record<StatusToken, ColorValue>> | undefined
+	readonly priority?: Partial<Record<PriorityToken, ColorValue>> | undefined
+	readonly choice?: Partial<Record<ChoiceToken, ColorValue>> | undefined
+	readonly font?: Partial<Record<FontToken, string>> | undefined
+	readonly signal?: Partial<Record<Tokens<typeof signal>, ColorValue>> | undefined
 	/** font stacks: sans, mono, serif */
-	readonly family?: Group<typeof family>
+	readonly family?: Group<typeof family> | undefined
 	/** a type role's parts: `bodySize`, `controlWeight`, `pageTitleLineHeight`... */
-	readonly typography?: Group<typeof typography>
-	readonly weight?: Group<typeof weight>
+	readonly typography?: Group<typeof typography> | undefined
+	readonly weight?: Group<typeof weight> | undefined
 	/** line height as a multiple of the size, by role: `solid`, `title`, `label`, `body`, `prose` */
-	readonly leading?: Group<typeof leading>
+	readonly leading?: Group<typeof leading> | undefined
 	/** letter-spacing in em, by role: `display`, `title`, `label`, `caps` */
-	readonly tracking?: Group<typeof tracking>
-	readonly space?: Group<typeof space>
-	readonly stroke?: Group<typeof stroke>
-	readonly corner?: Group<typeof corner>
+	readonly tracking?: Group<typeof tracking> | undefined
+	readonly space?: Group<typeof space> | undefined
+	readonly stroke?: Group<typeof stroke> | undefined
+	readonly corner?: Group<typeof corner> | undefined
 	/** heights and widths; control, field, menuRow, navRow and row still reach 44px under a finger */
-	readonly density?: Group<typeof density>
-	readonly icon?: Group<typeof icon>
-	readonly state?: Group<typeof state>
+	readonly density?: Group<typeof density> | undefined
+	readonly icon?: Group<typeof icon> | undefined
+	readonly state?: Group<typeof state> | undefined
 	/** durations and curves; under reduced motion, move, shift, press and pop still drop out */
-	readonly motion?: Group<typeof motion>
+	readonly motion?: Group<typeof motion> | undefined
 	/** lifts as CSS shadows */
-	readonly elevation?: Partial<Record<Tokens<typeof elevation>, ColorValue>>
+	readonly elevation?: Partial<Record<Tokens<typeof elevation>, ColorValue>> | undefined
 }
 
 export interface AppTheme {

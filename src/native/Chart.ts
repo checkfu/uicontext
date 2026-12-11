@@ -54,17 +54,17 @@ export interface ChartOptions<M> {
 	readonly empty?: string | undefined
 	readonly locale?: string | undefined
 	/** the chart's width in points; 320 by default. A screen passes the window's width less its margins */
-	readonly width?: number
+	readonly width?: number | undefined
 	/** the x being read, shown above the plot; the latest by default */
-	readonly active?: ChartX | null
+	readonly active?: ChartX | null | undefined
 	/** makes each x a button that reads it */
-	readonly onSelect?: (x: ChartX) => M
+	readonly onSelect?: ((x: ChartX) => M) | undefined
 	/** makes the legend's series buttons that hide or show them */
-	readonly onToggle?: (id: string, hidden: boolean) => M
+	readonly onToggle?: ((id: string, hidden: boolean) => M) | undefined
 	/** shows Retry when the chart couldn't load */
-	readonly onRetry?: M
+	readonly onRetry?: M | undefined
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 const styles = themed((t) => ({

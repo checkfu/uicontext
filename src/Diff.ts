@@ -370,7 +370,7 @@ export const InlineDiff = <M>(h: Html.H<M>, options: {
 	/** the text after the change */
 	readonly after: string
 	/** what changed, for screen readers; "Changes" by default */
-	readonly label?: string
+	readonly label?: string | undefined
 }) =>
 	h.div
 		.attrs({ role: "group", "aria-label": options.label ?? t(h, "diff.changes"), ...sx(styles.inline) })

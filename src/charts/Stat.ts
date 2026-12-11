@@ -36,7 +36,7 @@ export interface StatOptions {
 	/** shows a placeholder in the value's place */
 	readonly loading?: boolean | undefined
 	readonly locale?: string | undefined
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 // a card too narrow for the trend beside the value

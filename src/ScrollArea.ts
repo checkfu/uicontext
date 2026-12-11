@@ -64,16 +64,16 @@ const styles = stylex.create({
 
 export interface ScrollAreaOptions<M, C extends View.Input<M, unknown>> {
 	/** Names the area among others in the same view; needed for more than one. */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** What the area holds, for screen readers when it takes focus: "Members". */
-	readonly label?: string
+	readonly label?: string | undefined
 	/** Which way it scrolls; `vertical` by default. */
-	readonly orientation?: "vertical" | "horizontal" | "both"
+	readonly orientation?: "vertical" | "horizontal" | "both" | undefined
 	/** Fade the edges where there's more to scroll to; on by default. */
-	readonly fade?: boolean
+	readonly fade?: boolean | undefined
 	readonly children: C
 	/** StyleX styles for the box: its height or max height, a border, a radius. */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 /** A box that scrolls, with a themed scrollbar and faded edges. */

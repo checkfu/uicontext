@@ -139,11 +139,11 @@ export interface RunSummaryOptions<M> {
 	/** what it did, oldest first */
 	readonly receipts: ReadonlyArray<RunReceipt>
 	/** what it's on now, while running: "Using the browser" */
-	readonly current?: string
+	readonly current?: string | undefined
 	/** open: the receipts show. Left out: open while running. */
-	readonly open?: boolean
-	readonly onOpenChange?: (open: boolean) => M
-	readonly style?: Style
+	readonly open?: boolean | undefined
+	readonly onOpenChange?: ((open: boolean) => M) | undefined
+	readonly style?: Style | undefined
 }
 
 export const RunSummary = <M>(h: Html.H<M>, options: RunSummaryOptions<M>) => {

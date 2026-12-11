@@ -30,7 +30,7 @@ export type ContextMenuArea = <B extends PressableElement<any>>(element: B, id?:
 
 export interface ContextMenuOptions<M, R = never> {
 	/** Names the menu among others in the same view; needed for more than one. */
-	readonly key?: string
+	readonly key?: string | undefined
 	readonly state: ContextMenuState
 	readonly onStateChange: (state: ContextMenuState) => M
 	/** The entries, as Menu takes them: usually built for `state.target`. */
@@ -38,7 +38,7 @@ export interface ContextMenuOptions<M, R = never> {
 	/** An action picked, a checkbox toggled or a radio option chosen, with the area it was for. */
 	readonly onSelect: (event: typeof MenuEvents.Type, target: string | null) => M | undefined
 	/** A long press does nothing. */
-	readonly disabled?: boolean
+	readonly disabled?: boolean | undefined
 	/** the sheet's heading: what the actions are for, such as the row's name; none by default */
 	readonly title?: string | undefined
 	/**

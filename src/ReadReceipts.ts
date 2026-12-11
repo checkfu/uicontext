@@ -51,11 +51,11 @@ const receiptIcons: Record<DeliveryStatus, string> = {
 export interface ReceiptOptions<M> extends TimeFormat {
 	readonly status: DeliveryStatus
 	/** when it was read (ISO): "Read 2:41 PM" */
-	readonly at?: string
+	readonly at?: string | undefined
 	/** sends a failed message again */
-	readonly onRetry?: M
+	readonly onRetry?: M | undefined
 	/** on the start side, under someone else's message; the end side by default */
-	readonly start?: boolean
+	readonly start?: boolean | undefined
 }
 
 /**
@@ -86,14 +86,14 @@ export interface SeenByOptions {
 	/** who has read up to here, most recent first */
 	readonly people: ReadonlyArray<{ readonly id: string; readonly name: string; readonly kind?: string }>
 	/** names to spell out before "and 3 others"; two by default */
-	readonly names?: number
+	readonly names?: number | undefined
 	/** faces to show; four by default */
-	readonly faces?: number
+	readonly faces?: number | undefined
 	/** a conversation of two: "Seen", without the name */
-	readonly direct?: boolean
+	readonly direct?: boolean | undefined
 	/** on the start side; the end side by default */
-	readonly start?: boolean
-	readonly locale?: string
+	readonly start?: boolean | undefined
+	readonly locale?: string | undefined
 }
 
 /** "Maya, Tom and 3 others": names spelled out, the rest counted. */

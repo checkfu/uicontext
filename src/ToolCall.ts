@@ -261,9 +261,9 @@ export const ToolCalls = <M>(
 	options: {
 		readonly calls: ReadonlyArray<ToolCall>
 		/** names this list's rows among others in the same view */
-		readonly key?: string
+		readonly key?: string | undefined
 		/** the list's accessible name; "Tool calls" by default */
-		readonly label?: string
+		readonly label?: string | undefined
 	},
 ) => {
 	const { calls } = options

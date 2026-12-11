@@ -21,7 +21,7 @@ export interface MasonryItem {
 	/** height ÷ width of the item's picture: 1.5 for a portrait 2:3 photo, 0 for none */
 	readonly ratio: number
 	/** px under the picture that don't grow with the width: a caption, a footer */
-	readonly extra?: number
+	readonly extra?: number | undefined
 }
 
 /** Where an item goes with `columns` columns: its column, and what's above it there. */
@@ -90,8 +90,8 @@ export interface MasonryOptions<M> {
 	/** Draws an item; it fills its box. */
 	readonly item: (item: MasonryItem, index: number) => View.Content<M>
 	/** 4 by default; fewer for wide cards. */
-	readonly maxColumns?: 1 | 2 | 3 | 4
-	readonly style?: Style
+	readonly maxColumns?: 1 | 2 | 3 | 4 | undefined
+	readonly style?: Style | undefined
 }
 
 /** A wall of items of different heights, packed into columns. */

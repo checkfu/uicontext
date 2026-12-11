@@ -254,14 +254,14 @@ const Marker = <M>(h: Html.H<M>, place: { readonly count?: number | undefined; r
 export interface WorkspaceRailOptions<M> {
 	/** the rail's accessible name */
 	readonly label: string
-	readonly workspaces?: ReadonlyArray<RailWorkspace>
+	readonly workspaces?: ReadonlyArray<RailWorkspace> | undefined
 	/** the workspace you're in */
 	readonly workspace?: string | undefined
 	readonly places: ReadonlyArray<RailPlace>
 	/** the place you're in */
 	readonly current?: string | undefined
 	/** under the places: the reader's avatar, a create button */
-	readonly footer?: View.Input<M>
+	readonly footer?: View.Input<M> | undefined
 }
 
 /** The far-edge rail: workspaces, then the app's places, each with its count or dot. */

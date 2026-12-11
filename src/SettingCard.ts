@@ -29,16 +29,16 @@ export interface SettingCardOptions<M> {
 	readonly key: string
 	readonly title: string
 	/** one line on what it does */
-	readonly description?: string
+	readonly description?: string | undefined
 	readonly control: SettingControl
 	/** asks for a new value: a boolean for a switch, an option's value for a choice */
 	readonly onChange: (value: boolean | string) => M
 	/** how saving the last change went */
-	readonly save?: SettingSave
+	readonly save?: SettingSave | undefined
 	/** why it can't be changed here, such as "Only admins change this"; the control shows its value */
-	readonly locked?: string
+	readonly locked?: string | undefined
 	/** pressing Open settings; left out, there is none */
-	readonly openSettings?: M
+	readonly openSettings?: M | undefined
 }
 
 const styles = stylex.create({

@@ -36,20 +36,20 @@ const { t } = labels(pullRequestOverviewLabels)
 //     issues, onLinkIssue: (key) => Msg.PickedIssue({ key }), onWriteIssue: Msg.ClickedWriteIssue(), onUnlinkIssue: Msg.ClickedUnlink() })
 
 export interface PullRequestOverviewOptions<M> {
-	readonly key?: string
+	readonly key?: string | undefined
 	readonly pullRequest: PullRequestOverviewData
 	/** the title's heading level; 2 by default */
-	readonly headingLevel?: 1 | 2 | 3
+	readonly headingLevel?: 1 | 2 | 3 | undefined
 	/** buttons at the title's end: Edit, a link to the code host */
-	readonly actions?: View.Input<M>
+	readonly actions?: View.Input<M> | undefined
 	/** with no linked issue: link the one picked from `issues` */
-	readonly onLinkIssue?: (key: string) => M
+	readonly onLinkIssue?: ((key: string) => M) | undefined
 	/** the issues Link issue offers, in a menu that searches them */
-	readonly issues?: ReadonlyArray<LinkedIssue>
+	readonly issues?: ReadonlyArray<LinkedIssue> | undefined
 	/** with no linked issue: have one written from the change */
-	readonly onWriteIssue?: M
+	readonly onWriteIssue?: M | undefined
 	/** take the linked issue off */
-	readonly onUnlinkIssue?: M
+	readonly onUnlinkIssue?: M | undefined
 }
 
 const styles = stylex.create({

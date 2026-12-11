@@ -24,16 +24,16 @@ export interface SimilarItem {
 	readonly href: string
 	/** 0 to 1 */
 	readonly score: number
-	readonly closed?: boolean
+	readonly closed?: boolean | undefined
 }
 
 export interface SimilarListOptions<M> {
 	readonly items: ReadonlyArray<SimilarItem>
 	/** "Similar issues" by default */
-	readonly heading?: string
+	readonly heading?: string | undefined
 	/** the heading's level, 3 by default */
-	readonly headingLevel?: 2 | 3 | 4
-	readonly onMark?: (id: string) => M
+	readonly headingLevel?: 2 | 3 | 4 | undefined
+	readonly onMark?: ((id: string) => M) | undefined
 }
 
 const styles = stylex.create({

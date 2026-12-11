@@ -19,7 +19,7 @@ const { t } = labels(usageLabels)
 //   UsageMeter(h, { label: "Monthly spend", used: 12.4, limit: 20, unit: "USD", currency: "USD", period: "this month" })
 
 export interface UsageMeterOptions extends UsageNumbers {
-	readonly key?: string
+	readonly key?: string | undefined
 	/** what is counted: "Tasks", "Monthly spend" */
 	readonly label: string
 	/** whose usage, when there are several: "#design", "Workspace" */
@@ -28,7 +28,7 @@ export interface UsageMeterOptions extends UsageNumbers {
 	readonly resets?: string | undefined
 	/** what happens at the limit: "New runs pause until the 1st. Running work finishes." */
 	readonly atLimit?: string | undefined
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 const styles = themed((t) => ({

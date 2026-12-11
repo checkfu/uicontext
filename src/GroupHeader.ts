@@ -83,24 +83,24 @@ const Chevron = <M>(h: Html.H<M>) =>
 export interface GroupHeaderOptions<M> {
 	readonly title: string
 	/** How many rows the group holds, shown after the title. */
-	readonly count?: number
+	readonly count?: number | undefined
 	/** Colors the title: `danger` for overdue, `accent` for what needs you. */
-	readonly tone?: "danger" | "accent"
+	readonly tone?: "danger" | "accent" | undefined
 	/** Sticks to the top of its scrolling list while its rows pass under it. */
-	readonly sticky?: boolean
+	readonly sticky?: boolean | undefined
 	/** The heading level, so the groups show in a screen reader's list of headings. 3 by default. */
-	readonly headingLevel?: 2 | 3 | 4
+	readonly headingLevel?: 2 | 3 | 4 | undefined
 	/** @deprecated Use `headingLevel`. */
-	readonly level?: 2 | 3 | 4
+	readonly level?: 2 | 3 | 4 | undefined
 	/** Whether the group is open; with `onToggle`, the header folds it. */
-	readonly open?: boolean
-	readonly onToggle?: M
+	readonly open?: boolean | undefined
+	readonly onToggle?: M | undefined
 	/** The id of the element holding the group's rows, which the toggle opens and closes. */
-	readonly controls?: string
+	readonly controls?: string | undefined
 	/** Things at the end: an "Add" button, a menu. */
-	readonly end?: View.Content<M>
-	readonly locale?: string
-	readonly style?: Style
+	readonly end?: View.Content<M> | undefined
+	readonly locale?: string | undefined
+	readonly style?: Style | undefined
 }
 
 const headings = { 2: "h2", 3: "h3", 4: "h4" } as const

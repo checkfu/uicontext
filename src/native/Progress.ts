@@ -18,27 +18,27 @@ export type ProgressTone = "accent" | "success" | "warning" | "danger" | "info"
 
 export interface ProgressOptions {
 	/** names the bar among others in the same view; needed for more than one */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** How far along, from `min` to `max`, or `null` while the amount is unknown. */
 	readonly value: number | null
 	/** `0` by default. */
-	readonly min?: number
+	readonly min?: number | undefined
 	/** `100` by default. */
-	readonly max?: number
+	readonly max?: number | undefined
 	/** What's in progress: "Uploading 3 of 5 files". Shown above the bar, and its name. */
 	readonly label: string
 	/** Hide the label but keep it as the bar's name, for a bar whose meaning is plain from where it sits. */
-	readonly hideLabel?: boolean
+	readonly hideLabel?: boolean | undefined
 	/** The value as words, when a percentage isn't the clearest: "8 of 10 GB". */
-	readonly valueText?: string
+	readonly valueText?: string | undefined
 	/** Show the value beside the label; true by default. */
-	readonly showValue?: boolean
+	readonly showValue?: boolean | undefined
 	/** The bar's thickness; `md` by default. */
-	readonly size?: "sm" | "md" | "lg"
+	readonly size?: "sm" | "md" | "lg" | undefined
 	/** Its color, by what it means; `accent` by default. Use `danger` for a quota nearly used up. */
-	readonly tone?: ProgressTone
+	readonly tone?: ProgressTone | undefined
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 const styles = themed((t) => ({
@@ -123,12 +123,12 @@ export const arcPath = (box: number, stroke: number, share: number): string => {
 
 export interface ProgressCircleOptions extends Omit<ProgressOptions, "size" | "hideLabel"> {
 	/** `sm` (20pt) sits in a row of text, `md` (40pt) in a card, `lg` (64pt) leads a panel; `md` by default. */
-	readonly size?: "sm" | "md" | "lg"
+	readonly size?: "sm" | "md" | "lg" | undefined
 	/**
 	 * Show the label and the value beside the ring; true by default. Without it the label still names
 	 * the ring for a screen reader.
 	 */
-	readonly showLabel?: boolean
+	readonly showLabel?: boolean | undefined
 }
 
 /** A ring that fills clockwise toward `max`, or breathes while the amount is unknown. */

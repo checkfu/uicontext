@@ -107,29 +107,29 @@ export interface AccordionItemData {
 	/** The heading: the question, the group's name. */
 	readonly title: string
 	/** A short note at the end of the heading: a count, a status, "Optional". */
-	readonly meta?: string
+	readonly meta?: string | undefined
 	/** Can't be opened or closed. */
-	readonly disabled?: boolean
+	readonly disabled?: boolean | undefined
 }
 
 export interface AccordionOptions<M, I extends AccordionItemData> {
 	/** Names the accordion among others in the same view; needed for more than one. */
-	readonly key?: string
+	readonly key?: string | undefined
 	readonly items: ReadonlyArray<I>
 	/** The values of the open items. The caller keeps them and stores what `onOpenChange` asks for. */
 	readonly open: ReadonlyArray<string>
 	/** Several items open at once; one at a time by default, so opening one closes the others. */
-	readonly multiple?: boolean
+	readonly multiple?: boolean | undefined
 	/** The values to keep: store them and pass them back as `open`. */
 	readonly onOpenChange: (open: ReadonlyArray<string>) => M
 	/** What an open item shows. */
 	readonly panel: (item: I) => View.Content<M>
 	/** The heading level for the titles, to fit the page's outline; 3 by default. */
-	readonly headingLevel?: 2 | 3 | 4 | 5 | 6
+	readonly headingLevel?: 2 | 3 | 4 | 5 | 6 | undefined
 	/** A bordered box around the items; bare rows with dividers by default. */
-	readonly boxed?: boolean
+	readonly boxed?: boolean | undefined
 	/** StyleX styles applied after the accordion's own. */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 export const Accordion = <M, I extends AccordionItemData>(h: Html.H<M>, options: AccordionOptions<M, I>) => {
@@ -162,17 +162,17 @@ export const Accordion = <M, I extends AccordionItemData>(h: Html.H<M>, options:
 
 export interface DisclosureOptions<M, C extends View.Input<M, unknown>> {
 	/** Names the disclosure among others in the same view; needed for more than one. */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** The button's words: "Advanced options", "Show 3 earlier steps". */
 	readonly title: string
 	/** Whether it's open. The caller keeps it and stores what `onOpenChange` asks for. */
 	readonly open: boolean
 	readonly onOpenChange: (open: boolean) => M
-	readonly disabled?: boolean
+	readonly disabled?: boolean | undefined
 	/** What it shows when open. */
 	readonly children: C
 	/** StyleX styles applied after the disclosure's own. */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 /** One section behind a small button, for detail most people skip. */

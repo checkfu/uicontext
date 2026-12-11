@@ -73,8 +73,8 @@ export const menuRows = <M>(h: Native.H<M>, entries: ReadonlyArray<MenuEntry | F
 		readonly disabled?: boolean | undefined
 		readonly checked?: boolean | undefined
 		readonly glyph?: Glyph | undefined
-		readonly danger?: boolean
-		readonly submenu?: boolean
+		readonly danger?: boolean | undefined
+		readonly submenu?: boolean | undefined
 		readonly onPress: M | undefined
 	}) =>
 		// a disabled row has no handler and no feedback; its state says disabled itself, since Pressable's

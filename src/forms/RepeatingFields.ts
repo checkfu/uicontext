@@ -321,28 +321,28 @@ export interface RepeatingFieldsOptions<M, R extends { readonly id: string }, C 
 	/** names the group: "Teammates", "Line items" */
 	readonly legend: string
 	/** a sentence under the legend */
-	readonly description?: string
+	readonly description?: string | undefined
 	readonly rows: ReadonlyArray<R>
 	/** what one row is, for Add and for what's read out: "teammate", "line item" */
 	readonly noun: string
 	/** fewer rows than this can't be removed down to; 0 by default */
-	readonly min?: number
+	readonly min?: number | undefined
 	/** no more rows can be added past this */
-	readonly max?: number
+	readonly max?: number | undefined
 	/** the column widths of a row's fields in a wide group, as a grid template */
 	readonly columns: string
 	/** the field labels, once as column headings in a wide group */
-	readonly headings?: ReadonlyArray<string>
+	readonly headings?: ReadonlyArray<string> | undefined
 	/** a row's fields, in the order of `columns` */
 	readonly row: (row: R, index: number) => C
 	readonly onAdd: M
 	readonly onRemove: (id: string) => M
 	/** report a move: reordering shows only with it */
-	readonly onMove?: (id: string, to: number) => M
+	readonly onMove?: ((id: string, to: number) => M) | undefined
 	/** after the rows, beside Add: totals, or a note */
-	readonly footer?: View.Content<M>
-	readonly disabled?: boolean
-	readonly style?: Style
+	readonly footer?: View.Content<M> | undefined
+	readonly disabled?: boolean | undefined
+	readonly style?: Style | undefined
 }
 
 export const RepeatingFields = <M, R extends { readonly id: string }, C extends View.Input<M, unknown>>(

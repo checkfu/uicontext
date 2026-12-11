@@ -53,16 +53,16 @@ export interface KeyHintsOptions {
 	/** The hints, in order. */
 	readonly hints: ReadonlyArray<KeyHint>
 	/** Names the list for a screen reader; "Keyboard shortcuts" by default. */
-	readonly label?: string
+	readonly label?: string | undefined
 	/** `bar` draws a line above, for the foot of a dialog or a panel. */
-	readonly variant?: "plain" | "bar"
+	readonly variant?: "plain" | "bar" | undefined
 	/** Which end of the row the hints sit at; `start` by default. */
-	readonly align?: "start" | "end"
+	readonly align?: "start" | "end" | undefined
 	/** Keeps the strip on touch screens too, for a tablet with a keyboard. */
-	readonly touch?: boolean
+	readonly touch?: boolean | undefined
 	/** ⌘ on a Mac, Ctrl elsewhere; true by default. */
-	readonly mac?: boolean
-	readonly style?: Style
+	readonly mac?: boolean | undefined
+	readonly style?: Style | undefined
 }
 
 const alternatives = (keys: KeyHint["keys"]): ReadonlyArray<string> => (typeof keys === "string" ? [keys] : keys)

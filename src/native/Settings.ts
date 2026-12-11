@@ -23,13 +23,13 @@ export interface SettingsBodyOptions<M, R = never> {
 	/** the screen's title: "Notifications" */
 	readonly title: string
 	/** the app's bar already shows the title: the body leaves it out and keeps it as its name for screen readers */
-	readonly titleInBar?: boolean
+	readonly titleInBar?: boolean | undefined
 	/** a sentence under the title about what the screen sets */
-	readonly lead?: string
+	readonly lead?: string | undefined
 	/** a wider column on a tablet; a phone is narrower than either */
-	readonly wide?: boolean
+	readonly wide?: boolean | undefined
 	/** 2 when it's part of a screen with its own title: no scroll of its own, and its sections' headings follow one level down */
-	readonly headingLevel?: 1 | 2
+	readonly headingLevel?: 1 | 2 | undefined
 	/** the screen's sections */
 	readonly children: Native.NoTextInput<M, R>
 	/** a first screen's page (LargeTitle.ts): its large title heads the scroll and scrolls away */
@@ -40,13 +40,13 @@ export interface SettingsSectionOptions<M, R = never> {
 	/** the section's heading, which also names it for screen readers */
 	readonly title: string
 	/** a sentence under the heading */
-	readonly description?: string
+	readonly description?: string | undefined
 	/** content beside the heading, such as a button */
-	readonly aside?: Native.NoTextInput<M, R>
+	readonly aside?: Native.NoTextInput<M, R> | undefined
 	/** the frame around the children: `plain` by default; `false` leaves them unframed */
-	readonly card?: "plain" | "padded" | "flush" | false
+	readonly card?: "plain" | "padded" | "flush" | false | undefined
 	/** 3 in a page block that's part of another screen; 2 by default */
-	readonly headingLevel?: 2 | 3
+	readonly headingLevel?: 2 | 3 | undefined
 	/** the section's rows or fields */
 	readonly children: Native.NoTextInput<M, R>
 }
@@ -54,13 +54,13 @@ export interface SettingsSectionOptions<M, R = never> {
 export interface SettingsSaveBarOptions<M> {
 	readonly state: SettingsSaveState
 	/** how many settings changed, to say so: "3 unsaved changes" */
-	readonly changes?: number
+	readonly changes?: number | undefined
 	/** why the save was refused, with what to do: "The name is taken. Choose another." */
-	readonly error?: string
+	readonly error?: string | undefined
 	readonly onSave: M
 	readonly onDiscard: M
 	/** "Save changes" by default */
-	readonly saveLabel?: string
+	readonly saveLabel?: string | undefined
 }
 
 const styles = themed((t) => ({

@@ -25,17 +25,17 @@ const { t } = labels(reviewQueueLabels)
 //     onOpen: (id) => Msg.Opened({ id }), folded: model.folded, onFold: (stage) => Msg.Folded({ stage }) })
 
 export interface ReviewQueueOptions<M> {
-	readonly key?: string
+	readonly key?: string | undefined
 	readonly items: ReadonlyArray<QueueItem>
 	readonly me: string
 	readonly view: QueueView
 	readonly onView: (view: QueueView) => M
-	readonly selected?: string | null
+	readonly selected?: string | null | undefined
 	readonly onOpen: (id: string) => M
-	readonly folded?: ReadonlyArray<QueueStage>
-	readonly onFold?: (stage: QueueStage) => M
+	readonly folded?: ReadonlyArray<QueueStage> | undefined
+	readonly onFold?: ((stage: QueueStage) => M) | undefined
 	readonly now: string
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 const styles = themed((t) => ({

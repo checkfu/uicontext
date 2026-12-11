@@ -43,11 +43,11 @@ export class Uploads extends Context.Service<Uploads, {
 
 export interface UploadsOptions {
 	/** how many files go at once; 3 by default */
-	readonly concurrency?: number
+	readonly concurrency?: number | undefined
 	/** files already on the list when the page opens: earlier uploads, or a failed one to retry */
-	readonly initial?: ReadonlyArray<UploadItem>
+	readonly initial?: ReadonlyArray<UploadItem> | undefined
 	/** the prefix of the ids new files get; "upload" by default */
-	readonly idPrefix?: string
+	readonly idPrefix?: string | undefined
 }
 
 /** The upload service over `transport`, with Pause offered when the transport can resume. */
@@ -209,10 +209,10 @@ export const uploadsLayer = (transport: Transport, options: UploadsOptions = {})
  * through. Resumable, so the queue offers Pause.
  */
 export const simulatedTransport = (options: {
-	readonly bytesPerSecond?: number
+	readonly bytesPerSecond?: number | undefined
 	readonly fail?: (file: File, attempt: number) => { readonly at: number; readonly reason: string } | undefined
 	/** how often progress arrives; 120 ms by default */
-	readonly tick?: Duration.Input
+	readonly tick?: Duration.Input | undefined
 } = {}): Transport => {
 	const failures = new WeakMap<File, number>()
 	const tick = Duration.toMillis(options.tick ?? "120 millis")
@@ -242,10 +242,10 @@ export const simulatedTransport = (options: {
  */
 export const xhrTransport = (options: {
 	readonly url: string
-	readonly field?: string
-	readonly method?: "POST" | "PUT"
-	readonly headers?: Readonly<Record<string, string>>
-	readonly reasonOf?: (status: number, body: string) => string
+	readonly field?: string | undefined
+	readonly method?: "POST" | "PUT" | undefined
+	readonly headers?: Readonly<Record<string, string>> | undefined
+	readonly reasonOf?: ((status: number, body: string) => string) | undefined
 }): Transport => ({
 	resumable: false,
 	send: (file) =>

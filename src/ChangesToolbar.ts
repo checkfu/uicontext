@@ -21,15 +21,15 @@ const { t } = labels(changesToolbarLabels)
 //     onView: (view) => Msg.PickedView({ view }), end: [splitToggle] })
 
 export interface ChangesToolbarOptions<M> {
-	readonly key?: string
+	readonly key?: string | undefined
 	readonly view: ChangesView
 	readonly files: number
 	readonly commits: number
-	readonly additions?: number
-	readonly deletions?: number
+	readonly additions?: number | undefined
+	readonly deletions?: number | undefined
 	readonly onView: (view: ChangesView) => M
 	/** the app's controls at the bar's end */
-	readonly end?: View.Input<M>
+	readonly end?: View.Input<M> | undefined
 }
 
 const styles = stylex.create({

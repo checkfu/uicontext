@@ -97,7 +97,7 @@ export const ProgressRing = <M>(h: Html.H<M>, options: {
 	readonly size?: number | undefined
 	readonly color?: ChartColor | undefined
 	readonly locale?: string | undefined
-	readonly style?: Style
+	readonly style?: Style | undefined
 }) => {
 	const size = options.size ?? 96
 	const datum: RingDatum = { id: "ring", label: options.label, value: options.value, max: options.max, color: options.color }
@@ -127,7 +127,7 @@ export const RadialChart = <M>(h: Html.H<M>, options: {
 	/** pixels; 140 by default */
 	readonly size?: number | undefined
 	readonly locale?: string | undefined
-	readonly style?: Style
+	readonly style?: Style | undefined
 }) => {
 	const size = options.size ?? 140
 	const rings = options.rings.slice(0, 5)

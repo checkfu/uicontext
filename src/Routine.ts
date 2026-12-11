@@ -696,7 +696,7 @@ export const RoutineList = <M, C extends View.Children<M>>(
 		/** `loading` shows a placeholder while the routines load */
 		readonly status: "loading" | "ready"
 		/** what the list is of, for screen readers; `Routines` by default */
-		readonly label?: string
+		readonly label?: string | undefined
 		/** "No routines yet", "Ask the agent to do something on a schedule" */
 		readonly empty: { readonly title: string; readonly hint?: string }
 		/** the routine cards */

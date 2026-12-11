@@ -71,7 +71,7 @@ export type HoverCardLink = <B extends View.PartTarget<"a">>(builder: B, id: str
 
 export interface HoverCardOptions<M, C extends View.Content<M>> {
 	/** Names the card among others in the same view; needed for more than one. */
-	readonly key?: string
+	readonly key?: string | undefined
 	readonly state: HoverCardState
 	readonly onStateChange: (state: HoverCardState) => M
 	/** What the card shows for the link with this id. */
@@ -79,11 +79,11 @@ export interface HoverCardOptions<M, C extends View.Content<M>> {
 	/** Draws the page; `link(h.a.attr("href", …), id)` marks a link that opens the card. */
 	readonly view: (link: HoverCardLink) => C
 	/** Where the card sits; below the link by default. */
-	readonly side?: "top" | "bottom"
+	readonly side?: "top" | "bottom" | undefined
 	/** Milliseconds the pointer rests before it opens; 600 by default. */
-	readonly delay?: number
+	readonly delay?: number | undefined
 	/** StyleX styles for the card, after its own: a wider one for a pull request. */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 /** A card that previews what links lead to. */

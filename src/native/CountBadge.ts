@@ -13,26 +13,26 @@ import { type Theme, themed, themeOf } from "./Theme.ts"
 
 export interface CountBadgeOptions {
 	/** How many. Nothing is drawn at 0, unless `showZero`. */
-	readonly count?: number
+	readonly count?: number | undefined
 	/** What it counts, singular: "unread message". The plural adds an s; give `nouns` otherwise. */
-	readonly noun?: string
+	readonly noun?: string | undefined
 	/** The plural when it isn't the noun and an s: "replies". */
-	readonly nouns?: string
+	readonly nouns?: string | undefined
 	/** Above this it reads "99+". 99 by default. */
-	readonly max?: number
+	readonly max?: number | undefined
 	/** A dot instead of a number. */
-	readonly dot?: boolean
+	readonly dot?: boolean | undefined
 	/** What the dot means, for a screen reader: "New activity". */
-	readonly label?: string
+	readonly label?: string | undefined
 	/**
 	 * `accent` (the default) for what needs you, `danger` for what's wrong, `quiet` for a plain tally,
 	 * `alert` for what's unread on a tab or an app's icon: the system's red.
 	 */
-	readonly tone?: "accent" | "danger" | "quiet" | "alert"
-	readonly showZero?: boolean
-	readonly locale?: string
+	readonly tone?: "accent" | "danger" | "quiet" | "alert" | undefined
+	readonly showZero?: boolean | undefined
+	readonly locale?: string | undefined
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 const styles = themed((t) => ({

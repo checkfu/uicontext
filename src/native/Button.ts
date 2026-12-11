@@ -13,27 +13,27 @@ export interface ButtonOptions<M> {
 	/** what it says; for an icon-only button, its accessible name */
 	readonly label: string
 	/** the message a press sends; none leaves it inert */
-	readonly onPress?: M
+	readonly onPress?: M | undefined
 	/** Height, padding and text size; `md` by default. */
-	readonly size?: Size
+	readonly size?: Size | undefined
 	/** What it means, or `primary` for the main action; `neutral` by default. */
-	readonly tone?: Tone | "primary"
+	readonly tone?: Tone | "primary" | undefined
 	/** How loud it is: filled, tinted, outlined or bare. A neutral button is outlined and any other tone is solid by default. */
-	readonly emphasis?: Emphasis
+	readonly emphasis?: Emphasis | undefined
 	/** A square button with only `icon` in it; `label` names it. */
-	readonly iconOnly?: boolean
+	readonly iconOnly?: boolean | undefined
 	/** drawn before the label, or alone in an icon-only button */
-	readonly icon?: Native.ViewElement<M, never, Native.ViewEvents, string> | Native.TextElement<M, never, Native.TextEvents, string>
+	readonly icon?: Native.ViewElement<M, never, Native.ViewEvents, string> | Native.TextElement<M, never, Native.TextEvents, string> | undefined
 	/** can't be pressed, and reads as unavailable */
-	readonly disabled?: boolean
+	readonly disabled?: boolean | undefined
 	/** Working: shows `busyLabel` in place of `label` and can't be pressed again. */
-	readonly busy?: boolean
+	readonly busy?: boolean | undefined
 	/** What it says while busy, such as "Saving…". The button keeps the wider label's width, so it doesn't jump. */
-	readonly busyLabel?: string
+	readonly busyLabel?: string | undefined
 	/** what a screen reader says when the label alone needs its row, such as "Add Tally" for a row's Add */
-	readonly accessibilityLabel?: string
+	readonly accessibilityLabel?: string | undefined
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 interface ToneColors {

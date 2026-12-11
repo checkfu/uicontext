@@ -31,20 +31,20 @@ const { t } = labels(pullRequestOverviewLabels)
 //   PullRequestOverview(h, { pullRequest, issues, onLinkIssue: (key) => Msg.PickedIssue({ key }), onWriteIssue: Msg.PressedWriteIssue() })
 
 export interface PullRequestOverviewOptions<M, R = never> {
-	readonly key?: string
+	readonly key?: string | undefined
 	readonly pullRequest: PullRequestOverviewData
 	/** 1 draws the title at a screen title's size; 2 by default */
-	readonly headingLevel?: 1 | 2 | 3
+	readonly headingLevel?: 1 | 2 | 3 | undefined
 	/** buttons at the title's end */
-	readonly actions?: Native.NoTextInput<M, R>
-	readonly onLinkIssue?: (key: string) => M
+	readonly actions?: Native.NoTextInput<M, R> | undefined
+	readonly onLinkIssue?: ((key: string) => M) | undefined
 	/** the issues Link issue offers, in a menu that searches them */
-	readonly issues?: ReadonlyArray<LinkedIssue>
-	readonly onWriteIssue?: M
-	readonly onUnlinkIssue?: M
+	readonly issues?: ReadonlyArray<LinkedIssue> | undefined
+	readonly onWriteIssue?: M | undefined
+	readonly onUnlinkIssue?: M | undefined
 	/** opens a link: the pull request on its host, or the linked issue; without it they're plain text */
-	readonly onOpenLink?: (url: string) => M
-	readonly testID?: string
+	readonly onOpenLink?: ((url: string) => M) | undefined
+	readonly testID?: string | undefined
 }
 
 const styles = themed((t) => ({

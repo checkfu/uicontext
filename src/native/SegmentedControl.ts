@@ -18,10 +18,10 @@ export interface Segment {
 	readonly value: string
 	readonly label: string
 	/** a short glyph before the label, such as "☰"; hidden from screen readers */
-	readonly icon?: string
+	readonly icon?: string | undefined
 	/** How many it holds, after the label: "In progress 3". None shows for 0. */
-	readonly count?: number
-	readonly disabled?: boolean
+	readonly count?: number | undefined
+	readonly disabled?: boolean | undefined
 }
 
 /** The most segments a control lays out. */
@@ -29,7 +29,7 @@ export const MAX_SEGMENTS = 8
 
 export interface SegmentedControlOptions<M> {
 	/** names the control among others in the same view; needed for more than one */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** The picked segment's value, or null for none. The caller keeps it. */
 	readonly value: string | null
 	/** two to eight segments */
@@ -37,17 +37,17 @@ export interface SegmentedControlOptions<M> {
 	/** what a pick asks for: the value to store and pass back as `value` */
 	readonly onChange: (value: string) => M
 	/** the accessible name of the group, such as "View" */
-	readonly label?: string
+	readonly label?: string | undefined
 	/** The control's height; `md` by default. Both are a full touch target on a phone. */
-	readonly size?: "sm" | "md"
+	readonly size?: "sm" | "md" | undefined
 	/** stretch to the container's width, up to a readable line's */
-	readonly fullWidth?: boolean
+	readonly fullWidth?: boolean | undefined
 	/** No segment can be picked. */
-	readonly disabled?: boolean
+	readonly disabled?: boolean | undefined
 	/** Shows the pick, but no segment can be picked. */
-	readonly readOnly?: boolean
+	readonly readOnly?: boolean | undefined
 	/** names it for tests: `Locator.testId(...)`; each segment is `<testID>-<value>` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 // segments share one row's width: past this text size their words would be cut short

@@ -23,13 +23,13 @@ export interface ViewingNowOptions {
 	/** everyone else on the page; leave the reader out */
 	readonly viewers: ReadonlyArray<Viewer>
 	/** names to spell out before "and 3 others"; two by default */
-	readonly names?: number
+	readonly names?: number | undefined
 	/** faces to show; three by default */
-	readonly faces?: number
+	readonly faces?: number | undefined
 	/** false shows only the faces; the words become their label */
-	readonly words?: boolean
-	readonly locale?: string
-	readonly style?: Style
+	readonly words?: boolean | undefined
+	readonly locale?: string | undefined
+	readonly style?: Style | undefined
 }
 
 const styles = stylex.create({

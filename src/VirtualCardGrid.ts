@@ -43,7 +43,7 @@ const styles = stylex.create({
 
 export interface VirtualCardGridOptions<M> {
 	/** Names the instance among others in the same view; needed for more than one. */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** What the cards are: "Photos". */
 	readonly label: string
 	readonly count: number
@@ -53,16 +53,16 @@ export interface VirtualCardGridOptions<M> {
 	/** Draws the card at an index. */
 	readonly item: (index: number) => View.Content<M>
 	/** The narrowest a column gets, in pixels; 200 by default. */
-	readonly minWidth?: number
+	readonly minWidth?: number | undefined
 	/** A row's height, card and gap together, in pixels; 240 by default. */
-	readonly rowHeight?: number
+	readonly rowHeight?: number | undefined
 	/** The scrolling box's height; "480px" by default. */
-	readonly height?: string
+	readonly height?: string | undefined
 	/** The width to lay out for before the first measure; 960 by default. */
-	readonly fallbackWidth?: number
+	readonly fallbackWidth?: number | undefined
 	/** Scrolls to the row holding this card. */
-	readonly scrollToIndex?: number
-	readonly style?: Style
+	readonly scrollToIndex?: number | undefined
+	readonly style?: Style | undefined
 }
 
 /** A scrolling grid of many cards that draws only the ones in view. */

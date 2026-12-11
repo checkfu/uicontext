@@ -419,7 +419,7 @@ export const WorkspaceList = /* @__PURE__ */ Html.component({
 })
 
 export interface WorkspaceDisplayMenuOptions<M> {
-	readonly key?: string
+	readonly key?: string | undefined
 	readonly display: WorkspaceDisplay
 	readonly onChange: (display: WorkspaceDisplay) => M
 }

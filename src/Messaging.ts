@@ -79,18 +79,18 @@ export { splitMentions } from "./Mention.ts"
 
 export interface BubbleOptions<M, C extends View.Input<M, unknown>> {
 	/** the reader's own message: on the end side */
-	readonly mine?: boolean
+	readonly mine?: boolean | undefined
 	/** how your own bubbles look: ink (dark on light) or a soft tint; ink by default */
-	readonly tone?: "ink" | "tint"
+	readonly tone?: "ink" | "tint" | undefined
 	/** plain text, line breaks kept, with `mentions` picked out */
-	readonly text?: string
+	readonly text?: string | undefined
 	/** agents' names to pick out when the text says "@Name" */
-	readonly mentions?: ReadonlyArray<string>
+	readonly mentions?: ReadonlyArray<string> | undefined
 	/** rich content instead of `text`: a reply's Markdown */
-	readonly children?: C
+	readonly children?: C | undefined
 	/** take the full width the group allows: a bubble holding a card */
-	readonly wide?: boolean
-	readonly style?: Style
+	readonly wide?: boolean | undefined
+	readonly style?: Style | undefined
 }
 
 /** One message as a bubble. */
@@ -115,11 +115,11 @@ export interface ThreadEventOptions<M> {
 	/** what happened, as a short phrase: "Created routine", "Asked", "Handed to" */
 	readonly text: string
 	/** what it happened to: a routine's name, an agent's name */
-	readonly subject?: string
-	readonly icon?: ThreadEventIcon
+	readonly subject?: string | undefined
+	readonly icon?: ThreadEventIcon | undefined
 	/** opens the subject: the routine, the other agent's conversation */
-	readonly href?: string
-	readonly onSelect?: M
+	readonly href?: string | undefined
+	readonly onSelect?: M | undefined
 }
 
 /** A quiet line in the conversation for something that happened, not something said. */

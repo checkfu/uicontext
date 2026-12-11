@@ -389,7 +389,7 @@ export interface ProfileCardOptions<M> {
 	readonly message?: string | undefined
 	/** binds the Call button's press; no button without it */
 	readonly call?: ((button: ButtonBuilder<M>) => ButtonBuilder<M>) | undefined
-	readonly extra?: View.Input<M>
+	readonly extra?: View.Input<M> | undefined
 }
 
 /** A person's card: face, presence, title, status, local time, and Message and Call. */

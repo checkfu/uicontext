@@ -97,24 +97,24 @@ export interface ThumbnailTileOptions<M> {
 	/** The file's or item's name: "Quarterly report.pdf". */
 	readonly name: string
 	/** A quieter line under the name: "2.4 MB · Edited 2h ago". */
-	readonly meta?: string
+	readonly meta?: string | undefined
 	/** Its picture. Leave `alt` empty when the name says it all. */
-	readonly image?: { readonly src: string; readonly alt?: string }
+	readonly image?: { readonly src: string; readonly alt?: string } | undefined
 	/** The word shown when there's no picture; the name's extension by default ("PDF"). */
-	readonly type?: string
+	readonly type?: string | undefined
 	/** The picture's shape, as CSS writes it; "4 / 3" by default. */
-	readonly ratio?: string
+	readonly ratio?: string | undefined
 	/** `cover` (the default) fills the frame; `contain` shows the whole picture, for logos and designs. */
-	readonly fit?: "cover" | "contain"
+	readonly fit?: "cover" | "contain" | undefined
 	/** Makes the tile a link. */
-	readonly href?: string
+	readonly href?: string | undefined
 	/** Makes the tile a button. */
-	readonly onPress?: M
+	readonly onPress?: M | undefined
 	/** Chosen, as in a picker: a ring and a check. Pressing a tile with `onPress` toggles it. */
-	readonly selected?: boolean
+	readonly selected?: boolean | undefined
 	/** A small control in the top corner, such as a More menu's button. It sits outside the tile's own target. */
-	readonly action?: View.Content<M>
-	readonly style?: Style
+	readonly action?: View.Content<M> | undefined
+	readonly style?: Style | undefined
 }
 
 /** "Quarterly-report-final", ".pdf": a name split so its end stays when the start is cut. */

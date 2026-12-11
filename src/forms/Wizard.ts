@@ -121,7 +121,7 @@ export interface FormWizardOptions<M, C extends View.Input<M, unknown>> {
 	readonly steps: ReadonlyArray<Step>
 	readonly at: WizardState
 	/** a sentence under the step's title */
-	readonly lead?: string
+	readonly lead?: string | undefined
 	/** the current step's fields */
 	readonly children: C
 	/** go back to a step already done */
@@ -130,16 +130,16 @@ export interface FormWizardOptions<M, C extends View.Input<M, unknown>> {
 	readonly onSubmit: M
 	readonly onBack: M
 	/** shows Skip on an optional step */
-	readonly onSkip?: M
+	readonly onSkip?: M | undefined
 	/** "Continue" by default */
-	readonly nextLabel?: string
+	readonly nextLabel?: string | undefined
 	/** a submit is in flight: Next waits */
-	readonly busy?: boolean
+	readonly busy?: boolean | undefined
 	/** where saved progress stands: "Progress saved" */
-	readonly saved?: string
+	readonly saved?: string | undefined
 	/** steps with an error to fix, as the Stepper marks them */
-	readonly errors?: ReadonlyArray<string>
-	readonly style?: Style
+	readonly errors?: ReadonlyArray<string> | undefined
+	readonly style?: Style | undefined
 }
 
 export const FormWizard = <M, C extends View.Input<M, unknown>>(h: Html.H<M>, options: FormWizardOptions<M, C>) => {
@@ -188,7 +188,7 @@ export interface ReviewGroup<M> {
 	readonly step: Step
 	readonly rows: ReadonlyArray<{ readonly label: string; readonly value: string }>
 	readonly onEdit: M
-	readonly skipped?: boolean
+	readonly skipped?: boolean | undefined
 }
 
 /** The last step: every step's answers, each with Edit to go back to it. */

@@ -30,18 +30,18 @@ const { t } = labels(reviewQueueLabels)
 //     folded: model.folded, onFold: (stage) => Msg.Folded({ stage }) })
 
 export interface ReviewQueueOptions<M> {
-	readonly key?: string
+	readonly key?: string | undefined
 	readonly items: ReadonlyArray<QueueItem>
 	/** the person whose queue this is, as `author` and `requested` name them */
 	readonly me: string
 	readonly view: QueueView
 	readonly onView: (view: QueueView) => M
 	/** the pull request shown beside the list */
-	readonly selected?: string | null
+	readonly selected?: string | null | undefined
 	readonly onOpen: (id: string) => M
 	/** the stages folded shut; with `onFold`, a group's header folds and opens it */
-	readonly folded?: ReadonlyArray<QueueStage>
-	readonly onFold?: (stage: QueueStage) => M
+	readonly folded?: ReadonlyArray<QueueStage> | undefined
+	readonly onFold?: ((stage: QueueStage) => M) | undefined
 	/** the time the ages count to (ISO), kept by the app so the view never reads the clock */
 	readonly now: string
 }

@@ -8,7 +8,7 @@ import type { MenuEntry } from "./Menu.core.ts"
 export interface SettingOption {
 	readonly value: string
 	readonly label: string
-	readonly description?: string
+	readonly description?: string | undefined
 }
 
 /** The one control a card holds: a switch, or a choice among options. */

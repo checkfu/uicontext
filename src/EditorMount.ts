@@ -541,7 +541,7 @@ interface Drop {
 	readonly depth: number
 	readonly line: { readonly y: number; readonly left: number; readonly width: number; readonly height?: number } | null
 	/** a drop on a block's left or right edge, which puts the blocks in a column beside it */
-	readonly beside?: { readonly target: string; readonly side: "left" | "right" }
+	readonly beside?: { readonly target: string; readonly side: "left" | "right" } | undefined
 }
 
 const englishWords: EditorArgs["words"] = {

@@ -111,7 +111,7 @@ const SNAPSHOT_COMMANDS = 15
 interface SnapshotCommand {
 	readonly id: string
 	readonly label: string
-	disabled?: string
+	disabled?: string | undefined
 }
 
 const CommandMenuAgent = Agent.contract({

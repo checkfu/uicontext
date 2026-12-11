@@ -101,13 +101,13 @@ export type SourceAnswer = ReadonlyArray<SourceFile> | null | undefined | "denie
 /** The app's pickers, wrapped from whatever native modules it bundles. */
 export interface FileSource {
 	/** the system's document picker */
-	readonly files?: (options: { readonly accept: ReadonlyArray<string>; readonly multiple: boolean }) => Promise<SourceAnswer>
+	readonly files?: ((options: { readonly accept: ReadonlyArray<string>; readonly multiple: boolean }) => Promise<SourceAnswer>) | undefined
 	/** the photo library */
-	readonly photos?: (options: { readonly multiple: boolean }) => Promise<SourceAnswer>
+	readonly photos?: ((options: { readonly multiple: boolean }) => Promise<SourceAnswer>) | undefined
 	/** a file's contents as text, for picks with `read: "text"` */
-	readonly readText?: (uri: string) => Promise<string>
+	readonly readText?: ((uri: string) => Promise<string>) | undefined
 	/** a file's bytes, for picks with `read: "bytes"`: as base64 (what file system modules give) or raw */
-	readonly readBytes?: (uri: string) => Promise<string | Uint8Array>
+	readonly readBytes?: ((uri: string) => Promise<string | Uint8Array>) | undefined
 }
 
 const MIME: Readonly<Record<string, string>> = {
@@ -210,8 +210,8 @@ export interface SampleFile {
 	/** shown as the file's size */
 	readonly size: number
 	readonly uri: string
-	readonly width?: number
-	readonly height?: number
+	readonly width?: number | undefined
+	readonly height?: number | undefined
 }
 
 /** A sample file holding `bytes`, for `sampleFilePicker`: a zip, a document. */

@@ -69,15 +69,15 @@ export interface ScheduledTaskCardOptions<M> {
 	readonly task: ScheduledTask
 	/** ISO 8601: the app's clock, for "Ran 36m ago" and the next run */
 	readonly now: string
-	readonly timeZone?: string
-	readonly locale?: string
+	readonly timeZone?: string | undefined
+	readonly locale?: string | undefined
 	/** the switch: true asks to pause it */
 	readonly onPause: (paused: boolean) => M
-	readonly onRunNow?: M
-	readonly onDelete?: M
+	readonly onRunNow?: M | undefined
+	readonly onDelete?: M | undefined
 	/** a Run now is on its way */
-	readonly running?: boolean
-	readonly style?: Style
+	readonly running?: boolean | undefined
+	readonly style?: Style | undefined
 }
 
 /** One scheduled task as a card: label, title, instruction, last and next run, pause, Run now, Delete. */

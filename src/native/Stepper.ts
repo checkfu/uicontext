@@ -20,17 +20,17 @@ export interface StepperOptions<M, S extends Step> {
 	/** The id of the step someone is on. Steps before it are complete unless `errors` names them. */
 	readonly current: string
 	/** Steps with something to fix. */
-	readonly errors?: ReadonlyArray<string>
+	readonly errors?: ReadonlyArray<string> | undefined
 	/** Steps finished out of order, such as optional ones after the current step. */
-	readonly completed?: ReadonlyArray<string>
+	readonly completed?: ReadonlyArray<string> | undefined
 	/** `horizontal` for a flow's header, `vertical` for a checklist; `horizontal` by default. */
-	readonly orientation?: "horizontal" | "vertical"
+	readonly orientation?: "horizontal" | "vertical" | undefined
 	/** Go back to a step already reached (complete, or with an error). Without it the steps are plain text. */
-	readonly onCurrentChange?: (id: string) => M
+	readonly onCurrentChange?: ((id: string) => M) | undefined
 	/** Vertical only: what the current step shows under its title. */
-	readonly content?: (step: S) => Native.NoTextInput<M>
+	readonly content?: ((step: S) => Native.NoTextInput<M>) | undefined
 	/** Names the list; "Progress" by default. */
-	readonly label?: string
+	readonly label?: string | undefined
 }
 
 const MARK = 28

@@ -67,7 +67,7 @@ export interface CalloutOptions {
 	/** The link's words; "Learn more" by default. */
 	readonly linkLabel?: string | undefined
 	/** StyleX styles applied after the callout's own. */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 export const Callout = <M, C extends View.Input<M, unknown>>(

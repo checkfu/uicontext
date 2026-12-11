@@ -32,17 +32,17 @@ export interface BranchStripOptions<M, P, A> {
 	readonly additions: number
 	readonly deletions: number
 	/** how the branch stands against the base: behind by some commits, or with files in conflict */
-	readonly sync?: { readonly state: "behind"; readonly commits: number } | { readonly state: "conflicts"; readonly files: number } | null
+	readonly sync?: { readonly state: "behind"; readonly commits: number } | { readonly state: "conflicts"; readonly files: number } | null | undefined
 	/** the sync chip's button: "Update branch", "Resolve" */
 	readonly syncAction?: { readonly label: string; readonly pressed: M } | undefined
 	/** the pull request, once it's open */
-	readonly pullRequest?: { readonly number: number; readonly state: "draft" | "open" | "merged" | "closed" } | null
-	readonly checks?: ReadonlyArray<CheckRun>
-	readonly checksOpen?: boolean
-	readonly toggledChecks?: (open: boolean) => M
+	readonly pullRequest?: { readonly number: number; readonly state: "draft" | "open" | "merged" | "closed" } | null | undefined
+	readonly checks?: ReadonlyArray<CheckRun> | undefined
+	readonly checksOpen?: boolean | undefined
+	readonly toggledChecks?: ((open: boolean) => M) | undefined
 	/** what the checks' popover holds, as a list: `[Checks(h, { ... })]` */
-	readonly checksPanel?: P
-	readonly actions?: A
+	readonly checksPanel?: P | undefined
+	readonly actions?: A | undefined
 }
 
 const styles = stylex.create({

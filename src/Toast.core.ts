@@ -10,10 +10,10 @@ export interface ToastInput {
 	/** names the toast, so a later toast with the same id replaces it: build it from domain data */
 	readonly id: string
 	readonly title: string
-	readonly description?: string
-	readonly variant?: ToastVariant
+	readonly description?: string | undefined
+	readonly variant?: ToastVariant | undefined
 	/** milliseconds before it closes on its own, 5000 by default; 0 keeps it until it's closed */
-	readonly timeout?: number
+	readonly timeout?: number | undefined
 }
 
 /**

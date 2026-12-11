@@ -81,7 +81,7 @@ export interface UsageMeterOptions extends UsageNumbers {
 	/** what happens at the limit: "New runs pause until the 1st. Running work finishes." */
 	readonly atLimit?: string | undefined
 	/** extra StyleX styles for the meter's box */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 

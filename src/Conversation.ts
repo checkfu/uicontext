@@ -672,15 +672,15 @@ export const Conversation = <M, P extends View.Input<M, unknown> = []>(
 		/** the messages to show, oldest first */
 		readonly messages: ReadonlyArray<ConversationMessage>
 		/** the signed-in person's id: their messages are right-aligned bubbles */
-		readonly me?: string
+		readonly me?: string | undefined
 		/** something still arriving (a Stream), shown last under its actor */
-		readonly pending?: { readonly actor: Actor; readonly children: P }
+		readonly pending?: { readonly actor: Actor; readonly children: P } | undefined
 		/** the list's accessible name; "Messages" by default */
-		readonly label?: string
+		readonly label?: string | undefined
 		/** formats each message's ISO `at`; the reader's own when left out */
-		readonly locale?: string
+		readonly locale?: string | undefined
 		/** the time zone for message times; the reader's own when left out */
-		readonly timeZone?: string
+		readonly timeZone?: string | undefined
 	},
 ) => {
 	const format = { locale: localeOf(h, options.locale), timeZone: timeZoneOf(h, options.timeZone) }
@@ -977,10 +977,10 @@ const messageTools = <M>(
 	mine = false,
 	copied = false,
 	layout: {
-		readonly below?: boolean
-		readonly pinned?: boolean
+		readonly below?: boolean | undefined
+		readonly pinned?: boolean | undefined
 		/** draws an action with `choices` as a menu button: the same action first, then each choice */
-		readonly choices?: (action: MessageAction, attrs: ToolAttrs) => View.Input<M, never>
+		readonly choices?: ((action: MessageAction, attrs: ToolAttrs) => View.Input<M, never>) | undefined
 	} = {},
 ) => {
 	const actions = m.actions ?? []
@@ -1182,7 +1182,7 @@ export const ConversationViewWithBodies = <M, R = never, P = never>(
 		/** draws a message's body; return `undefined` to show its text as Markdown */
 		readonly renderBody: (message: ConversationMessage) => View.Input<NoInfer<M>, R>
 		/** `pending`: what's still arriving, such as a Stream, shown under `pendingActor` */
-		readonly slots?: { readonly pending?: View.Input<NoInfer<M>, P> }
+		readonly slots?: { readonly pending?: View.Input<NoInfer<M>, P> } | undefined
 	},
 ) => ThreadActions(h, {
 	key: options.key,

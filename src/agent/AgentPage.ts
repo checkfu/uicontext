@@ -17,7 +17,7 @@ import * as WebMcp from "./WebMcp.ts"
  */
 export interface AllowList {
 	readonly actions: ReadonlyArray<string>
-	readonly tasks?: ReadonlyArray<string>
+	readonly tasks?: ReadonlyArray<string> | undefined
 }
 
 /** Components whose agent name changed: an allow list that still says the old one gets nothing. */
@@ -66,7 +66,7 @@ export type CheckedEntry<E extends string> = string extends E ? E
  */
 export const allowList = <const A extends ReadonlyArray<string>>(allow: {
 	readonly actions: A & { readonly [K in keyof A]: CheckedEntry<A[K]> }
-	readonly tasks?: ReadonlyArray<string>
+	readonly tasks?: ReadonlyArray<string> | undefined
 }): AllowList => allow
 
 const distance = (a: string, b: string) => {
@@ -186,8 +186,8 @@ export interface TaskTool {
 	/** the task's input, as the agent sees it; the component's Message schema checks it again */
 	readonly input: Schema.Top
 	/** Require the caller to acknowledge the observed target separately from the action input. */
-	readonly targetAcknowledgement?: "explicit"
-	readonly consequential?: boolean
+	readonly targetAcknowledgement?: "explicit" | undefined
+	readonly consequential?: boolean | undefined
 }
 
 const SNAPSHOT_BUDGET = 1400
@@ -259,8 +259,8 @@ export const makeTools = (options: {
 		step: {
 			readonly id: string
 			readonly action: string
-			readonly input?: unknown
-			readonly target?: unknown
+			readonly input?: unknown | undefined
+			readonly target?: unknown | undefined
 		},
 		/** a task tool's step: allowed by the task's own entry in the allow list */
 		viaTask = false,
@@ -462,8 +462,8 @@ export const makeTools = (options: {
  */
 export const layer = (options: {
 	readonly allow: AllowList
-	readonly tasks?: ReadonlyArray<TaskTool>
-	readonly onActivity?: (activity: AgentActivity) => void
+	readonly tasks?: ReadonlyArray<TaskTool> | undefined
+	readonly onActivity?: ((activity: AgentActivity) => void) | undefined
 }) =>
 	Layer.unwrap(
 		Effect.gen(function* () {

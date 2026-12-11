@@ -28,9 +28,9 @@ export interface ToolbarOptions<M> {
 		readonly onChange: (mode: CanvasMode) => M
 	}
 	/** controls after the tools: undo and redo */
-	readonly end?: Native.NoTextInput<M>
+	readonly end?: Native.NoTextInput<M> | undefined
 	/** controls that stay in view at the bar's end while the tools scroll: undo and redo, the selection's actions */
-	readonly pinned?: Native.NoTextInput<M>
+	readonly pinned?: Native.NoTextInput<M> | undefined
 }
 
 const modeNames: Record<CanvasMode, string> = { design: "Design", prototype: "Prototype", inspect: "Inspect" }

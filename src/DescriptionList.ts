@@ -27,9 +27,9 @@ export interface DescriptionItem<M> {
 	/** What it is: text, a badge, a link, a person. */
 	readonly value: string | View.Content<M>
 	/** Adds a Copy button that puts this text on the clipboard. */
-	readonly copy?: string
+	readonly copy?: string | undefined
 	/** A quieter line under the value: "Renews on 4 March". */
-	readonly hint?: string
+	readonly hint?: string | undefined
 }
 
 const styles = stylex.create({
@@ -79,13 +79,13 @@ const styles = stylex.create({
 export interface DescriptionListOptions<M> {
 	readonly items: ReadonlyArray<DescriptionItem<M>>
 	/** Label beside value (the default), or pairs in columns. */
-	readonly layout?: "rows" | "columns"
+	readonly layout?: "rows" | "columns" | undefined
 	/** A border around the list, as a card. */
-	readonly boxed?: boolean
+	readonly boxed?: boolean | undefined
 	/** Names the list for screen readers when the heading above doesn't: "Order details". */
-	readonly label?: string
+	readonly label?: string | undefined
 	/** StyleX styles applied after the list's own. */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 export const DescriptionList = <M>(h: Html.H<M>, options: DescriptionListOptions<M>) => {

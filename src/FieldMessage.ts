@@ -26,10 +26,10 @@ export interface FieldMessageOptions {
 	readonly id: string
 	/** what the line says; nothing shown when left out */
 	readonly text?: string | null | undefined
-	readonly tone?: FieldTone
+	readonly tone?: FieldTone | undefined
 	/** keeps the line's room while it's empty */
-	readonly reserve?: boolean
-	readonly style?: Style
+	readonly reserve?: boolean | undefined
+	readonly style?: Style | undefined
 }
 
 const icon = <M>(h: Pick<Html.H<M>, "svg" | "path" | "circle">, tone: FieldTone) =>

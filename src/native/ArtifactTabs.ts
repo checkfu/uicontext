@@ -26,15 +26,15 @@ const { t } = labels(artifactTabsLabels)
 //     onOpen: (id) => Msg.OpenedArtifact({ id }), onShow: (id) => Msg.ShowedTab({ id }), onClose: (id) => Msg.ClosedTab({ id }) })
 
 export interface ArtifactTabsOptions<M, B> {
-	readonly key?: string
+	readonly key?: string | undefined
 	readonly made: ReadonlyArray<MadeArtifact>
 	readonly state: ArtifactTabsState
 	readonly onOpen: (id: string) => M
 	readonly onShow: (id: string) => M
 	readonly onClose: (id: string) => M
 	readonly body: (artifact: MadeArtifact) => B
-	readonly empty?: { readonly title: string; readonly hint?: string }
-	readonly testID?: string
+	readonly empty?: { readonly title: string; readonly hint?: string } | undefined
+	readonly testID?: string | undefined
 }
 
 const styles = themed((t) => ({

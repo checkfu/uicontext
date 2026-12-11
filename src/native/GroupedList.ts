@@ -130,7 +130,7 @@ export interface GroupedRowOptions<M, R = never> {
 	/** one of a set of choices: a check at its end when it's the one picked */
 	readonly checked?: boolean | undefined
 	/** a control at the end in place of the value: a switch, a button */
-	readonly end?: Native.NoTextInput<M, R>
+	readonly end?: Native.NoTextInput<M, R> | undefined
 	/** what a press sends; a row that opens a screen shows a chevron */
 	readonly onPress?: M | undefined
 	/** `link` opens a screen (with a chevron); `button` acts; `radio` or `checkbox` picks. `link` by

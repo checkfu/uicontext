@@ -146,9 +146,9 @@ export const FormSection = <M, C extends View.Input<M, unknown>>(
 	options: {
 		readonly title: string
 		/** a sentence on what the fields are for */
-		readonly description?: string
+		readonly description?: string | undefined
 		readonly children: C
-		readonly style?: Style
+		readonly style?: Style | undefined
 	},
 ) => {
 	const id = `section-${options.title.replaceAll(/[^A-Za-z0-9]+/gu, "-").toLowerCase()}`
@@ -215,7 +215,7 @@ export const ErrorSummary = <M>(
 		/** the server's error about the whole form */
 		readonly formError?: string | undefined
 		/** "Fix 2 fields to continue" by default */
-		readonly title?: (count: number) => string
+		readonly title?: ((count: number) => string) | undefined
 	},
 ) => {
 	const show = options.submits > 0 && (options.errors.length > 0 || options.formError !== undefined)
@@ -259,12 +259,12 @@ export const SaveBar = <M>(
 		/** where the changes stand; nothing shows while there are none */
 		readonly state: SaveState | "clean"
 		/** how many fields changed: "3 unsaved changes" */
-		readonly changes?: number
+		readonly changes?: number | undefined
 		/** why the save failed, and what to do */
-		readonly error?: string
+		readonly error?: string | undefined
 		readonly onDiscard: M
 		/** "Save changes" by default */
-		readonly saveLabel?: string
+		readonly saveLabel?: string | undefined
 	},
 ) => {
 	if (options.state === "clean") return h.div.attrs({ role: "status", "aria-live": "polite", ...sx(styles.hidden) })
@@ -345,7 +345,7 @@ export const LeaveGuard = <M>(
 		readonly when: boolean
 		readonly onLeave: (href: string) => M
 		/** guard links in the whole document, or only in the guard's parent element; `document` by default */
-		readonly scope?: "document" | "parent"
+		readonly scope?: "document" | "parent" | undefined
 	},
 ) =>
 	options.when
@@ -358,7 +358,7 @@ export const LeaveDialog = <M>(
 	options: {
 		readonly open: boolean
 		/** what's being edited: "workspace settings" */
-		readonly subject?: string
+		readonly subject?: string | undefined
 		readonly onStay: M
 		readonly onLeave: M
 	},

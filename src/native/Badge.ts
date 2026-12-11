@@ -14,17 +14,17 @@ export interface BadgeOptions {
 	/** what it says */
 	readonly label: string
 	/** what it means; neutral by default */
-	readonly tone?: Tone
+	readonly tone?: Tone | undefined
 	/** soft (a faint wash, the default), outline (a hairline) or solid (filled, for counts that must stand out) */
-	readonly emphasis?: BadgeEmphasis
+	readonly emphasis?: BadgeEmphasis | undefined
 	/** The text size and padding; `md` by default. */
-	readonly size?: "sm" | "md"
+	readonly size?: "sm" | "md" | undefined
 	/** fully rounded, for counts */
-	readonly pill?: boolean
+	readonly pill?: boolean | undefined
 	/** a small dot before the text in the tone's color */
-	readonly dot?: boolean
+	readonly dot?: boolean | undefined
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 /** How far a badge's label grows with the reader's text size. */

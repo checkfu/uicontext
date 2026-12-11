@@ -16,7 +16,7 @@ export interface PopoverOptions<M, R = never> {
 	/** a request to close (Back, a press outside, the close button); the Model follows */
 	readonly onOpenChange: (open: boolean) => M
 	/** The sheet's heading and accessible name; none for content with its own heading. */
-	readonly label?: string
+	readonly label?: string | undefined
 	/** What the popover holds. */
 	readonly children: Native.NoTextInput<M, R>
 }

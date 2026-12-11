@@ -141,7 +141,7 @@ export interface BoardColumn {
 	readonly group: Group
 	readonly items: ReadonlyArray<Item>
 	/** while the filter hides some of the column's records: how many it has in all ("2 / 3") */
-	readonly total?: number
+	readonly total?: number | undefined
 }
 
 export interface BoardLayout {

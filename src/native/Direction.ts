@@ -35,8 +35,8 @@ const DirectionOwner = Native.component({
 
 /** Shares the reading direction with the pieces inside it. It draws nothing: `view` gets the direction. */
 export const ReadingDirectionProvider = <M, R = never>(h: Native.H<M>, options: {
-	readonly key?: string
-	readonly props?: { readonly direction?: Direction }
+	readonly key?: string | undefined
+	readonly props?: { readonly direction?: Direction } | undefined
 	readonly view: (direction: Direction) => View.Content<M, R>
 }): View.Content<M, R> =>
 	DirectionOwner(h, {

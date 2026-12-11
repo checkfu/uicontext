@@ -17,33 +17,33 @@ export interface CheckboxChoice {
 	readonly value: string
 	readonly label: string
 	/** a line under the label: what turning it on does */
-	readonly description?: string
-	readonly disabled?: boolean
+	readonly description?: string | undefined
+	readonly disabled?: boolean | undefined
 }
 
 export interface CheckboxGroupOptions<M> {
 	/** names the group among others in the same view; needed for more than one */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** The question: "Email me about". */
 	readonly legend: string
-	readonly description?: string
+	readonly description?: string | undefined
 	readonly options: ReadonlyArray<CheckboxChoice>
 	/** The values on. The caller keeps them. */
 	readonly value: ReadonlyArray<string>
 	readonly onChange: (value: ReadonlyArray<string>) => M
 	/** A checkbox at the top that ticks or clears every choice: "All regions". */
-	readonly all?: string
+	readonly all?: string | undefined
 	/** At least this many; the error shows when fewer are on and `showErrors` is set. */
-	readonly min?: number
+	readonly min?: number | undefined
 	/** At most this many: once reached, the others can't be turned on. */
-	readonly max?: number
+	readonly max?: number | undefined
 	/** Shows the `min` error; set it once someone has tried to go on. */
-	readonly showErrors?: boolean
+	readonly showErrors?: boolean | undefined
 	/** Two columns, for a long list of short labels. */
-	readonly columns?: boolean
-	readonly disabled?: boolean
+	readonly columns?: boolean | undefined
+	readonly disabled?: boolean | undefined
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 /** The values on after turning `choice` on or off, in the options' order. */

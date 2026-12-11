@@ -44,12 +44,12 @@ export interface ColorDotOptions {
 	/** Any CSS color: "#7c3aed", "oklch(62% 0.2 300)", a theme variable. */
 	readonly color: string
 	/** `dot` (the default), `square` for labels and calendars, `ring` for one that's off or hidden. */
-	readonly shape?: "dot" | "square" | "ring"
+	readonly shape?: "dot" | "square" | "ring" | undefined
 	/** 8px (`sm`) by default. */
-	readonly size?: keyof typeof sizes
+	readonly size?: (keyof typeof sizes) | undefined
 	/** What the color means, when nothing beside it says: "Work calendar". */
-	readonly label?: string
-	readonly style?: Style
+	readonly label?: string | undefined
+	readonly style?: Style | undefined
 }
 
 /** A small mark in any color, for what a color stands for. */

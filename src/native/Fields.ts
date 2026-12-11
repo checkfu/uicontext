@@ -46,15 +46,15 @@ export interface FieldValueOptions {
 	/** the locale numbers and dates are formatted in; the app's by default */
 	readonly locale?: string | undefined
 	/** an empty value shows its words ("No assignee"), as a detail screen does */
-	readonly labelEmpty?: boolean
+	readonly labelEmpty?: boolean | undefined
 	/** Larger words, as a detail screen's values are; pills and chips keep their size. */
-	readonly size?: "md" | "lg"
+	readonly size?: "md" | "lg" | undefined
 	/** The most chips a multi-select, relation or attachment shows before "+N"; 3 by default. */
-	readonly max?: number
+	readonly max?: number | undefined
 	/** for dense rows: a choice with a glyph or a tone shows only the glyph or its colored dot, and fewer chips show */
-	readonly iconOnly?: boolean
+	readonly iconOnly?: boolean | undefined
 	/** @deprecated Use `iconOnly`. */
-	readonly compact?: boolean
+	readonly compact?: boolean | undefined
 }
 
 /** A choice as a pill tinted with its tone, with its glyph or a dot. */

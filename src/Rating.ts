@@ -81,20 +81,20 @@ export interface RatingOptions<M> {
 	/** The question, as the group's legend: "How was your stay?" */
 	readonly label: string
 	/** Show the label above the stars; it's still read out when hidden. */
-	readonly showLabel?: boolean
+	readonly showLabel?: boolean | undefined
 	/** The stars given, or null for none yet. The caller keeps it. */
 	readonly value: number | null
 	readonly onChange: (value: number | null) => M
 	/** How many stars; 5 by default. */
-	readonly max?: number
+	readonly max?: number | undefined
 	/** Words for each score, shown beside the stars and read with them: ["Poor", …, "Excellent"]. */
-	readonly words?: ReadonlyArray<string>
+	readonly words?: ReadonlyArray<string> | undefined
 	/** Pressing the picked star again clears the rating. */
-	readonly clearable?: boolean
-	readonly disabled?: boolean
+	readonly clearable?: boolean | undefined
+	readonly disabled?: boolean | undefined
 	/** Submits the value under this form field name. */
 	readonly name: string
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 /** Stars to pick a score from. */
@@ -132,16 +132,16 @@ export const Rating = <M>(h: Html.H<M>, options: RatingOptions<M>) => {
 export interface RatingDisplayOptions {
 	/** The average, such as 4.6. */
 	readonly value: number
-	readonly max?: number
+	readonly max?: number | undefined
 	/** How many ratings it's from; shown as "(1,284)". */
-	readonly count?: number
+	readonly count?: number | undefined
 	/** The reader's locale, for the numbers. */
-	readonly locale?: string
+	readonly locale?: string | undefined
 	/** 16px stars, or 22px for a reviews summary; `sm` by default. */
-	readonly size?: "sm" | "lg"
+	readonly size?: "sm" | "lg" | undefined
 	/** Leaves out the number beside the stars, where it's shown larger elsewhere or the stars are a single review's. */
-	readonly hideScore?: boolean
-	readonly style?: Style
+	readonly hideScore?: boolean | undefined
+	readonly style?: Style | undefined
 }
 
 /** A score shown as stars, with part of a star for the fraction, the number and the count. */

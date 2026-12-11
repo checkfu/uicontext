@@ -23,7 +23,7 @@ export interface CalloutOptions {
 	/** The link's words; "Learn more" by default. */
 	readonly linkLabel?: string | undefined
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 const styles = themed((t) => ({

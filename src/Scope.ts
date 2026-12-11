@@ -466,8 +466,8 @@ export interface ScopeNode {
 	readonly label: string
 	readonly href: string
 	/** how many settings this scope sets for itself */
-	readonly overrides?: number
-	readonly children?: ReadonlyArray<ScopeNode>
+	readonly overrides?: number | undefined
+	readonly children?: ReadonlyArray<ScopeNode> | undefined
 }
 
 /** The scopes as nested links, the current one marked, with how many settings each overrides. */
@@ -479,7 +479,7 @@ export const ScopeTree = <M>(
 		/** the scopes, top level first, each with its children */
 		readonly nodes: ReadonlyArray<ScopeNode>
 		/** the id of the scope being edited, marked as the current page */
-		readonly current?: string
+		readonly current?: string | undefined
 	},
 ) => {
 	const list = (nodes: ReadonlyArray<ScopeNode>, top: boolean): View.Content<M> =>

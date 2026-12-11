@@ -84,17 +84,17 @@ export interface GaugeOptions {
 	/** what's measured: "p95 latency" */
 	readonly label: string
 	readonly value: number
-	readonly min?: number
+	readonly min?: number | undefined
 	readonly max: number
-	readonly format?: ChartFormat
+	readonly format?: ChartFormat | undefined
 	/** stretches of the track that mean something, low to high */
-	readonly bands?: ReadonlyArray<GaugeBand>
+	readonly bands?: ReadonlyArray<GaugeBand> | undefined
 	/** a goal, marked with a tick on the track */
-	readonly target?: number
+	readonly target?: number | undefined
 	/** pixels wide; 200 by default */
-	readonly size?: number
-	readonly locale?: string
-	readonly style?: Style
+	readonly size?: number | undefined
+	readonly locale?: string | undefined
+	readonly style?: Style | undefined
 }
 
 /** One reading on a half dial, with the bands that say whether it's fine. */

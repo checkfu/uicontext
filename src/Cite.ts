@@ -208,9 +208,9 @@ const styles = stylex.create({
 
 export interface CiteOptions<M> {
 	/** the app opens the source itself (a side panel, a row); otherwise the chip follows `href` */
-	readonly onOpen?: (id: string) => M
+	readonly onOpen?: ((id: string) => M) | undefined
 	/** "number" for an inline marker ("1"), "chip" for the label with the source's kind */
-	readonly variant?: "number" | "chip"
+	readonly variant?: "number" | "chip" | undefined
 }
 
 /** One citation chip. */
@@ -270,9 +270,9 @@ export const CiteList = <M>(
 		/** the sources, numbered in the order they come */
 		readonly citations: ReadonlyArray<Citation>
 		/** the list's accessible name; "Sources" by default */
-		readonly label?: string
+		readonly label?: string | undefined
 		/** the message to send when a source is opened; without it, sources with a link open it */
-		readonly onOpen?: (id: string) => M
+		readonly onOpen?: ((id: string) => M) | undefined
 	},
 ) =>
 	h.ol.attrs({ "aria-label": options.label ?? t(h, "cite.sources"), ...sx(styles.list) }).children(
@@ -345,9 +345,9 @@ export const SourceList = <M>(
 	options: {
 		readonly citations: ReadonlyArray<Citation>
 		/** the list's accessible name; "Sources" by default */
-		readonly label?: string
+		readonly label?: string | undefined
 		/** sources inside the app open in place, not in a new tab */
-		readonly inApp?: boolean
+		readonly inApp?: boolean | undefined
 	},
 ) =>
 	h.ol.attrs({ "aria-label": options.label ?? t(h, "cite.sources"), ...sx(sourceStyles.list) }).children(

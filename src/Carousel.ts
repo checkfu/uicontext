@@ -249,7 +249,7 @@ const Chevron = <M>(h: Html.H<M>, d: string) =>
 
 export interface CarouselOptions<M, A> {
 	/** Names the carousel among others in the same view; needed for more than one. */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** What the slides are: "Product photos", "Templates". */
 	readonly label: string
 	readonly items: ReadonlyArray<A>
@@ -257,11 +257,11 @@ export interface CarouselOptions<M, A> {
 	readonly itemKey: (item: A) => string
 	readonly slide: (item: A, index: number) => View.Content<M>
 	/** Slides in view at once on a wide container; 1 by default. */
-	readonly perView?: 1 | 2 | 3 | 4
+	readonly perView?: 1 | 2 | 3 | 4 | undefined
 	/** Dots under the row, one per slide; on by default for one slide per view. */
-	readonly dots?: boolean
+	readonly dots?: boolean | undefined
 	/** StyleX styles applied after the carousel's own. */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 const per = { 1: styles.per1, 2: styles.per2, 3: styles.per3, 4: styles.per4 } as const

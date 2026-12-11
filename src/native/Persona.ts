@@ -72,13 +72,13 @@ const styles = themed((t) => ({
 export interface PersonaAvatarOptions {
 	readonly persona: Persona
 	/** 16, 20, 32, 44 or 96 points; `md` (32) by default */
-	readonly size?: PersonaSize
+	readonly size?: PersonaSize | undefined
 	/** what it's doing, shown as motion and a dot; idle by default */
-	readonly state?: PersonaState
+	readonly state?: PersonaState | undefined
 	/** a name for screen readers; decorative (hidden) when the agent's name sits beside it */
-	readonly label?: string
+	readonly label?: string | undefined
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 /** An agent's face: its shape and color, with eyes, moving with what it's doing. */

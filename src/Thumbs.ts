@@ -39,8 +39,8 @@ export interface ThumbsOptions<M> {
 	/** the new thumb: null when the one given was pressed again */
 	readonly onRate: (rating: Thumb | null) => M
 	/** names the group for screen readers: "Rate this proposal"; "Rate this" by default */
-	readonly label?: string
-	readonly disabled?: boolean
+	readonly label?: string | undefined
+	readonly disabled?: boolean | undefined
 }
 
 /** A thumb up and a thumb down, each a toggle; the one given is lit. */

@@ -103,8 +103,8 @@ const LayoutOwner = Native.component({
  * reading direction with it. It draws nothing: `view` gets the layout, to choose panes from.
  */
 export const LayoutProvider = <M, R = never>(h: Native.H<M>, options: {
-	readonly key?: string
-	readonly props?: LayoutProviderProps
+	readonly key?: string | undefined
+	readonly props?: LayoutProviderProps | undefined
 	readonly view: (layout: LayoutValue) => View.Content<M, R>
 }): View.Content<M, R> =>
 	LayoutOwner(h, {

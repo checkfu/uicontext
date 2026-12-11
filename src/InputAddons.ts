@@ -31,9 +31,9 @@ export type InputAddon<M> =
 			readonly button: {
 				readonly label: string
 				readonly onPress: M
-				readonly icon?: View.Content<M>
-				readonly iconOnly?: boolean
-				readonly disabled?: boolean
+				readonly icon?: View.Content<M> | undefined
+				readonly iconOnly?: boolean | undefined
+				readonly disabled?: boolean | undefined
 			}
 	  }
 	/** anything else: a select for the unit, a spinner while checking */
@@ -148,13 +148,13 @@ const addon = <M>(h: Html.H<M>, item: InputAddon<M>, at: "start" | "end", key: s
 
 export interface InputAddonsOptions<M> {
 	/** what sits before the text, in order */
-	readonly start?: ReadonlyArray<InputAddon<M>>
+	readonly start?: ReadonlyArray<InputAddon<M>> | undefined
 	/** what sits after it */
-	readonly end?: ReadonlyArray<InputAddon<M>>
+	readonly end?: ReadonlyArray<InputAddon<M>> | undefined
 	/** "ltr" for what always reads left to right, such as a URL, a key or code, in a right-to-left page too. */
-	readonly dir?: "ltr"
+	readonly dir?: "ltr" | undefined
 	/** StyleX styles applied after the frame's own */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 /** An input with icons, words, key hints or buttons inside its frame. */

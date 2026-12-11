@@ -129,17 +129,17 @@ export interface BurnChartOptions {
 	/** A day each from the start to today, oldest first; gaps carry the day before. */
 	readonly days: ReadonlyArray<BurnDay>
 	/** Days of the week that don't count toward the pace, 0 for Sunday. Saturday and Sunday by default. */
-	readonly weekend?: ReadonlyArray<number>
+	readonly weekend?: ReadonlyArray<number> | undefined
 	/** `up` (the default) climbs toward the scope; `down` falls to zero. */
-	readonly mode?: "up" | "down"
+	readonly mode?: "up" | "down" | undefined
 	/** What's counted, one and many: points by default. */
-	readonly unit?: { readonly one: string; readonly other: string }
+	readonly unit?: { readonly one: string; readonly other: string } | undefined
 	/** The chart's height in pixels; 240 by default. */
-	readonly height?: number
+	readonly height?: number | undefined
 	/** Keeps a chart's own state apart from another's on the page: the sprint's id. */
-	readonly key?: string
-	readonly locale?: string
-	readonly style?: Style
+	readonly key?: string | undefined
+	readonly locale?: string | undefined
+	readonly style?: Style | undefined
 }
 
 const styles = stylex.create({

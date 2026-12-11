@@ -38,7 +38,7 @@ export interface CitedTextOptions<M> {
 	readonly text: string
 	readonly citations: ReadonlyArray<Citation>
 	/** opens a source when its marker is pressed; without it the markers only show */
-	readonly onOpen?: (id: string) => M
+	readonly onOpen?: ((id: string) => M) | undefined
 }
 
 /** A paragraph with its `[n]` markers drawn as pressable numbers. Markers that name no citation stay as text. */
@@ -60,9 +60,9 @@ export const CitedText = <M>(h: Native.H<M>, options: CitedTextOptions<M>) => {
 export interface SourceListOptions<M> {
 	readonly citations: ReadonlyArray<Citation>
 	/** the list's accessible name; "Sources" by default */
-	readonly label?: string
+	readonly label?: string | undefined
 	/** opens a source; one that's no longer available doesn't open */
-	readonly onOpen?: (id: string) => M
+	readonly onOpen?: ((id: string) => M) | undefined
 }
 
 /** An answer's sources in full: each one's number, where it lives, its title and the passage used. */

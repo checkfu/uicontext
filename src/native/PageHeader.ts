@@ -18,25 +18,25 @@ export interface PageHeaderOptions<M, R = never> {
 	/** The page's name, as its heading. */
 	readonly title: string
 	/** 1 for a screen's title, 2 or 3 for a section inside one: a smaller title. 1 by default. */
-	readonly headingLevel?: 1 | 2 | 3
+	readonly headingLevel?: 1 | 2 | 3 | undefined
 	/** The heading's native id, so a region can name itself by it. */
-	readonly titleId?: string
+	readonly titleId?: string | undefined
 	/** A sentence under the title on what the page is for. */
-	readonly description?: string
+	readonly description?: string | undefined
 	/** Buttons at the end of the title row, such as New or Share. */
-	readonly actions?: Native.NoTextInput<M, R>
+	readonly actions?: Native.NoTextInput<M, R> | undefined
 	/** Where the page sits, above the title. On a phone `back` usually says it better. */
-	readonly breadcrumb?: Native.NoTextInput<M, R>
+	readonly breadcrumb?: Native.NoTextInput<M, R> | undefined
 	/** Something right after the title, such as a status badge or a favorite button. */
-	readonly accessory?: Native.NoTextInput<M, R>
+	readonly accessory?: Native.NoTextInput<M, R> | undefined
 	/** A line of facts under the title: an owner, a date, a count. */
-	readonly metadata?: Native.NoTextInput<M, R>
+	readonly metadata?: Native.NoTextInput<M, R> | undefined
 	/** `compact` for dense screens and sheets: a smaller title and tighter gaps; `comfortable` by default. */
-	readonly density?: "comfortable" | "compact"
+	readonly density?: "comfortable" | "compact" | undefined
 	/** The screen under this one: a back button named for it, and what a press sends (the Router's Back). */
-	readonly back?: { readonly label: string; readonly onPress: M }
+	readonly back?: { readonly label: string; readonly onPress: M } | undefined
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 const styles = themed((t) => ({

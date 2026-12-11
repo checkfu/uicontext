@@ -40,9 +40,9 @@ export interface TabBarOptions<M> {
 	/** two to five tabs */
 	readonly items: ReadonlyArray<TabBarItem>
 	/** what a press on a tab without an `href` sends; a press on the current tab sends it too */
-	readonly onPress?: (id: string) => M
+	readonly onPress?: ((id: string) => M) | undefined
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 /** The most tabs a bar lays out: more don't fit a phone's width with their names. */

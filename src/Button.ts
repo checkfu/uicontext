@@ -131,17 +131,17 @@ export const inkPrimary = stylex.createTheme(buttonPrimary, { tone: color.fg, on
 
 export interface ButtonOptions {
 	/** Height, padding and text size; `md` by default. */
-	readonly size?: Size
+	readonly size?: Size | undefined
 	/** What it means, or `primary` for the main action, in the accent color unless the app sets `inkPrimary`; `neutral` by default. */
-	readonly tone?: Tone | "primary"
+	readonly tone?: Tone | "primary" | undefined
 	/** How loud it is: filled, tinted, outlined or bare. A neutral button is outlined and any other tone is solid by default. */
-	readonly emphasis?: Emphasis
+	readonly emphasis?: Emphasis | undefined
 	/** A square button with only an icon; give it an `aria-label`. */
-	readonly iconOnly?: boolean
+	readonly iconOnly?: boolean | undefined
 	/** What pressing it does in a form: `submit` sends the form and `reset` clears it; `button` by default. */
-	readonly type?: "button" | "submit" | "reset"
+	readonly type?: "button" | "submit" | "reset" | undefined
 	/** StyleX styles applied after the button's own. */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 /** The StyleX styles for a button, for an element that must look like one (a link, a menu trigger). */

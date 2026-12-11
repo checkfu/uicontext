@@ -25,15 +25,15 @@ export interface QueueItem {
 	readonly author: string
 	readonly state: "draft" | "open" | "merged" | "closed"
 	/** where the reviews stand on the whole: none yet, changes asked, or approved */
-	readonly review?: "none" | "changes" | "approved"
+	readonly review?: "none" | "changes" | "approved" | undefined
 	/** who is asked to review it and hasn't yet */
 	readonly requested: ReadonlyArray<string>
 	/** its checks on the whole */
-	readonly checks?: ChecksState
+	readonly checks?: ChecksState | undefined
 	/** when it last changed (ISO) */
 	readonly updated: string
 	/** changed since the person last looked */
-	readonly unread?: boolean
+	readonly unread?: boolean | undefined
 }
 
 export const stageOf = (item: QueueItem): QueueStage =>

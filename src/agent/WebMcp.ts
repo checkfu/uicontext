@@ -18,11 +18,11 @@ export interface Tool {
 	readonly title: string
 	readonly description: string
 	readonly inputSchema: Json
-	readonly outputSchema?: Json
+	readonly outputSchema?: Json | undefined
 	readonly annotations: {
-		readonly readOnlyHint?: boolean
-		readonly consequentialHint?: boolean
-		readonly untrustedContentHint?: boolean
+		readonly readOnlyHint?: boolean | undefined
+		readonly consequentialHint?: boolean | undefined
+		readonly untrustedContentHint?: boolean | undefined
 	}
 	/** resolves with the result, or `{ error }`; never throws (agents don't see thrown messages) */
 	readonly execute: (input: ToolInput, signal: AbortSignal) => Promise<Json>

@@ -48,13 +48,13 @@ export const EdgeFade = <M>(h: Native.H<M>, options: {
 	/** the background behind the row, as hex */
 	readonly color: string
 	/** which end; `end` by default */
-	readonly side?: "start" | "end"
+	readonly side?: "start" | "end" | undefined
 	/** for the start: the scroll view's `Animation.source` name, so it shows only once scrolled */
-	readonly scroll?: string
+	readonly scroll?: string | undefined
 	/** the row's reading direction, from `SideRow`; left to right by default */
-	readonly direction?: Direction
+	readonly direction?: Direction | undefined
 	/** for the start, right to left: whether the row has left it, from `SideRow` */
-	readonly left?: boolean
+	readonly left?: boolean | undefined
 }) => {
 	if (options.os !== "ios") return false
 	const side = options.side ?? "end"

@@ -342,18 +342,18 @@ const size = stylex.create({ basis: (percent: string) => ({ flexBasis: percent }
 
 export interface ResizableOptions<M> {
 	/** Names the group among others in the same view; needed for more than one. */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** What the group is: "Mail". */
 	readonly label: string
 	readonly panels: ReadonlyArray<ResizablePanel & { readonly content: View.Content<M> }>
 	/** Side by side, or stacked; `horizontal` by default. */
-	readonly direction?: "horizontal" | "vertical"
+	readonly direction?: "horizontal" | "vertical" | undefined
 	/** Keeps the sizes in this browser under this key, so the layout comes back after a reload. */
-	readonly storageKey?: string
+	readonly storageKey?: string | undefined
 	/** The sizes the person settled on, for an app that keeps them on its server. */
-	readonly onResize?: (sizes: ReadonlyArray<number>) => M
+	readonly onResize?: ((sizes: ReadonlyArray<number>) => M) | undefined
 	/** StyleX styles applied after the group's own. */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 export const Resizable = <M>(h: Html.H<M>, options: ResizableOptions<M>) => {

@@ -16,19 +16,19 @@ export { iconPaths }
 
 export interface IconOptions {
 	/** width and height in points; 15 by default, as in the browser */
-	readonly size?: number
+	readonly size?: number | undefined
 	/** the line's color; the theme's ink by default */
-	readonly color?: string
+	readonly color?: string | undefined
 	/** a name for screen readers; without one the icon is decoration and stays hidden */
-	readonly label?: string
+	readonly label?: string | undefined
 	/** the line's width on the path's own grid; the theme's icon stroke by default */
-	readonly strokeWidth?: number
+	readonly strokeWidth?: number | undefined
 	/** a color to fill the shape with, for a solid mark, which then draws no line; none by default */
-	readonly fill?: string
+	readonly fill?: string | undefined
 	/** the side of the square grid the path is drawn on; 24 by default */
-	readonly viewBox?: number
+	readonly viewBox?: number | undefined
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 type Brush = { readonly type: 0; readonly payload: unknown } | { readonly type: 2 } | null
@@ -92,18 +92,18 @@ export interface ShapeOptions {
 	/** path data in the drawing's points */
 	readonly d: string
 	/** none by default */
-	readonly fill?: string
-	readonly fillOpacity?: number
+	readonly fill?: string | undefined
+	readonly fillOpacity?: number | undefined
 	/** `evenodd` cuts holes where outlines overlap; nonzero by default */
-	readonly fillRule?: "nonzero" | "evenodd"
+	readonly fillRule?: "nonzero" | "evenodd" | undefined
 	/** none by default */
-	readonly stroke?: string
-	readonly strokeOpacity?: number
-	readonly strokeWidth?: number
+	readonly stroke?: string | undefined
+	readonly strokeOpacity?: number | undefined
+	readonly strokeWidth?: number | undefined
 	/** dashes and gaps along the line, in points: [4, 3] */
-	readonly dash?: ReadonlyArray<number>
+	readonly dash?: ReadonlyArray<number> | undefined
 	/** keeps a shape apart from its siblings when the list changes */
-	readonly key?: string
+	readonly key?: string | undefined
 }
 
 /** One filled or stroked path in a Drawing. */
@@ -132,13 +132,13 @@ export interface DrawingOptions {
 	/** in points; a filling drawing takes the grid's shape instead */
 	readonly height: number
 	/** the grid point at the box's top left; (0, 0) by default, so shapes drawn about an origin fit */
-	readonly origin?: { readonly x: number; readonly y: number }
+	readonly origin?: { readonly x: number; readonly y: number } | undefined
 	/** the grid the shapes are drawn on, scaled to the box: a square's side, or a width and height; the box's own points by default */
-	readonly grid?: number | { readonly width: number; readonly height: number }
+	readonly grid?: number | { readonly width: number; readonly height: number } | undefined
 	/** a grid of another shape than the box covers it, cropped, rather than fitting inside it */
-	readonly cover?: boolean
+	readonly cover?: boolean | undefined
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 /** A box of shapes on a grid of its own size in points, hidden from screen readers: the words around it say what it shows. */

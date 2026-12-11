@@ -488,7 +488,7 @@ export const MenuPreview = <M>(
 		/** the items to draw, as `Menu` takes them */
 		readonly entries: ReadonlyArray<MenuEntry>
 		/** the value of the item drawn as highlighted, as if the pointer were on it */
-		readonly highlighted?: string
+		readonly highlighted?: string | undefined
 	},
 ) => {
 	const gutter = checkable(options.entries)

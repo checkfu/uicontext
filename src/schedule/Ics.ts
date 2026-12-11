@@ -13,19 +13,19 @@ export interface IcsEvent {
 	/** ISO instants; for an all-day event, its first and last days */
 	readonly start: string
 	readonly end: string
-	readonly allDay?: boolean
+	readonly allDay?: boolean | undefined
 	/** the zone a repeat keeps its clock time in */
-	readonly timeZone?: string
-	readonly repeat?: Recurrence
-	readonly description?: string
-	readonly location?: string
-	readonly url?: string
-	readonly organizer?: { readonly name: string; readonly email: string }
-	readonly attendees?: ReadonlyArray<{ readonly name: string; readonly email: string }>
+	readonly timeZone?: string | undefined
+	readonly repeat?: Recurrence | undefined
+	readonly description?: string | undefined
+	readonly location?: string | undefined
+	readonly url?: string | undefined
+	readonly organizer?: { readonly name: string; readonly email: string } | undefined
+	readonly attendees?: ReadonlyArray<{ readonly name: string; readonly email: string }> | undefined
 	/** CANCELLED for a cancelled booking, so calendars that imported it drop it */
-	readonly status?: "CONFIRMED" | "CANCELLED"
+	readonly status?: "CONFIRMED" | "CANCELLED" | undefined
 	/** goes up each time the booking changes */
-	readonly sequence?: number
+	readonly sequence?: number | undefined
 }
 
 /** Backslashes, semicolons, commas and line breaks escaped, as a TEXT value needs. */

@@ -9,19 +9,19 @@ import { themed, themeOf, trackOf } from "./Theme.ts"
 //   Separator(h, { label: "New", tone: "accent" })
 
 export interface SeparatorOptions {
-	readonly orientation?: "horizontal" | "vertical"
+	readonly orientation?: "horizontal" | "vertical" | undefined
 	/** Words on the line: "or", "Today", "New". */
-	readonly label?: string
+	readonly label?: string | undefined
 	/** Where the words sit; `center` by default. */
-	readonly align?: "center" | "start"
+	readonly align?: "center" | "start" | undefined
 	/** The line in the danger color, for "New" above unread messages. */
-	readonly tone?: "accent"
+	readonly tone?: "accent" | undefined
 	/** Room above and below (or beside, when vertical). */
-	readonly spaced?: boolean
+	readonly spaced?: boolean | undefined
 	/** Only draws a line: no role for a screen reader. */
-	readonly decorative?: boolean
+	readonly decorative?: boolean | undefined
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 const styles = themed((t) => ({

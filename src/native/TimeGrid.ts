@@ -35,35 +35,35 @@ export interface TimeGridOptions<M> {
 	readonly date: IsoDate
 	readonly view: TimeGridView
 	/** the spans the view switch offers, such as ["day", "week"]; all four by default, and no switch for one */
-	readonly views?: ReadonlyArray<TimeGridView>
+	readonly views?: ReadonlyArray<TimeGridView> | undefined
 	/** the zone times are drawn in */
 	readonly timeZone: TimeZoneId
 	/** a second zone, its hours beside the first */
-	readonly secondZone?: TimeZoneId
+	readonly secondZone?: TimeZoneId | undefined
 	/** the app's current instant (ISO): today and the line across it */
 	readonly now: string
 	/** the first day of the week, 0 (Sunday) to 6; the locale's by default */
-	readonly weekStart?: number
+	readonly weekStart?: number | undefined
 	/** minutes a tap makes; 30 by default */
-	readonly defaultDuration?: number
+	readonly defaultDuration?: number | undefined
 	/** the occurrence whose details are open: it's marked */
-	readonly selected?: string | null
+	readonly selected?: string | null | undefined
 	/** why nothing can be added here: "You can view this calendar, not edit it" */
-	readonly readOnly?: string
+	readonly readOnly?: string | undefined
 	/** draw the title, Today, Previous, Next and the view switch; true by default */
-	readonly controls?: boolean
-	readonly locale?: string
-	readonly hour12?: boolean
+	readonly controls?: boolean | undefined
+	readonly locale?: string | undefined
+	readonly hour12?: boolean | undefined
 	/** the minute to scroll to as it opens; 7:00 by default */
-	readonly scrollTo?: number
+	readonly scrollTo?: number | undefined
 	/** open an occurrence's details */
-	readonly onOpen?: (occurrence: string) => M
+	readonly onOpen?: ((occurrence: string) => M) | undefined
 	/** a new event over these times (ISO instants), or these days when `allDay` */
-	readonly onCreate?: (start: string, end: string, allDay: boolean) => M
+	readonly onCreate?: ((start: string, end: string, allDay: boolean) => M) | undefined
 	/** show another period: a day in it */
-	readonly onDate?: (date: IsoDate) => M
-	readonly onView?: (view: TimeGridView) => M
-	readonly testID?: string
+	readonly onDate?: ((date: IsoDate) => M) | undefined
+	readonly onView?: ((view: TimeGridView) => M) | undefined
+	readonly testID?: string | undefined
 }
 
 const HOUR = 48

@@ -39,17 +39,17 @@ export interface PeekOptions<M> {
 	/** the fields to show, in order, as labels and values */
 	readonly fields: ReadonlyArray<Property>
 	/** values to show in place of the record's own, such as an edit still waiting on the app */
-	readonly shown?: (record: Item, key: string) => Value
+	readonly shown?: ((record: Item, key: string) => Value) | undefined
 	/** "3 of 40", so the person knows where j and k lead */
-	readonly position?: { readonly index: number; readonly count: number }
+	readonly position?: { readonly index: number; readonly count: number } | undefined
 	/** the locale numbers and dates are formatted in; the browser's by default */
 	readonly locale?: string | undefined
 	/** the message sent when the person closes the preview, with Escape or the close button */
 	readonly onClose: M
 	/** open the record's page; absent hides the button */
-	readonly onOpen?: M
+	readonly onOpen?: M | undefined
 	/** move to the next (1) or previous (-1) record */
-	readonly onStep?: (by: 1 | -1) => M
+	readonly onStep?: ((by: 1 | -1) => M) | undefined
 	/** a side sheet that takes focus, or a card over the view that leaves it there; a sheet by default */
 	readonly variant?: "sheet" | "card" | undefined
 }

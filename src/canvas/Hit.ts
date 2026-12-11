@@ -83,7 +83,7 @@ export interface HitOptions {
 	/** the camera's zoom: how far a screen pixel reaches in the world */
 	readonly zoom: number
 	/** how far from a thin line still hits it, in screen pixels: 4 for a mouse, 12 for a finger */
-	readonly slop?: number
+	readonly slop?: number | undefined
 }
 
 /**
@@ -165,7 +165,7 @@ export interface HandleOptions {
 	readonly resizable: boolean
 	readonly rotatable: boolean
 	/** how far from a handle still grabs it, in screen pixels: 6 for a mouse, 22 for a finger */
-	readonly reach?: number
+	readonly reach?: number | undefined
 }
 
 /**

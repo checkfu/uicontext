@@ -194,7 +194,7 @@ export interface EmojiPanelOptions<M> {
 	/** the category tab that's open while nothing is typed */
 	readonly category: EmojiCategory
 	/** emoji the reader already used here (their reactions), shown chosen */
-	readonly mine?: ReadonlyArray<string>
+	readonly mine?: ReadonlyArray<string> | undefined
 	/** binds the search field: its input, and Enter to pick the first match */
 	readonly search: (input: InputBuilder<M>, first: string | undefined) => InputBuilder<M>
 	/** binds a category tab's press */
@@ -202,7 +202,7 @@ export interface EmojiPanelOptions<M> {
 	/** binds an emoji's press: the emoji, and whether it adds the reader's (false takes it back) */
 	readonly choice: (button: ButtonBuilder<M>, emoji: string, on: boolean) => ButtonBuilder<M>
 	/** the workspace's own emoji: first in the grid, picked as `:name:` */
-	readonly custom?: ReadonlyArray<CustomEmoji>
+	readonly custom?: ReadonlyArray<CustomEmoji> | undefined
 }
 
 /** A custom emoji's picture, sized and aligned to sit in a line of text. */

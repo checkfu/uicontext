@@ -19,17 +19,17 @@ export interface SkeletonOptions {
 	 * `text` for a line of text (pass `text` for its size), `circle` for an avatar or an icon, `rect`
 	 * for an image, a chart or a field. `text` when `text` or `lines` is given, `rect` otherwise.
 	 */
-	readonly shape?: "text" | "circle" | "rect"
+	readonly shape?: "text" | "circle" | "rect" | undefined
 	/** The font size of the text it stands in for, so the line is as tall as the text will be; `base` by default. */
-	readonly text?: SkeletonText
+	readonly text?: SkeletonText | undefined
 	/** Lines of a paragraph, the last one shorter; 1 by default. */
-	readonly lines?: number
+	readonly lines?: number | undefined
 	/** The width the real content takes: `120` for a short title, `"60%"`; the whole row by default. */
-	readonly width?: number | `${number}%`
+	readonly width?: number | `${number}%` | undefined
 	/** The height the real content takes, for a circle or a block. */
-	readonly height?: number
+	readonly height?: number | undefined
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 // line heights the browser gives each text size, so a line of skeleton is as tall as its text
@@ -91,9 +91,9 @@ export interface SkeletonGroupOptions {
 	 * Wait 300 ms before showing, so a load that finishes quickly shows nothing at all; true by default.
 	 * Turn it off when the placeholder is the first paint of a screen.
 	 */
-	readonly delay?: boolean
+	readonly delay?: boolean | undefined
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 /**
@@ -117,11 +117,11 @@ export interface SkeletonListOptions {
 	/** What's loading, read once to a screen reader: "Loading members". */
 	readonly label: string
 	/** Lines of text, list rows with a leading mark, or one block such as a card or a chart; `text` by default. */
-	readonly shape?: "text" | "rows" | "block"
+	readonly shape?: "text" | "rows" | "block" | undefined
 	/** How many lines or rows; 3 by default. */
-	readonly count?: number
+	readonly count?: number | undefined
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 // line widths vary so the placeholder reads as text, not a grid

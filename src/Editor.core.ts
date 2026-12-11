@@ -261,15 +261,15 @@ export type BlockItem = {
 	readonly type: BlockType
 	readonly label: string
 	readonly description: string
-	readonly hint?: string
+	readonly hint?: string | undefined
 	/** the key that turns a line into it: Mod+Alt and this */
-	readonly key?: string
+	readonly key?: string | undefined
 	readonly glyph: string
 	readonly keywords: ReadonlyArray<string>
 	/** a layout, not a type: this many columns of empty lines (`insertColumns`) */
-	readonly columns?: 2 | 3
+	readonly columns?: 2 | 3 | undefined
 	/** a heading that folds what's under it */
-	readonly toggle?: true
+	readonly toggle?: true | undefined
 }
 
 /** The key a block item is known by in the menu and in `recent`. */

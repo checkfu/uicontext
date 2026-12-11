@@ -13,13 +13,13 @@ export interface RadioOption {
 	readonly value: string
 	readonly label: string
 	/** a line under the label, read out with the option */
-	readonly description?: string
-	readonly disabled?: boolean
+	readonly description?: string | undefined
+	readonly disabled?: boolean | undefined
 }
 
 export interface RadioGroupOptions<M> {
 	/** names the group among others in the same view; needed for more than one */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** The picked option's value, or null when none is picked yet. The caller keeps it. */
 	readonly value: string | null
 	/** The choices, each with a value, a label and an optional description. */
@@ -27,19 +27,19 @@ export interface RadioGroupOptions<M> {
 	/** what a pick asks for: the value to store and pass back as `value` */
 	readonly onChange: (value: string) => M
 	/** a visible name above the options */
-	readonly label?: string
+	readonly label?: string | undefined
 	/** the accessible name when there's no visible label */
-	readonly ariaLabel?: string
+	readonly ariaLabel?: string | undefined
 	/** Stacked or in a row; `vertical` by default. */
-	readonly orientation?: "vertical" | "horizontal"
+	readonly orientation?: "vertical" | "horizontal" | undefined
 	/** No option can be picked. */
-	readonly disabled?: boolean
+	readonly disabled?: boolean | undefined
 	/** Shows the pick, but no option can be picked. */
-	readonly readOnly?: boolean
+	readonly readOnly?: boolean | undefined
 	/** An option must be picked: said after the group's name. */
-	readonly required?: boolean
+	readonly required?: boolean | undefined
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 const MARK = 20

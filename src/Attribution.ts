@@ -128,17 +128,17 @@ export const attributionText = (a: AttributionData, words: AttributionWords = EN
 
 export interface AttributionOptions extends AttributionData {
 	/** only the actor's mark, with the sentence as its accessible name (a cell's corner) */
-	readonly iconOnly?: boolean
+	readonly iconOnly?: boolean | undefined
 	/** @deprecated Use `iconOnly`. */
-	readonly compact?: boolean
+	readonly compact?: boolean | undefined
 	/** show the actor's avatar before the line */
-	readonly avatar?: boolean
+	readonly avatar?: boolean | undefined
 	/** the words between the names ("by", "on behalf of", "via"), for other languages; English by default */
-	readonly words?: AttributionWords
+	readonly words?: AttributionWords | undefined
 	/** the locale for the time; the reader's when left out */
-	readonly locale?: string
+	readonly locale?: string | undefined
 	/** the time zone for the time; the reader's when left out */
-	readonly timeZone?: string
+	readonly timeZone?: string | undefined
 }
 
 /** An attribution line. A view function: it has no state and nothing to act on but its links. */
@@ -183,9 +183,9 @@ export const Attribution = <M>(h: Html.H<M>, options: AttributionOptions) => {
 /** Marks a value a model wrote, so a person can tell it from one a person chose. */
 export const AiMark = <M>(h: Html.H<M>, options: {
 	/** the mark's text; "AI" by default */
-	readonly label?: string
+	readonly label?: string | undefined
 	/** the tooltip that explains the mark; "Written by AI" by default */
-	readonly title?: string
+	readonly title?: string | undefined
 } = {}) =>
 	h.span
 		.attrs({ title: options.title ?? t(h, "attribution.writtenByAi"), ...sx(styles.ai) })

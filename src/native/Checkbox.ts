@@ -12,29 +12,29 @@ import { a11yState } from "./AccessibilityState.ts"
 
 export interface CheckboxOptions<M> {
 	/** names the checkbox among others in the same view; needed for more than one */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** Whether it's ticked. The caller keeps it and passes back what `onToggle` asks for. */
 	readonly checked: boolean
 	/** some of what it stands for is ticked: shown as a dash, announced as mixed */
-	readonly indeterminate?: boolean
+	readonly indeterminate?: boolean | undefined
 	/** Can't be pressed, and reads as unavailable. */
-	readonly disabled?: boolean
+	readonly disabled?: boolean | undefined
 	/** Shows the value, but a press doesn't change it: a setting only an admin can change. */
-	readonly readOnly?: boolean
+	readonly readOnly?: boolean | undefined
 	/** Must be ticked: said after its name. */
-	readonly required?: boolean
+	readonly required?: boolean | undefined
 	/** the visible label beside the box */
-	readonly label?: string
+	readonly label?: string | undefined
 	/** the accessible name when there's no visible label (a row's selection box) */
-	readonly ariaLabel?: string
+	readonly ariaLabel?: string | undefined
 	/** what a press asks for: the value to store and pass back as `checked` */
 	readonly onToggle: (checked: boolean) => M
 	/** a line under the label, read after the name: what turning it on does */
-	readonly description?: string
+	readonly description?: string | undefined
 	/** marks the box as wrong, as a group's error does */
-	readonly invalid?: boolean
+	readonly invalid?: boolean | undefined
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 const BOX = 20

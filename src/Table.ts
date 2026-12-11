@@ -69,15 +69,15 @@ interface Column<Row, M, R> {
 	/** what the row shows in this column */
 	readonly cell: (row: Row) => View.Input<M, R>
 	/** aligns to the end in tabular figures and stays on one line, for amounts and counts */
-	readonly numeric?: boolean
+	readonly numeric?: boolean | undefined
 	/** the cell names its row (a `th`), as an invoice's number does */
-	readonly rowHeader?: boolean
+	readonly rowHeader?: boolean | undefined
 	/** keeps the cell on one line, so an id such as INV-1004 never breaks at its hyphen */
-	readonly nowrap?: boolean
+	readonly nowrap?: boolean | undefined
 	/** Folds away when the table is narrower than 40rem, rather than scroll sideways. */
-	readonly optional?: boolean
+	readonly optional?: boolean | undefined
 	/** StyleX styles for the column's cells */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 /** Past this many rows, a table draws only the rows in view, in a box that scrolls under its header. */
@@ -91,7 +91,7 @@ export const Table = <M, Row, R = never>(
 	h: Html.H<M>,
 	options: {
 		/** a title above the table that names what it lists, read first by screen readers */
-		readonly caption?: string
+		readonly caption?: string | undefined
 		/** the rows to show, in order */
 		readonly rows: ReadonlyArray<Row>
 		/** a stable id for each row, so rows keep their place when the list changes */
@@ -101,11 +101,11 @@ export const Table = <M, Row, R = never>(
 		/** what the table says when there are no rows */
 		readonly empty: string
 		/** names the table for screen readers when there's no caption, as when a heading above says it */
-		readonly label?: string
+		readonly label?: string | undefined
 		/** tighter rows, for a directory of people or accounts */
-		readonly density?: "comfortable" | "compact"
+		readonly density?: "comfortable" | "compact" | undefined
 		/** tints the row under the pointer, for rows that link to their record */
-		readonly hover?: boolean
+		readonly hover?: boolean | undefined
 	},
 ): View.WithRequirements<Html.H<M>["div"], NoInfer<R>> => {
 	const compact = options.density === "compact"

@@ -45,40 +45,40 @@ export interface Format {
 
 export interface NumberInputOptions<M> {
 	/** Names the field among others in the same view; needed for more than one. */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** What the number is: "Seats", "Price". */
 	readonly label: string
 	/** The number, or `null` for an empty field. The caller keeps it. */
 	readonly value: number | null
-	readonly min?: number
-	readonly max?: number
+	readonly min?: number | undefined
+	readonly max?: number | undefined
 	/** What a button press changes it by; `1` by default. */
-	readonly step?: number
+	readonly step?: number | undefined
 	/** What a long press on a button changes it by; ten steps by default. */
-	readonly largeStep?: number
+	readonly largeStep?: number | undefined
 	/**
 	 * How it reads, as `Intl.NumberFormat` options: `{ style: "currency", currency: "EUR" }`,
 	 * `{ style: "unit", unit: "kilogram" }`, `{ style: "percent" }`, `{ maximumFractionDigits: 2 }`.
 	 */
-	readonly format?: Format
+	readonly format?: Format | undefined
 	/** The reader's locale: "de-DE" reads "1.234,5". The app's by default. */
-	readonly locale?: string
+	readonly locale?: string | undefined
 	/** A word after the number that Intl has no unit for: "seats", "per month". */
-	readonly suffix?: string
+	readonly suffix?: string | undefined
 	/** The − and + buttons; true by default. */
-	readonly buttons?: boolean
-	readonly placeholder?: string
-	readonly description?: string
-	readonly error?: string
-	readonly disabled?: boolean
-	readonly readOnly?: boolean
-	readonly required?: boolean
+	readonly buttons?: boolean | undefined
+	readonly placeholder?: string | undefined
+	readonly description?: string | undefined
+	readonly error?: string | undefined
+	readonly disabled?: boolean | undefined
+	readonly readOnly?: boolean | undefined
+	readonly required?: boolean | undefined
 	/** Each value asked for: while typing and per step. Store it as `value`. */
 	readonly onChange: (value: number | null) => M
 	/** The value once the person is done: on leaving the field, or after a step. Save here. */
-	readonly onCommit?: (value: number | null) => M
+	readonly onCommit?: ((value: number | null) => M) | undefined
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 // ---- Numbers in a locale --------------------------------------------------------------------------

@@ -33,11 +33,11 @@ export interface WorkOutput<M> {
 	/** the file's name, with its extension */
 	readonly name: string
 	/** "Slides · 8 slides" */
-	readonly detail?: string
+	readonly detail?: string | undefined
 	/** open in the viewer now */
-	readonly current?: boolean
+	readonly current?: boolean | undefined
 	/** still being made */
-	readonly generating?: boolean
+	readonly generating?: boolean | undefined
 	readonly onOpen: M
 }
 
@@ -47,15 +47,15 @@ export interface WorkConnector {
 	/** the app's mark: a letter on a color */
 	readonly mark: { readonly letter: string; readonly tone: SiteTone }
 	/** "Read only", "Asks first": how far the task may go in it */
-	readonly access?: string
+	readonly access?: string | undefined
 }
 
 export interface WorkContext {
 	readonly connectors: ReadonlyArray<WorkConnector>
 	/** the folder the task works in: "Halden / Data room" */
-	readonly folder?: string
+	readonly folder?: string | undefined
 	/** files it read, by name */
-	readonly files?: ReadonlyArray<{ readonly id: string; readonly name: string }>
+	readonly files?: ReadonlyArray<{ readonly id: string; readonly name: string }> | undefined
 }
 
 export interface WorkRailOptions<M> {
@@ -66,8 +66,8 @@ export interface WorkRailOptions<M> {
 	readonly open: ReadonlyArray<WorkRailCard>
 	readonly onToggle: (card: WorkRailCard, open: boolean) => M
 	/** the rail's accessible name; "Task details" by default */
-	readonly label?: string
-	readonly style?: Style
+	readonly label?: string | undefined
+	readonly style?: Style | undefined
 }
 
 const fine = "@media (hover: hover) and (pointer: fine)"
@@ -161,7 +161,7 @@ export const ProgressList = <M>(h: Html.H<M>, items: ReadonlyArray<ChecklistItem
 const Card = <M>(h: Html.H<M>, options: {
 	readonly id: WorkRailCard
 	readonly title: string
-	readonly count?: string
+	readonly count?: string | undefined
 	readonly open: boolean
 	readonly onToggle: (card: WorkRailCard, open: boolean) => M
 	readonly children: View.Content<M>

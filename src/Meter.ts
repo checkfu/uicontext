@@ -69,27 +69,27 @@ export const meterLevel = (value: number, max: number, warn?: number, critical?:
 
 export interface MeterOptions {
 	/** Names the meter among others in the same view; needed for more than one. */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** What's measured: "Disk", "Memory", "Battery". */
 	readonly label: string
 	readonly value: number
 	/** 100 by default. */
-	readonly max?: number
+	readonly max?: number | undefined
 	/** The words beside the label and read out with it: "41.2 of 50 GB". A percentage by default. */
-	readonly valueText?: string
+	readonly valueText?: string | undefined
 	/** The share, 0 to 1, where it turns amber; 0.8 by default, 0.2 with `low`. */
-	readonly warn?: number
+	readonly warn?: number | undefined
 	/** The share where it turns red; 0.95 by default, 0.1 with `low`. */
-	readonly critical?: number
+	readonly critical?: number | undefined
 	/** Too little is the problem, as for a battery or a health score: it turns amber and red as it falls. */
-	readonly low?: boolean
+	readonly low?: boolean | undefined
 	/** Hides the label where the words around it already say it, as in a list of facts. Screen readers still hear it. */
-	readonly hideLabel?: boolean
+	readonly hideLabel?: boolean | undefined
 	/** What to do about it, under the bar once it's past `warn`: "Delete old recordings or upgrade." */
-	readonly advice?: string
+	readonly advice?: string | undefined
 	/** A thinner bar, for a row in a list. */
-	readonly thin?: boolean
-	readonly style?: Style
+	readonly thin?: boolean | undefined
+	readonly style?: Style | undefined
 }
 
 /** How much of a fixed amount is used. */
@@ -124,15 +124,15 @@ export interface MeterPart {
 
 export interface MeterBreakdownOptions {
 	/** Names the meter among others in the same view; needed for more than one. */
-	readonly key?: string
+	readonly key?: string | undefined
 	readonly label: string
 	/** What each part uses, largest first reads best; up to six. */
 	readonly parts: ReadonlyArray<MeterPart>
 	readonly max: number
 	/** "GB", "seats": written after each number. */
-	readonly unit?: string
-	readonly locale?: string
-	readonly style?: Style
+	readonly unit?: string | undefined
+	readonly locale?: string | undefined
+	readonly style?: Style | undefined
 }
 
 /** How a fixed amount is split: storage by kind of file, seats by team. */

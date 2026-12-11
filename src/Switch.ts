@@ -77,31 +77,31 @@ const styles = stylex.create({
 
 export interface SwitchOptions<M> {
 	/** names the switch among others in the same view; needed for more than one */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** Whether it's on. The caller keeps it and passes back what `onToggle` asks for. */
 	readonly checked: boolean
 	/** Can't be pressed or focused, and is skipped when its form submits. */
-	readonly disabled?: boolean
+	readonly disabled?: boolean | undefined
 	/** Shows the value and stays focusable, but a press doesn't change it: a setting only an admin can change. */
-	readonly readOnly?: boolean
+	readonly readOnly?: boolean | undefined
 	/** Must be on before its form submits. */
-	readonly required?: boolean
+	readonly required?: boolean | undefined
 	/** the form field's name: an on switch submits its `value` under it */
-	readonly name?: string
+	readonly name?: string | undefined
 	/** What an on switch submits under `name`; `on` by default. */
-	readonly value?: string
+	readonly value?: string | undefined
 	/** The track's size; `md` by default. */
-	readonly size?: "sm" | "md"
+	readonly size?: "sm" | "md" | undefined
 	/** the visible label beside the switch; leave it out inside a FormField */
-	readonly label?: string
+	readonly label?: string | undefined
 	/** the accessible name when there's no visible label */
-	readonly ariaLabel?: string
+	readonly ariaLabel?: string | undefined
 	/** what a press asks for: the value to store and pass back as `checked` */
 	readonly onToggle: (checked: boolean) => M
 	/** a FormField's attributes: its label names the switch, its description and error describe it */
-	readonly field?: FieldControlAttrs
+	readonly field?: FieldControlAttrs | undefined
 	/** StyleX styles applied after the switch’s own. */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 export const Switch = <M>(h: Html.H<M>, options: SwitchOptions<M>) => {

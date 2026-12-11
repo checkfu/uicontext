@@ -75,9 +75,9 @@ const dyn = stylex.create({ fill: (backgroundColor: string) => ({ backgroundColo
 export const InspectPanel = <M>(h: Html.H<M>, options: {
 	readonly shape: Shape | null
 	/** the frame the shape sits in, for its position */
-	readonly parent?: Shape | null
+	readonly parent?: Shape | null | undefined
 	/** an instance's main component, for its code */
-	readonly main?: Shape
+	readonly main?: Shape | undefined
 	readonly format: CodeFormat
 	readonly onFormat: (format: CodeFormat) => M
 }) => {

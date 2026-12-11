@@ -147,13 +147,13 @@ const styles = stylex.create({
 
 export interface KbdOptions {
 	/** The keycap's size; `md` by default. */
-	readonly size?: "sm" | "md"
+	readonly size?: "sm" | "md" | undefined
 	/** "inherit" takes the color of what it sits on, for a keycap inside a button */
-	readonly tone?: "default" | "inherit"
+	readonly tone?: "default" | "inherit" | undefined
 	/** ⌘ ⌥ ⇧ on a Mac, Ctrl Alt Shift elsewhere; true by default */
-	readonly mac?: boolean
+	readonly mac?: boolean | undefined
 	/** StyleX styles applied after the keycap’s own. */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 export const Kbd = <M>(h: Html.H<M>, keys: string | ReadonlyArray<string>, options: KbdOptions = {}) => {

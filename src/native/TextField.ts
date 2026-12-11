@@ -15,49 +15,49 @@ const { t } = labels(formControlsLabels)
 
 export interface TextFieldOptions<M> {
 	/** names the field among others in the same view */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** The label's text, which names the input. */
 	readonly label: string
 	/** Reads the label out but doesn't show it: the field sits under a heading that already says it. */
-	readonly hideLabel?: boolean
+	readonly hideLabel?: boolean | undefined
 	/** The value; the caller keeps it and stores what `onChange` reports. */
 	readonly value: string
 	/** what typing reports */
 	readonly onChange: (value: string) => M
 	/** what the return key sends */
-	readonly onSubmit?: M
+	readonly onSubmit?: M | undefined
 	/** What the empty field shows. */
-	readonly placeholder?: string
+	readonly placeholder?: string | undefined
 	/** A hint under the input, read out with it. */
-	readonly description?: string
+	readonly description?: string | undefined
 	/** What's wrong with the value: shown under the input, announced, and marks it invalid. */
-	readonly error?: string
+	readonly error?: string | undefined
 	/** A short note at the end of the label's line: a count such as "12/48". */
-	readonly hint?: string
+	readonly hint?: string | undefined
 	/** The hint warns, as a count past its limit does. */
-	readonly hintOver?: boolean
+	readonly hintOver?: boolean | undefined
 	/** An empty value is an error: a mark after the label. */
-	readonly required?: boolean
+	readonly required?: boolean | undefined
 	/** May stay empty, said after the label. */
-	readonly optional?: boolean
+	readonly optional?: boolean | undefined
 	/** Can't be edited, and reads as unavailable. */
-	readonly disabled?: boolean
+	readonly disabled?: boolean | undefined
 	/** `sm` for dense rows; `md` by default. */
-	readonly size?: "sm" | "md"
+	readonly size?: "sm" | "md" | undefined
 	/** Several lines that grow with the text. */
-	readonly multiline?: boolean
+	readonly multiline?: boolean | undefined
 	/** Hides what's typed: a password. */
-	readonly secure?: boolean
+	readonly secure?: boolean | undefined
 	/** The keyboard the phone shows. */
-	readonly keyboard?: "default" | "email-address" | "numeric" | "phone-pad" | "url" | "decimal-pad"
+	readonly keyboard?: "default" | "email-address" | "numeric" | "phone-pad" | "url" | "decimal-pad" | undefined
 	/** Capitalizes as you type; `sentences` by default, `none` for emails and handles. */
-	readonly autoCapitalize?: "none" | "sentences" | "words" | "characters"
+	readonly autoCapitalize?: "none" | "sentences" | "words" | "characters" | undefined
 	/** What the return key says. */
-	readonly returnKey?: "done" | "go" | "next" | "search" | "send"
+	readonly returnKey?: "done" | "go" | "next" | "search" | "send" | undefined
 	/** takes the keyboard when it appears: the first field of a sheet that's for typing */
-	readonly autoFocus?: boolean
+	readonly autoFocus?: boolean | undefined
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 const styles = themed((t) => ({

@@ -23,23 +23,23 @@ export interface DescriptionItem<M, R = never> {
 	/** What it is: text, a badge, a link, a person. */
 	readonly value: string | Native.NoTextInput<M, R>
 	/** The text a long press selects, and the Copy button copies. */
-	readonly copy?: string
+	readonly copy?: string | undefined
 	/** A quieter line under the value: "Renews on 4 March". */
-	readonly hint?: string
+	readonly hint?: string | undefined
 }
 
 export interface DescriptionListOptions<M, R = never> {
 	readonly items: ReadonlyArray<DescriptionItem<M, R>>
 	/** Label over value (the default), or pairs in two columns. */
-	readonly layout?: "rows" | "columns"
+	readonly layout?: "rows" | "columns" | undefined
 	/** A border around the list, as a card. */
-	readonly boxed?: boolean
+	readonly boxed?: boolean | undefined
 	/** Names the list for screen readers when the heading above doesn't: "Order details". */
-	readonly label?: string
+	readonly label?: string | undefined
 	/** A press on an item's Copy button, with its `copy` text; none leaves only the long press. */
-	readonly onCopy?: (text: string) => M
+	readonly onCopy?: ((text: string) => M) | undefined
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 const styles = themed((t) => ({

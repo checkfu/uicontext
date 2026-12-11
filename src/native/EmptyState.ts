@@ -12,23 +12,23 @@ export interface EmptyStateOptions<C, A = never> {
 	/** what isn't here, plainly: "No connectors yet" */
 	readonly title: string
 	/** why, or what will appear here: "Connected apps show here. Agents use only the ones you connect." */
-	readonly hint?: string
+	readonly hint?: string | undefined
 	/** one character or symbol, decorative */
-	readonly icon?: string
+	readonly icon?: string | undefined
 	/** a drawing over the title, decorative: one of the kit's (`tray`, `views`, `statuses`, `drafts`, `docs`, `review`), or the app's own */
-	readonly art?: EmptyArtName | A
+	readonly art?: EmptyArtName | A | undefined
 	/** the one thing to do about it: usually a single Button */
-	readonly actions?: C
+	readonly actions?: C | undefined
 	/** the title's heading level, when the empty state stands for a whole screen or section; plain text by default */
-	readonly headingLevel?: 2 | 3
+	readonly headingLevel?: 2 | 3 | undefined
 	/** `compact` inside a list or a panel; `comfortable`, for a screen or section, by default */
-	readonly density?: "comfortable" | "compact"
+	readonly density?: "comfortable" | "compact" | undefined
 	/** @deprecated Use `headingLevel`. */
-	readonly heading?: "h2" | "h3" | "p"
+	readonly heading?: "h2" | "h3" | "p" | undefined
 	/** @deprecated Use `density`. */
-	readonly variant?: "page" | "compact"
+	readonly variant?: "page" | "compact" | undefined
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 const styles = themed((t) => ({

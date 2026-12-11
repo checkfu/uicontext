@@ -471,10 +471,10 @@ export const cropImage = (options: {
 	readonly src: string
 	readonly area: CropArea
 	readonly name: string
-	readonly size?: number
-	readonly type?: "image/png" | "image/jpeg" | "image/webp"
+	readonly size?: number | undefined
+	readonly type?: "image/png" | "image/jpeg" | "image/webp" | undefined
 	/** a circle crop: corners outside it are transparent (PNG and WebP) */
-	readonly circle?: boolean
+	readonly circle?: boolean | undefined
 }): Effect.Effect<File, Error> =>
 	Effect.callback<File, Error>((resume) => {
 		const image = new Image()

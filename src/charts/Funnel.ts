@@ -31,7 +31,7 @@ export interface FunnelOptions<M> {
 	/** makes each step a button that sends this */
 	readonly select?: ((id: string) => M) | undefined
 	readonly locale?: string | undefined
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 const grow = stylex.keyframes({ from: { transform: "scaleX(0)" } })

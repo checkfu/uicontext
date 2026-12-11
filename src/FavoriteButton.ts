@@ -25,8 +25,8 @@ export interface FavoriteButtonOptions {
 	/** whether it's a favorite now */
 	readonly on: boolean
 	/** "Favorite" or "Favorited" beside the star */
-	readonly labelled?: boolean
-	readonly size?: Size
+	readonly labelled?: boolean | undefined
+	readonly size?: Size | undefined
 }
 
 export const FavoriteButton = <M>(h: Html.H<M>, options: FavoriteButtonOptions) => {

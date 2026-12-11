@@ -27,13 +27,13 @@ export interface AvatarOptions {
 	/** An agent: a rounded square with the agent mark. */
 	readonly agent?: boolean | undefined
 	/** Names this avatar among others in the same view. */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** 20, 24, 32, 40 or 64pt; `sm` by default. */
-	readonly size?: AvatarSize
+	readonly size?: AvatarSize | undefined
 	/** Leave the avatar out for a screen reader, when its name is already written beside it. */
-	readonly decorative?: boolean
+	readonly decorative?: boolean | undefined
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 const presenceWords: Record<AvatarPresence, string> = { active: "online", away: "away", dnd: "do not disturb", offline: "offline" }

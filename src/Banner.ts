@@ -96,28 +96,28 @@ const styles = stylex.create({
 export interface BannerAction<M> {
 	readonly label: string
 	/** A link, for an action that's another page. */
-	readonly href?: string
+	readonly href?: string | undefined
 	/** A message, for an action done here. */
-	readonly onPress?: M
+	readonly onPress?: M | undefined
 	/** @deprecated Use `onPress`. */
-	readonly onClick?: M
+	readonly onClick?: M | undefined
 }
 
 export interface BannerOptions<M> {
 	/** neutral by default; danger for something broken that needs action now */
-	readonly tone?: "neutral" | "info" | "warning" | "danger"
+	readonly tone?: "neutral" | "info" | "warning" | "danger" | undefined
 	/** What's happening, in one short sentence: "Your trial ends in 3 days." */
 	readonly title: string
 	/** More, when it helps: "Scheduled maintenance Sunday 02:00–03:00 UTC." */
-	readonly body?: string | View.Content<M>
-	readonly action?: BannerAction<M>
+	readonly body?: string | View.Content<M> | undefined
+	readonly action?: BannerAction<M> | undefined
 	/** Leave it out while the state still holds (a failed payment); give it for news. */
-	readonly onDismiss?: M
+	readonly onDismiss?: M | undefined
 	/** A card inside a page instead of a band across the top. */
-	readonly inset?: boolean
+	readonly inset?: boolean | undefined
 	/** The landmark's name; "Announcement" by default. */
-	readonly label?: string
-	readonly style?: Style
+	readonly label?: string | undefined
+	readonly style?: Style | undefined
 }
 
 const icons = {

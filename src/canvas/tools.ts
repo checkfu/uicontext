@@ -9,7 +9,7 @@ export interface ToolbarTool {
 	readonly tool: CanvasTool
 	readonly label: LabelKey
 	/** "v", "shift+l" */
-	readonly shortcut?: string
+	readonly shortcut?: string | undefined
 }
 
 export interface ToolbarGroup {

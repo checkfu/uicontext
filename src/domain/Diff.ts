@@ -112,13 +112,13 @@ const splitLines = (text: string): ReadonlyArray<string> => text.match(/[^\n]*\n
 export interface DiffLine {
 	readonly op: Op
 	readonly text: string
-	readonly terminator?: "" | "\n" | "\r\n"
+	readonly terminator?: "" | "\n" | "\r\n" | undefined
 	/** 1-based, in the before text (absent for an added line) */
-	readonly before?: number
+	readonly before?: number | undefined
 	/** 1-based, in the after text (absent for a removed line) */
-	readonly after?: number
+	readonly after?: number | undefined
 	/** for a changed line paired with its counterpart: the words that changed */
-	readonly words?: ReadonlyArray<Change<string>>
+	readonly words?: ReadonlyArray<Change<string>> | undefined
 }
 
 export interface Hunk {

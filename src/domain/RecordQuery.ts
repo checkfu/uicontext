@@ -566,7 +566,7 @@ export interface Group {
 	/** the group's value: an option's value, "" for empty, "true"/"false" for a checkbox */
 	readonly value: string
 	readonly label: string
-	readonly glyph?: Glyph
+	readonly glyph?: Glyph | undefined
 	readonly items: ReadonlyArray<Item>
 }
 
