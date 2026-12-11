@@ -52,14 +52,14 @@ describe("CopyActions", () => {
 			}),
 		))
 
-	it("says it couldn't copy, emits nothing, and ignores an action it doesn't have", () =>
+	it("says it couldn't copy, asks the app to toast it, and ignores an action it doesn't have", () =>
 		scoped(
 			Effect.gen(function* () {
 				const s = yield* Story.make(CopyActions, props)
 				s.send(CopyActionsMessage.PressedCopy({ id: "link" }))
 				s.resolve(WriteCopyAction, CopyActionsMessage.CompletedCopy({ attempt: 1, id: "link", value: props.items[0]!.value, copied: false }))
+					.emitted(CopyActionsEvents.CopyFailed({ id: "link", value: props.items[0]!.value }))
 				expect(s.model).toEqual({ attempt: 1, copied: null, failed: "link" })
-				expect(s.current.emitted).toEqual([])
 				s.send(CopyActionsMessage.PressedCopy({ id: "nope" }))
 				expect(s.model.attempt).toBe(1)
 				s.send(CopyActionsMessage.PressedCopy({ id: "number" }))

@@ -54,6 +54,8 @@ export const CopyActionsMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 export const CopyActionsEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** `value` went on the clipboard from the action `id`: a place to toast */
 	Copied: { id: Schema.String, value: Schema.String },
+	/** the clipboard refused `value`: toast it with the value to select, as a result never shows inline */
+	CopyFailed: { id: Schema.String, value: Schema.String },
 })
 
 /** Writes one action's value to the `Clipboard` below and says whether it took. */
@@ -108,7 +110,7 @@ export const CopyActionsLogic = /* @__PURE__ */ CopyActionsDefinition.logic({
 			CompletedCopy: ({ attempt, id, value, copied }) =>
 				attempt !== $.model.attempt ? $.model
 					: copied ? $.evolve({ copied: id }).run(WaitForCopyActionsFeedback.make({ attempt })).emit(CopyActionsEvents.Copied({ id, value }))
-						: $.evolve({ failed: id }),
+						: $.evolve({ failed: id }).emit(CopyActionsEvents.CopyFailed({ id, value })),
 			CompletedFeedbackDelay: ({ attempt }) => attempt === $.model.attempt ? $.evolve({ copied: null }) : $.model,
 		}),
 })

@@ -33,7 +33,7 @@ export const commentsLabels = {
 	"comments.openOneBelow": "Open one below to read it again.",
 	"comments.posting": "Posting",
 	"comments.posting2": "Posting…",
-	"comments.toPost": "to post",
+	"comments.toMention": "to mention",
 	"comments.reopen": "Reopen",
 	"comments.reopenOneBelowOr": "Reopen one below, or start a new discussion.",
 	"comments.reply": "Reply",
