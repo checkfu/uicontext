@@ -1,7 +1,8 @@
 import type { Completion } from "../../../domain/Completion.ts"
 import { type Item, type Property, type SavedView, type View, type ViewInput, viewOf } from "../../../domain/Record.ts"
 import { personOptions, priorityOptions } from "./Issue.ts"
-import { healthColor, healthLabel, latestUpdate, type Project, projectProgress, type Workspace } from "./Workspace.ts"
+import { healthColor, healthLabel, latestUpdate, type Project, projectProgress, type ProjectStatusDef, type Workspace } from "./Workspace.ts"
+import type { Glyph } from "../../../domain/Glyph.ts"
 
 // Projects as records, the same on the web and a phone: one field per property the list, the board
 // and Display know (status and priority change in place; the rest on the project's page), and a
@@ -15,8 +16,22 @@ export const nextMilestone = (project: Project, now: string) => project.mileston
 /** Past its target and not finished. */
 export const isOverdue = (project: Project, now: string) => project.status !== "completed" && project.target.slice(0, 10) < now.slice(0, 10)
 
+/** A project status's mark: a grey ring that fills as the work goes, dashed while paused. */
+export const projectStatusGlyph = (statuses: ReadonlyArray<ProjectStatusDef>, status: ProjectStatusDef): Glyph => {
+	const base = { _tag: "Ring" as const, color: "#8b8b94", label: status.name }
+	switch (status.category) {
+		case "planned": return { ...base, progress: 0 }
+		case "started": {
+			const started = statuses.filter((s) => s.category === "started")
+			return { ...base, progress: (started.indexOf(status) + 1) / (started.length + 1) }
+		}
+		case "paused": return { ...base, progress: 0.5, dashed: true }
+		case "completed": return { ...base, progress: 1, mark: "check" }
+	}
+}
+
 export const projectFields = (workspace: Pick<Workspace, "projectStatuses" | "projectLabels">): ReadonlyArray<Property> => [
-	{ key: "status", label: "Status", kind: "select", options: workspace.projectStatuses.map((st) => ({ value: st.id, label: st.name })) },
+	{ key: "status", label: "Status", kind: "select", options: workspace.projectStatuses.map((st) => ({ value: st.id, label: st.name, glyph: projectStatusGlyph(workspace.projectStatuses, st) })) },
 	{ key: "priority", label: "Priority", kind: "select", options: priorityOptions, empty: "No priority", emptyAs: "dash" },
 	{ key: "health", label: "Health", kind: "select", empty: "No updates", readOnly: onItsPage, options: (["onTrack", "atRisk", "offTrack"] as const).map((v) => ({ value: v, label: healthLabel[v], glyph: { _tag: "Swatch" as const, color: healthColor[v] } })) },
 	{ key: "lead", label: "Lead", kind: "person", readOnly: onItsPage, options: personOptions },
@@ -32,7 +47,7 @@ export const projectFields = (workspace: Pick<Workspace, "projectStatuses" | "pr
 export const projectCompletion: Completion = { key: "kind", values: ["completed"], at: "completedAt" }
 
 /** How the list starts: every project, finished ones too, in the workspace's order; start date and labels left out. */
-export const defaultProjectsView: ViewInput = { layout: "list", hidden: ["start", "labels"] }
+export const defaultProjectsView: ViewInput = { layout: "list", groupBy: "status", hidden: ["start", "labels", "milestone", "health"] }
 
 export const projectBoardCard = [{ key: "lead", at: "corner" as const }, { key: "priority" }, { key: "health" }, { key: "target" }, { key: "milestone" }, { key: "progress" }]
 
