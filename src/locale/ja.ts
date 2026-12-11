@@ -137,6 +137,7 @@ export const ja: Translation = {
 	"appFrame.moveDown": "下へ移動",
 	"appFrame.moveUp": "上へ移動",
 	"appFrame.nameNavigation": "{name} のナビゲーション",
+	"appFrame.places": "セクション",
 	"appFrame.showNavigation": "ナビゲーションを表示",
 	"appShell.closePanellabel": "{panelLabel}を閉じる",
 	"appShell.keyboardShortcuts": "キーボードショートカット（⌘/）",

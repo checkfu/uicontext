@@ -616,14 +616,16 @@ const styles = stylex.create({
 	sidebarCollapsed: {
 		display: { default: "none", [narrowQuery]: { default: "none", ":popover-open": "flex" } },
 	},
+	// a header-tall row that starts where the page's card does, so its line meets the page header's
 	sidebarHeader: {
 		display: "flex",
 		flexShrink: 0,
 		alignItems: "center",
 		gap: space.xs,
+		minHeight: density.header,
+		// the card's margin and its 1px border
+		marginBlockStart: `calc(${space.md} + 1px)`,
 		paddingInline: space.md,
-		paddingBlockStart: space.md,
-		paddingBlockEnd: space.xs,
 	},
 	sidebarHeaderContent: { flexGrow: 1, minWidth: 0 },
 	sidebarBody: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
@@ -677,20 +679,21 @@ const styles = stylex.create({
 		flexDirection: "column",
 		minWidth: 0,
 		minHeight: 0,
+		// inset from the window, and a small gap from the sidebar so the card reads as its own surface
 		marginBlock: { default: space.md, [narrowQuery]: 0 },
 		marginInlineEnd: { default: space.md, [narrowQuery]: 0 },
+		marginInlineStart: { default: space.xs, [narrowQuery]: 0 },
 		overflow: "hidden",
-		borderRadius: { default: `calc(${corner.card} + 4px)`, [narrowQuery]: 0 },
+		borderRadius: { default: corner.card, [narrowQuery]: 0 },
 		borderWidth: { default: 1, [narrowQuery]: 0 },
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
-		boxShadow: { default: elevation.card, [narrowQuery]: "none" },
 	},
 	// the status bar sits right under the card
 	centerAboveStatus: { marginBlockEnd: { default: space.sm, [narrowQuery]: 0 } },
 	// no sidebar: the page draws its own navigation and its own card, so the shell draws none around it
-	centerBare: { marginBlock: 0, marginInlineEnd: 0, borderRadius: 0, borderWidth: 0, backgroundColor: "transparent", boxShadow: "none" },
+	centerBare: { marginBlock: 0, marginInlineEnd: 0, marginInlineStart: 0, borderRadius: 0, borderWidth: 0, backgroundColor: "transparent", boxShadow: "none" },
 	tabs: {
 		display: "flex",
 		alignItems: "center",
@@ -726,7 +729,7 @@ const styles = stylex.create({
 		height: { default: "auto", [narrowQuery]: "88%" },
 		marginBlock: { default: space.md, [narrowQuery]: 0 },
 		marginInlineEnd: { default: space.md, [narrowQuery]: 0 },
-		borderRadius: { default: `calc(${corner.modal} + 4px)`, [narrowQuery]: `calc(${corner.modal} + 4px) calc(${corner.modal} + 4px) 0 0` },
+		borderRadius: { default: corner.card, [narrowQuery]: `${corner.modal} ${corner.modal} 0 0` },
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,

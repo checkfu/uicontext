@@ -17695,6 +17695,11 @@
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
         },
         {
+          "path": "src/safeArea.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
+        },
+        {
           "path": "src/theme/custom.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/custom.ts"

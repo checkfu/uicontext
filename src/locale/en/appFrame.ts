@@ -4,5 +4,6 @@ export const appFrameLabels = {
 	"appFrame.moveDown": "Move down",
 	"appFrame.moveUp": "Move up",
 	"appFrame.nameNavigation": "{name} navigation",
+	"appFrame.places": "Sections",
 	"appFrame.showNavigation": "Show navigation",
 } as const

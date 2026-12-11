@@ -13,7 +13,7 @@ import { Icon, PathIcon } from "./Icon.ts"
 import { fadeInPast, type Page } from "./LargeTitle.ts"
 import { type LayoutValue, navigationBeside, WithLayout } from "./Layout.ts"
 import { TabBar } from "./TabBar.ts"
-import { themed, themeOf, pressFeedback } from "./Theme.ts"
+import { nested, themed, themeOf, pressFeedback } from "./Theme.ts"
 import { a11yState } from "./AccessibilityState.ts"
 import { AccountMenu } from "./AccountMenu.ts"
 import { BarActions, type ShownAction } from "./BarActions.ts"
@@ -116,6 +116,8 @@ export interface AppFrameOptions<M, Main = never, Panel = never, Top = never, St
 	readonly tabBar?: ReadonlyArray<FrameLink> | undefined
 	/** the tab bar's current place, when the drawer lists records rather than the places: `current` by default */
 	readonly currentTab?: string | undefined
+	/** the drawer's title in place of the app's name: the current section's */
+	readonly heading?: string | undefined
 	/** a strip over the tab bar: a call you're in, a sync state */
 	readonly status?: Native.NoTextInput<M, Status>
 	/** over the page's foot, clear of the tab bar: pass the Toaster's toasts here (`children: (toasts) => AppFrame(h, { overlay: toasts })`) */
@@ -291,14 +293,15 @@ const styles = themed((t) => ({
 		gap: t.space.md,
 		minHeight: t.density.navRow,
 		paddingHorizontal: t.space.md,
-		borderRadius: t.corner.control,
+		borderRadius: nested(t.corner.control, t.space.xxs),
 	},
-	linkCurrent: { backgroundColor: t.color.selected },
-	linkPressed: { backgroundColor: t.color.hover },
+	// the current link wears the quiet fill, nothing brighter; a held one answers the finger a step up
+	linkCurrent: { backgroundColor: t.color.hover },
+	linkPressed: { backgroundColor: t.color.selected },
 	// a row held up to move: above its neighbours, lifted off the drawer
 	linkLifted: { zIndex: 1, backgroundColor: t.color.overlay, ...t.shadow.menu },
 	linkLabel: { ...t.type.body, color: t.color.fg, flex: 1, minWidth: 0 },
-	linkLabelCurrent: { fontWeight: t.weight.semibold },
+	linkLabelCurrent: { fontWeight: t.weight.medium },
 	dot: { width: 8, height: 8, borderRadius: t.corner.pill, marginHorizontal: t.space.xs },
 	count: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	countDot: { width: 6, height: 6, borderRadius: t.corner.pill, backgroundColor: t.color.accent },
@@ -647,7 +650,7 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side, Views>(
 				: {
 						open: nav.open,
 						onOpenChange: nav.onOpenChange,
-						title: app.name,
+						title: options.heading ?? app.name,
 						content: h.view.style(s.top).prop("accessibilityLabel", t(h, "appFrame.nameNavigation", { name: app.name })).children(options.sidebarTop, links),
 						footer,
 					},

@@ -137,6 +137,7 @@ export const es: Translation = {
 	"appFrame.moveDown": "Bajar",
 	"appFrame.moveUp": "Subir",
 	"appFrame.nameNavigation": "Navegación de {name}",
+	"appFrame.places": "Secciones",
 	"appFrame.showNavigation": "Mostrar navegación",
 	"appShell.closePanellabel": "Cerrar {panelLabel}",
 	"appShell.keyboardShortcuts": "Atajos de teclado (⌘/)",
