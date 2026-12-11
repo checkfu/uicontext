@@ -188,6 +188,11 @@ describe("native parity", () => {
 				// a workflow's draft and its description seed the core's model, which the view reads
 				draft: /\bNative\.component\(WorkflowEditorLogic\b/u,
 				description: /\bNative\.component\(WorkflowEditorLogic\b/u,
+				// a list's own noun words its new button and its empty state through the core
+				noun: /\bnounWords\(props\b/u,
+				nouns: /\bnounWords\(props\b/u,
+				// a pick closes the menu in the shared logic
+				closeOnPick: /\bNative\.component\(MenuLogic\b/u,
 			}
 			const reads = (key: string) => used(key) || (helpers[key]?.test(source) ?? false)
 			expect(keys.filter((key) => !reads(key) && !(key in skips)), "props the native view ignores without a reason").toEqual([])
