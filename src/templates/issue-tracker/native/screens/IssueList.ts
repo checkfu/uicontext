@@ -7,7 +7,7 @@ import { only } from "../../../../Emit.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { type Item, View, ViewMark } from "../../../../domain/Record.ts"
 import { Edit, filterItems, type Group, groupItems, pickForAll, picksMany } from "../../../../domain/RecordQuery.ts"
-import { Button } from "../../../../native/Button.ts"
+import { Menu } from "../../../../native/Menu.ts"
 import { GroupedRow, GroupedSection } from "../../../../native/GroupedList.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Board } from "../../../../native/Board.ts"
@@ -34,7 +34,7 @@ import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
 import { IssueScope, IssueTrackerRoute, MINE, viewRoute } from "../../routes.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
-import { IssueRow } from "./rows.ts"
+import { IssueRow, keyWidth } from "./rows.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 import { sampleNow } from "../../../shared/clock.ts"
 
@@ -86,7 +86,7 @@ const IssueListProps = Schema.Struct({
 
 // sizes before a row is measured: a heading, and a row
 const GROUP = 36
-const ROW = 64
+const ROW = 52
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
@@ -98,14 +98,13 @@ const styles = themed((t) => ({
 	groupCount: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },
 	loading: { padding: t.space.xl, gap: t.space.lg },
 	// the picked rows' bar, over the list's foot
+	// one pill: how many, and Actions; Done sits in the app's bar
 	bar: {
-		position: "absolute", start: t.space.md, end: t.space.md, bottom: t.space.md, gap: t.space.sm, paddingVertical: t.space.sm,
-		backgroundColor: t.color.overlay, borderWidth: t.stroke.hairline, borderColor: t.color.line, borderRadius: t.corner.card, borderCurve: "continuous", ...t.shadow.raised,
+		position: "absolute", alignSelf: "center", bottom: t.space.md, flexDirection: "row", alignItems: "center", gap: t.space.md, padding: t.space.xs, paddingStart: t.space.xl,
+		backgroundColor: t.color.overlay, borderWidth: t.stroke.hairline, borderColor: t.color.line, borderRadius: t.corner.pill, borderCurve: "continuous", ...t.shadow.raised,
 	},
-	barHead: { flexDirection: "row", alignItems: "center", paddingStart: t.space.lg, paddingEnd: t.space.xs },
-	barCount: { ...t.type.control, color: t.color.fg, flex: 1, fontVariant: ["tabular-nums"] },
-	barFields: { flexDirection: "row", gap: t.space.sm, paddingHorizontal: t.space.md },
-	picking: { paddingBottom: 132 },
+	barCount: { ...t.type.control, color: t.color.fg, fontVariant: ["tabular-nums"] },
+	picking: { paddingBottom: 88 },
 	optionDot: { width: 10, height: 10, borderRadius: t.corner.pill },
 } as const))
 
@@ -289,8 +288,10 @@ export const IssueList = Native.component({
 		const shown: View | undefined = model.draft !== null && model.draft.view === saved?.id ? model.draft.value : saved?.view
 
 		const picked = new Set(model.selected)
+		// every key as wide as the longest, so the titles start in one line
+		const keys = keyWidth(all, theme.type.meta.fontSize)
 		const row = (issue: Item) => IssueRow(h, {
-			issue, fields, onPress: IssueListMessage.PressedIssue({ id: issue.id }),
+			issue, fields, keyWidth: keys, onPress: IssueListMessage.PressedIssue({ id: issue.id }),
 			selection: { picking: picked.size > 0, selected: picked.has(issue.id), onLongPress: IssueListMessage.LongPressedIssue({ id: issue.id }) },
 		})
 		const page = h.props.page
@@ -370,18 +371,20 @@ export const IssueList = Native.component({
 			})
 		}
 
-		// the picked issues' bar: how many, and a button per field; Done sits in the app's bar
+		// the picked issues' bar: how many, and one Actions menu of the fields to set; Done sits in the app's bar
 		const bar = () => {
 			const shown = new Set(all.map((i) => i.id))
 			const count = model.selected.filter((id) => shown.has(id)).length
 			return h.view.style(s.bar).prop("role", "toolbar").prop("accessibilityLabel", "Picked issues").prop("testID", "issue-bulk-bar").children(
-				h.view.style(s.barHead).children(
-					h.text.style(s.barCount).prop("accessibilityLiveRegion", "polite").children(`${count} selected`),
-				),
-				h.scroll.prop("horizontal", true).prop("showsHorizontalScrollIndicator", false).contentContainerStyle(s.barFields).children(
-					issueShortcuts.filter((sc) => fields.some((f) => f.key === sc.field)).map((sc) =>
-						Button(h, { label: sc.label, size: "sm", emphasis: "outline", ...(count === 0 ? { disabled: true } : { onPress: IssueListMessage.PressedField({ key: sc.field }) }) }).key(sc.field)),
-				),
+				h.text.style(s.barCount).prop("accessibilityLiveRegion", "polite").children(`${count} selected`),
+				Menu(h, {
+					key: "actions",
+					props: {
+						label: "Actions", size: "sm", emphasis: "ghost", disabled: count === 0,
+						entries: issueShortcuts.filter((sc) => fields.some((f) => f.key === sc.field)).map((sc) => ({ _tag: "Item" as const, value: sc.field, label: sc.label })),
+					},
+					onEmit: only({ RequestedPick: ({ value }) => IssueListMessage.PressedField({ key: value }) }),
+				}),
 			)
 		}
 		// the open field's choices for the picked issues; a pick sets them all

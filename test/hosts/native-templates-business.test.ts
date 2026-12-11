@@ -214,6 +214,8 @@ describe("tables on native", () => {
 			Effect.gen(function* () {
 				const play = yield* Play.make(TablesNative, RouterStack.props(TablesRoute))
 				yield* play.expect(Locator.testId(`record-${base.company.id}`)).toExist()
+				// with saved views, Display waits behind a button
+				yield* play.fire(role("button", { name: "Filter and display" }), "press", press)
 				yield* play.fire(role("button", { name: "Display" }), "press", press)
 				yield* play.fire(role("button", { name: "+ New field" }), "press", press)
 				yield* play.expect(Locator.text("New field")).toExist()

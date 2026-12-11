@@ -127,6 +127,8 @@ const ViewToolbarMessage = UiSchema.TaggedEnum({
 	PickedFoundChoice: { key: Schema.String, choice: Schema.String },
 	/** the words typed in the field list, as a condition on the title */
 	PickedTitleContains: {},
+	/** the filter and display row brought out, or tucked away again */
+	PressedControls: {},
 })
 
 const ViewToolbarModel = Schema.Struct({
@@ -148,6 +150,8 @@ const ViewToolbarModel = Schema.Struct({
 	find: Schema.optional(Schema.String),
 	/** the mark last picked in the view sheet: shown while the app saves, so a color picked next keeps the icon */
 	marked: Schema.optional(Schema.NullOr(ViewMark)),
+	/** the filter and display row is out, though no filter applies */
+	controlsOpen: Schema.optional(Schema.Boolean),
 })
 
 /** A value list longer than this has a find field. */
@@ -167,6 +171,9 @@ const RevealView = Command.make("ViewToolbar.revealView", { args: { x: Schema.Nu
 const styles = themed((t) => ({
 	root: { gap: t.space.xs, paddingVertical: t.space.sm, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	row: { flexGrow: 0 },
+	// the views beside the filter button, which stays in reach while they scroll
+	viewLine: { flexDirection: "row", alignItems: "center", paddingEnd: t.space.lg },
+	viewScroll: { flexGrow: 1, flexShrink: 1 },
 	rowContent: { flexDirection: "row", alignItems: "center", gap: t.space.xs, paddingHorizontal: t.space.xl },
 	count: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"], paddingStart: t.space.sm },
 	section: { gap: t.space.xs, paddingBottom: t.space.md },
@@ -350,6 +357,7 @@ export const ViewToolbar = Native.component({
 				return text === "" ? $.model : closed().emit(ViewToolbarEvents.RequestedView({ view: { ...view, filter: { ...view.filter, conditions: [...conditions, { key: TITLE_FIELD.key, op: "contains", value: text }] } } }))
 			},
 			ToggledEmptyChoices: ({ shown }) => $.evolve({ unfolded: shown }),
+			PressedControls: () => $.evolve({ controlsOpen: model.controlsOpen !== true }),
 			PickedFinished: ({ window }) => change(withDisplay(view, { completed: window })),
 			ToggledLatestFinishedFirst: ({ on }) => change(withDisplay(view, { completedByRecency: on })),
 			ToggledEmptyGroups: ({ on }) => change(withDisplay(view, { emptyGroups: on })),
@@ -388,8 +396,13 @@ export const ViewToolbar = Native.component({
 			// the shown chip draws anew when it changes, so its layout says where it is
 			return shown ? drawn.key(`${v.id}:shown`).on("layout", ({ layout }) => ViewToolbarMessage.LaidOutActive({ x: layout.x, width: layout.width })) : drawn.key(v.id)
 		}
-		const viewRow =
-			views.length > 0 &&
+		const filtered = !isEmptyFilter(view.filter)
+		const changedDisplay = displayChanged(props)
+		// calm by default, as in the browser: with saved views, the filter and display row waits behind a
+		// button at the end of the views, and comes out by itself while a filter applies
+		const tuckable = views.length > 0 && props.controls !== "shown" && !filtered
+		const tucked = tuckable && model.controlsOpen !== true
+		const viewScroll =
 			hscroll(t(h, "filter.labelViews", { label: props.label }))
 				.ref(ViewsRow)
 				.on("layout", ({ layout }) => ViewToolbarMessage.LaidOutRow({ width: layout.width }))
@@ -399,9 +412,23 @@ export const ViewToolbar = Native.component({
 				unsaved && Button(h, { label: t(h, "filter.save"), size: "sm", emphasis: "outline", ...(editable ? { onPress: ViewToolbarMessage.PressedSave() } : { disabled: true }) }),
 				unsaved && editable && Button(h, { label: t(h, "filter.saveAsNew"), size: "sm", emphasis: "ghost", onPress: ViewToolbarMessage.PressedSaveAs() }),
 			)
+		const viewRow =
+			views.length > 0 &&
+			(!tuckable
+				? viewScroll
+				: h.view.style(s.viewLine).children(
+					viewScroll.style({ ...s.row, ...s.viewScroll }),
+					Button(h, {
+						label: t(h, "filter.filterAndDisplay"),
+						iconOnly: true,
+						size: "sm",
+						emphasis: tucked ? "ghost" : "outline",
+						icon: h.view.children(Icon(h, "filter", { size: 16, color: theme.color.muted }), changedDisplay && h.view.style(s.changedDot)),
+						onPress: ViewToolbarMessage.PressedControls(),
+					}).key("controls").prop("accessibilityState", a11yState({ expanded: !tucked })),
+				))
 
 		const shown = props.count
-		const filtered = !isEmptyFilter(view.filter)
 		const countText = (() => {
 			if (shown === undefined) return null
 			const n = new Intl.NumberFormat(locale)
@@ -410,8 +437,7 @@ export const ViewToolbar = Native.component({
 			return filtered ? `${n.format(shown.shown)} of ${n.format(shown.total)} ${noun}` : `${n.format(shown.total)} ${noun}`
 		})()
 
-		const changedDisplay = displayChanged(props)
-		const filterRow = hscroll(t(h, "filter.labelFilter", { label: props.label })).children(
+		const filterRow = !tucked && hscroll(t(h, "filter.labelFilter", { label: props.label })).children(
 			Chip(h, {
 				label: t(h, "filter.display"),
 				// a dot on the icon while the view's display differs from the page's default

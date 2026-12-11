@@ -403,6 +403,8 @@ describe("issue tracker on native", () => {
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				// with saved views, the filter row waits behind a button
+				yield* play.fire(role("button", { name: "Filter and display" }), "press", press)
 				yield* play.fire(role("button", { name: "+ Filter" }), "press", press)
 				yield* play.fire(role("radio", { name: "Priority" }), "press", press)
 				yield* play.fire(role("checkbox", { name: "Urgent, 12" }), "press", press)
@@ -845,6 +847,8 @@ describe("issue tracker on native", () => {
 				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
 				// the screen swaps its body for the new layout, and the sheet goes with it
 				const layout = (name: string) => Effect.gen(function* () {
+					// with saved views, Display waits behind a button; each layout brings a fresh bar
+					yield* play.fire(role("button", { name: "Filter and display" }), "press", press)
 					yield* play.fire(role("button", { name: "Display" }), "press", press)
 					yield* play.fire(role("radio", { name }).pipe(Locator.inside(role("radiogroup", { name: "Layout" }))), "press", press)
 				})
@@ -886,6 +890,7 @@ describe("issue tracker on native", () => {
 				yield* play.expect(Locator.testId("project-magic-links")).toExist()
 				// the next milestone waits in Display
 				yield* play.expect(Locator.text("◇ Sync engine", { exact: false }).pipe(Locator.inside(Locator.testId("project-offline")))).toBeAbsent()
+				yield* play.fire(role("button", { name: "Filter and display" }), "press", press)
 				yield* play.fire(role("button", { name: "Display" }), "press", press)
 				yield* play.fire(role("radio", { name: "None" }).pipe(Locator.inside(role("radiogroup", { name: "Finished" }))), "press", press)
 				yield* play.fire(role("switch", { name: "Next milestone" }), "change", { checked: true })
@@ -896,13 +901,13 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
-	it("gives an issue row room around its two lines", () =>
+	it("gives an issue row a full touch target", () =>
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
 				yield* play.expect(Locator.testId(`issue-row-${firstIssue.id}`)).toExist()
 				const row = play.root.get(Locator.testId(`issue-row-${firstIssue.id}`))
-				expect(Number(styleOf(row)["paddingVertical"])).toBeGreaterThanOrEqual(12)
+				expect(Number(styleOf(row)["minHeight"])).toBeGreaterThanOrEqual(44)
 			}),
 			{ routes: IssueTrackerRoute },
 		))
@@ -915,7 +920,8 @@ describe("issue tracker on native", () => {
 				yield* play.expect(Locator.text("1 selected")).toExist()
 				yield* play.fire(Locator.testId(`issue-row-${firstIssue.second}`), "press", press)
 				yield* play.expect(Locator.text("2 selected")).toExist()
-				yield* play.fire(role("button", { name: "Priority" }).pipe(Locator.inside(Locator.testId("issue-bulk-bar"))), "press", press)
+				yield* play.fire(role("button", { name: "Actions" }).pipe(Locator.inside(Locator.testId("issue-bulk-bar"))), "press", press)
+				yield* play.fire(role("menuitem", { name: "Priority" }), "press", press)
 				yield* play.fire(role("radio", { name: "Urgent" }), "press", press)
 				yield* play.expect(role("radio", { name: "Urgent" })).toBeAbsent()
 				// Done ends picking from the app's bar, not the picked issues' toolbar
