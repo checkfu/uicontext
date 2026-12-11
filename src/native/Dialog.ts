@@ -4,6 +4,7 @@ import type * as Native from "@effect/ui-native/Native"
 import { labels } from "../locale/labels.ts"
 import { dialogLabels } from "../locale/en/dialog.ts"
 import { Button } from "./Button.ts"
+import { Sheet } from "./Sheet.ts"
 import { themed, themeOf } from "./Theme.ts"
 
 const { t } = labels(dialogLabels)
@@ -138,3 +139,96 @@ export const ConfirmDialog = <M, R = never>(h: Native.H<M>, options: ConfirmDial
 			Button(h, { label: options.confirmLabel, tone: "danger", onPress: options.onConfirm, ...(options.confirmDisabled === true ? { disabled: true } : {}) }),
 		],
 	})
+
+export interface CreateDialogOptions<M, R = never> {
+	/** names it among others in the same view */
+	readonly key?: string | undefined
+	/** whether it shows; the caller keeps it */
+	readonly open: boolean
+	/** a request to close (Back, a swipe, a press on the dimmed screen): the Model decides */
+	readonly onOpenChange: (open: boolean) => M | undefined
+	/** what it makes, for screen readers: "New issue". Nothing shows it */
+	readonly label: string
+	/** the new thing's name, as typed */
+	readonly title: string
+	/** what goes in the name: "Issue title" */
+	readonly titlePlaceholder: string
+	readonly onTitle: (title: string) => M
+	/** the longer text, as typed; leave it out for a name alone */
+	readonly description?: string | undefined
+	/** "Add description…" by default */
+	readonly descriptionPlaceholder?: string | undefined
+	readonly onDescription?: ((description: string) => M) | undefined
+	/** one row of property chips under the text: `PropertyPickers` with `look: "chips"` */
+	readonly chips?: Native.NoTextInput<M, R> | undefined
+	/** anything more, under the chips: the fuller form, for an app that wants it */
+	readonly more?: Native.NoTextInput<M, R> | undefined
+	/** the primary button: "Create issue" */
+	readonly submitLabel: string
+	/** while it saves: "Creating…" */
+	readonly busyLabel?: string | undefined
+	readonly busy?: boolean | undefined
+	/** sent by the button, once there's a title */
+	readonly onSubmit: M
+	/** why the last save failed, in a sentence */
+	readonly error?: string | null | undefined
+}
+
+const composer = themed((t) => ({
+	body: { gap: t.space.sm },
+	title: { fontSize: t.font.xl, fontWeight: t.weight.medium, color: t.color.fg, paddingVertical: t.space.xs, minHeight: t.density.control },
+	text: { fontSize: t.font.prose, color: t.color.fg, minHeight: t.density.listRow * 2, textAlignVertical: "top", paddingVertical: t.space.xs },
+	chips: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm, paddingTop: t.space.sm },
+	error: { ...t.type.body, color: t.color.danger },
+} as const))
+
+/**
+ * A create dialog as a composer, on a phone: a sheet with no visible heading or labels, a borderless
+ * name and description, a row of property chips, and the primary button, live once there's a name.
+ */
+export const CreateDialog = <M, R = never>(h: Native.H<M>, options: CreateDialogOptions<M, R>) => {
+	const theme = themeOf(h)
+	const s = composer(theme)
+	const busy = options.busy === true
+	const onDescription = options.onDescription
+	const placeholder = options.descriptionPlaceholder ?? t(h, "dialog.addDescription")
+	return Sheet(h, {
+		...(options.key === undefined ? {} : { key: options.key }),
+		open: options.open,
+		title: options.label,
+		titleHidden: true,
+		onOpenChange: options.onOpenChange,
+		children: [
+			h.view.style(s.body).children(
+				h.input
+					.style(s.title)
+					.value(options.title)
+					.placeholder(options.titlePlaceholder)
+					.prop("placeholderTextColor", theme.color.faint)
+					.prop("selectionColor", theme.color.accent)
+					.prop("accessibilityLabel", options.titlePlaceholder)
+					.prop("autoFocus", true)
+					.prop("editable", !busy)
+					.prop("returnKeyType", "next")
+					.on("input", ({ value }) => options.onTitle(value)),
+				onDescription !== undefined &&
+					h.input
+						.style(s.text)
+						.value(options.description ?? "")
+						.placeholder(placeholder)
+						.prop("placeholderTextColor", theme.color.faint)
+						.prop("selectionColor", theme.color.accent)
+						.prop("accessibilityLabel", placeholder)
+						.prop("multiline", true)
+						.prop("editable", !busy)
+						.on("input", ({ value }) => onDescription(value)),
+				options.chips !== undefined && h.view.style(s.chips).children(options.chips),
+				options.more,
+				options.error !== undefined && options.error !== null && h.text.style(s.error).prop("accessibilityLiveRegion", "polite").children(options.error),
+			),
+		],
+		footer: [
+			Button(h, { label: options.submitLabel, tone: "primary", onPress: options.onSubmit, disabled: options.title.trim() === "" || busy, busy, ...(options.busyLabel === undefined ? {} : { busyLabel: options.busyLabel }) }),
+		],
+	})
+}

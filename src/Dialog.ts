@@ -3,10 +3,10 @@ import { type Html, HtmlKeyboard } from "effect/ui/html"
 import { AlertDialog as AlertDialogRoot, type AlertDialogParts, Dialog as DialogRoot } from "effect/ui/kit"
 import { Effect, Stream } from "effect"
 import * as stylex from "@stylexjs/stylex"
-import { Button } from "./Button.ts"
+import { Button, ButtonLabel } from "./Button.ts"
 import { expandMark, shrinkMark } from "./icons/paths.ts"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
-import { color, corner, elevation, font, leading, motion, space, stroke, typography } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, leading, motion, space, stroke, typography, weight } from "./tokens.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { dialogLabels } from "./locale/en/dialog.ts"
@@ -139,6 +139,45 @@ const styles = stylex.create({
 	},
 	// with no body between them, the actions keep the body's distance from the title
 	footerAlone: { paddingTop: space.xl },
+	// a create dialog: wide and high on the page, where the eye already is; a sheet on a phone
+	composer: {
+		width: { default: "min(100%, 800px)", "@media (max-width: 639px)": "100%" },
+		alignSelf: { default: "start", "@media (max-width: 639px)": "end" },
+		marginBlockStart: { default: "15svh", "@media (max-width: 639px)": 0 },
+	},
+	compose: { display: "flex", flexDirection: "column", gap: space.sm, padding: space.xl },
+	// no box and no label: the placeholder says what goes here, the caret shows where you are
+	composeTitle: {
+		borderWidth: 0,
+		outline: "none",
+		padding: 0,
+		backgroundColor: "transparent",
+		color: color.fg,
+		fontFamily: "inherit",
+		// font.xl is 18px: past the size that makes iOS zoom in
+		fontSize: font.xl,
+		fontWeight: weight.medium,
+		lineHeight: leading.title,
+		"::placeholder": { color: color.faint },
+	},
+	composeText: {
+		borderWidth: 0,
+		outline: "none",
+		padding: 0,
+		backgroundColor: "transparent",
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: { default: font.prose, "@media (pointer: coarse)": "1rem" },
+		lineHeight: leading.body,
+		resize: "none",
+		fieldSizing: "content",
+		minBlockSize: "4lh",
+		maxBlockSize: "40dvh",
+		"::placeholder": { color: color.faint },
+	},
+	composeFoot: { display: "flex", alignItems: "flex-end", gap: space.sm, paddingBlockStart: space.md },
+	composeChips: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, flex: 1, minInlineSize: 0 },
+	composeError: { margin: 0, fontSize: font.sm, color: color.danger },
 })
 
 export interface DialogOptions<M, C extends View.Input<M, any>, F extends View.Input<M, unknown> = []> {
@@ -161,6 +200,8 @@ export interface DialogOptions<M, C extends View.Input<M, any>, F extends View.I
 	readonly trigger?: ((dialog: AlertDialogParts) => View.Input<M>) | undefined
 	/** an alertdialog: it interrupts to ask for an answer (a confirmation), rather than holding a task */
 	readonly alert?: boolean | undefined
+	/** "composer": a create dialog's look, wide and high on the page with no visible header (`CreateDialog` uses it) */
+	readonly variant?: "composer" | undefined
 	/** The dialog's width; `md` by default. */
 	readonly size?: "sm" | "md" | "lg" | undefined
 	/** the body, usually DialogBody */
@@ -172,6 +213,8 @@ export interface DialogOptions<M, C extends View.Input<M, any>, F extends View.I
 	 * sends this. The form skips the browser's own validation, so the Model shows the errors.
 	 */
 	readonly onSubmit?: M | undefined
+	/** holds `onSubmit` back, so Enter and Mod+Enter do nothing, as until a required name is typed */
+	readonly submitDisabled?: boolean | undefined
 	/** fills the page: room for a long draft. Shown with a button in the header when `onExpandedChange` is set */
 	readonly expanded?: boolean | undefined
 	/** the header's Expand button was pressed: the caller keeps `expanded`. A phone's sheet is full already */
@@ -269,7 +312,7 @@ export const Dialog = <M, C extends View.Input<M, any>, F extends View.Input<M, 
 	const expanded = onExpand !== undefined && options.expanded === true
 	const header = (dialog: AlertDialogParts) =>
 		h.header
-			.attrs(sx(styles.header, options.hideTitle && visuallyHidden))
+			.attrs(sx(styles.header, (options.hideTitle === true || options.variant === "composer") && visuallyHidden))
 			.children(
 				onExpand === undefined
 					? dialog.title(h.h2).attrs(sx(styles.title)).children(options.title)
@@ -298,7 +341,7 @@ export const Dialog = <M, C extends View.Input<M, any>, F extends View.Input<M, 
 			// on a phone it's a bottom sheet: toasts rise above it
 			.attrs({
 				"data-toast-avoid": "",
-				...sx(styles.dialog, styles[options.size ?? "md"], expanded && styles.expanded, options.instant && styles.instant, options.style),
+				...sx(styles.dialog, styles[options.size ?? "md"], options.variant === "composer" && styles.composer, expanded && styles.expanded, options.instant && styles.instant, options.style),
 			})
 		return h.div.attrs(sx(styles.anchor)).onMount(DialogFrame({}).pipe(Mount.map(() => Component.noop))).children(
 			options.trigger?.(dialog),
@@ -313,8 +356,8 @@ export const Dialog = <M, C extends View.Input<M, any>, F extends View.Input<M, 
 							: popup.children(
 									h.form
 										.attrs({ novalidate: "", ...sx(styles.form, expanded && styles.expandedForm) })
-										.on("submit", submit, { preventDefault: true })
-										.on("keydown", HtmlKeyboard.shortcuts([{ key: "Enter", mod: true, whileTyping: true, message: submit }]), {
+										.on("submit", () => (options.submitDisabled === true ? undefined : submit), { preventDefault: true })
+										.on("keydown", HtmlKeyboard.shortcuts(options.submitDisabled === true ? [] : [{ key: "Enter", mod: true, whileTyping: true, message: submit }]), {
 											preventDefault: true,
 										})
 										.children(header(dialog), options.children, footer),
@@ -334,6 +377,91 @@ export const Dialog = <M, C extends View.Input<M, any>, F extends View.Input<M, 
 	return options.alert === true
 		? AlertDialogRoot(h, { ...(key === undefined ? {} : { key }), props, onEmit, view })
 		: DialogRoot(h, { ...(key === undefined ? {} : { key }), props, onEmit, view })
+}
+
+export interface CreateDialogOptions<M> {
+	/** names the dialog among others in the same view */
+	readonly key?: string | undefined
+	/** whether it shows; the caller keeps it */
+	readonly open: boolean
+	/** a request to open or close: the Model decides. Closing with words in it is the caller's to keep as a draft */
+	readonly onOpenChange: (open: boolean) => M | undefined
+	/** what it makes, for screen readers: "New issue". Nothing shows it */
+	readonly label: string
+	/** the new thing's name, as typed */
+	readonly title: string
+	/** what goes in the name: "Issue title" */
+	readonly titlePlaceholder: string
+	readonly onTitle: (title: string) => M
+	/** the longer text, as typed; leave it out for a name alone */
+	readonly description?: string | undefined
+	/** "Add description…" by default */
+	readonly descriptionPlaceholder?: string | undefined
+	readonly onDescription?: ((description: string) => M) | undefined
+	/** one row of property chips under the text: `PropertyPickers` with `look: "chips"` */
+	readonly chips?: View.Input<M, any> | undefined
+	/** anything more, under the chips: the fuller form, for an app that wants it */
+	readonly more?: View.Input<M, any> | undefined
+	/** the primary button: "Create issue" */
+	readonly submitLabel: string
+	/** while it saves: "Creating…" */
+	readonly busyLabel?: string | undefined
+	readonly busy?: boolean | undefined
+	/** sent by the button and by Mod+Enter, once there's a title */
+	readonly onSubmit: M
+	/** why the last save failed, in a sentence */
+	readonly error?: string | null | undefined
+	readonly trigger?: ((dialog: AlertDialogParts) => View.Input<M>) | undefined
+}
+
+/**
+ * A create dialog as a composer: no visible heading or labels, a borderless name and description,
+ * one row of property chips, and the primary button at the bottom right, live once there's a name.
+ * No Cancel: Escape or a press outside closes it. On a phone it's a sheet from the bottom.
+ *
+ *   CreateDialog(h, {
+ *     open: model.draft !== null, onOpenChange: (open) => Msg.ToggledNew({ open }), label: "New issue",
+ *     title: draft.title, titlePlaceholder: "Issue title", onTitle: (title) => Msg.TypedTitle({ title }),
+ *     description: draft.description, onDescription: (text) => Msg.TypedDescription({ text }),
+ *     chips: PropertyPickers(h, { look: "chips", ... }),
+ *     submitLabel: "Create issue", busyLabel: "Creating…", busy: draft.saving, onSubmit: Msg.Submitted(),
+ *   })
+ */
+export const CreateDialog = <M>(h: Html.H<M>, options: CreateDialogOptions<M>) => {
+	const busy = options.busy === true
+	const ready = options.title.trim() !== "" && !busy
+	const onDescription = options.onDescription
+	return Dialog(h, {
+		key: options.key,
+		open: options.open,
+		onOpenChange: options.onOpenChange,
+		title: options.label,
+		variant: "composer",
+		trigger: options.trigger,
+		// Enter in the name, Mod+Enter and the button send it only once there's a name
+		onSubmit: options.onSubmit,
+		submitDisabled: !ready,
+		children: h.div.attrs({ "aria-busy": busy ? "true" : undefined, ...sx(styles.compose) }).children(
+			h.input
+				.attrs({ name: "title", placeholder: options.titlePlaceholder, "aria-label": options.titlePlaceholder, autocomplete: "off", autofocus: "", readonly: busy ? "" : undefined, ...sx(styles.composeTitle) })
+				.value(options.title)
+				.on("input", ({ value }) => options.onTitle(value)),
+			onDescription !== undefined &&
+				h.textarea
+					.attrs({ name: "description", placeholder: options.descriptionPlaceholder ?? t(h, "dialog.addDescription"), "aria-label": options.descriptionPlaceholder ?? t(h, "dialog.addDescription"), readonly: busy ? "" : undefined, ...sx(styles.composeText) })
+					.value(options.description ?? "")
+					.on("input", ({ value }) => onDescription(value)),
+			h.div.attrs(sx(styles.composeFoot)).children(
+				h.div.attrs(sx(styles.composeChips)).children(options.chips),
+				Button(h, { tone: "primary", type: "submit" })
+					.disabled(!ready)
+					.attr("aria-busy", busy ? "true" : undefined)
+					.children(options.busyLabel === undefined ? options.submitLabel : ButtonLabel(h, busy, options.submitLabel, options.busyLabel)),
+			),
+			options.more,
+			options.error !== undefined && options.error !== null && h.p.attrs({ role: "alert", ...sx(styles.composeError) }).children(options.error),
+		),
+	})
 }
 
 /** The dialog as it looks open, drawn in place and inert: for docs and still pictures. */

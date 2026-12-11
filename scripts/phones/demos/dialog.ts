@@ -1,17 +1,22 @@
 import { Button } from "../../../src/native/Button.ts"
-import { Dialog } from "../../../src/native/Dialog.ts"
-import { TextField } from "../../../src/native/TextField.ts"
+import { CreateDialog } from "../../../src/native/Dialog.ts"
 import { screen } from "../demo.ts"
 
+// a create dialog as a composer: the sheet waits for a title
 export default screen(
-	(h, s) => h.text.children(s.get("name", "Website")),
-	(h, s) => Button(h, { label: "Rename", onPress: s.to("open", true) }),
-	(h, s) => Dialog(h, {
+	(h, s) => h.text.children(s.get("made", "Nothing filed yet.")),
+	(h, s) => Button(h, { label: "New issue", onPress: s.to("open", true) }),
+	(h, s) => CreateDialog(h, {
 		open: s.get("open", true),
-		title: "Rename project",
-		description: "Everyone sees the new name.",
 		onOpenChange: s.set("open"),
-		children: [TextField(h, { label: "Name", value: s.get("draft", "Website"), onChange: s.set("draft") })],
-		footer: [Button(h, { label: "Cancel", onPress: s.to("open", false) }), Button(h, { label: "Save", tone: "accent", onPress: s.put({ name: s.get("draft", "Website"), open: false }) })],
+		label: "New issue",
+		title: s.get("title", "Offline mode for the field app"),
+		titlePlaceholder: "Issue title",
+		onTitle: s.set("title"),
+		description: s.get("text", ""),
+		onDescription: s.set("text"),
+		chips: [Button(h, { label: "Backlog", size: "sm" }), Button(h, { label: "Priority", size: "sm" })],
+		submitLabel: "Create issue",
+		onSubmit: s.put({ made: `Filed “${s.get("title", "")}”.`, open: false, title: "" }),
 	}),
 )
