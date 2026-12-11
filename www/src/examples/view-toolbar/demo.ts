@@ -106,6 +106,8 @@ export const IssueViews = Html.component({
 			RequestedCreate: () => undefined,
 			RequestedReorder: () => undefined,
 			Selected: () => undefined,
+			// every record is already here
+			RequestedMore: () => undefined,
 		}
 		return h.div.attrs(sx(styles.stack)).children(
 			ViewToolbar(h, {
