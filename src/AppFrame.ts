@@ -219,7 +219,8 @@ export const SectionRail = <M, const E extends View.Input<M, unknown> = never>(
 		readonly current: string | undefined
 		/** the rail's accessible name; "Sections" when left out */
 		readonly label?: string | undefined
-		readonly end?: E
+		/** what sits at the rail's foot, under the sections */
+		readonly end?: E | undefined
 	},
 ) =>
 	h.nav.attrs({ "aria-label": options.label ?? t(h, "appFrame.places"), ...sx(rail.nav) }).children(
