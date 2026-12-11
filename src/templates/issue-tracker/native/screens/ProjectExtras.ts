@@ -73,7 +73,7 @@ export const UpdateComposer = Native.component({
 			})),
 			TextField(h, {
 				label: "How is it going?", hideLabel: true, value: model.body, multiline: true, autoFocus: true, testID: "update-body",
-				placeholder: "How is it going? What changed, what's next, what's in the way?",
+				placeholder: "Write an update…",
 				onChange: (body) => ComposerMessage.ChangedBody({ body }),
 				...(model.error === null ? {} : { error: model.error }),
 				hint: "Everyone on the project sees it in their inbox.",

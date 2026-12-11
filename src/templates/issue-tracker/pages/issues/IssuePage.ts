@@ -36,7 +36,7 @@ import { commentLink, commentMenu, findComment, issueFromComment } from "../../c
 import { copiedToast } from "../../components/rowMenu.ts"
 import { CopyText } from "../../../../Clipboard.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
-import { subIssueStart, commentCount, editSaid, unrelatedValue, type IssueDetail, issueCopyActions, issueFieldsFor, type IssueNotFound, issuePanel, type IssueRefused, IssuesTag, issueShortcuts, me, meActor, members, statusGlyph, TriageDecision } from "../../domain/Issue.ts"
+import { subIssueStart, commentCount, copiedTitle, editSaid, unrelatedValue, type IssueDetail, issueCopyActions, issueFieldsFor, type IssueNotFound, issuePanel, type IssueRefused, IssuesTag, issueShortcuts, me, meActor, members, statusGlyph, TriageDecision } from "../../domain/Issue.ts"
 import { canArchive, emptyWorkspace, inTriage, isArchived, isClosed, isDeleted, personName, teamIn } from "../../domain/Workspace.ts"
 import { deletedBanner } from "../../archive.ts"
 import type { WorkflowState } from "../../../../domain/Workflow.ts"
@@ -366,7 +366,7 @@ export const IssuePageNoDeps = Html.component({
 		}))),
 		AddedLabel: ($) => $.model,
 		FailedNewLabel: ($, { reason }) => $.send(ToastProvider, showToast({ id: "new-label", title: reason })),
-		Copied: ($, { id }) => (id === "branch" ? $.send(ToastProvider, showToast({ id: `copied:${$.props.id}`, title: "Copied branch name" })) : $.model),
+		Copied: ($, { id }) => $.send(ToastProvider, showToast({ id: `copied:${$.props.id}`, title: copiedTitle(id) })),
 		ClickedDetailAction: ($, { action }) => (action === "accept"
 			? $.run(TriageFromPage.make({ id: $.props.id, decision: { _tag: "Accept" } }).pipe(Command.afterRefetch("3 seconds")))
 			: $.model),
@@ -546,7 +546,7 @@ export const IssuePageNoDeps = Html.component({
 							issues: issues.filter((i) => i.id !== issue.id),
 							teamKeys: issueKeysOf(issues),
 							emptyPlaceholder: "Add a description…",
-							placeholder: "Type / for blocks",
+							placeholder: "Add description…",
 							onChange: (blocks) => IssuePageMessage.EditedDescription({ blocks }),
 							onBlur: () => IssuePageMessage.BlurredDescription(),
 							onOpenIssue: (id) => IssuePageMessage.OpenedIssueFromText({ id }),
@@ -723,7 +723,7 @@ export const IssuePageNoDeps = Html.component({
 				ready: () => null,
 			}))),
 			TrackerCommands(h, {
-				placeholder: issue === undefined ? "Jump to a view or an issue…" : "Change this issue, or jump anywhere…",
+				placeholder: issue === undefined ? "Search or jump to…" : "Change, search or jump to…",
 				context: issue === undefined ? null : `${issue.id} ${issue.title}`,
 				...(issue === undefined ? {} : { focusGroup: ISSUE_GROUP }),
 				commands: issue === undefined

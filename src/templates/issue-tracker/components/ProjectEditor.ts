@@ -228,7 +228,7 @@ export const ProjectEditorNoDeps = Html.component({
 				FormField(h, { id: "project-name", label: "Name" }, (attrs) =>
 					Input(h).attrs({ ...attrs, maxlength: "60", placeholder: "Offline mode", autofocus: "" }).value(draft.name).on("input", edit("name"))),
 				FormField(h, { id: "project-summary", label: "Summary", optional: true }, (attrs) =>
-					Textarea(h).attrs({ ...attrs, rows: "2", placeholder: "The outcome, in a sentence." }).value(draft.summary).on("input", edit("summary"))),
+					Textarea(h).attrs({ ...attrs, rows: "2", placeholder: "Summary…" }).value(draft.summary).on("input", edit("summary"))),
 				FormField(h, { id: "project-description-label", label: "Description", optional: true }, () => h.div.attrs(sx(styles.description)).children(RichEditor(h, {
 					key: "description",
 					id: "project-description",
@@ -239,7 +239,7 @@ export const ProjectEditorNoDeps = Html.component({
 					issues,
 					teamKeys: issueKeysOf(issues),
 					emptyPlaceholder: "The plan, the scope, what's out…",
-					placeholder: "Type / for blocks, @ to mention",
+					placeholder: "Add description…",
 					onChange: (blocks) => ProjectEditorMessage.UpdatedDescription({ blocks }),
 				}))),
 				h.div.attrs(sx(styles.pair)).children(

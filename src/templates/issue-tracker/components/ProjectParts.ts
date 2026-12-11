@@ -83,7 +83,7 @@ export const UpdateComposer = <M>(h: Html.H<M>, options: {
 						.on("change", options.onHealth(health)),
 					options.health === health ? HealthBadge(h, health) : healthLabel[health],
 				))),
-			Textarea(h).onMount(TakeFocus({ take: options.onCancel !== undefined })).attrs({ rows: "3", "aria-label": "What’s happening", placeholder: "What changed since the last update? What’s at risk?", "aria-invalid": options.error === null ? undefined : "true" })
+			Textarea(h).onMount(TakeFocus({ take: options.onCancel !== undefined })).attrs({ rows: "3", "aria-label": "What’s happening", placeholder: "Write an update…", "aria-invalid": options.error === null ? undefined : "true" })
 				.value(options.body).on("input", ({ value }) => options.onBody(value)),
 			options.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(options.error),
 			h.div.attrs(sx(styles.foot)).children(
