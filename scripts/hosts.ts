@@ -745,6 +745,13 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		},
 	},
 	lightbox: { title: "Lightbox", core: "src/Lightbox.core.ts", views: { native: ["src/native/Lightbox.ts"] }, props: "LightboxProps" },
+	"property-pickers": {
+		title: "Property Pickers",
+		core: "src/PropertyPickers.core.ts",
+		views: { native: ["src/native/PropertyPickers.ts"] },
+		props: "PropertyPickersProps",
+		skips: { native: { shortcuts: "a phone has no keys to open a field with" } },
+	},
 	"date-picker": {
 		title: "Date Picker",
 		core: "src/DatePicker.core.ts",

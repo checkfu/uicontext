@@ -193,6 +193,8 @@ describe("native parity", () => {
 				nouns: /\bnounWords\(props\b/u,
 				// a pick closes the menu in the shared logic
 				closeOnPick: /\bNative\.component\(MenuLogic\b/u,
+				// an empty field's prompt words its button through the core
+				prompts: /\bpickerWords\(props\b/u,
 			}
 			const reads = (key: string) => used(key) || (helpers[key]?.test(source) ?? false)
 			expect(keys.filter((key) => !reads(key) && !(key in skips)), "props the native view ignores without a reason").toEqual([])
