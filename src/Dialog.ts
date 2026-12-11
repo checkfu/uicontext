@@ -248,7 +248,8 @@ const keepPopupEscape = (node: HTMLElement) =>
 					if (event.key !== "Escape" || event.isComposing || !(event.target instanceof Element)) return
 					const dialog = node.querySelector("[data-dialog-portal]")
 					const popup = event.target.closest('[popover="manual"]')
-					if (dialog !== null && popup !== null && popup !== dialog && dialog.contains(popup)) event.preventDefault()
+					// a dialog opened from this one takes its own Escape
+					if (dialog !== null && popup !== null && popup !== dialog && dialog.contains(popup) && !popup.hasAttribute("data-dialog-portal")) event.preventDefault()
 				}
 				node.addEventListener("keydown", keydown)
 				return () => node.removeEventListener("keydown", keydown)

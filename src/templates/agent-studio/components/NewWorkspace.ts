@@ -5,12 +5,10 @@ import { Effect, Layer, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../agent/Agent.ts"
 import { buttonStyle } from "../../../Button.ts"
-import { Kbd } from "../../../Kbd.ts"
-import { Popover, PopoverTrigger } from "../../../Popover.ts"
+import { Menu } from "../../../Menu.ts"
 import { SearchList } from "../../../SearchList.ts"
-import { Switch } from "../../../Switch.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, elevation, font, leading, space, stroke, family } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, state, stroke } from "../../../tokens.stylex.ts"
 import { Effort, harnesses, hostRepoItems, Mode, Model, type ModelInfo, models } from "../domain/Workspace.ts"
 import { AgentChoice, type ChoiceSource, type DefaultAgent, startingChoice, tuned } from "../../../domain/AgentDefault.ts"
 import { AgentPicker } from "../../../AgentPicker.ts"
@@ -26,7 +24,6 @@ import { ConnectRepo } from "../queries/ConnectRepo.ts"
 import { Dialog, DialogBody } from "../../../Dialog.ts"
 import { only } from "../../../Emit.ts"
 import { Workspaces, WorkspacesLive } from "../services/Workspaces.ts"
-import { ModeSwitch, PillSelect } from "./Pickers.ts"
 import { localeSource } from "../../../Locale.ts"
 
 // Start a workspace: the repository and the branch it starts from, what the agent should do, and how
@@ -53,7 +50,6 @@ export const NewWorkspaceMessage = UiSchema.TaggedEnum({
 	ConnectedRepo: { id: Schema.String },
 	FailedConnectRepo: { reason: Schema.String },
 	SubmittedTask: {},
-	ClickedCancel: {},
 	SucceededCreateWorkspace: { id: Schema.String },
 	FailedCreateWorkspace: { reason: Schema.String },
 })
@@ -61,7 +57,6 @@ export const NewWorkspaceMessage = UiSchema.TaggedEnum({
 export const NewWorkspaceEvents = UiSchema.TaggedEnum({
 	/** the workspace exists and its agent has started */
 	RequestedCreate: { id: Schema.String },
-	RequestedCancel: {},
 })
 
 export class CreateWorkspace extends Command.Service<CreateWorkspace>()("agent-studio/CreateWorkspace", {
@@ -78,8 +73,6 @@ export class CreateWorkspace extends Command.Service<CreateWorkspace>()("agent-s
 const NewWorkspaceProps = Schema.Struct({
 	/** the repository it starts in: the one whose New row was pressed */
 	initialRepo: Schema.optional(Schema.String),
-	/** a Cancel button, in a dialog */
-	cancellable: Schema.optional(Schema.Boolean),
 	autoFocus: Schema.optional(Schema.Boolean),
 	agentId: Schema.optional(Schema.String),
 })
@@ -147,23 +140,24 @@ const styles = stylex.create({
 	card: {
 		display: "flex",
 		flexDirection: "column",
+		gap: space.xs,
 		minWidth: 0,
+		padding: space.md,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: { default: color.lineStrong, ":focus-within": color.controlLine },
 		borderRadius: corner.card,
 		backgroundColor: color.panel,
-		boxShadow: elevation.raised,
+		transitionProperty: "border-color",
+		transitionDuration: motion.fast,
 	},
-	top: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xs, paddingInline: space.sm, paddingBlockStart: space.sm },
-	branch: { display: "inline-flex", alignItems: "center", gap: space.xxs, color: color.faint },
 	task: {
 		boxSizing: "border-box",
 		inlineSize: "100%",
-		minBlockSize: 112,
+		minBlockSize: 44,
 		maxBlockSize: "40dvh",
-		paddingInline: space.lg,
-		paddingBlock: space.md,
+		paddingInline: space.sm,
+		paddingBlock: space.xs,
 		borderWidth: 0,
 		backgroundColor: "transparent",
 		color: color.fg,
@@ -175,25 +169,22 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus": "2px solid transparent" },
 		"::placeholder": { color: color.faint },
 	},
-	bottom: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xs, paddingInline: space.sm, paddingBlockEnd: space.sm },
+	bottom: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xxs, minWidth: 0 },
 	spacer: { flexGrow: 1 },
-	// a setting, not an action: it stands off from Cancel and Create
-	draft: { display: "inline-flex", marginInlineEnd: space.lg },
+	// what's picked under More, when it isn't the default: "Plan · rohan/onboarding-copy"
+	tucked: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingInline: space.xs, fontSize: font.sm, color: color.faint },
+	busy: { fontSize: font.sm, color: color.muted },
+	send: { flexShrink: 0, inlineSize: density.field, blockSize: density.field, paddingInline: 0, borderRadius: corner.pill },
+	// faded until there's a task to send; still pressable, so an empty press says what's missing
+	sendIdle: { opacity: state.disabled },
 	connect: { display: "grid", gap: space.md },
 	connectError: { margin: 0, fontSize: font.sm, color: color.danger },
-	error: { margin: 0, paddingInline: space.lg, paddingBlockEnd: space.sm, fontSize: font.sm, color: color.danger },
-	create: { gap: space.sm },
-	branchButton: { fontFamily: family.mono, fontSize: font.xs },
-	branchList: { display: "flex", flexDirection: "column", gap: space.xs, inlineSize: "min(88vw, 340px)" },
+	error: { margin: 0, paddingInline: space.sm, fontSize: font.sm, color: color.danger },
 	branchHint: { margin: 0, paddingInline: space.md, paddingBlockEnd: space.xs, fontSize: font.xs, color: color.faint },
-	hint: { opacity: 0.7, display: { default: "inline-flex", "@media (pointer: coarse)": "none" } },
 })
 
-const BranchGlyph = <M>(h: Html.H<M>) =>
-	h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }).children(h.path.attrs({
-		d: "M5 3v10M5 3a1.5 1.5 0 1 0 0 .01M11 5.5a1.5 1.5 0 1 0 0-.01M11 7v.5A2.5 2.5 0 0 1 8.5 10H5M5 13a1.5 1.5 0 1 0 0-.01",
-		stroke: "currentColor", "stroke-width": "1.4", "stroke-linecap": "round", "stroke-linejoin": "round",
-	}))
+const modeWords = { code: "Code", plan: "Plan", ask: "Ask" } as const
+
 
 /**
  * The agent, model, effort and fast mode in force: what the person picked, or until they pick, where a new
@@ -282,7 +273,6 @@ export const NewWorkspaceNoDeps = Html.component({
 					...(AsyncResult.isSuccess($.queries.capabilities) && $.queries.capabilities.value.draftPullRequests ? { draft: $.model.draft } : {}),
 				}))
 			},
-			ClickedCancel: () => $.emit(NewWorkspaceEvents.RequestedCancel()),
 			// stays Creating… until the new workspace opens in its place, so keys typed meanwhile don't start another
 			SucceededCreateWorkspace: ({ id }) => $.emit(NewWorkspaceEvents.RequestedCreate({ id })),
 			FailedCreateWorkspace: ({ reason }) => $.evolve({ creating: false, error: reason }),
@@ -297,7 +287,6 @@ export const NewWorkspaceNoDeps = Html.component({
 		const busy = model.creating || model.queued
 		const caps = AsyncResult.isSuccess(h.queries.capabilities) ? h.queries.capabilities.value : null
 		const branchSearch = caps?.branchSearch === true
-		const branchPopover = h.id("branches")
 		const found = AsyncResult.isSuccess(h.queries.branches) ? h.queries.branches.value : null
 		const branchRows = found?.branches ?? []
 		const branchesTruncated = found?.truncated === true
@@ -311,71 +300,19 @@ export const NewWorkspaceNoDeps = Html.component({
 				...(href === null ? {} : { actions: [h.a.attrs({ href, ...sx(...buttonStyle({ size: "sm", tone: "primary" })) }).children("Connect a repository")] }),
 			}))
 		}
+		const base = model.base ?? repo?.base ?? ""
+		const branchItems = branchSearch
+			? branchRows.map((b) => ({
+				value: b.name, label: b.name,
+				detail: b.workspace !== null ? "A workspace already works on it" : b.default ? "Default: the workspace starts a branch of its own from it" : b.pullRequest !== null ? `Open pull request #${b.pullRequest}` : "Work on this branch",
+				disabled: b.workspace !== null,
+			}))
+			: (repo?.branches ?? []).map((b) => ({ value: b, label: b }))
+		// the mode, the branch and a draft pull request wait in "More"; a choice off the default shows beside it
+		const tucked = [model.mode === "code" ? null : modeWords[model.mode], repo !== undefined && base !== repo.base ? base : null].filter((x) => x !== null)
 		return h.form.attrs({ "aria-label": "New workspace", novalidate: "", ...sx(styles.card) }).on("submit", NewWorkspaceMessage.SubmittedTask(), { preventDefault: true }).children(
-			h.div.attrs(sx(styles.top)).children(
-				// each connected repository is an environment its worktrees are set up in
-				EnvironmentPicker(h, {
-					key: "environment", disabled: busy, value: repo?.id ?? null,
-					environments: repos.map((r) => ({ id: r.id, name: r.name, repo: r.name, location: "cloud" as const })),
-					// no "No environment" here, so an id always comes back
-					onChange: (id) => NewWorkspaceMessage.PickedRepo({ repo: id ?? repo?.id ?? "" }),
-					onCreate: NewWorkspaceMessage.ToggledConnect({ open: true }),
-				}),
-				// "New environment…": the code host's repositories, to connect one
-				Dialog(h, {
-					key: "connect", open: model.connectOpen, size: "sm",
-					onOpenChange: (open) => (open ? undefined : NewWorkspaceMessage.ToggledConnect({ open: false })),
-					title: "Connect a repository",
-					description: "Workspaces start in a branch of a connected repository.",
-					children: [DialogBody(h, [h.div.attrs(sx(styles.connect)).children(
-						AsyncResult.isFailure(h.queries.hostRepos)
-							? h.p.attrs({ role: "alert", ...sx(styles.error) }).children("The repositories didn’t load. Try again in a moment.")
-							: SearchList(h, {
-								key: "host-repos",
-								props: {
-									label: "Find a repository", placeholder: "Find a repository…",
-									items: hostRepoItems(AsyncResult.getOrElse(h.queries.hostRepos, () => []), model.connecting),
-									empty: AsyncResult.isSuccess(h.queries.hostRepos) ? "No repository by that name on the host." : "Loading repositories…",
-								},
-								onEmit: only({ Picked: ({ value }) => NewWorkspaceMessage.PickedHostRepo({ name: value }) }),
-							}),
-						model.connectError !== null && h.p.attrs({ role: "alert", ...sx(styles.connectError) }).children(model.connectError),
-					)])],
-				}),
-				h.span.attrs(sx(styles.branch)).children(BranchGlyph(h), branchSearch
-					? [
-						PopoverTrigger(h, { target: branchPopover, style: [...buttonStyle({ size: "sm", emphasis: "ghost" }), styles.branchButton] })
-							.attrs({ "aria-label": `${model.base ?? repo?.base ?? "branch"}: start from branch`, "aria-expanded": model.branchOpen ? "true" : "false", title: "Start from branch", ...(busy ? { disabled: "" } : {}) })
-							.children(model.base ?? repo?.base ?? "branch"),
-						Popover(h, {
-							id: branchPopover, open: model.branchOpen, label: "Branches", side: "bottom", align: "start",
-							onOpenChange: (open) => NewWorkspaceMessage.ToggledBranchSearch({ open }),
-							children: [h.div.attrs(sx(styles.branchList)).children(
-								SearchList(h, {
-									key: `branches:${repo?.id ?? ""}`,
-									props: {
-										label: "Find a branch", placeholder: "Search branches", filter: "none", selected: model.base ?? repo?.base ?? null, agentId: "agent-studio-branch-search",
-										empty: AsyncResult.isInitial(h.queries.branches) || AsyncResult.isWaiting(h.queries.branches) ? "Searching…" : model.branchQuery === "" ? "No branches" : `No branch matches “${model.branchQuery}”`,
-										items: branchRows.map((b) => ({
-											value: b.name, label: b.name,
-											detail: b.workspace !== null ? "A workspace already works on it" : b.default ? "Default: the workspace starts a branch of its own from it" : b.pullRequest !== null ? `Open pull request #${b.pullRequest}` : "Work on this branch",
-											disabled: b.workspace !== null,
-										})),
-									},
-									onEmit: {
-										Searched: ({ query }) => NewWorkspaceMessage.SearchedBranches({ query }),
-										Picked: ({ value }) => NewWorkspaceMessage.PickedBranch({ name: value, existing: branchRows.some((b) => b.name === value && !b.default) }),
-									},
-								}),
-								branchesTruncated && h.p.attrs(sx(styles.branchHint)).children("Showing the first matches. Type more to narrow them."),
-							)],
-						}),
-					]
-					: PillSelect(h, { label: "Start from branch", value: model.base ?? repo?.base ?? "", mono: true, disabled: busy,
-						options: (repo?.branches ?? []).map((b) => ({ value: b, label: b })), picked: (base) => NewWorkspaceMessage.PickedBase({ base }) })),
-			),
 			h.textarea.attrs({
-				"aria-label": "What should the agent work on?", placeholder: "A bug to fix, a feature to build, a question…", rows: "4",
+				"aria-label": "What should the agent work on?", placeholder: "A bug to fix, a feature to build, a question…", rows: "2",
 				"aria-invalid": model.error === null ? undefined : "true", "aria-describedby": model.error === null ? undefined : errorId,
 				autofocus: h.props.autoFocus === true ? "" : undefined, ...sx(styles.task),
 				// read-only, not disabled, while it works: the field keeps focus, so typing can't reach the page's shortcuts
@@ -389,21 +326,95 @@ export const NewWorkspaceNoDeps = Html.component({
 				]), { preventDefault: true }),
 			model.error !== null && h.p.attrs({ id: errorId, role: "alert", ...sx(styles.error) }).children(model.error),
 			h.div.attrs(sx(styles.bottom)).children(
-				ModeSwitch(h, { value: model.mode, picked: (mode) => NewWorkspaceMessage.PickedMode({ mode }), disabled: busy }),
+				// each connected repository is an environment its worktrees are set up in
+				EnvironmentPicker(h, {
+					key: "environment", disabled: busy, value: repo?.id ?? null,
+					environments: repos.map((r) => ({ id: r.id, name: r.name, repo: r.name, location: "cloud" as const })),
+					// no "No environment" here, so an id always comes back
+					onChange: (id) => NewWorkspaceMessage.PickedRepo({ repo: id ?? repo?.id ?? "" }),
+					onCreate: NewWorkspaceMessage.ToggledConnect({ open: true }),
+				}),
 				AgentPicker(h, {
 					key: "agent-picker", agents: harnesses.map((x) => ({ id: x.id, name: x.name, description: x.hint })), disabled: busy,
 					models: list.map((m) => ({ id: m.id, name: m.name, description: `$${m.price.input} in · $${m.price.output} out per million tokens`, ...(m.efforts === undefined ? {} : { efforts: m.efforts }), ...(m.fast === undefined ? {} : { fast: m.fast }) })),
 					value: { harness: choice.harness, model: choice.model, effort: choice.effort, fast: choice.fast },
 					onChange: (picked) => NewWorkspaceMessage.PickedChoice({ choice: picked }),
 				}),
+				Menu(h, {
+					key: "more",
+					props: {
+						label: "More options", iconOnly: true, emphasis: "ghost", size: "sm", disabled: busy,
+						entries: [
+							{ _tag: "Radio", group: "mode", label: "Mode", value: model.mode, options: [
+								{ value: "code", label: "Code", description: "Edits files and opens a pull request" },
+								{ value: "plan", label: "Plan", description: "Proposes a plan and waits for your go" },
+								{ value: "ask", label: "Ask", description: "Reads the code and answers" },
+							] },
+							{ _tag: "Separator" },
+							{ _tag: "Item", value: "branch", label: base === "" ? "Start from branch…" : `Start from ${base}…` },
+							...(caps?.draftPullRequests === true ? [{ _tag: "Checkbox" as const, value: "draft", label: "Draft pull request", checked: model.draft }] : []),
+						],
+					},
+					onEmit: only({
+						RequestedPickRadio: ({ value }) => (Schema.is(Mode)(value) ? NewWorkspaceMessage.PickedMode({ mode: value }) : undefined),
+						RequestedPick: ({ value }) => (value === "branch" ? NewWorkspaceMessage.ToggledBranchSearch({ open: true }) : undefined),
+						RequestedToggle: ({ value, checked }) => (value === "draft" ? NewWorkspaceMessage.ToggledDraft({ draft: checked }) : undefined),
+					}),
+				}),
+				tucked.length > 0 && h.span.attrs(sx(styles.tucked)).children(tucked.join(" · ")),
 				h.span.attrs(sx(styles.spacer)),
-				caps?.draftPullRequests === true && h.span.attrs(sx(styles.draft)).children(
-					Switch(h, { key: "draft", checked: model.draft, label: "Draft pull request", size: "sm", disabled: busy, onToggle: (draft) => NewWorkspaceMessage.ToggledDraft({ draft }) }),
-				),
-				h.props.cancellable === true && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).on("click", NewWorkspaceMessage.ClickedCancel()).children("Cancel"),
-				h.button.attrs({ type: "submit", "aria-keyshortcuts": "Enter", "aria-disabled": busy ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", tone: "primary", style: styles.create })) })
-					.children(model.creating ? "Creating…" : model.queued ? "Loading repositories…" : "Create", !busy && h.span.attrs({ "aria-hidden": "true", ...sx(styles.hint) }).children(Kbd(h, "enter", { size: "sm" }))),
+				h.span.attrs({ role: "status", ...sx(styles.busy) }).children(model.creating ? "Creating…" : model.queued ? "Loading repositories…" : null),
+				h.button.attrs({ type: "submit", "aria-label": "Create", title: "Create", "aria-keyshortcuts": "Enter", "aria-disabled": busy ? "true" : undefined, ...sx(...buttonStyle({ tone: "primary", style: [styles.send, model.task.trim() === "" && styles.sendIdle] })) })
+					.children(h.svg.attrs({ viewBox: "0 0 16 16", width: "16", height: "16", fill: "none", "aria-hidden": "true" }).children(
+						h.path.attrs({ d: "M8 13V3M3.5 7.5 8 3l4.5 4.5", stroke: "currentColor", "stroke-width": "1.75", "stroke-linecap": "round", "stroke-linejoin": "round" }),
+					)),
 			),
+			// "New environment…": the code host's repositories, to connect one
+			Dialog(h, {
+				key: "connect", open: model.connectOpen, size: "sm",
+				onOpenChange: (open) => (open ? undefined : NewWorkspaceMessage.ToggledConnect({ open: false })),
+				title: "Connect a repository",
+				description: "Workspaces start in a branch of a connected repository.",
+				children: [DialogBody(h, [h.div.attrs(sx(styles.connect)).children(
+					AsyncResult.isFailure(h.queries.hostRepos)
+						? h.p.attrs({ role: "alert", ...sx(styles.error) }).children("The repositories didn’t load. Try again in a moment.")
+						: SearchList(h, {
+							key: "host-repos",
+							props: {
+								label: "Find a repository", placeholder: "Find a repository…",
+								items: hostRepoItems(AsyncResult.getOrElse(h.queries.hostRepos, () => []), model.connecting),
+								empty: AsyncResult.isSuccess(h.queries.hostRepos) ? "No repository by that name on the host." : "Loading repositories…",
+							},
+							onEmit: only({ Picked: ({ value }) => NewWorkspaceMessage.PickedHostRepo({ name: value }) }),
+						}),
+					model.connectError !== null && h.p.attrs({ role: "alert", ...sx(styles.connectError) }).children(model.connectError),
+				)])],
+			}),
+			// "Start from branch…": the repository's branches; on a host that searches them, as you type
+			Dialog(h, {
+				key: "branches", open: model.branchOpen, size: "sm",
+				onOpenChange: (open) => (open ? undefined : NewWorkspaceMessage.ToggledBranchSearch({ open: false })),
+				title: "Start from branch",
+				description: "A new branch starts from it; pick one with work on it to carry on there.",
+				children: [DialogBody(h, [h.div.attrs(sx(styles.connect)).children(
+					SearchList(h, {
+						key: `branches:${repo?.id ?? ""}`,
+						props: {
+							label: "Find a branch", placeholder: "Search branches…", selected: base, agentId: "agent-studio-branch-search",
+							...(branchSearch ? { filter: "none" as const } : {}),
+							empty: branchSearch && (AsyncResult.isInitial(h.queries.branches) || AsyncResult.isWaiting(h.queries.branches)) ? "Searching…" : model.branchQuery === "" ? "No branches" : `No branch matches “${model.branchQuery}”`,
+							items: branchItems,
+						},
+						onEmit: {
+							Searched: ({ query }) => NewWorkspaceMessage.SearchedBranches({ query }),
+							Picked: ({ value }) => branchSearch
+								? NewWorkspaceMessage.PickedBranch({ name: value, existing: branchRows.some((b) => b.name === value && !b.default) })
+								: NewWorkspaceMessage.PickedBranch({ name: value, existing: false }),
+						},
+					}),
+					branchesTruncated && h.p.attrs(sx(styles.branchHint)).children("Showing the first matches. Type more to narrow them."),
+				)])],
+			}),
 		)
 	},
 })
