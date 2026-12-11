@@ -95,6 +95,8 @@ export const MenuProps = /* @__PURE__ */ Schema.Struct({
 	tabbable: Schema.optional(Schema.Boolean),
 	/** a field at the top of the menu that filters every item, the submenus' too: its placeholder, and what shows when nothing matches */
 	search: Schema.optional(Schema.Struct({ placeholder: Schema.String, empty: Schema.String })),
+	/** a radio pick closes the menu too, as a picker's does (a status or a model); a checkbox still leaves it open */
+	closeOnPick: Schema.optional(Schema.Boolean),
 })
 export type MenuProps = typeof MenuProps.Type
 
@@ -221,8 +223,9 @@ export const MenuLogic = MenuDefinition.logic({
 			PickedMenuItem: ({ value, checked }) => {
 				const event = eventOf($.props.entries, value, checked)
 				if (event === undefined) return $.model
-				// an action closes every menu; a checkbox or a radio item leaves them open to pick again
-				return event._tag === "RequestedPick" || $.model.query !== "" ? $.evolve({ open: false, submenu: null, query: "" }).emit(event) : $.emit(event)
+				// an action closes every menu; a checkbox or a radio item leaves them open to pick again, unless radio picks close it
+				const closes = event._tag === "RequestedPick" || $.model.query !== "" || (event._tag === "RequestedPickRadio" && $.props.closeOnPick === true)
+				return closes ? $.evolve({ open: false, submenu: null, query: "" }).emit(event) : $.emit(event)
 			},
 			TypedMenuQuery: ({ query }) => ($.model.open || query === "" ? $.evolve({ query, submenu: null }) : $.model),
 		}),

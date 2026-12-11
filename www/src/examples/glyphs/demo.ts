@@ -17,6 +17,8 @@ const rows: ReadonlyArray<ReadonlyArray<{ readonly glyph: Glyph; readonly label:
 		{ glyph: { _tag: "Ring", color: color.caution, progress: 0.5, label: "In progress" }, label: "In progress" },
 		{ glyph: { _tag: "Ring", color: color.done, progress: 1, mark: "check", label: "Done" }, label: "Done" },
 		{ glyph: { _tag: "Ring", color: color.muted, progress: 1, mark: "cross", label: "Canceled" }, label: "Canceled" },
+		{ glyph: { _tag: "Ring", color: color.muted, progress: 1, mark: "slash", label: "Duplicate" }, label: "Duplicate" },
+		{ glyph: { _tag: "Ring", color: color.muted, progress: 0, mark: "swap", label: "Triage" }, label: "Triage" },
 	],
 	[
 		{ glyph: { _tag: "Bars", level: 3, alert: true, label: "Urgent" }, label: "Urgent" },
@@ -29,6 +31,7 @@ const rows: ReadonlyArray<ReadonlyArray<{ readonly glyph: Glyph; readonly label:
 		{ glyph: { _tag: "Swatch", color: color.info }, label: "Feature" },
 		{ glyph: { _tag: "Person", id: "maya", name: "Maya Chen", agent: false }, label: "Maya Chen" },
 		{ glyph: { _tag: "Person", id: "scout", name: "Scout", agent: true }, label: "Scout (agent)" },
+		{ glyph: { _tag: "NoOne", label: "No assignee" }, label: "No assignee" },
 	],
 ]
 

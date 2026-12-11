@@ -95,6 +95,10 @@ export const WorkspaceListProps = /* @__PURE__ */ Schema.Struct({
 	current: Schema.optional(Schema.String),
 	/** the keys the app listens for to start a workspace, shown on the first New row: "N" */
 	newShortcut: Schema.optional(Schema.String),
+	/** what a row is called, in the reader's language, for the New row and an empty group: "session" (a workspace by default) */
+	noun: Schema.optional(Schema.String),
+	/** its plural when an s won't do: "people" */
+	nouns: Schema.optional(Schema.String),
 	/** what a row offers on hover or focus: "done" (a check) and "archive"; "select" puts Select first in a phone's long-press menu */
 	can: Schema.optional(Schema.Array(WorkspaceAction)),
 	/** picking several to act on at once: the ids picked so far. While it's set, a row is a checkbox and a press picks it */
@@ -197,6 +201,12 @@ const orderKey = { activity: "workspaceList.orderActivity", created: "workspaceL
 const groupKey = { repository: "workspaceList.groupRepository", status: "workspaceList.groupStatus", none: "workspaceList.groupNone" } as const
 
 /** "1 hour", "1 day", "3 days", "1 week": an archive delay in the reader's words. */
+/** The New row's words and an empty group's, in the list's own noun. */
+export const nounWords = (props: Pick<WorkspaceListProps, "noun" | "nouns">, say: Say): { readonly start: string; readonly none: string } =>
+	props.noun === undefined
+		? { start: say("workspaceList.newWorkspace"), none: say("workspaceList.noWorkspacesYet") }
+		: { start: say("workspaceList.newNoun", { noun: props.noun }), none: say("workspaceList.noNounsYet", { nouns: props.nouns ?? `${props.noun}s` }) }
+
 export const archiveAfterWords = (hours: (typeof ARCHIVE_AFTER)[number], say: Say): string => say(`workspaceList.after${hours}`)
 
 const NEVER = "never"

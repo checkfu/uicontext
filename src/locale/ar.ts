@@ -4667,6 +4667,8 @@ export const ar: Translation = {
 	"workspaceList.archiveTitle": "أرشفة {title}",
 	"workspaceList.newWorkspace": "مساحة عمل جديدة",
 	"workspaceList.noWorkspacesYet": "لا مساحات عمل بعد",
+	"workspaceList.newNoun": "إنشاء {noun}",
+	"workspaceList.noNounsYet": "لا {nouns} بعد",
 	"workspaceList.done": "وضع علامة منجز",
 	"workspaceList.select": "تحديد",
 	"workspaceList.doneTitle": "وضع علامة منجز على {title}",

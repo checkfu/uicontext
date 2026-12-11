@@ -4366,6 +4366,8 @@ export const de: Translation = {
 	"workspaceList.archiveTitle": "{title} archivieren",
 	"workspaceList.newWorkspace": "Neuer Arbeitsbereich",
 	"workspaceList.noWorkspacesYet": "Noch keine Arbeitsbereiche",
+	"workspaceList.newNoun": "Neu: {noun}",
+	"workspaceList.noNounsYet": "Noch keine {nouns}",
 	"workspaceList.done": "Als erledigt markieren",
 	"workspaceList.select": "Auswählen",
 	"workspaceList.doneTitle": "{title} als erledigt markieren",

@@ -42,7 +42,8 @@ const { t } = labels({ ...datePickerLabels, ...segmentFieldLabels })
 // picks such as "End of this week".
 //
 // Opened from another control (`openedFrom`, such as a record's date field), it draws only the sheet,
-// open at once, and asks to close after a pick or a dismissal.
+// open at once, and asks to close after a pick or a dismissal. With `look: "trigger"`, the caller's
+// own view in the `trigger` slot (a chip, a property row) opens the sheet when pressed.
 //
 //   DatePicker(h, {
 //     props: { label: "Due date", value: model.due, today: model.today },
@@ -152,6 +153,7 @@ export const DatePicker = Native.component({
 	message: DatePickerMessage,
 	events: DatePickerEvents,
 	reads: { theme: themeSource, locale: localeSource },
+	slots: ["trigger"],
 }).make({
 	init: () => ({ open: false, month: null, text: "", view: null }),
 	update: ($, message: Message) => {
@@ -295,6 +297,94 @@ export const DatePicker = Native.component({
 				.children(Icon(h, by < 0 ? "back" : "forward", 20))
 
 		const borrowed = props.openedFrom !== undefined
+		const sheet = Sheet(h, {
+			open: borrowed ? model.shut !== true : model.open,
+			title: props.label,
+			onOpenChange: (open) => (open ? DatePickerMessage.Opened() : DatePickerMessage.Closed()),
+			children: [
+				(props.presets ?? []).length > 0 &&
+					props.readOnly !== true &&
+					h.view.style(s.row).children(
+						props.presets!.map((preset) =>
+							Pressable(h, { onPress: DatePickerMessage.PickedPreset({ words: preset.words }), props: { ...pressFeedback(s.pressed) } })
+								.key(preset.words)
+								.style(s.preset)
+								.prop("role", "button")
+								.prop("accessibilityLabel", preset.label)
+								.children(h.text.style(s.presetText).children(preset.label)),
+						),
+					),
+				periods.length > 1 &&
+					h.view.style(s.views).prop("accessibilityLabel", t(h, "datePicker.pickBy")).children(
+						periods.map((period) =>
+							Pressable(h, { onPress: DatePickerMessage.PickedView({ period }) })
+								.key(period)
+								.style({ ...s.view, ...(period === shownPeriod ? s.viewOn : {}) })
+								.prop("role", "tab")
+								.prop("accessibilityLabel", t(h, viewKey[period]))
+								.prop("accessibilityState", a11yState({ selected: period === shownPeriod }))
+								.children(h.text.style({ ...s.viewText, ...(period === shownPeriod ? s.viewTextOn : {}) }).children(t(h, viewKey[period]))),
+						),
+					),
+				props.typing !== false &&
+					props.readOnly !== true &&
+					h.view.children(
+						h.input
+							.style(s.typed)
+							.value(model.text)
+							.placeholder(t(h, periods.length > 0 ? "datePicker.typeASpanLike" : "datePicker.typeADateLike"))
+							.prop("placeholderTextColor", theme.color.faint)
+							.prop("selectionColor", theme.color.accent)
+							.prop("autoCorrect", false)
+							.prop("autoCapitalize", "none")
+							.prop("returnKeyType", "done")
+							.prop("accessibilityLabel", t(h, "datePicker.typeADate"))
+							.on("input", ({ value }) => DatePickerMessage.Typed({ text: value }))
+							.on("submit", DatePickerMessage.Submitted()),
+						h.text
+							.style({ ...s.typedHint, ...(model.text.trim() !== "" && (typed === null || typedProblem !== null) ? s.typedWrong : {}) })
+							.prop("accessibilityLiveRegion", "polite")
+							.children(
+								model.text.trim() === ""
+									? ""
+									: typedAs === null
+										? t(h, periods.length > 0 ? "datePicker.notASpanYet" : "datePicker.notADateYet")
+										: (typedProblem ?? (typedAs.period === "day" ? long(typedAs.value) : spanName(typedAs.value, typedAs.period))),
+							),
+					),
+				h.view.style(s.head).children(
+					step(-1, shownPeriod === "day" ? canPrev : true),
+					h.text.style(s.month).prop("role", "heading").children(shownPeriod === "day" ? formatDate(month, props.locale, { month: "long", year: "numeric" }) : spanTitle(shownPeriod)),
+					step(1, shownPeriod === "day" ? canNext : true),
+				),
+				...(shownPeriod !== "day" ? spanRows(shownPeriod) : []),
+				shownPeriod === "day" && h.view.style(s.week).prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true).children(
+					Array.from({ length: 7 }, (_, i) => {
+						const d = addDays(startOfWeek(month, first), i)
+						return h.text.key(`wd-${i}`).style(s.weekday).children(formatDate(d, props.locale, { weekday: "narrow" }))
+					}),
+				),
+				...(shownPeriod === "day" ? weeksOf(month, first).map((week, w) => h.view.key(`week-${w}`).style(s.week).children(week.map(day))) : []),
+			],
+			footer: [
+				// with no field of its own, the sheet clears the value itself
+				(borrowed || props.look === "trigger") && props.value !== null && props.clearable !== false && !locked && Button(h, { label: t(h, "datePicker.clear"), emphasis: "ghost", onPress: DatePickerMessage.Cleared() }),
+				dateProblem(props.today, rulesOf(props), props.locale) === null && props.readOnly !== true && Button(h, { label: t(h, "datePicker.today"), onPress: DatePickerMessage.PickedToday() }),
+				Button(h, { label: t(h, "datePicker.done"), tone: "accent", onPress: DatePickerMessage.Closed() }),
+			],
+		})
+
+		// the caller's own control opens the sheet: it draws the look, the picker takes the press
+		if (!borrowed && props.look === "trigger") {
+			return h.view.children(
+				Pressable(h, props.disabled === true ? {} : { onPress: DatePickerMessage.Opened(), props: { ...pressFeedback(s.pressed) } })
+					.prop("role", "button")
+					.prop("accessibilityLabel", `${props.label}, ${shown ?? t(h, "datePicker.noDate")}`)
+					.prop("accessibilityState", props.disabled === true ? { disabled: true } : { expanded: model.open })
+					.children(h.slots.trigger),
+				sheet,
+			)
+		}
 		return h.view.style({ ...s.root, ...(props.disabled === true ? s.disabled : {}) }).children(
 			!borrowed && props.hideLabel !== true &&
 				h.text.style(s.label).prop("importantForAccessibility", "no").children(props.label, props.required === true && h.text.style(s.mark).children(" *")),
@@ -320,82 +410,7 @@ export const DatePicker = Native.component({
 			),
 			!borrowed && props.description !== undefined && h.text.style(s.description).prop("importantForAccessibility", "no").children(props.description),
 			!borrowed && problem !== null && h.text.style(s.error).prop("accessibilityLiveRegion", "polite").children(problem),
-			Sheet(h, {
-				open: borrowed ? model.shut !== true : model.open,
-				title: props.label,
-				onOpenChange: (open) => (open ? DatePickerMessage.Opened() : DatePickerMessage.Closed()),
-				children: [
-					(props.presets ?? []).length > 0 &&
-						props.readOnly !== true &&
-						h.view.style(s.row).children(
-							props.presets!.map((preset) =>
-								Pressable(h, { onPress: DatePickerMessage.PickedPreset({ words: preset.words }), props: { ...pressFeedback(s.pressed) } })
-									.key(preset.words)
-									.style(s.preset)
-									.prop("role", "button")
-									.prop("accessibilityLabel", preset.label)
-									.children(h.text.style(s.presetText).children(preset.label)),
-							),
-						),
-					periods.length > 1 &&
-						h.view.style(s.views).prop("accessibilityLabel", t(h, "datePicker.pickBy")).children(
-							periods.map((period) =>
-								Pressable(h, { onPress: DatePickerMessage.PickedView({ period }) })
-									.key(period)
-									.style({ ...s.view, ...(period === shownPeriod ? s.viewOn : {}) })
-									.prop("role", "tab")
-									.prop("accessibilityLabel", t(h, viewKey[period]))
-									.prop("accessibilityState", a11yState({ selected: period === shownPeriod }))
-									.children(h.text.style({ ...s.viewText, ...(period === shownPeriod ? s.viewTextOn : {}) }).children(t(h, viewKey[period]))),
-							),
-						),
-					props.typing !== false &&
-						props.readOnly !== true &&
-						h.view.children(
-							h.input
-								.style(s.typed)
-								.value(model.text)
-								.placeholder(t(h, periods.length > 0 ? "datePicker.typeASpanLike" : "datePicker.typeADateLike"))
-								.prop("placeholderTextColor", theme.color.faint)
-								.prop("selectionColor", theme.color.accent)
-								.prop("autoCorrect", false)
-								.prop("autoCapitalize", "none")
-								.prop("returnKeyType", "done")
-								.prop("accessibilityLabel", t(h, "datePicker.typeADate"))
-								.on("input", ({ value }) => DatePickerMessage.Typed({ text: value }))
-								.on("submit", DatePickerMessage.Submitted()),
-							h.text
-								.style({ ...s.typedHint, ...(model.text.trim() !== "" && (typed === null || typedProblem !== null) ? s.typedWrong : {}) })
-								.prop("accessibilityLiveRegion", "polite")
-								.children(
-									model.text.trim() === ""
-										? ""
-										: typedAs === null
-											? t(h, periods.length > 0 ? "datePicker.notASpanYet" : "datePicker.notADateYet")
-											: (typedProblem ?? (typedAs.period === "day" ? long(typedAs.value) : spanName(typedAs.value, typedAs.period))),
-								),
-						),
-					h.view.style(s.head).children(
-						step(-1, shownPeriod === "day" ? canPrev : true),
-						h.text.style(s.month).prop("role", "heading").children(shownPeriod === "day" ? formatDate(month, props.locale, { month: "long", year: "numeric" }) : spanTitle(shownPeriod)),
-						step(1, shownPeriod === "day" ? canNext : true),
-					),
-					...(shownPeriod !== "day" ? spanRows(shownPeriod) : []),
-					shownPeriod === "day" && h.view.style(s.week).prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true).children(
-						Array.from({ length: 7 }, (_, i) => {
-							const d = addDays(startOfWeek(month, first), i)
-							return h.text.key(`wd-${i}`).style(s.weekday).children(formatDate(d, props.locale, { weekday: "narrow" }))
-						}),
-					),
-					...(shownPeriod === "day" ? weeksOf(month, first).map((week, w) => h.view.key(`week-${w}`).style(s.week).children(week.map(day))) : []),
-				],
-				footer: [
-					// with no field of its own, the sheet clears the value itself
-					borrowed && props.value !== null && props.clearable !== false && !locked && Button(h, { label: t(h, "datePicker.clear"), emphasis: "ghost", onPress: DatePickerMessage.Cleared() }),
-					dateProblem(props.today, rulesOf(props), props.locale) === null && props.readOnly !== true && Button(h, { label: t(h, "datePicker.today"), onPress: DatePickerMessage.PickedToday() }),
-					Button(h, { label: t(h, "datePicker.done"), tone: "accent", onPress: DatePickerMessage.Closed() }),
-				],
-			}),
+			sheet,
 		)
 	},
 })

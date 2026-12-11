@@ -4366,6 +4366,8 @@ export const ja: Translation = {
 	"workspaceList.archiveTitle": "{title}をアーカイブ",
 	"workspaceList.newWorkspace": "新規ワークスペース",
 	"workspaceList.noWorkspacesYet": "まだワークスペースがありません",
+	"workspaceList.newNoun": "新規{noun}",
+	"workspaceList.noNounsYet": "まだ{nouns}がありません",
 	"workspaceList.done": "完了にする",
 	"workspaceList.select": "選択",
 	"workspaceList.doneTitle": "{title} を完了にする",

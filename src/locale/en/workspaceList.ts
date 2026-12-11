@@ -3,6 +3,8 @@ export const workspaceListLabels = {
 	"workspaceList.archiveTitle": "Archive {title}",
 	"workspaceList.newWorkspace": "New workspace",
 	"workspaceList.noWorkspacesYet": "No workspaces yet",
+	"workspaceList.newNoun": "New {noun}",
+	"workspaceList.noNounsYet": "No {nouns} yet",
 	"workspaceList.done": "Mark done",
 	"workspaceList.select": "Select",
 	"workspaceList.doneTitle": "Mark {title} done",

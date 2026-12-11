@@ -60,6 +60,11 @@ export const DatePickerProps = /* @__PURE__ */ Schema.Struct({
 	 * or a dismissal emits `RequestedClose`, and the caller stops drawing it.
 	 */
 	openedFrom: Schema.optional(Schema.String),
+	/**
+	 * "field" (the default) types the day in a field; "trigger" draws no field: the caller's own
+	 * button, in the `trigger` slot, opens the calendar, so a chip or a property row keeps its look
+	 */
+	look: Schema.optional(Schema.Literals(["field", "trigger"])),
 })
 export type DatePickerProps = typeof DatePickerProps.Type
 

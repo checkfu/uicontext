@@ -80,6 +80,18 @@ describe("workspace list", () => {
 			expect(play.root.emitted.at(-1)).toEqual(WorkspaceListEvents.RequestedOpen({ workspace: "dark-mode", href: "#workspace-dark-mode" }))
 		})))
 
+	it("names its rows with the list's own noun, on both hosts", () =>
+		run(Effect.gen(function* () {
+			const groups = [{ id: "web", name: "fieldwork/web", workspaces: [] }]
+			const html = yield* Effect.promise(() => ssr(WebWorkspaceList, { label: "Sessions", groups, noun: "session" }))
+			expect(textOf(html)).toContain("New session")
+			expect(textOf(html)).toContain("No sessions yet")
+			expect(textOf(yield* Effect.promise(() => ssr(WebWorkspaceList, { label: "Workspaces", groups })))).toContain("New workspace")
+			const play = yield* Play.make(WorkspaceList, { label: "People", groups, noun: "person", nouns: "people" })
+			yield* play.expect(Locator.text("New person")).toExist()
+			yield* play.expect(Locator.text("No people yet")).toExist()
+		})))
+
 	it("picks rows in the browser while `selected` is set: each row is a checkbox, with no hover actions", async () => {
 		const groups = arrangeWorkspaces(sampleWorkspaces, defaultWorkspaceDisplay, names)
 		const html = await ssr(WebWorkspaceList, { label: "Workspaces", groups, can: ["done", "archive"], selected: ["webhooks"] })
