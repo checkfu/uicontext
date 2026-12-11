@@ -8,12 +8,10 @@ import { Button } from "../../../Button.ts"
 import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
 import { type Item, type SavedView, Value, View, ViewMark } from "../../../domain/Record.ts"
 import { CopyText } from "../../../Clipboard.ts"
-import { Kbd } from "../../../Kbd.ts"
 import { Board } from "../../../Board.ts"
 import { filterItems, ViewToolbar } from "../../../Filter.ts"
 import { RecordList } from "../../../RecordList.ts"
 import { Edit } from "../../../Property.ts"
-import { collectionKeymap, KeymapLegend } from "../../../RecordKeys.ts"
 import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
@@ -21,7 +19,7 @@ import { Timeline } from "../../../Timeline.ts"
 import { sx } from "../../../Sx.ts"
 import { showToast, Toaster, ToastProvider } from "../../../Toast.ts"
 import { Change, changeOf, describeChange } from "../../../domain/EditHistory.ts"
-import { color, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
+import { color, space, stroke } from "../../../tokens.stylex.ts"
 import { frame, PageBar, FrameIcon } from "../../../AppFrame.ts"
 import { commandId, commandOf, joinCommands, navigationCommands } from "../commands.ts"
 import { isFavorite } from "../../../domain/Favorites.ts"
@@ -178,18 +176,6 @@ const styles = stylex.create({
 	bar: { paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg }, paddingTop: space.md, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	stage: { position: "relative", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, overflow: "hidden" },
 	loading: { padding: space.xl },
-	// a container, so the hints hide on a narrow page from the first paint, before ObserveLayout reports
-	// keys mean nothing to a finger: a touch screen gets no shortcuts footer
-	footer: { display: { default: "block", "@media (hover: none) and (pointer: coarse)": "none" }, flexShrink: 0, containerType: "inline-size", borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, color: color.muted, fontSize: font.sm },
-	summary: {
-		display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md, minHeight: { default: 36, "@media (pointer: coarse)": density.row }, paddingInline: space.xl, cursor: "pointer",
-		listStyle: "none", userSelect: "none", color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
-		transitionProperty: "color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: `calc(-1 * ${stroke.focusGap})`,
-	},
-	hints: { display: { default: "flex", "@container (max-width: 534.98px)": "none" }, alignItems: "center", flexWrap: "wrap", gap: space.md, marginInlineStart: "auto", color: color.faint, fontSize: font.xs },
-	hint: { display: "inline-flex", alignItems: "center", gap: space.xs },
-	legend: { paddingInline: space.xl, paddingBottom: space.lg, paddingTop: space.xs, maxWidth: 560 },
 	newLabel: { display: { default: "inline", "@container (max-width: 480px)": "none" } },
 	timeline: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, padding: space.md },
 })
@@ -545,19 +531,6 @@ export const IssuesPageNoDeps = Html.component({
 				}),
 			})),
 			h.div.attrs(sx(styles.stage)).onMount(FocusIssues({ asked: model.focusAsked })).children(stage()),
-			h.details.attrs(sx(styles.footer)).children(
-				h.summary.attrs(sx(styles.summary)).children(
-					h.span.children("Keyboard shortcuts"),
-					!compact && h.span.attrs({ "aria-hidden": "true", ...sx(styles.hints) }).children(
-						h.span.attrs(sx(styles.hint)).children(Kbd(h, "j"), Kbd(h, "k"), "move"),
-						h.span.attrs(sx(styles.hint)).children(Kbd(h, "x"), "select"),
-						h.span.attrs(sx(styles.hint)).children(Kbd(h, "space"), "peek"),
-						h.span.attrs(sx(styles.hint)).children(...issueShortcuts.slice(0, 3).map((s) => Kbd(h, s.key)), "change"),
-						h.span.attrs(sx(styles.hint)).children(Kbd(h, "?"), "all keys"),
-					),
-				),
-				h.div.attrs(sx(styles.legend)).children(KeymapLegend(h, collectionKeymap(issueShortcuts), "Issue keyboard shortcuts")),
-			),
 			TrackerCommands(h, {
 				commands: joinCommands(pageCommands, navigationCommands(all, allViews, workspace, now)),
 				placeholder: "Jump to a view or an issue…",

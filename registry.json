@@ -94063,11 +94063,6 @@
           "target": "~/src/ui/uicontext/components/RecordFiles.core.ts"
         },
         {
-          "path": "src/RecordKeys.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/RecordKeys.ts"
-        },
-        {
           "path": "src/RecordLinks.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RecordLinks.core.ts"
