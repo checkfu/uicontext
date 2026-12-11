@@ -57,7 +57,7 @@ export interface ChoicePickerOptions {
 
 const styles = stylex.create({
 	popup: {
-		width: 248,
+		width: 246,
 		overflow: "hidden",
 		borderRadius: corner.popover,
 		borderWidth: stroke.hairline,
@@ -91,7 +91,7 @@ const styles = stylex.create({
 		"::placeholder": { color: color.faint },
 	},
 	list: { maxHeight: 296, overflowY: "auto", overscrollBehavior: "contain", padding: space.xs },
-	// 32px rows; the highlight is a rounded pill inset from the popup's edge
+	// 28px rows; the highlight is a rounded pill inset from the popup's edge
 	item: {
 		display: "flex",
 		alignItems: "center",
@@ -104,7 +104,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus": "2px solid transparent" },
 		backgroundColor: { default: "transparent", ":is([data-highlighted])": color.hover },
 	},
-	glyph: { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 16, flexShrink: 0 },
+	glyph: { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 14, flexShrink: 0 },
 	text: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	check: { width: 14, flexShrink: 0, textAlign: "center", color: color.fg, fontSize: font.sm },
 	digit: { width: 12, flexShrink: 0, textAlign: "end", color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
@@ -163,7 +163,7 @@ export const choicePickerStyle = { popup: styles.popup } as const
 /** The search field and the choices, drawn with a kit Menu's parts. */
 export const ChoicePicker = <M>(h: Html.H<M>, menu: KitMenuParts<M>, options: ChoicePickerOptions) => {
 	const digits = choiceDigits(options.items, options.none)
-	const mark = (glyph: Glyph | undefined) => glyph !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.glyph) }).children(GlyphView(h, glyph))
+	const mark = (glyph: Glyph | undefined) => glyph !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.glyph) }).children(GlyphView(h, glyph, 14))
 	const digit = (value: string) => h.span.attrs({ "aria-hidden": "true", ...sx(styles.digit) }).children(digits.get(value) ?? "")
 	return [
 		h.div.attrs(sx(styles.search)).onMount(EnterAddsChoice({})).children(

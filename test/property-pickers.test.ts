@@ -19,9 +19,9 @@ const fields: ReadonlyArray<Property> = [
 		label: "Status",
 		kind: "select",
 		options: [
-			{ value: "backlog", label: "Backlog", glyph: { _tag: "Ring", tone: "muted", fill: 0, dashed: true } },
-			{ value: "todo", label: "Todo", glyph: { _tag: "Ring", tone: "muted", fill: 0 } },
-			{ value: "done", label: "Done", glyph: { _tag: "Ring", tone: "accent", fill: 1, mark: "check" } },
+			{ value: "backlog", label: "Backlog", glyph: { _tag: "Ring", color: "gray", progress: 0, dashed: true, label: "Backlog" } },
+			{ value: "todo", label: "Todo", glyph: { _tag: "Ring", color: "gray", progress: 0, label: "Todo" } },
+			{ value: "done", label: "Done", glyph: { _tag: "Ring", color: "green", progress: 1, mark: "check", label: "Done" } },
 		],
 	},
 	{ key: "assignee", label: "Assignee", kind: "person", empty: "No assignee", options: [{ value: "ada", label: "Ada" }, { value: "lin", label: "Lin" }] },
