@@ -82185,6 +82185,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
           "path": "src/EmptyArt.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/EmptyArt.core.ts"

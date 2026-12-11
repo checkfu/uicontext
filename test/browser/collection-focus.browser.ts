@@ -99,7 +99,7 @@ const Host = Html.component({
 							view: { groupBy: model.grouped ? "stage" : null },
 						},
 						onEmit: {
-							RequestedNewChoice: () => undefined,
+							RequestedNewChoice: () => undefined, RequestedMore: () => undefined,
 							RequestedEdit: ignore,
 							RequestedOpen: ignore,
 							RequestedAction: ignore,

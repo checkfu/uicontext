@@ -34,7 +34,7 @@ const ListHost = Html.component({ name: "DateCellHost", model: Model, message: M
 			props: { label: "Plans", records: model.records, fields: [due], today, locale: "en-US" },
 			onEmit: {
 				RequestedEdit: ({ item, value }) => Message.Edited({ item, value }),
-				RequestedNewChoice: () => undefined, RequestedAction: () => undefined, RequestedOpen: () => undefined,
+				RequestedNewChoice: () => undefined, RequestedMore: () => undefined, RequestedAction: () => undefined, RequestedOpen: () => undefined,
 				RequestedCreate: () => undefined, RequestedReorder: () => undefined, RequestedView: () => undefined, Selected: () => undefined,
 			},
 		}),
