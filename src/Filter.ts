@@ -33,7 +33,7 @@ import { anchorName, withAttr } from "./Anchor.ts"
 import { ViewMarkGlyph, ViewMarkPicker } from "./ViewMark.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, elevation, font, icon, leading, motion, space, stroke, tracking, weight, state } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, tracking, weight, state } from "./tokens.stylex.ts"
 import { viewPill } from "./ViewPill.ts"
 import {
 	choicesOf,
@@ -1563,8 +1563,6 @@ const bar = stylex.create({
 	},
 	// a saved view's pill keeps its width in the scrolling row; renaming, its input reads at 16px on touch
 	tab: { flexShrink: 0, boxSizing: "border-box", gap: space.sm },
-	sharedMark: { flexShrink: 0, width: 14, height: 14, color: color.faint },
-	sharedStroke: { fill: "none", stroke: "currentColor", strokeWidth: `calc(${icon.stroke} * 1.3 / 1.5)`, strokeLinecap: "round" },
 	dirty: { width: 6, height: 6, flexShrink: 0, borderRadius: corner.pill, backgroundColor: color.info },
 	actions: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0 },
 	divider: { width: 1, height: 16, flexShrink: 0, backgroundColor: color.line, marginInline: space.xs },
@@ -2458,7 +2456,8 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 									.attrs({
 										type: "button",
 										"aria-current": v.id === props.active ? "true" : undefined,
-										title: v.id === props.active && editable ? t(h, "filter.doubleClickToRename") : undefined,
+										// a pill is text only; a shared view says so in its tooltip
+										title: v.id === props.active && editable ? t(h, "filter.doubleClickToRename") : v.shared === true ? t(h, "filter.shared") : undefined,
 										// the icon and color picker opens against the shown view's tab
 										"data-mark-anchor": v.id === props.active ? markId : undefined,
 										...sx(viewPill.pill, bar.tab, v.id === props.active && viewPill.current, v.id === props.active && anchorName(markId)),
@@ -2468,14 +2467,6 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 									.children(
 										ViewMarkGlyph(h, v),
 										v.label,
-										v.shared === true &&
-											h.svg
-												.attrs({ viewBox: "0 0 16 16", role: "img", "aria-label": t(h, "filter.shared"), ...sx(bar.sharedMark) })
-												.children(
-													h.circle.attrs({ cx: "6", cy: "5.5", r: "2.25", ...sx(bar.sharedStroke) }),
-													h.path.attrs({ d: "M2 13c.4-2.3 2-3.5 4-3.5s3.6 1.2 4 3.5", ...sx(bar.sharedStroke) }),
-													h.path.attrs({ d: "M10.5 3.6a2.2 2.2 0 0 1 0 4.1M12 9.8c1.2.4 1.9 1.5 2.1 3.2", ...sx(bar.sharedStroke) }),
-												),
 										v.id === props.active &&
 											unsaved &&
 											h.span.attrs({ role: "img", "aria-label": t(h, "filter.unsavedChanges"), ...sx(bar.dirty) }),

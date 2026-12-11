@@ -493,7 +493,8 @@ export const IssuesPageNoDeps = Html.component({
 				: RecordList(h, { key, props: { label: "Issues", agentId: `issue-tracker-list:${key}`, records: compact ? records.map(({ prefix: _, ...item }) => item) : records, fields, selectable: !compact, reorderable: view.sort.length === 0, view: shown, shortcuts: issueShortcuts, outcomes, columns: listColumns, menu: rowMenu, fresh: h.props.fresh === null ? [] : [h.props.fresh], today: now.slice(0, 10),
 					create: "New issue", noun: { one: "issue", other: "issues" }, locale: localeOf(h, undefined) ?? "en-US",
 					empty: { title: needle === "" ? "No issues here" : `No issues match “${query.trim()}”`, hint: "Try another filter.", create: "New issue", art: "views" } },
-				onEmit: common })
+				// every issue is loaded: no pages to ask for
+				onEmit: { ...common, RequestedMore: () => undefined } })
 		}
 		const stage = () => QueryView(h, AsyncResult.all({ issues: issuesResult, views: viewsResult, workspace: h.queries.workspace }), {
 			label: "Loading issues",
