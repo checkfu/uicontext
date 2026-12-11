@@ -6,7 +6,7 @@ import { favoriteLinkId, favoriteMove } from "../../src/templates/issue-tracker/
 import { SampleLatency, sampleTimeAt } from "../../src/templates/shared/sample.ts"
 import { sampleClock } from "../../src/templates/shared/clock.ts"
 import { scopeIssues, viewOrder } from "../../src/templates/issue-tracker/components/scope.ts"
-import { issueFieldsFor } from "../../src/templates/issue-tracker/domain/Issue.ts"
+import { issueFieldsFor, tabViews } from "../../src/templates/issue-tracker/domain/Issue.ts"
 import { issueValues } from "../../src/templates/issue-tracker/domain/IssueValues.ts"
 import { updateChanges, addDays, addMilestone, blankProject, changeMilestone, removeMilestone, withPriority, projectDraftWorthKeeping, blockerChoices, burnUp, changeCycle, targetLabel, draftOf, projectProblem, projectStatusName, cycleName, cycleState, cycleTotals, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { IssueTrackerRoute, viewRoute } from "../../src/templates/issue-tracker/routes.ts"
@@ -986,6 +986,13 @@ describe("issue tracker: settings", () => {
 			const after = yield* issues.projectActivity("checkout")
 			expect(after.slice(before.length).map((e) => e.action)).toEqual(["posted an update", `added ${outside.id}`])
 		})))
+
+	it("shows four views as tabs: the first three and the one on screen, else the fourth", () => {
+		const views = ["all", "active", "backlog", "board", "timeline", "urgent"].map((id) => ({ id, label: id, view: defaultView("list") }))
+		expect(tabViews(views, "all").map((v) => v.id)).toEqual(["all", "active", "backlog", "board"])
+		expect(tabViews(views, "urgent").map((v) => v.id)).toEqual(["all", "active", "backlog", "urgent"])
+		expect(tabViews(views.slice(0, 3), "all")).toHaveLength(3)
+	})
 
 	it("turns a drag in the sidebar's Favorites into a move, and ignores other sections", () => {
 		const list = [{ kind: "issue", target: "WEB-40", label: "WEB-40" }, { kind: "project", target: "checkout", label: "Checkout" }, { kind: "view", target: "board", label: "Board" }]

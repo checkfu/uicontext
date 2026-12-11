@@ -28,7 +28,7 @@ import type { CommandItem } from "../../../CommandMenu.core.ts"
 import { changeToast, PageEvents, scopeIssues } from "../components/scope.ts"
 import { boardFields, issueCard as card } from "../components/board.ts"
 import { TrackerCommands } from "../components/TrackerCommands.ts"
-import { issueFieldsFor, IssuesTag, issueShortcuts, ViewsTag } from "../domain/Issue.ts"
+import { issueFieldsFor, IssuesTag, issueShortcuts, tabViews, ViewsTag } from "../domain/Issue.ts"
 import { addDays, emptyWorkspace, teamIn } from "../domain/Workspace.ts"
 import { AddLabelTo, ArchiveIssues, ChangeFavorites, ChangeView, ConvertToProject, CopyIssue, DeleteIssues, FavoriteIssues } from "../writes.ts"
 import { copiedToast, rowAction, rowMenu, withColumn } from "../components/rowMenu.ts"
@@ -513,7 +513,7 @@ export const IssuesPageNoDeps = Html.component({
 				],
 			}),
 			view !== undefined && h.div.attrs(sx(styles.bar)).children(ViewToolbar(h, {
-				props: { label: "Issues", agentId: "issue-tracker-view", fields, view, views, active: saved?.id ?? null, layouts: ["list", "board", "timeline"], display: true, can: ["shareViews"],
+				props: { label: "Issues", agentId: "issue-tracker-view", fields, view, views: tabViews(views, saved?.id), active: saved?.id ?? null, layouts: ["list", "board", "timeline"], display: true, can: ["shareViews"],
 					count: !AsyncResult.isSuccess(issuesResult) ? undefined : { shown: filterItems(records, view.filter, fields).length, total: issues.length, noun: { one: "issue", other: "issues" } }, locale: localeOf(h, undefined) ?? "en-US",
 					// the issues the filter picks from: each choice counts its issues, and dates offer quick picks from today
 					items: records, today: now.slice(0, 10) },

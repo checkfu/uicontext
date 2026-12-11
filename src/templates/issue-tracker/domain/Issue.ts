@@ -331,6 +331,13 @@ export const issuePanel = (issue: Item) => [
 
 /** The fields a list or board shows by default; the rest are a Display toggle away. */
 export const quietFields = ["team", "start", "created", "creator", "subscribers", "milestone", ...relationKeys]
+/**
+ * The views a list's tabs show: the first three and the one on screen, or the fourth. The rest are in
+ * the sidebar and on the Views page.
+ */
+export const tabViews = (views: ReadonlyArray<SavedView>, active: string | null | undefined): ReadonlyArray<SavedView> =>
+	views.length <= 4 ? views : [...views.slice(0, 3), views.slice(3).find((v) => v.id === active) ?? views[3]!]
+
 /** What a list leaves to Display: a row reads priority, key, status, title, due date and assignee. */
 export const listQuietFields = [...quietFields, "labels", "project", "cycle", "estimate"]
 
