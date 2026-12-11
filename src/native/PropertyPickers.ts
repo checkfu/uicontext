@@ -41,7 +41,7 @@ const styles = themed((t) => ({
 	},
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.listRow, paddingHorizontal: t.space.sm, borderRadius: t.corner.control, borderCurve: "continuous" },
 	pressed: { backgroundColor: t.color.hover },
-	disabled: { opacity: 0.5 },
+	disabled: { opacity: t.state.disabled },
 	text: { ...t.type.control, color: t.color.fg, flexShrink: 1 },
 	rowText: { fontSize: t.font.lg },
 	empty: { color: t.color.muted },
