@@ -740,6 +740,7 @@ export const fr: Translation = {
 	"comments.posting": "Publication",
 	"comments.posting2": "Publication…",
 	"comments.toMention": "pour mentionner",
+	"comments.postHint": "{action} ({keys}) · {markdown}@ {mention}",
 	"comments.reopen": "Rouvrir",
 	"comments.reopenOneBelowOr": "Rouvrez-en une ci-dessous ou lancez une nouvelle discussion.",
 	"comments.reply": "Répondre",

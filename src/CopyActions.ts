@@ -17,7 +17,7 @@ import { color, font, icon, space } from "./tokens.stylex.ts"
 // shortcut in its tooltip and answered from anywhere on the page. The logic is ./CopyActions.core.ts.
 //
 //   CopyActions(h, { props: { label: "Copy", items: [{ id: "link", label: "Copy link", value: url, icon: "link", keys: { key: ",", mod: true, shift: true } }] },
-//     onEmit: { Copied: ({ id }) => Msg.Copied({ id }) } })
+//     onEmit: { Copied: ({ id }) => Msg.Copied({ id }), CopyFailed: ({ id }) => Msg.CopyFailed({ id }) } })
 
 export { clipboardLayer, CopyActionsEvents, CopyActionsMessage, type CopyAction, type CopyActionsProps } from "./CopyActions.core.ts"
 

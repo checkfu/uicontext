@@ -34,6 +34,7 @@ export const commentsLabels = {
 	"comments.posting": "Posting",
 	"comments.posting2": "Posting…",
 	"comments.toMention": "to mention",
+	"comments.postHint": "{action} ({keys}) · {markdown}@ {mention}",
 	"comments.reopen": "Reopen",
 	"comments.reopenOneBelowOr": "Reopen one below, or start a new discussion.",
 	"comments.reply": "Reply",
