@@ -352,7 +352,7 @@ export const Detail = Native.component({
 								.children(
 									marked && h.view.style(s.optionMark).children(mark(o.value)),
 									h.text.style(s.optionLabel).prop("numberOfLines", 1).children(o.label),
-									o.checked === true && Icon(h, "check", { size: 18, color: theme.color.accent }),
+									o.checked === true && Icon(h, "check", { size: 18, color: theme.color.fg }),
 								),
 						),
 						fresh !== undefined &&
