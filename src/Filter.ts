@@ -46,6 +46,7 @@ import { makeRequestNonce } from "./RequestNonce.ts"
 import { only } from "./Emit.ts"
 import { Rating } from "./Rating.ts"
 import { given, labels, localeOf, localeSource } from "./Locale.ts"
+import { formatNumber } from "./domain/Format.ts"
 import { filterLabels } from "./locale/en/filter.ts"
 import { viewMarkLabels } from "./locale/en/viewMark.ts"
 import {
@@ -1526,7 +1527,7 @@ const bar = stylex.create({
 		alignItems: "center",
 		columnGap: space.sm,
 		rowGap: space.sm,
-		minHeight: 40,
+		minHeight: density.header,
 		paddingBottom: space.sm,
 		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
@@ -1736,6 +1737,9 @@ const RenameInput = /* @__PURE__ */ Html.ref("ViewToolbar.rename", "input")
 const ViewTab = /* @__PURE__ */ Html.ref("ViewToolbar.tab", "button")
 const ViewName = /* @__PURE__ */ Html.ref("ViewToolbar.name", "input")
 const silent = () => Component.noop
+
+/** the most saved views the bar shows as tabs; the rest are in a menu beside them */
+const MAX_TABS = 4
 
 export const ViewToolbar = /* @__PURE__ */ Html.component({
 	name: "ViewToolbar",
@@ -2380,14 +2384,19 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 				),
 			]
 
+		// at most four views as tabs, the shown one always among them; the rest wait in a menu
+		const allViews = props.views ?? []
+		const shownAt = allViews.findIndex((v) => v.id === props.active)
+		const tabbed = allViews.length <= MAX_TABS ? allViews : shownAt < MAX_TABS ? allViews.slice(0, MAX_TABS) : [...allViews.slice(0, MAX_TABS - 1), allViews[shownAt]!]
+		const overflow = allViews.filter((v) => !tabbed.includes(v))
 		// no saved views, no layout switch and no lock: the top row would be an empty band
 		const top = props.views !== undefined || props.locked !== undefined || layoutSwitch !== false
 		const countText = props.count !== undefined ? formatCount(h, props.count, !isEmptyFilter(view.filter) || props.count.shown < props.count.total, localeOf(h, props.locale)) : null
 		return h.div.attrs({ role: "group", "aria-label": t(h, "filter.labelView", { label: props.label }), ...sx(bar.root) }).children(
 			top && h.div.attrs(sx(bar.top, deleting !== undefined && bar.topWrap)).children(
-				(props.views ?? []).length > 0
+				tabbed.length > 0
 					? h.nav.attrs({ "aria-label": t(h, "filter.labelViews", { label: props.label }), ...sx(bar.tabs) }).children(
-							...(props.views ?? []).map((v) =>
+							...tabbed.map((v) =>
 								model.renaming === v.id
 									? h.input
 											.key(`rename-${v.id}`)
@@ -2442,6 +2451,12 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 											h.span.attrs({ role: "img", "aria-label": t(h, "filter.unsavedChanges"), ...sx(bar.dirty) }),
 									),
 							),
+							overflow.length > 0 &&
+								Menu(h, {
+									key: "more-views",
+									props: { label: t(h, "filter.moreViews", { n: formatNumber(overflow.length, localeOf(h, props.locale)) }), entries: overflow.map((v): MenuEntry => ({ _tag: "Item", value: v.id, label: v.label })), emphasis: "ghost", size: "sm" },
+									onEmit: menuEvents({ RequestedPick: (value) => ViewToolbarMessage.ClickedView({ view: value }) }),
+								}),
 						)
 					: h.span.attrs(sx(bar.tabs)),
 				deleting !== undefined
