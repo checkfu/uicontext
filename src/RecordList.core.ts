@@ -73,7 +73,7 @@ export const RecordListProps = /* @__PURE__ */ Schema.Struct({
 	outcomes: Schema.optional(Schema.Array(Outcome)),
 	/** a sentence about the last bulk action: "2 issues couldn't be archived: they're locked" */
 	notice: Schema.optional(Schema.NullOr(Schema.String)),
-	/** a row's height in pixels until measured; 40 by default */
+	/** a row's height in pixels until measured; 44 by default */
 	rowHeight: Schema.optional(Schema.Number),
 	/** for Intl formatting and sorting; the browser's language by default */
 	locale: Schema.optional(Schema.String),
@@ -89,6 +89,13 @@ export const RecordListProps = /* @__PURE__ */ Schema.Struct({
 	 * while it's open ("card", the default), or a side sheet that takes focus ("sheet").
 	 */
 	peek: Schema.optional(Schema.Literals(["card", "sheet"])),
+	/** a peek button at each row's end, for a mouse; off by default: Space peeks, and the row is the record's link */
+	peekButton: Schema.optional(Schema.Boolean),
+	/**
+	 * how many start columns come before the record's id (its `prefix`), which is its own column as wide
+	 * as the longest id, so the titles after it line up: a mark, the id, then the rest. 1 by default
+	 */
+	idAfter: Schema.optional(Schema.Number),
 })
 export type RecordListProps = typeof RecordListProps.Type
 
