@@ -23,7 +23,7 @@ import { cycleBreakdowns, cycleEntry } from "../../components/CycleProgress.ts"
 import { CyclePanel } from "../../../../Cycles.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
-import { issueFieldsFor, IssuesTag, issueShortcuts, quietFields } from "../../domain/Issue.ts"
+import { issueFieldsFor, IssuesTag, issueShortcuts, listQuietFields } from "../../domain/Issue.ts"
 import { changeCycle, type Cycle, type CycleChange, cycleName, cycleState, type CycleState, cycleTotals, burnUp, points, type Workspace, emptyWorkspace } from "../../domain/Workspace.ts"
 import { ChangeCycle } from "../../writes.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
@@ -129,7 +129,7 @@ const CycleDraft = Schema.Struct({ name: Schema.String, start: Schema.String, en
 
 const CyclePageModel = Schema.Struct({ outcomes: Schema.Array(Outcome), confirming: Schema.Boolean, moving: Schema.Boolean, editing: Schema.NullOr(CycleDraft), changing: Schema.Boolean, breakdown: Schema.NullOr(Schema.String) })
 
-const cycleView = defaultView("list", { groupBy: "status", sort: [{ key: "priority", direction: "asc" }], hidden: [...quietFields, "cycle", "due"] })
+const cycleView = defaultView("list", { groupBy: "status", sort: [{ key: "priority", direction: "asc" }], hidden: [...listQuietFields, "due"] })
 
 export const CyclePageNoDeps = Html.component({
 	name: "CyclePage",

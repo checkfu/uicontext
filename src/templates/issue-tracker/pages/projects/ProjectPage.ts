@@ -24,7 +24,7 @@ import { HealthBadge, shortDate, UpdateComposer } from "../../components/Project
 import { ProjectEditor } from "../../components/ProjectEditor.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
-import { issueFieldsFor, IssuesTag, issueShortcuts, meActor, priorityOptions, quietFields } from "../../domain/Issue.ts"
+import { issueFieldsFor, IssuesTag, issueShortcuts, listQuietFields, meActor, priorityOptions } from "../../domain/Issue.ts"
 import { projectBreakdowns } from "../../domain/CycleEntry.ts"
 import { Breakdown } from "../../../../Cycles.ts"
 import { type ProjectUpdate, ResourceChange, type UpdateChange, blockerChoices, Health, latestUpdate, personName, projectLabelsOf, projectProgress, projectStatusName, targetLabel, WorkspaceTag, emptyWorkspace, teamIn } from "../../domain/Workspace.ts"
@@ -179,7 +179,7 @@ const ProjectPageModel = Schema.Struct({
 	resourcesOutcome: Schema.NullOr(Outcome),
 })
 
-const issueView = defaultView("list", { groupBy: "milestone", subGroupBy: null, sort: [{ key: "status", direction: "asc" }, { key: "priority", direction: "asc" }], hidden: [...quietFields, "project", "due"] })
+const issueView = defaultView("list", { groupBy: "milestone", subGroupBy: null, sort: [{ key: "status", direction: "asc" }, { key: "priority", direction: "asc" }], hidden: [...listQuietFields, "due"] })
 const columns = [
 	{ key: "priority", at: "start", iconOnly: true },
 	{ key: "status", at: "start", iconOnly: true },

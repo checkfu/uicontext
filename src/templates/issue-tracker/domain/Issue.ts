@@ -331,6 +331,8 @@ export const issuePanel = (issue: Item) => [
 
 /** The fields a list or board shows by default; the rest are a Display toggle away. */
 export const quietFields = ["team", "start", "created", "creator", "subscribers", "milestone", ...relationKeys]
+/** What a list leaves to Display: a row reads priority, key, status, title, due date and assignee. */
+export const listQuietFields = [...quietFields, "labels", "project", "cycle", "estimate"]
 
 /** s, a, l and p change a field on the focused issue, or on every selected one. */
 export const issueShortcuts: ReadonlyArray<FieldShortcut & { readonly label: string }> = [
