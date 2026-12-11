@@ -219,7 +219,7 @@ const menuless: ReadonlySet<IssueTrackerRoute["_tag"]> = new Set(["IssueDrafts",
 const sheet: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, ReadonlyArray<string>]>]> = [
 	["Anywhere", [["Command menu", ["mod+k"]], ["New issue", ["c"]], ["This sheet", ["?"]], ...goKeys.map(([key, label]) => [`Go to ${label}`, ["g", key]] as const)]],
 	["Issues", [["Move", ["j", "k"]], ["Open", ["enter"]], ["Peek", ["space"]], ["Select", ["x"]], ["Status", ["s"]], ["Assignee", ["a"]], ["Labels", ["l"]], ["Priority", ["p"]], ["Estimate", ["e"]]]],
-	["Triage", [["Accept", ["1"]], ["Mark as duplicate", ["2"]], ["Decline", ["3"]], ["Open", ["enter"]]]],
+	["Triage", [["Move", ["j", "k"]], ["Accept", ["1"]], ["Mark as duplicate", ["2"]], ["Decline", ["3"]], ["Snooze", ["h"]], ["Take suggestions", ["y"]], ["Open", ["enter"]]]],
 	["Inbox", [["Clear", ["e"]], ["Read or unread", ["u"]], ["Snooze", ["s"]], ["Undo", ["z"]]]],
 ]
 
@@ -520,7 +520,7 @@ export const IssueTrackerNoDeps = Html.component({
 							signOut: IssueTrackerMessage.FollowedLink({ href: IssueTrackerRoute.print(IssueTrackerRoute.SignIn({ search: { out: "1" } })) }),
 						},
 						current,
-						create: { label: "New issue", key: "c", pressed: IssueTrackerMessage.RequestedCreate({ values: {} }) },
+						create: { label: "New issue", pressed: IssueTrackerMessage.RequestedCreate({ values: {} }) },
 						sections: arrangeSections(sections, model.sidebar),
 						reorder: (move) => (move.section === "favorites" ? IssueTrackerMessage.MovedFavorite(move) : IssueTrackerMessage.ChangedSidebar({ layout: withDrop(model.sidebar, sections, move) })),
 						...(model.sidebar.badge === undefined ? {} : { badge: model.sidebar.badge }),

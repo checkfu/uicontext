@@ -10,7 +10,6 @@ import { ago } from "../../components/ago.ts"
 import { only } from "../../../../Emit.ts"
 import { GlyphView } from "../../../../Glyph.ts"
 import { SearchList } from "../../../../SearchList.ts"
-import { Kbd } from "../../../../Kbd.ts"
 import { BlocksView } from "../../../../EditorBlocks.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
@@ -126,8 +125,6 @@ const styles = stylex.create({
 	meta: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, color: color.muted, fontSize: font.sm },
 	actions: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	quiet: { color: color.faint, fontSize: font.sm, margin: 0 },
-	bar: { display: { default: "flex", "@container (max-width: 639px)": "none" }, alignItems: "center", flexWrap: "wrap", gap: space.md, paddingInline: space.xl, paddingBlock: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, color: color.faint, fontSize: font.xs },
-	barKeys: { display: "inline-flex", alignItems: "center", gap: space.xs },
 	loading: { padding: space.xl },
 	mergeBody: { display: "grid", gap: space.md },
 })
@@ -334,15 +331,6 @@ export const TriagePageNoDeps = Html.component({
 				h.span.attrs({ role: "status", ...sx(styles.quiet) }).children(
 				AsyncResult.isSuccess(h.queries.issues) ? (queue.length === 1 ? "1 issue to triage" : `${queue.length} issues to triage`) : "",
 			)] }),
-			queue.length > 0 && h.div.attrs({ "aria-hidden": "true", ...sx(styles.bar) }).children(
-				h.span.attrs(sx(styles.barKeys)).children(Kbd(h, "j"), Kbd(h, "k"), "move"),
-				h.span.attrs(sx(styles.barKeys)).children(Kbd(h, "1"), "accept"),
-				h.span.attrs(sx(styles.barKeys)).children(Kbd(h, "2"), "duplicate"),
-				h.span.attrs(sx(styles.barKeys)).children(Kbd(h, "3"), "decline"),
-				h.span.attrs(sx(styles.barKeys)).children(Kbd(h, "h"), "snooze"),
-				h.span.attrs(sx(styles.barKeys)).children(Kbd(h, "y"), "take suggestions"),
-				h.span.attrs(sx(styles.barKeys)).children(Kbd(h, "enter"), "open"),
-			),
 			QueryView(h, h.queries.issues, {
 				label: "Loading triage",
 				fill: true,
