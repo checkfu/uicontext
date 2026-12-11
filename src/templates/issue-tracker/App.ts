@@ -27,7 +27,7 @@ import { TrackerCommands } from "./components/TrackerCommands.ts"
 import { RefetchChanged, trackerEvents } from "./queries/TrackerEvents.ts"
 import { commandOf, navigationCommands } from "./commands.ts"
 import { NewIssueText, scopeIssues, viewOrder } from "./components/scope.ts"
-import { issueFieldsFor, me } from "./domain/Issue.ts"
+import { issueFieldsFor, me, tabViews } from "./domain/Issue.ts"
 import { emptyWorkspace, inTriage, teamOf, teams } from "./domain/Workspace.ts"
 import { firstOf, type WorkflowState } from "../../domain/Workflow.ts"
 import { InboxPage } from "./pages/inbox/InboxPage.ts"
@@ -38,7 +38,7 @@ import { ListIssues } from "./queries/ListIssues.ts"
 import { ListNotifications } from "./queries/ListNotifications.ts"
 import { ListViews } from "./queries/ListViews.ts"
 import { GetSettings } from "./queries/Settings.ts"
-import { type IssueScope, IssueTrackerRoute, MINE, searchRoute, SIDEBAR, viewHref } from "./routes.ts"
+import { defaultSidebar, type IssueScope, IssueTrackerRoute, MINE, searchRoute, SIDEBAR, viewHref } from "./routes.ts"
 import { IssuesLive } from "./services/Issues.ts"
 import { isSnoozed } from "./components/triage.ts"
 import { arrangeSections, SidebarCustomizer, SidebarLayout } from "../../SidebarCustomizer.ts"
@@ -259,7 +259,7 @@ export const IssueTrackerNoDeps = Html.component({
 	},
 	restore: (model) => ({ ...model, overlay: null, fresh: null, customizing: false, preferring: false }),
 }).make({
-	init: ($) => ({ route: $.props.route ?? IssueTrackerRoute.Issues(), now: sampleNow, overlay: null, opened: 0, fresh: null, origin: null, history: emptyHistory, undoable: null, sidebar: {}, customizing: false, preferring: false }),
+	init: ($) => ({ route: $.props.route ?? IssueTrackerRoute.Issues(), now: sampleNow, overlay: null, opened: 0, fresh: null, origin: null, history: emptyHistory, undoable: null, sidebar: defaultSidebar, customizing: false, preferring: false }),
 	subscriptions: ($) => [
 		Router.subscription(IssueTrackerRoute, $.model.route, (route) => IssueTrackerMessage.ChangedRoute({ route })),
 		clock((now) => IssueTrackerMessage.Ticked({ now })),
@@ -463,14 +463,15 @@ export const IssueTrackerNoDeps = Html.component({
 			}),
 			{ id: "favorites", label: favorites.length === 0 ? "Star your favorites" : "Edit favorites", href: IssueTrackerRoute.print(IssueTrackerRoute.Favorites()), icon: favorites.length === 0 ? "star" : "pencil" },
 		] }
-		// views shared with everyone, then this person's own
 		const viewLink = (saved: SavedView) => ({ id: `view:${saved.id}`, label: saved.label, href: viewHref(saved.id, first), icon: icon(saved), ...(saved.tone === undefined ? {} : { tint: toneColor[saved.tone] }) })
-		const viewLinks: FrameSection = { id: "views", label: "Views", items: teamViews.slice(1).filter((v) => v.shared === true).map(viewLink) }
-		const ownLinks: FrameSection = { id: "your-views", label: "Your views", items: teamViews.slice(1).filter((v) => v.shared !== true).map(viewLink) }
+		// the views past the list's tabs, shared ones first; the tabs and the Views page have them all
+		const tabbed = new Set(tabViews(teamViews, undefined).map((v) => v.id))
+		const past = teamViews.filter((v) => !tabbed.has(v.id))
+		const viewLinks: FrameSection = { id: "views", label: "Views", items: [...past.filter((v) => v.shared === true), ...past.filter((v) => v.shared !== true)].map(viewLink) }
 		const look = AsyncResult.getOrElse(h.queries.settings, () => ({ appearance: defaultAppearance, personal: defaultPersonal, teams: teams.map((t) => ({ id: t.id, name: t.name, archived: false })) }))
 		// the settings name the teams and archive them; an archived team leaves the sidebar
 		const teamLinks: FrameSection = { id: "teams", label: "Teams", items: look.teams.filter((t) => t.archived !== true).map((t) => ({ id: `team:${t.id}`, label: t.name, href: IssueTrackerRoute.print(IssueTrackerRoute.Team({ params: { team: t.id } })), dot: teamOf(t.id)?.color ?? "#94a3b8" })) }
-		const sections = [top, favoriteLinks, screens, viewLinks, ownLinks, teamLinks].filter((section) => section.items.length > 0)
+		const sections = [top, favoriteLinks, screens, viewLinks, teamLinks].filter((section) => section.items.length > 0)
 		// toasts the root posts about the whole app, such as a new issue with a way to open it
 		// signing in stands alone, outside the workspace
 		if (route._tag === "SignIn" || route._tag === "Join") {
@@ -492,7 +493,7 @@ export const IssueTrackerNoDeps = Html.component({
 					? HostFrame(h, {
 						label: t(h, "hostFrame.issues"),
 						tabs: [...top.items, ...screens.items],
-						more: [favoriteLinks, viewLinks, ownLinks, teamLinks].filter((section) => section.items.length > 0),
+						more: [favoriteLinks, viewLinks, teamLinks].filter((section) => section.items.length > 0),
 						current,
 						open: (href) => IssueTrackerMessage.FollowedLink({ href }),
 						// A list's own header has New issue, so the strip offers it everywhere else.

@@ -1134,10 +1134,11 @@ describe("issue tracker on native", () => {
 					const id = String(n.props?.["testID"] ?? "")
 					return id.startsWith("frame-link-") && ["triage", "cycles", "projects", "views", "archive", "settings"].includes(id.slice(11)) ? [id.slice(11)] : []
 				})
-				expect(plan()).toEqual(["triage", "cycles", "projects", "views", "archive", "settings"])
-				yield* play.fire(Locator.testId("frame-link-settings"), "accessibilityAction", { actionName: "moveUp" })
-				yield* play.expect(Locator.testId("frame-link-settings")).toExist()
-				expect(plan()).toEqual(["triage", "cycles", "projects", "views", "settings", "archive"])
+				// Archive and Settings wait in Customize sidebar until the person shows them
+				expect(plan()).toEqual(["triage", "cycles", "projects", "views"])
+				yield* play.fire(Locator.testId("frame-link-views"), "accessibilityAction", { actionName: "moveUp" })
+				yield* play.expect(Locator.testId("frame-link-views")).toExist()
+				expect(plan()).toEqual(["triage", "cycles", "views", "projects"])
 			}),
 			{ routes: IssueTrackerRoute },
 		))
