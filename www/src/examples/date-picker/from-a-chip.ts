@@ -52,7 +52,7 @@ export const DateChips = Html.component({
 				onEmit: { RequestedChange: ({ value: next }) => Message.Picked({ key, value: next }), RequestedClose: () => undefined },
 				slots: {
 					trigger: h.button
-						.attrs({ ...datePickerTrigger(id, styles.chip), "aria-label": `${label}: ${value === null ? "none" : formatDate(value, "en-US", { dateStyle: "long" })}` })
+						.attrs({ ...datePickerTrigger(id, styles.chip), "aria-label": `${label}: ${value === null ? "none" : formatDate(value, "en-US", { month: "short", day: "numeric" })}` })
 						.children(
 							h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "aria-hidden": "true", ...sx(value === null && styles.empty) }).children(h.path.attrs({ d: calendarIconPath })),
 							h.span.attrs(sx(value === null && styles.empty)).children(value === null ? label : formatDate(value, "en-US", { month: "short", day: "numeric" })),

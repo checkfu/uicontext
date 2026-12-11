@@ -77,6 +77,18 @@ export const pickerWords = (props: PropertyPickersProps, field: Property, locale
 		: { text: formatValue(field, value, locale), empty: false }
 }
 
+/**
+ * What a field's button is named: "Priority: High", or "Priority: No priority" while empty. A prompt shown in
+ * its place leads the name, as speech input hears it: "Assign, No assignee". `none` names an empty field
+ * with no words of its own.
+ */
+export const pickerName = (props: PropertyPickersProps, field: Property, none: string, locale?: string): string => {
+	const words = pickerWords(props, field, locale)
+	if (!words.empty) return `${field.label}: ${words.text}`
+	const empty = field.empty ?? none
+	return words.text === field.label ? `${field.label}: ${empty}` : `${words.text}, ${empty}`
+}
+
 const fieldOf = (props: PropertyPickersProps, key: string | null) => (key === null ? undefined : props.fields.find((f) => f.key === key))
 
 const closed = { open: null, query: "" } as const
