@@ -41,6 +41,15 @@ const styles = stylex.create({
 	offline: { backgroundColor: color.overlay, boxShadow: `inset 0 0 0 1.5px ${color.lineStrong}, 0 0 0 2px ${color.overlay}` },
 	swatch: { flexShrink: 0, width: 8, height: 8, margin: 3, borderRadius: corner.pill },
 	text: { flexShrink: 0, width: 14, textAlign: "center", fontSize: font.sm, color: color.faint },
+	// Colours go through StyleX, not the fill and stroke attributes: a presentation attribute can't
+	// read `var(--x)` in every engine, so a mark coloured by a theme token would draw black.
+	fillOf: (fill: string) => ({ fill }),
+	strokeOf: (stroke: string) => ({ stroke }),
+	onPanel: { stroke: color.panel },
+	alert: { fill: color.warning },
+	barNone: { fill: color.faint },
+	barOn: { fill: color.fg },
+	barOff: { fill: color.lineStrong },
 	mark: {
 		display: "inline-flex",
 		flexShrink: 0,
@@ -69,11 +78,11 @@ export const Ring = <M>(h: Html.H<M>, ring: Extract<Glyph, { _tag: "Ring" }>) =>
 	const { color: tone, progress, dashed, mark, label } = ring
 	if (progress >= 1) {
 		return svg(h, label).children(
-			h.circle.attrs({ cx: "7", cy: "7", r: "6.75", fill: tone }),
+			h.circle.attrs({ cx: "7", cy: "7", r: "6.75", ...sx(styles.fillOf(tone)) }),
 			mark !== undefined &&
 				h.path.attrs({
 					d: MARKS[mark],
-					stroke: color.panel,
+					...sx(styles.onPanel),
 					"stroke-width": "1.5",
 					fill: "none",
 					"stroke-linecap": "round",
@@ -88,7 +97,7 @@ export const Ring = <M>(h: Html.H<M>, ring: Extract<Glyph, { _tag: "Ring" }>) =>
 			cy: "7",
 			r: "6",
 			fill: "none",
-			stroke: tone,
+			...sx(styles.strokeOf(tone)),
 			"stroke-width": "1.5",
 			"stroke-dasharray": dashed === true ? "1.4 1.6" : undefined,
 		}),
@@ -98,7 +107,7 @@ export const Ring = <M>(h: Html.H<M>, ring: Extract<Glyph, { _tag: "Ring" }>) =>
 				cy: "7",
 				r: "3.5",
 				fill: "none",
-				stroke: tone,
+				...sx(styles.strokeOf(tone)),
 				"stroke-width": "3",
 				"stroke-dasharray": `${length * progress} ${length}`,
 				transform: "rotate(-90 7 7)",
@@ -106,7 +115,7 @@ export const Ring = <M>(h: Html.H<M>, ring: Extract<Glyph, { _tag: "Ring" }>) =>
 		mark !== undefined &&
 			h.path.attrs({
 				d: MARKS[mark],
-				stroke: tone,
+				...sx(styles.strokeOf(tone)),
 				"stroke-width": "1.3",
 				fill: "none",
 				"stroke-linecap": "round",
@@ -118,10 +127,10 @@ export const Ring = <M>(h: Html.H<M>, ring: Extract<Glyph, { _tag: "Ring" }>) =>
 export const Bars = <M>(h: Html.H<M>, bars: Extract<Glyph, { _tag: "Bars" }>) => {
 	if (bars.alert === true) {
 		return svg(h, bars.label).children(
-			h.rect.attrs({ x: "1", y: "1", width: "12", height: "12", rx: "3", fill: color.warning }),
+			h.rect.attrs({ x: "1", y: "1", width: "12", height: "12", rx: "3", ...sx(styles.alert) }),
 			h.path.attrs({
 				d: "M7 3.8v4.1M7 10.1v.1",
-				stroke: color.panel,
+				...sx(styles.onPanel),
 				"stroke-width": "1.6",
 				"stroke-linecap": "round",
 			}),
@@ -130,7 +139,7 @@ export const Bars = <M>(h: Html.H<M>, bars: Extract<Glyph, { _tag: "Bars" }>) =>
 	if (bars.level <= 0) {
 		return svg(h, bars.label).children(
 			...[2.5, 6, 9.5].map((x) =>
-				h.rect.attrs({ x: String(x), y: "6.4", width: "2", height: "1.2", rx: "0.6", fill: color.faint }),
+				h.rect.attrs({ x: String(x), y: "6.4", width: "2", height: "1.2", rx: "0.6", ...sx(styles.barNone) }),
 			),
 		)
 	}
@@ -142,7 +151,7 @@ export const Bars = <M>(h: Html.H<M>, bars: Extract<Glyph, { _tag: "Bars" }>) =>
 				width: "2.4",
 				height: String(3 + i * 3),
 				rx: "0.8",
-				fill: i < bars.level ? color.fg : color.lineStrong,
+				...sx(i < bars.level ? styles.barOn : styles.barOff),
 			}),
 		),
 	)
