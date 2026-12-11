@@ -2505,7 +2505,7 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 						)
 					: h.div.attrs(sx(bar.actions)).children(...saveActions(), saveAs),
 				// the count and Display stay in reach while the row is tucked away
-				tucked && countText !== null && h.span.attrs({ role: "status", ...sx(liveRegion.quiet, bar.tuckedCount) }).children(countText),
+				h.span.attrs({ role: "status", ...sx(liveRegion.quiet, bar.tuckedCount) }).children(tucked ? countText : null),
 				controlsToggle,
 				tucked && displayPanel,
 				viewMenu,
