@@ -23,20 +23,20 @@ const { t } = labels(chipLabels)
 export interface ChipOptions<M, R = never> {
 	readonly label: string
 	/** A small icon or a dot before the label. */
-	readonly icon?: Native.NoTextInput<M, R>
+	readonly icon?: Native.NoTextInput<M, R> | undefined
 	/** Makes the chip a button; with `selected`, a toggle that says whether it's on. */
-	readonly onPress?: M
-	readonly selected?: boolean
+	readonly onPress?: M | undefined
+	readonly selected?: boolean | undefined
 	/** A choice you can see but not change, dimmed and said as unavailable; it ignores `onPress`. */
-	readonly disabled?: boolean
+	readonly disabled?: boolean | undefined
 	/** Makes the chip a link. */
-	readonly href?: string
+	readonly href?: string | undefined
 	/** Adds a × button that removes it, named "Remove <label>". */
-	readonly onRemove?: M
+	readonly onRemove?: M | undefined
 	/** What the × says, when "Remove <label>" isn't right: "Clear the status filter". */
-	readonly removeLabel?: string
+	readonly removeLabel?: string | undefined
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 const styles = themed((t) => ({
@@ -137,7 +137,7 @@ export interface ChipListOptions {
 	/** What the chips are: "Active filters", "Collections". */
 	readonly label: string
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 /** Chips in wrapping rows, as a list a screen reader can name. */

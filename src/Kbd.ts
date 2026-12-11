@@ -84,7 +84,7 @@ export const splitKeys = (keys: string | ReadonlyArray<string>): ReadonlyArray<s
 }
 
 /** What each key's cap shows and what a screen reader says, for a Mac or another platform. */
-export const keysOf = (keys: string | ReadonlyArray<string>, options: { readonly mac?: boolean } = {}): ReadonlyArray<Key> => {
+export const keysOf = (keys: string | ReadonlyArray<string>, options: { readonly mac?: boolean | undefined } = {}): ReadonlyArray<Key> => {
 	const mac = options.mac ?? true
 	return splitKeys(keys).map((key) => {
 		const named = NAMED[key.toLowerCase()]
@@ -95,13 +95,13 @@ export const keysOf = (keys: string | ReadonlyArray<string>, options: { readonly
 }
 
 /** The combination as one line of text, for a title or a menu's shortcut column: "⌘K", "Ctrl+K". */
-export const formatKeys = (keys: string | ReadonlyArray<string>, options: { readonly mac?: boolean } = {}) => {
+export const formatKeys = (keys: string | ReadonlyArray<string>, options: { readonly mac?: boolean | undefined } = {}) => {
 	const caps = keysOf(keys, options).map((key) => key.cap)
 	return (options.mac ?? true) ? caps.join("") : caps.join("+")
 }
 
 /** The combination in words, as a screen reader should say it: "Command K". */
-export const spokenKeys = (keys: string | ReadonlyArray<string>, options: { readonly mac?: boolean } = {}) =>
+export const spokenKeys = (keys: string | ReadonlyArray<string>, options: { readonly mac?: boolean | undefined } = {}) =>
 	keysOf(keys, options).map((key) => key.spoken).join(" ")
 
 /** Whether the page runs on a Mac (or an iPad), for `mac`. False on the server. */
@@ -147,13 +147,13 @@ const styles = stylex.create({
 
 export interface KbdOptions {
 	/** The keycap's size; `md` by default. */
-	readonly size?: "sm" | "md"
+	readonly size?: "sm" | "md" | undefined
 	/** "inherit" takes the color of what it sits on, for a keycap inside a button */
-	readonly tone?: "default" | "inherit"
+	readonly tone?: "default" | "inherit" | undefined
 	/** ⌘ ⌥ ⇧ on a Mac, Ctrl Alt Shift elsewhere; true by default */
-	readonly mac?: boolean
+	readonly mac?: boolean | undefined
 	/** StyleX styles applied after the keycap’s own. */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 export const Kbd = <M>(h: Html.H<M>, keys: string | ReadonlyArray<string>, options: KbdOptions = {}) => {

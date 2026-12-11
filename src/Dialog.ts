@@ -507,11 +507,11 @@ export const ConfirmDialog = <M>(
 		/** Sent by the confirm button. */
 		readonly onConfirm: M
 		/** keeps the confirm button disabled, as until a name is typed */
-		readonly confirmDisabled?: boolean
+		readonly confirmDisabled?: boolean | undefined
 		/** More content between the description and the buttons, such as a field to type the name. */
-		readonly body?: View.Children<M, never>
+		readonly body?: View.Children<M, never> | undefined
 		/** names the confirmation among dialogs in the same view, "confirm" by default; its title may change */
-		readonly key?: string
+		readonly key?: string | undefined
 	},
 ) =>
 	Dialog(h, {

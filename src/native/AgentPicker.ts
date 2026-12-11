@@ -17,14 +17,14 @@ const { t } = labels(agentPickerLabels)
 //   AgentPicker(h, { models, value: model.choice, onChange: (choice) => Msg.PickedAgent({ choice }) })
 
 export interface AgentPickerOptions<M> {
-	readonly key?: string
+	readonly key?: string | undefined
 	readonly models: ReadonlyArray<AgentPickerModel>
-	readonly agents?: ReadonlyArray<AgentPickerAgent>
+	readonly agents?: ReadonlyArray<AgentPickerAgent> | undefined
 	readonly value: AgentChoice
 	readonly onChange: (choice: AgentChoice) => M
 	/** "sm" in a composer, "md" beside a title */
-	readonly size?: "sm" | "md"
-	readonly disabled?: boolean
+	readonly size?: "sm" | "md" | undefined
+	readonly disabled?: boolean | undefined
 }
 
 export const AgentPicker = <M>(h: Native.H<M>, o: AgentPickerOptions<M>) => {

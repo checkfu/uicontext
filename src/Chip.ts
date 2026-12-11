@@ -98,17 +98,17 @@ const Check = <M>(h: Html.H<M>) =>
 export interface ChipOptions<M> {
 	readonly label: string
 	/** A small icon or a ColorDot before the label. */
-	readonly icon?: View.Content<M>
+	readonly icon?: View.Content<M> | undefined
 	/** Makes the chip a button; with `selected`, a toggle that says whether it's on. */
-	readonly onPress?: M
-	readonly selected?: boolean
+	readonly onPress?: M | undefined
+	readonly selected?: boolean | undefined
 	/** Makes the chip a link. */
-	readonly href?: string
+	readonly href?: string | undefined
 	/** Adds a × button that removes it, named "Remove <label>". */
-	readonly onRemove?: M
+	readonly onRemove?: M | undefined
 	/** What the × says, when "Remove <label>" isn't right: "Clear the status filter". */
-	readonly removeLabel?: string
-	readonly style?: Style
+	readonly removeLabel?: string | undefined
+	readonly style?: Style | undefined
 }
 
 /** A small rounded label: a toggle with `onPress`, a link with `href`, removable with `onRemove`. */
@@ -142,7 +142,7 @@ export const Chip = <M>(h: Html.H<M>, options: ChipOptions<M>): View.Content<M> 
 export interface ChipListOptions {
 	/** What the chips are: "Active filters", "Collections". */
 	readonly label: string
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 /** Chips in a wrapping row, as a list a screen reader can count. */

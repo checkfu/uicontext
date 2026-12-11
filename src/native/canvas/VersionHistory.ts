@@ -44,7 +44,7 @@ export const VersionHistory = <M>(h: Native.H<M>, options: {
 	readonly timeZone?: string | undefined
 	readonly onCurrentChange: (id: string) => M
 	readonly onToggleRun: (first: string) => M
-	readonly onRestore?: (id: string) => M
+	readonly onRestore?: ((id: string) => M) | undefined
 }) => {
 	const s = styles(themeOf(h))
 	if (options.versions.length === 0) return EmptyState(h, { title: t(h, "versionHistory.noVersionsYet"), hint: t(h, "versionHistory.editsSaveAsYouGo"), density: "compact" })

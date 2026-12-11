@@ -78,8 +78,8 @@ export const VersionHistory = <M>(h: Html.H<M>, options: {
 	readonly now: string
 	readonly onCurrentChange: (id: string) => M
 	readonly onToggleRun: (first: string) => M
-	readonly onRestore?: (id: string) => M
-	readonly onName?: (id: string) => M
+	readonly onRestore?: ((id: string) => M) | undefined
+	readonly onName?: ((id: string) => M) | undefined
 }) => {
 	if (options.versions.length === 0) return EmptyState(h, { title: t(h, "versionHistory.noVersionsYet"), hint: t(h, "versionHistory.editsSaveAsYouGo"), density: "compact" })
 	const items = versionItems(options.versions)

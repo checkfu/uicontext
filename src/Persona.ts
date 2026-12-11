@@ -104,12 +104,12 @@ const Shape = <M>(h: Html.H<M>, shape: PersonaShape) => {
 export interface PersonaAvatarOptions {
 	readonly persona: Persona
 	/** 16, 20, 32, 44 or 96 pixels; `md` (32) by default */
-	readonly size?: "xs" | "sm" | "md" | "lg" | "xl"
+	readonly size?: "xs" | "sm" | "md" | "lg" | "xl" | undefined
 	/** what it's doing, shown as motion and a dot; idle by default */
-	readonly state?: PersonaState
+	readonly state?: PersonaState | undefined
 	/** a name for screen readers; decorative (hidden) when the agent's name sits beside it */
-	readonly label?: string
-	readonly style?: Style
+	readonly label?: string | undefined
+	readonly style?: Style | undefined
 }
 
 /** An agent's face: its shape and color, with eyes, moving with what it's doing. */

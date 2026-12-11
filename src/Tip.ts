@@ -65,7 +65,7 @@ export type TipParts<M> = Parameters<TooltipView<M>>[0]
 
 export interface TipOptions<M> {
 	/** names the tooltip among others in the same view; needed for more than one */
-	readonly key?: string
+	readonly key?: string | undefined
 	readonly open: boolean
 	readonly text: string
 	/** a request to show (hover or focus) or hide it: the Model decides */
@@ -74,8 +74,8 @@ export interface TipOptions<M> {
 	 * the tip adds to the trigger's label (a shortcut, a detail), so it's also the trigger's accessible
 	 * description; leave it off when it repeats the label. True by default.
 	 */
-	readonly describesTrigger?: boolean
-	readonly side?: "top" | "bottom"
+	readonly describesTrigger?: boolean | undefined
+	readonly side?: "top" | "bottom" | undefined
 	/** the trigger: apply `tooltip.trigger` to a button or link builder */
 	readonly trigger: (tooltip: TipParts<M>) => View.Input<M>
 }

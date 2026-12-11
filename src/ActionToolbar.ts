@@ -21,18 +21,18 @@ import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
 
 export type ActionToolbarItem<M = never> =
 	| {
-			readonly kind?: "button"
+			readonly kind?: "button" | undefined
 			readonly value: string
 			readonly label: string
-			readonly icon?: View.Content<M>
+			readonly icon?: View.Content<M> | undefined
 			/** only the icon shows; the label is its accessible name and tooltip */
-			readonly iconOnly?: boolean
+			readonly iconOnly?: boolean | undefined
 			/** a toggle: pressed or not; leave it out for a plain button */
-			readonly pressed?: boolean
-			readonly disabled?: boolean
+			readonly pressed?: boolean | undefined
+			readonly disabled?: boolean | undefined
 			/** "mod+b": shown in the tooltip and read with the name */
-			readonly shortcut?: string
-			readonly tone?: "danger"
+			readonly shortcut?: string | undefined
+			readonly tone?: "danger" | undefined
 	  }
 	| { readonly kind: "separator" }
 	| { readonly kind: "spacer" }
@@ -64,16 +64,16 @@ const styles = stylex.create({
 
 export interface ActionToolbarOptions<M> {
 	/** Names the toolbar among others in the same view; needed for more than one. */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** What the buttons act on: "Formatting", "Selected rows". */
 	readonly label: string
 	readonly items: ReadonlyArray<ActionToolbarItem<M>>
 	readonly onPress: (value: string, pressed: boolean | undefined) => M
-	readonly orientation?: "horizontal" | "vertical"
+	readonly orientation?: "horizontal" | "vertical" | undefined
 	/** A border and a fill, for a toolbar that floats or sits on its own. */
-	readonly framed?: boolean
-	readonly disabled?: boolean
-	readonly style?: Style
+	readonly framed?: boolean | undefined
+	readonly disabled?: boolean | undefined
+	readonly style?: Style | undefined
 }
 
 /** Words for a button's tooltip: "Bold (⌘B)". */

@@ -35,7 +35,7 @@ export interface SparklineOptions {
 	readonly extremes?: boolean | undefined
 	readonly color?: ChartColor | undefined
 	readonly locale?: string | undefined
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 const styles = stylex.create({

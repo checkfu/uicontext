@@ -49,7 +49,7 @@ export interface SlaBadgeOptions {
 	/** ISO time to measure from; the caller's clock ticks it */
 	readonly now: string
 	/** the whole sentence instead of the time alone */
-	readonly long?: boolean
+	readonly long?: boolean | undefined
 }
 
 export const SlaBadge = <M>(h: Html.H<M>, { clock, now, long }: SlaBadgeOptions) => {

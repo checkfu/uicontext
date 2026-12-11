@@ -51,8 +51,8 @@ export interface AspectRatioOptions<M> {
 	/** What fills the box; give an image or iframe `aspectFill` so it fills it. */
 	readonly children: View.Input<M>
 	/** Rounded corners, or a circle for a square box. */
-	readonly shape?: "rounded" | "circle"
-	readonly style?: Style
+	readonly shape?: "rounded" | "circle" | undefined
+	readonly style?: Style | undefined
 }
 
 /** A box that keeps its shape. */
@@ -67,14 +67,14 @@ export const aspectFill = (fit: "cover" | "contain" = "cover") => [styles.fill, 
 export interface AspectImageOptions {
 	readonly ratio: string
 	/** Left out, or empty, while there's no picture: a placeholder says what it was. */
-	readonly src?: string
+	readonly src?: string | undefined
 	/** What the picture shows; empty for one that only decorates. */
 	readonly alt: string
-	readonly fit?: "cover" | "contain"
-	readonly shape?: "rounded" | "circle"
+	readonly fit?: "cover" | "contain" | undefined
+	readonly shape?: "rounded" | "circle" | undefined
 	/** "lazy" by default: the box keeps the room until it scrolls near. */
-	readonly loading?: "lazy" | "eager"
-	readonly style?: Style
+	readonly loading?: "lazy" | "eager" | undefined
+	readonly style?: Style | undefined
 }
 
 /** An image in a box of a fixed shape, with a placeholder while there's none. */

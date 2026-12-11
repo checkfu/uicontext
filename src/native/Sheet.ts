@@ -26,25 +26,25 @@ export type SheetSide = "end" | "start" | "bottom" | "right" | "left"
 /** `R` is what the body needs, such as the Router for its links. */
 export interface SheetOptions<M, R = never> {
 	/** names the sheet among others in the same view; needed for more than one */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** whether the sheet shows; the caller keeps it */
 	readonly open: boolean
 	/** the edge it comes in from; the bottom by default, the way phones show sheets */
-	readonly side?: SheetSide
+	readonly side?: SheetSide | undefined
 	/** the width of a side sheet, as a share of the screen */
-	readonly size?: "sm" | "md" | "lg"
+	readonly size?: "sm" | "md" | "lg" | undefined
 	/** the sheet's heading and accessible name; empty for content that names itself */
 	readonly title: string
 	/** names the sheet without showing the heading, where the body opens with the same name */
-	readonly titleHidden?: boolean
+	readonly titleHidden?: boolean | undefined
 	/** a sentence under the heading */
-	readonly description?: string
+	readonly description?: string | undefined
 	/** a request to close (Back, a press outside, the close button): the Model decides */
 	readonly onOpenChange: (open: boolean) => M | undefined
 	/** the sheet's body */
 	readonly children: Native.NoTextInput<M, R>
 	/** actions at the bottom, the primary one last */
-	readonly footer?: Native.NoTextInput<M>
+	readonly footer?: Native.NoTextInput<M> | undefined
 	/** `grouped` for a sheet of inset groups (GroupedList.ts' GroupedSection): the panel takes their gray ground */
 	readonly ground?: "grouped" | undefined
 	/** over the sheet and its scrim, inside the safe area, taking no presses of its own: the app's toasts while it's open */

@@ -25,9 +25,9 @@ export interface PropertiesOptions<M> {
 	/** the edit to apply; `group` names the field, so a burst of typing is one undo step */
 	readonly onChange: (changes: ReadonlyArray<CanvasChange>, group: string) => M
 	/** the fills offered as swatches; none hides the row */
-	readonly palette?: ReadonlyArray<string>
+	readonly palette?: ReadonlyArray<string> | undefined
 	/** show the numbers without fields to change them */
-	readonly readOnly?: boolean
+	readonly readOnly?: boolean | undefined
 }
 
 const styles = themed((t) => ({

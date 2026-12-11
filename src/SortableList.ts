@@ -25,9 +25,9 @@ export interface SortableItem<M> {
 	readonly id: string
 	readonly label: string
 	/** a quieter line under the label */
-	readonly description?: string
+	readonly description?: string | undefined
 	/** at the end of the row: a count, a badge, an owner */
-	readonly meta?: string | View.Content<M>
+	readonly meta?: string | View.Content<M> | undefined
 }
 
 /** `items` with the one at `from` moved to `to`. */
@@ -118,15 +118,15 @@ const Grip = <M>(h: Html.H<M>) =>
 
 export interface SortableListOptions<M> {
 	/** Names the list among others in the same view; needed for more than one. */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** What the list holds: "Priorities". */
 	readonly label: string
 	readonly items: ReadonlyArray<SortableItem<M>>
 	readonly onReorder: (from: number, to: number) => M
 	/** Numbers the rows 1, 2, 3, for a ranking. */
-	readonly numbered?: boolean
-	readonly disabled?: boolean
-	readonly style?: Style
+	readonly numbered?: boolean | undefined
+	readonly disabled?: boolean | undefined
+	readonly style?: Style | undefined
 }
 
 /** Rows to put in order by dragging or with the keyboard. */

@@ -9,16 +9,16 @@ import { themed, themeOf } from "./Theme.ts"
 
 export interface ScrollAreaOptions<M, R = never> {
 	/** Names the area among others in the same view; needed for more than one. */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** What the area holds, for screen readers: "Members". */
-	readonly label?: string
+	readonly label?: string | undefined
 	/** Which way it scrolls; `vertical` by default. */
-	readonly orientation?: "vertical" | "horizontal" | "both"
+	readonly orientation?: "vertical" | "horizontal" | "both" | undefined
 	/** Fade the end, where there's more to scroll to; on by default. Android fades it; iOS shows its scroll bar. */
-	readonly fade?: boolean
+	readonly fade?: boolean | undefined
 	readonly children: Native.NoTextInput<M, R>
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 const styles = themed(() => ({

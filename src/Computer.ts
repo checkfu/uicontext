@@ -536,13 +536,13 @@ export interface ComputerPreviewOptions<M> {
 	/** who drives: the agent, the person, or the agent asking the person to take over */
 	readonly control: ComputerControl
 	/** why the agent asks for the person: "Sign in to the bank portal; I'll wait." */
-	readonly note?: string
+	readonly note?: string | undefined
 	/** opens the full view */
-	readonly onOpen?: M
-	readonly onTakeOver?: M
-	readonly onHandBack?: M
+	readonly onOpen?: M | undefined
+	readonly onTakeOver?: M | undefined
+	readonly onHandBack?: M | undefined
 	/** a control change is on its way */
-	readonly busy?: boolean
+	readonly busy?: boolean | undefined
 }
 
 /** An agent's screen as a thumbnail, with Take over and Hand back. */

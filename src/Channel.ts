@@ -1501,22 +1501,22 @@ const menuStyles = stylex.create({
 
 export interface ChannelOptions<M> extends View.Child.Options<ChannelProps, ChannelEvents, NoInfer<M>> {
 	/** draw a message's body yourself (an Approval, Steps): return undefined to use its Markdown */
-	readonly renderBody?: (message: ChannelMessage) => View.Input<NoInfer<M>>
+	readonly renderBody?: ((message: ChannelMessage) => View.Input<NoInfer<M>>) | undefined
 	/** shown when there are no messages */
-	readonly empty?: string
+	readonly empty?: string | undefined
 	/** a person's card, opened from their name: a ProfileCard */
-	readonly profile?: (actor: Actor) => View.Input<NoInfer<M>>
+	readonly profile?: ((actor: Actor) => View.Input<NoInfer<M>>) | undefined
 	/**
 	 * Older messages than the first one shown: `more` while there are some, and the message to send
 	 * when the reader nears the top. The reader's place holds while they load.
 	 */
-	readonly older?: { readonly more: boolean; readonly request: NoInfer<M> }
+	readonly older?: { readonly more: boolean; readonly request: NoInfer<M> } | undefined
 	/**
 	 * Newer messages than the last one shown, as in a window around a linked message: `more` while
 	 * there are some, the message to send when the reader nears the bottom, and `latest`, sent when
 	 * they ask for the newest. The view doesn't follow the bottom while there are more.
 	 */
-	readonly newer?: { readonly more: boolean; readonly request: NoInfer<M>; readonly latest: NoInfer<M> }
+	readonly newer?: { readonly more: boolean; readonly request: NoInfer<M>; readonly latest: NoInfer<M> } | undefined
 }
 
 /** A channel's timeline: days, grouped messages, threads, reactions and private replies. */

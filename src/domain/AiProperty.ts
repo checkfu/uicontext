@@ -15,7 +15,7 @@ export interface AiPresetInfo {
 	readonly label: string
 	readonly description: string
 	/** the words it needs: a language, a prompt */
-	readonly asks?: { readonly label: string; readonly placeholder: string }
+	readonly asks?: { readonly label: string; readonly placeholder: string } | undefined
 }
 
 export const aiPresets: Readonly<Record<AiPreset, AiPresetInfo>> = {

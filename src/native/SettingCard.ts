@@ -22,12 +22,12 @@ const { t } = labels(settingCardLabels)
 export interface SettingCardOptions<M> {
 	readonly key: string
 	readonly title: string
-	readonly description?: string
+	readonly description?: string | undefined
 	readonly control: SettingControl
 	readonly onChange: (value: boolean | string) => M
-	readonly save?: SettingSave
-	readonly locked?: string
-	readonly openSettings?: M
+	readonly save?: SettingSave | undefined
+	readonly locked?: string | undefined
+	readonly openSettings?: M | undefined
 }
 
 const styles = themed((t) => ({

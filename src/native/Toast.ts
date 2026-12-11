@@ -166,16 +166,16 @@ export interface ToasterOptions<M, R = never> {
 	/** a toast closed by the person or by its timer */
 	readonly onDismissed?: (id: string) => M | undefined
 	/** milliseconds before a toast closes on its own, 5000 by default */
-	readonly timeout?: number
+	readonly timeout?: number | undefined
 	/** how many show at once, 3 by default; older ones wait their turn */
-	readonly limit?: number
+	readonly limit?: number | undefined
 	/** the stack's name, "Notifications" by default */
-	readonly label?: string
+	readonly label?: string | undefined
 	/**
 	 * a toast from the component that renders the Toaster, which can't send to the provider it draws
 	 * (such as an action in AppFrame's drawer): a `ToastPost` in its Model, set with `postToast`
 	 */
-	readonly post?: ToastPost | null
+	readonly post?: ToastPost | null | undefined
 }
 
 const styles = themed((t) => ({

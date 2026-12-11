@@ -38,13 +38,13 @@ export interface PieChartOptions<M> {
 	readonly empty?: string | undefined
 	readonly locale?: string | undefined
 	/** the slice read in the middle; the total when none */
-	readonly active?: string | null
+	readonly active?: string | null | undefined
 	/** makes each slice's row a button that reads it */
-	readonly onSelect?: (id: string) => M
+	readonly onSelect?: ((id: string) => M) | undefined
 	/** shows Retry when the chart couldn't load */
-	readonly onRetry?: M
+	readonly onRetry?: M | undefined
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 const styles = themed((t) => ({

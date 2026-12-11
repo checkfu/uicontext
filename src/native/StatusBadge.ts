@@ -14,7 +14,7 @@ export interface StatusBadgeOptions {
 	/** The status in a word or two. */
 	readonly label: string
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 const styles = themed((t) => ({

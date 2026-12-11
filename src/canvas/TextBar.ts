@@ -74,9 +74,9 @@ export interface TextBarOptions<M> {
 	/** the text layer the bar formats */
 	readonly shape: Shape
 	/** a press reaches the bar: keep the text open through the focus it takes */
-	readonly onPress?: M
+	readonly onPress?: M | undefined
 	readonly onFormat: (action: TextFormatAction) => M
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 const familyStyle = { Inter: null, Georgia: styles.serif, monospace: styles.mono } as const

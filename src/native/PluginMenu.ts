@@ -22,15 +22,15 @@ const { t } = labels(pluginMenuLabels)
 
 export interface PluginMenuOptions<M> {
 	/** names the menu among others in the same view */
-	readonly key?: string
+	readonly key?: string | undefined
 	readonly plugins: ReadonlyArray<Plugin>
 	readonly connectors: ReadonlyArray<MenuConnector>
 	/** a command was picked, by plugin and name */
 	readonly onCommand: (plugin: string, command: string) => M
 	readonly onConnector: (id: string, included: boolean) => M
-	readonly onManage?: M
-	readonly onFiles?: M
-	readonly disabled?: boolean
+	readonly onManage?: M | undefined
+	readonly onFiles?: M | undefined
+	readonly disabled?: boolean | undefined
 }
 
 /** The composer's + menu: connectors to include, plugins' commands, Manage plugins. */
@@ -84,9 +84,9 @@ const styles = themed((t) => ({
 export interface CommandCardsOptions<M> {
 	readonly commands: ReadonlyArray<PluginCommand & { readonly plugin: string; readonly pluginName?: string }>
 	readonly onSelect: (plugin: string, command: string) => M
-	readonly label?: string
+	readonly label?: string | undefined
 	/** a row that scrolls sideways, for under a composer; a list down the screen by default */
-	readonly row?: boolean
+	readonly row?: boolean | undefined
 }
 
 /** A command per card, for an empty screen: one tap starts it. */

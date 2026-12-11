@@ -248,19 +248,19 @@ export const SheetPreview = <M, C extends View.Input<M, unknown>, F extends View
 	h: Html.H<M>,
 	options: {
 		/** the edge it's drawn against; the end by default */
-		readonly side?: SheetSide
+		readonly side?: SheetSide | undefined
 		/** the width of a side sheet */
-		readonly size?: "sm" | "md" | "lg"
+		readonly size?: "sm" | "md" | "lg" | undefined
 		/** the sheet's heading */
 		readonly title: string
 		/** a sentence under the heading */
-		readonly description?: string
+		readonly description?: string | undefined
 		/** the sheet's body */
 		readonly children: C
 		/** actions at the bottom, the primary one last */
-		readonly footer?: F
+		readonly footer?: F | undefined
 		/** extra StyleX styles for the panel */
-		readonly style?: Style
+		readonly style?: Style | undefined
 	},
 ) => {
 	const side = sideOf(options.side)
@@ -339,39 +339,39 @@ const swipeOf = (side: "end" | "start" | "bottom", direction: "ltr" | "rtl") =>
 
 export interface SheetOptions<M, C extends View.Input<M, unknown>, F extends View.Input<M, unknown>> {
 	/** names the sheet among others in the same view; needed for more than one */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** whether the sheet shows; the caller keeps it */
 	readonly open: boolean
 	/** the edge it slides in from; the end by default */
-	readonly side?: SheetSide
+	readonly side?: SheetSide | undefined
 	/** the reading direction, so a swipe toward a start or end edge dismisses it; `ltr` by default */
-	readonly direction?: "ltr" | "rtl"
+	readonly direction?: "ltr" | "rtl" | undefined
 	/** the width of a side sheet */
-	readonly size?: "sm" | "md" | "lg"
+	readonly size?: "sm" | "md" | "lg" | undefined
 	/** the sheet's heading and accessible name */
 	readonly title: string
 	/** the body opens with the same name, as a profile's big name does: the heading is read, not shown */
-	readonly titleHidden?: boolean
+	readonly titleHidden?: boolean | undefined
 	/** a sentence under the heading, read with it as the sheet's description */
-	readonly description?: string
+	readonly description?: string | undefined
 	/**
 	 * a request to open (from `trigger`) or close (Escape, a press outside, a swipe, the close button):
 	 * the Model decides
 	 */
 	readonly onOpenChange: (open: boolean) => M | undefined
 	/** the button that opens it: apply `sheet.trigger` to a button builder, so focus comes back to it */
-	readonly trigger?: (sheet: SheetParts<M>) => View.Input<M>
+	readonly trigger?: ((sheet: SheetParts<M>) => View.Input<M>) | undefined
 	/** the sheet's body */
 	readonly children: C
 	/** actions at the bottom, the primary one last */
-	readonly footer?: F
+	readonly footer?: F | undefined
 	/**
 	 * keys the sheet itself answers, wherever focus is inside it (its close button included): a
 	 * message, or undefined to let the key through. Keys typed into a text field never reach it.
 	 */
 	readonly onKeyDown?: (press: SheetKeyPress) => M | undefined
 	/** extra StyleX styles for the panel */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 export const Sheet = <M, C extends View.Input<M, unknown>, F extends View.Input<M, unknown> = []>(

@@ -16,11 +16,11 @@ export interface MadeArtifact {
 	/** what it is, for its mark: document, page, report, spreadsheet, chart, image, pull-request, code… */
 	readonly kind: string
 	/** one short line under the title: "Version 3", "#512, open" */
-	readonly detail?: string
+	readonly detail?: string | undefined
 	/** ready when left out */
-	readonly status?: MadeStatus
+	readonly status?: MadeStatus | undefined
 	/** when it was made or last changed (ISO); the newest lists first */
-	readonly at?: string
+	readonly at?: string | undefined
 }
 
 /** The open tabs, in the person's order, and the shown one: `MADE_HERE` or an open id. */

@@ -119,11 +119,11 @@ export const PromptSuggestions = <M>(
 		readonly suggestions: ReadonlyArray<PromptSuggestion>
 		readonly onSelect: (suggestion: PromptSuggestion) => M
 		/** the list's accessible name: "Suggestions" by default */
-		readonly label?: string
+		readonly label?: string | undefined
 		/** cards with a title and detail, or one-line chips; cards by default */
-		readonly variant?: "cards" | "chips"
+		readonly variant?: "cards" | "chips" | undefined
 		/** @deprecated Use `variant`. */
-		readonly look?: "cards" | "chips"
+		readonly look?: "cards" | "chips" | undefined
 	},
 ) =>
 	(options.variant ?? options.look) === "chips"

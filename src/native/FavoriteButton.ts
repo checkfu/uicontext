@@ -18,8 +18,8 @@ export interface FavoriteButtonOptions<M> {
 	/** whether it's a favorite now */
 	readonly on: boolean
 	readonly onPress: M
-	readonly size?: Size
-	readonly testID?: string
+	readonly size?: Size | undefined
+	readonly testID?: string | undefined
 }
 
 export const FavoriteButton = <M>(h: Native.H<M>, options: FavoriteButtonOptions<M>) => {

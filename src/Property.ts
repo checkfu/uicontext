@@ -336,13 +336,13 @@ export const ValueView = <M>(
 		/** the value to show; undefined shows it empty */
 		readonly value: Value | undefined
 		/** for dense rows: a choice with a glyph or a tone shows only the glyph or its colored dot, and fewer attachments show */
-		readonly iconOnly?: boolean
+		readonly iconOnly?: boolean | undefined
 		/** @deprecated Use `iconOnly`. */
-		readonly compact?: boolean
+		readonly compact?: boolean | undefined
 		/** the locale numbers and dates are formatted in; the browser's by default */
 		readonly locale?: string | undefined
 		/** an empty value shows its words ("No assignee"), as a property panel does */
-		readonly labelEmpty?: boolean
+		readonly labelEmpty?: boolean | undefined
 	},
 ): View.Content<M, never> => {
 	const { property, value } = options

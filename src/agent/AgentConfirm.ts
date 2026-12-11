@@ -480,8 +480,8 @@ export const AgentConfirmPreview = <M>(
 	h: Html.H<M>,
 	options: {
 		readonly request: Omit<ConfirmRequest, "id" | "expiresAt" | "more"> & { readonly more?: number }
-		readonly remember?: boolean
-		readonly timeLeft?: number
+		readonly remember?: boolean | undefined
+		readonly timeLeft?: number | undefined
 	},
 ) =>
 	h.div

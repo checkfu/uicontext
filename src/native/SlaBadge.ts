@@ -36,8 +36,8 @@ export const slaSentence = <M>(h: Native.H<M>, clock: SlaClock, now: string, sta
 export interface SlaBadgeOptions {
 	readonly clock: SlaClock
 	readonly now: string
-	readonly long?: boolean
-	readonly testID?: string
+	readonly long?: boolean | undefined
+	readonly testID?: string | undefined
 }
 
 export const SlaBadge = <M>(h: Native.H<M>, { clock, now, long, testID }: SlaBadgeOptions) => {

@@ -16,11 +16,11 @@ export interface DiffStatOptions {
 	readonly additions: number
 	readonly deletions: number
 	/** in a quiet box, as a badge beside a name */
-	readonly boxed?: boolean
+	readonly boxed?: boolean | undefined
 	/** leave out a side that's zero: "+83" rather than "+83 −0"; off by default */
-	readonly hideZero?: boolean
-	readonly size?: "xs" | "sm"
-	readonly locale?: string
+	readonly hideZero?: boolean | undefined
+	readonly size?: "xs" | "sm" | undefined
+	readonly locale?: string | undefined
 }
 
 const styles = themed((t) => ({

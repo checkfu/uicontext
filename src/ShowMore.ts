@@ -68,20 +68,20 @@ export interface ShowMoreOptions<M> {
 	/** How many show now. */
 	readonly shown: number
 	/** How many there are, when it's known. */
-	readonly total?: number
+	readonly total?: number | undefined
 	/** What they are, singular: "order". The plural adds an s; give `nouns` otherwise. */
 	readonly noun: string
-	readonly nouns?: string
+	readonly nouns?: string | undefined
 	/** Loads or shows the next page. */
 	readonly onMore: M
 	/** How many the next page adds; the button says "Show 20 more". */
-	readonly step?: number
+	readonly step?: number | undefined
 	/** The next page is on its way. */
-	readonly loading?: boolean
+	readonly loading?: boolean | undefined
 	/** The count above the button, centered, instead of beside it. */
-	readonly align?: "split" | "center"
-	readonly locale?: string
-	readonly style?: Style
+	readonly align?: "split" | "center" | undefined
+	readonly locale?: string | undefined
+	readonly style?: Style | undefined
 }
 
 /** "Ada, Tomás and 3 more": the words for a list cut short in place. */

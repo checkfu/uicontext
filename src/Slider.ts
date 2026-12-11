@@ -142,47 +142,47 @@ const place = stylex.create({ at: (start: string) => ({ insetInlineStart: start 
 export interface SliderMark {
 	readonly value: number
 	/** Shown under the track; leave it out for a tick only. */
-	readonly label?: string
+	readonly label?: string | undefined
 }
 
 type Range = readonly [number, number]
 
 export interface SliderOptions<M, V extends number | Range> {
 	/** Names the slider among others in the same view; needed for more than one. */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** What it sets: "Volume", "Price". Shown above the track, and each thumb's name. */
 	readonly label: string
 	/** Hide the label but keep it as the name, when the slider's meaning is plain from where it sits. */
-	readonly hideLabel?: boolean
+	readonly hideLabel?: boolean | undefined
 	/** One number, or `[low, high]` for a range with two thumbs. The caller keeps it. */
 	readonly value: V
 	/** `0` by default. */
-	readonly min?: number
+	readonly min?: number | undefined
 	/** `100` by default. */
-	readonly max?: number
+	readonly max?: number | undefined
 	/** What a key press and a drag move by; `1` by default. */
-	readonly step?: number
+	readonly step?: number | undefined
 	/** What Shift with an arrow, Page Up and Page Down move by; ten steps by default. */
-	readonly largeStep?: number
+	readonly largeStep?: number | undefined
 	/** For a range: the fewest steps between the two thumbs; 0 by default. */
-	readonly minStepsBetween?: number
+	readonly minStepsBetween?: number | undefined
 	/** Points along the track, as ticks, with a label under the ones that have one. */
-	readonly marks?: ReadonlyArray<SliderMark>
+	readonly marks?: ReadonlyArray<SliderMark> | undefined
 	/** A value as people read it: `(n) => \`${n}%\``, `(n) => \`$${n}\``. A grouped number by default. */
-	readonly format?: (value: number) => string
+	readonly format?: ((value: number) => string) | undefined
 	/** The value beside the label; true by default. */
-	readonly showValue?: boolean
+	readonly showValue?: boolean | undefined
 	/** The bubble over the thumb: while held or focused, and on hover (`auto`), or `never`; `auto` by default. */
-	readonly bubble?: "auto" | "never"
-	readonly disabled?: boolean
+	readonly bubble?: "auto" | "never" | undefined
+	readonly disabled?: boolean | undefined
 	/** The form field the value submits under; a range submits two values under it. */
-	readonly name?: string
+	readonly name?: string | undefined
 	/** Each value the person moves to, during a drag and per key. Store it and pass it back as `value`. */
 	readonly onMove: (value: V) => M
 	/** The value once the person lets go or presses a key: save it here, not on every move. */
-	readonly onCommit?: (value: V) => M
+	readonly onCommit?: ((value: V) => M) | undefined
 	/** StyleX styles applied after the slider's own. */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 const percent = (value: number, min: number, max: number) => (max === min ? 0 : ((value - min) / (max - min)) * 100)

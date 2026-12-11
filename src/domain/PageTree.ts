@@ -82,8 +82,8 @@ export const sectionOf = (
 export interface Crumb {
 	readonly id: string
 	readonly label: string
-	readonly icon?: string
-	readonly href?: string
+	readonly icon?: string | undefined
+	readonly href?: string | undefined
 }
 
 /** The trail from the top of the tree to a page, for Breadcrumbs. */

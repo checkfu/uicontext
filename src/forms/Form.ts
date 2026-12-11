@@ -298,7 +298,7 @@ export type Typed<T> = T extends string
 
 export interface FormOptions {
 	/** when a field starts showing its errors; `onBlur` by default */
-	readonly mode?: FormMode
+	readonly mode?: FormMode | undefined
 }
 
 const astOf = (schema: Schema.Top) => schema.ast

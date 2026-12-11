@@ -33,10 +33,10 @@ export interface AppPermission {
 	readonly name: string
 	readonly mark: AppMarkData
 	/** what the agent does there, in a few words: "Read and send email" */
-	readonly description?: string
+	readonly description?: string | undefined
 	readonly access: AppAccess
 	/** the app isn't connected: the row shows it and can't change */
-	readonly disconnected?: boolean
+	readonly disconnected?: boolean | undefined
 }
 
 export interface RequestedApp {
@@ -46,7 +46,7 @@ export interface RequestedApp {
 	/** "full": it can act; "view": it can only look */
 	readonly scope: "full" | "view"
 	/** a reach worth saying out loud: "Can send email as you" */
-	readonly warning?: string
+	readonly warning?: string | undefined
 }
 
 const styles = themed((t) => ({
@@ -91,7 +91,7 @@ const choices = (["always", "ask", "never"] as const).map((value) => ({ value, l
 export interface PermissionListOptions<M> {
 	readonly apps: ReadonlyArray<AppPermission>
 	readonly onChange: (app: string, access: AppAccess) => M
-	readonly label?: string
+	readonly label?: string | undefined
 }
 
 /** Every app with what the agent may do in it: Always allow, Ask first or Never. */
@@ -122,13 +122,13 @@ export interface PermissionRequestOptions<M> {
 	readonly agent: string
 	readonly apps: ReadonlyArray<RequestedApp>
 	/** a sentence under the apps: what happens while it works */
-	readonly note?: string
+	readonly note?: string | undefined
 	readonly state: "pending" | "allowed" | "denied"
 	readonly onAllow: M
 	readonly onDeny: M
 	/** the answer is on its way: the buttons wait */
-	readonly answering?: boolean
-	readonly testID?: string
+	readonly answering?: boolean | undefined
+	readonly testID?: string | undefined
 }
 
 const names = (apps: ReadonlyArray<RequestedApp>) =>

@@ -20,25 +20,25 @@ const { t } = labels(weeklyHoursLabels)
 
 export interface WeeklyHoursOptions<M> {
 	/** Names it among others in the same view. */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** The group's name: "Delivery schedule". */
 	readonly label: string
 	/** Leave the label to screen readers, for a screen whose title already names it. */
-	readonly hideLabel?: boolean
+	readonly hideLabel?: boolean | undefined
 	/** A line under the label. */
-	readonly description?: string
+	readonly description?: string | undefined
 	readonly value: Hours
 	/** The whole new value: store it and pass it back as `value`. */
 	readonly onChange: (value: Hours) => M
 	/** A 12-hour clock with AM and PM; the reader's clock when left out. */
-	readonly hour12?: boolean
+	readonly hour12?: boolean | undefined
 	/** Minutes between the times offered; 30 by default. */
-	readonly step?: number
+	readonly step?: number | undefined
 	/** The day the week starts on, 0 for Sunday; the reader's when left out. */
-	readonly firstDay?: number
-	readonly disabled?: boolean
+	readonly firstDay?: number | undefined
+	readonly disabled?: boolean | undefined
 	/** names it for tests: `Locator.testId(...)`; each day is `<testID>-day-<n>` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 const styles = themed((t) => ({

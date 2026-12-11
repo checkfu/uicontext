@@ -98,9 +98,9 @@ export const FilePicker = /* @__PURE__ */ Native.component(FilePickerLogic).make
 export interface PickedFilesOptions<M> {
 	readonly files: ReadonlyArray<PickedFile>
 	/** the message Remove sends; without it the files can't be removed */
-	readonly onRemove?: (id: string) => M
+	readonly onRemove?: ((id: string) => M) | undefined
 	/** the list's name for screen readers; "Chosen files" by default */
-	readonly label?: string
+	readonly label?: string | undefined
 }
 
 // three letters fit the tile: DOC, XLS, PPT

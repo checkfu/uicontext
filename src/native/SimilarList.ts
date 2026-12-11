@@ -20,16 +20,16 @@ export interface SimilarItem {
 	readonly title: string
 	/** 0 to 1 */
 	readonly score: number
-	readonly closed?: boolean
+	readonly closed?: boolean | undefined
 }
 
 export interface SimilarListOptions<M> {
 	readonly items: ReadonlyArray<SimilarItem>
 	/** "Similar issues" by default */
-	readonly heading?: string
+	readonly heading?: string | undefined
 	readonly onOpen: (id: string) => M
-	readonly onMark?: (id: string) => M
-	readonly testID?: string
+	readonly onMark?: ((id: string) => M) | undefined
+	readonly testID?: string | undefined
 }
 
 const styles = themed((t) => ({

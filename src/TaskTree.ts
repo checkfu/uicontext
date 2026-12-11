@@ -27,33 +27,33 @@ export interface TreeTask {
 	readonly title: string
 	readonly href: string
 	/** already formatted: "now", "20m", "1d" (see `formatAge`) */
-	readonly age?: string
+	readonly age?: string | undefined
 	/** a routine starts it, on a schedule */
-	readonly routine?: boolean
-	readonly unread?: boolean
+	readonly routine?: boolean | undefined
+	readonly unread?: boolean | undefined
 	/** the open task */
-	readonly current?: boolean
+	readonly current?: boolean | undefined
 }
 
 export interface TreeAssistant<M> {
 	readonly id: string
 	readonly name: string
 	readonly persona: Persona
-	readonly state?: PersonaState
+	readonly state?: PersonaState | undefined
 	/** the assistant's own page: on a phone, its list of tasks */
 	readonly href: string
-	readonly age?: string
-	readonly starred?: boolean
+	readonly age?: string | undefined
+	readonly starred?: boolean | undefined
 	/** the star's press: the message that stars or unstars it; no button without it */
-	readonly onStar?: M
-	readonly current?: boolean
+	readonly onStar?: M | undefined
+	readonly current?: boolean | undefined
 	readonly tasks: ReadonlyArray<TreeTask>
 }
 
 export interface TreeSection<M> {
 	readonly id: string
 	/** the section's heading; none for a single, unlabelled tree */
-	readonly label?: string
+	readonly label?: string | undefined
 	readonly assistants: ReadonlyArray<TreeAssistant<M>>
 }
 

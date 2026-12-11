@@ -144,9 +144,9 @@ export const ReactionChips = <M>(h: Html.H<M>, options: {
 	/** binds each chip's press: gets the button, the emoji, and whether pressing adds the reader's reaction */
 	readonly chip: (button: ButtonBuilder<M>, emoji: string, on: boolean) => ButtonBuilder<M>
 	/** shows the chips without letting the reader press them */
-	readonly disabled?: boolean
+	readonly disabled?: boolean | undefined
 	/** the workspace's own emoji: a `:name:` reaction shows its picture */
-	readonly custom?: ReadonlyArray<CustomEmoji>
+	readonly custom?: ReadonlyArray<CustomEmoji> | undefined
 }) =>
 	options.reactions.map((r) => {
 		const who = r.names === undefined || r.names.length === 0 ? `${r.count}` : listOf(r.names)
@@ -225,9 +225,9 @@ const RoveReactionGrid = /* @__PURE__ */ Mount.makeStream("Reactions.RoveGrid", 
 /** The picker's grid of emoji. `choice` binds each button: the emoji, and whether it adds or takes back. */
 export const ReactionGrid = <M>(h: Html.H<M>, options: {
 	/** what the reader has already reacted with, shown chosen */
-	readonly mine?: ReadonlyArray<string>
+	readonly mine?: ReadonlyArray<string> | undefined
 	/** the emoji to offer; a common set by default */
-	readonly choices?: ReadonlyArray<string>
+	readonly choices?: ReadonlyArray<string> | undefined
 	/** binds each emoji's press: gets the button, the emoji, and whether pressing adds it */
 	readonly choice: (button: ButtonBuilder<M>, emoji: string, on: boolean) => ButtonBuilder<M>
 }) => {
@@ -258,9 +258,9 @@ export interface ReactionPickerOptions<M> {
 	/** the reader picked an emoji: add theirs, or take it back if it's already theirs */
 	readonly onToggle: (emoji: string, on: boolean) => M
 	/** what the reader has already reacted with, shown chosen */
-	readonly mine?: ReadonlyArray<string>
+	readonly mine?: ReadonlyArray<string> | undefined
 	/** the emoji to offer; a common set by default */
-	readonly choices?: ReadonlyArray<string>
+	readonly choices?: ReadonlyArray<string> | undefined
 }
 
 /** A round button that opens a grid of emoji; picking one asks to add it (or take it back). */
@@ -289,9 +289,9 @@ export interface ReactionsOptions<M> {
 	/** the reader pressed a chip: `on` adds theirs, false takes it back */
 	readonly onToggle: (emoji: string, on: boolean) => M
 	/** a picker after the chips, to add a new one */
-	readonly picker?: Omit<ReactionPickerOptions<M>, "onToggle" | "mine">
+	readonly picker?: Omit<ReactionPickerOptions<M>, "onToggle" | "mine"> | undefined
 	/** "react" when the reader may react; read-only chips without it */
-	readonly can?: ReadonlyArray<"react">
+	readonly can?: ReadonlyArray<"react"> | undefined
 }
 
 /** The chips under a message, and the picker to add one. */

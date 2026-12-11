@@ -75,17 +75,17 @@ const toneStyle = (emphasis: BadgeEmphasis, tone: Tone) =>
 
 export interface BadgeOptions {
 	/** what it means; neutral by default */
-	readonly tone?: Tone
+	readonly tone?: Tone | undefined
 	/** soft (a faint wash, the default), outline (a hairline) or solid (filled, for counts that must stand out) */
-	readonly emphasis?: BadgeEmphasis
+	readonly emphasis?: BadgeEmphasis | undefined
 	/** The text size and padding; `md` by default. */
-	readonly size?: "sm" | "md"
+	readonly size?: "sm" | "md" | undefined
 	/** fully rounded, for counts */
-	readonly pill?: boolean
+	readonly pill?: boolean | undefined
 	/** a small dot before the text in the tone's color */
-	readonly dot?: boolean
+	readonly dot?: boolean | undefined
 	/** StyleX styles applied after the badge’s own. */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 /** The StyleX styles of a badge, for an element that must look like one (a link in a table cell). */

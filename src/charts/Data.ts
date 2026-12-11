@@ -111,5 +111,5 @@ export interface BurnDay {
 	readonly scope: number
 	readonly completed: number
 	/** Started or in progress, done included: drawn as its own line when given. */
-	readonly started?: number
+	readonly started?: number | undefined
 }

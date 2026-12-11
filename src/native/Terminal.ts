@@ -25,21 +25,21 @@ export interface TerminalOptions {
 	/** the commands and their output, oldest first */
 	readonly entries: ReadonlyArray<TerminalEntry>
 	/** "loading" says so; "ready" by default */
-	readonly status?: "loading" | "ready"
+	readonly status?: "loading" | "ready" | undefined
 	/** what shows before anything has run; "Nothing has run yet" when left out */
-	readonly empty?: { readonly title: string; readonly hint?: string }
+	readonly empty?: { readonly title: string; readonly hint?: string } | undefined
 	/** lines are still arriving */
-	readonly streaming?: boolean
+	readonly streaming?: boolean | undefined
 	/** lines of one command's output shown before the rest fold away; 200 by default */
-	readonly maxLines?: number
+	readonly maxLines?: number | undefined
 	/** a Copy button on each command; off by default, as it needs the app's clipboard */
-	readonly copy?: boolean
+	readonly copy?: boolean | undefined
 	/**
 	 * The log is its own scroll, filling its parent: it opens at the newest line, follows new lines
 	 * while the reader is there, and draws only the lines near the view, so any length stays light.
 	 * Off by default, for a log inside a screen that scrolls.
 	 */
-	readonly scroll?: boolean
+	readonly scroll?: boolean | undefined
 }
 
 const styles = themed((t) => ({

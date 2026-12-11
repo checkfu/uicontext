@@ -244,10 +244,10 @@ export const IconButton = <M>(h: Html.H<M>, options: { readonly label: string; r
 /** One group of the properties panel: a title, actions beside it, and its controls. */
 export const InspectorSection = <M, C extends View.Input<M, unknown>, A extends View.Input<M, unknown> = never>(h: Html.H<M>, options: {
 	readonly title: string
-	readonly key?: string
+	readonly key?: string | undefined
 	readonly actions?: A | undefined
 	readonly children: C
-	readonly style?: Style
+	readonly style?: Style | undefined
 }) =>
 	h.section.key(options.key ?? options.title).attrs({ "aria-label": options.title, ...sx(styles.section, options.style) }).children(
 		h.div.attrs(sx(styles.head)).children(
@@ -307,12 +307,12 @@ const placeName = { start: ["top", "left"], center: ["middle", "centre"], end: [
  * show the direction the children run in.
  */
 export const AlignmentGrid = <M>(h: Html.H<M>, options: {
-	readonly key?: string
+	readonly key?: string | undefined
 	readonly x: LayoutAlign
 	readonly y: LayoutAlign
 	readonly direction: "row" | "column"
 	readonly onChange: (x: LayoutAlign, y: LayoutAlign) => M
-	readonly disabled?: boolean
+	readonly disabled?: boolean | undefined
 }) => {
 	const items = places.flatMap((y) => places.map((x) => ({ value: `${x}:${y}`, label: `${(placeName[y][0] === "middle" && placeName[x][1] === "centre" ? t(h, "inspector.centre") : `${placeName[y][0]} ${placeName[x][1]}`)}` })))
 	return KitRadioGroup(h, {
@@ -343,7 +343,7 @@ export const PaddingBox = <M>(h: Html.H<M>, options: {
 	readonly value: readonly [number | null, number | null, number | null, number | null]
 	readonly onChange: (side: PaddingSide, value: number, live: boolean) => M
 	readonly onShift: (side: PaddingSide, by: number, live: boolean) => M
-	readonly disabled?: boolean
+	readonly disabled?: boolean | undefined
 }) => {
 	const field = (side: PaddingSide, index: number, label: string, style: Style) =>
 		h.div.key(side).attrs(sx(style)).children(NumberScrubber(h, {
@@ -402,8 +402,8 @@ export interface PaintListOptions<M> {
 	readonly paints: ReadonlyArray<Paint> | null
 	/** the paint whose color picker is open */
 	readonly open: string | null
-	readonly swatches?: ReadonlyArray<ColorSwatch>
-	readonly tokens?: ReadonlyArray<ColorSwatch>
+	readonly swatches?: ReadonlyArray<ColorSwatch> | undefined
+	readonly tokens?: ReadonlyArray<ColorSwatch> | undefined
 	readonly onAdd: M
 	readonly onRemove: (id: string) => M
 	readonly onToggle: (id: string, visible: boolean) => M
@@ -412,13 +412,13 @@ export interface PaintListOptions<M> {
 	readonly onToken: (id: string, token: string, color: string) => M
 	readonly onOpacity: (id: string, opacity: number, live: boolean) => M
 	/** a paint replaced whole: offers solid or linear, and a gradient's angle and stops */
-	readonly onPaint?: (id: string, paint: Paint, live: boolean) => M
+	readonly onPaint?: ((id: string, paint: Paint, live: boolean) => M) | undefined
 	/** the gradient stop the open picker edits */
-	readonly stop?: number
-	readonly onStop?: (index: number) => M
+	readonly stop?: number | undefined
+	readonly onStop?: ((index: number) => M) | undefined
 	/** extra rows after the paints, such as a stroke's weight */
-	readonly footer?: unknown
-	readonly disabled?: boolean
+	readonly footer?: unknown | undefined
+	readonly disabled?: boolean | undefined
 }
 
 /**
@@ -549,7 +549,7 @@ export const EffectList = <M>(h: Html.H<M>, options: {
 	readonly onToggle: (id: string, visible: boolean) => M
 	readonly onKind: (id: string, kind: EffectKind) => M
 	readonly onField: (id: string, field: "x" | "y" | "blur" | "spread", value: number, live: boolean) => M
-	readonly disabled?: boolean
+	readonly disabled?: boolean | undefined
 }) =>
 	InspectorSection(h, {
 		title: t(h, "inspector.effects"),
@@ -591,7 +591,7 @@ export const GridList = <M>(h: Html.H<M>, options: {
 	readonly onToggle: (id: string, visible: boolean) => M
 	readonly onPattern: (id: string, pattern: GridPattern) => M
 	readonly onField: (id: string, field: "count" | "gutter" | "margin" | "size", value: number, live: boolean) => M
-	readonly disabled?: boolean
+	readonly disabled?: boolean | undefined
 }) =>
 	InspectorSection(h, {
 		key: "layout-grid",
@@ -641,7 +641,7 @@ export const TypeControls = <M>(h: Html.H<M>, options: {
 	readonly onNumber: (field: TypeField, value: number, live: boolean) => M
 	readonly onShift: (field: TypeField, by: number, live: boolean) => M
 	readonly onAlign: (align: TextStyle["align"]) => M
-	readonly disabled?: boolean
+	readonly disabled?: boolean | undefined
 }) => {
 	const v = options.value
 	const number = (field: Exclude<TypeField, "weight">, label: string, name: string, extra: { readonly min?: number; readonly step?: number; readonly precision?: number }) =>

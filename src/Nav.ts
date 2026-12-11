@@ -215,9 +215,9 @@ interface SnapshotItem {
 	readonly id: string
 	readonly label: string
 	readonly level: number
-	count?: number
-	open?: boolean
-	actions?: ReadonlyArray<string>
+	count?: number | undefined
+	open?: boolean | undefined
+	actions?: ReadonlyArray<string> | undefined
 }
 
 const NavAgent = Agent.contract({

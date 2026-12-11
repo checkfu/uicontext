@@ -23,8 +23,8 @@ export interface CheckboxChoice {
 	readonly value: string
 	readonly label: string
 	/** a line under the label: what turning it on does */
-	readonly description?: string
-	readonly disabled?: boolean
+	readonly description?: string | undefined
+	readonly disabled?: boolean | undefined
 }
 
 const styles = stylex.create({
@@ -61,25 +61,25 @@ export interface CheckboxGroupOptions<M> {
 	readonly id: string
 	/** The question: "Email me about". */
 	readonly legend: string
-	readonly description?: string
+	readonly description?: string | undefined
 	readonly options: ReadonlyArray<CheckboxChoice>
 	/** The values on. The caller keeps them. */
 	readonly value: ReadonlyArray<string>
 	readonly onChange: (value: ReadonlyArray<string>) => M
 	/** A checkbox at the top that ticks or clears every choice: "All regions". */
-	readonly all?: string
+	readonly all?: string | undefined
 	/** At least this many; the error shows when fewer are on and `showErrors` is set. */
-	readonly min?: number
+	readonly min?: number | undefined
 	/** At most this many: once reached, the others can't be turned on. */
-	readonly max?: number
+	readonly max?: number | undefined
 	/** Shows the `min` error; set it once someone has tried to go on. */
-	readonly showErrors?: boolean
+	readonly showErrors?: boolean | undefined
 	/** Two columns once the group is 480px wide, for a long list of short labels. */
-	readonly columns?: boolean
+	readonly columns?: boolean | undefined
 	/** Submits each value on under this name. */
-	readonly name?: string
-	readonly disabled?: boolean
-	readonly style?: Style
+	readonly name?: string | undefined
+	readonly disabled?: boolean | undefined
+	readonly style?: Style | undefined
 }
 
 /** The values on after turning `value` on or off, in the options' order. */

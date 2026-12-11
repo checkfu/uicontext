@@ -28,21 +28,21 @@ export interface QueryViewOptions<A, E, M, R = never> {
 	/** what's loading, read once to a screen reader: "Loading deals" */
 	readonly label: string
 	/** the placeholder while nothing has arrived; rows of a SkeletonList by default */
-	readonly loading?: () => Native.NoTextInput<M, R>
+	readonly loading?: (() => Native.NoTextInput<M, R>) | undefined
 	/** whether a value counts as nothing to show; with `empty`, that's what shows instead */
-	readonly isEmpty?: (value: A) => boolean
+	readonly isEmpty?: ((value: A) => boolean) | undefined
 	/** what shows when `isEmpty` holds, such as an EmptyState */
-	readonly empty?: () => Native.NoTextInput<M, R>
+	readonly empty?: (() => Native.NoTextInput<M, R>) | undefined
 	/** the app's words for its failures, by rejection tag: a sentence, or one with its `nextStep` and the retry button's `action` */
-	readonly copy?: Readonly<Record<string, string | RejectionCopy>>
+	readonly copy?: Readonly<Record<string, string | RejectionCopy>> | undefined
 	/** draws the failure yourself; the default says what failed and offers `retry` */
-	readonly failure?: (error: Option.Option<E>) => Native.NoTextInput<M, R>
+	readonly failure?: ((error: Option.Option<E>) => Native.NoTextInput<M, R>) | undefined
 	/** sent by the default failure's Try again button; without it there's no button */
-	readonly retry?: M
+	readonly retry?: M | undefined
 	/** by rejection tag, what the button sends in place of `retry` when trying again can't help: `{ NotFound: Msg.PressedBack() }`; name it with `copy`'s `action` */
-	readonly recover?: Readonly<Record<string, M>>
+	readonly recover?: Readonly<Record<string, M>> | undefined
 	/** the query is the whole screen: the default failure sits in the middle of it */
-	readonly fill?: boolean
+	readonly fill?: boolean | undefined
 	/** the content; `refreshing` is true while a newer value is on its way */
 	readonly ready: (value: A, state: { readonly refreshing: boolean }) => Native.NoTextInput<M, R>
 }
@@ -88,7 +88,7 @@ export interface LoadMoreOptions<M> {
 	/** sent on press; collection pieces emit `RequestedMore` from it */
 	readonly onMore: M
 	/** the button's words: "Load older runs"; "Load more" by default */
-	readonly label?: string
+	readonly label?: string | undefined
 }
 
 /**

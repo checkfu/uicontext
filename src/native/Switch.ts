@@ -9,23 +9,23 @@ import { themed, themeOf } from "./Theme.ts"
 
 export interface SwitchOptions<M> {
 	/** names the switch among others in the same view; needed for more than one */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** Whether it's on. The caller keeps it and passes back what `onToggle` asks for. */
 	readonly checked: boolean
 	/** Can't be pressed, and reads as unavailable. */
-	readonly disabled?: boolean
+	readonly disabled?: boolean | undefined
 	/** Shows the value, but a press doesn't change it: a setting only an admin can change. */
-	readonly readOnly?: boolean
+	readonly readOnly?: boolean | undefined
 	/** The visible label beside the switch. */
-	readonly label?: string
+	readonly label?: string | undefined
 	/** A sentence under the label. */
-	readonly description?: string
+	readonly description?: string | undefined
 	/** the accessible name when there's no visible label */
-	readonly ariaLabel?: string
+	readonly ariaLabel?: string | undefined
 	/** what a press asks for: the value to store and pass back as `checked` */
 	readonly onToggle: (checked: boolean) => M
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 const styles = themed((t) => ({

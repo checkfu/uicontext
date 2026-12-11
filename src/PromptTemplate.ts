@@ -31,7 +31,7 @@ const NAME = /\{\{\s*([A-Za-z_][\w.]*)\s*\}\}/g
 export interface TemplatePart {
 	readonly text: string
 	/** the variable's name, when this part is one */
-	readonly variable?: string
+	readonly variable?: string | undefined
 }
 
 /** The template in runs of plain text and variables, in order. */

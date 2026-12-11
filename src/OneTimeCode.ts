@@ -68,35 +68,35 @@ const styles = stylex.create({
 
 export interface OneTimeCodeOptions<M> {
 	/** Names the field among others in the same view; needed for more than one. */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** What the code is: "Verification code". It names the boxes, "Verification code 2 of 6". */
 	readonly label: string
 	/** Hide the label but keep it as the boxes' name, when a heading above says what to type. */
-	readonly hideLabel?: boolean
+	readonly hideLabel?: boolean | undefined
 	/** The code so far. The caller keeps it and stores what `onChange` asks for. */
 	readonly value: Redacted.Redacted<string>
 	/** How many characters; 6 by default. */
-	readonly length?: number
+	readonly length?: number | undefined
 	/** Digits only (`numeric`, the default, with the number keypad on a phone) or letters and digits. */
-	readonly kind?: "numeric" | "alphanumeric"
+	readonly kind?: "numeric" | "alphanumeric" | undefined
 	/** A gap after every this many boxes, as "123–456"; half the length by default, 0 for none. */
-	readonly groupSize?: number
+	readonly groupSize?: number | undefined
 	/** Show dots instead of the characters, for a code read aloud in a shared space. */
-	readonly mask?: boolean
+	readonly mask?: boolean | undefined
 	/** A line under the boxes: "We sent it to ada@northwind.example". */
-	readonly hint?: string
+	readonly hint?: string | undefined
 	/** What's wrong: "That code has expired". Marks every box invalid and is announced. */
-	readonly error?: string
-	readonly disabled?: boolean
+	readonly error?: string | undefined
+	readonly disabled?: boolean | undefined
 	/** Showing a code that's being checked: the boxes can't change. */
-	readonly readOnly?: boolean
+	readonly readOnly?: boolean | undefined
 	/** The form field the whole code submits under. */
-	readonly name?: string
+	readonly name?: string | undefined
 	readonly onChange: (value: Redacted.Redacted<string>) => M
 	/** Every box is filled: check the code here. */
-	readonly onComplete?: (value: Redacted.Redacted<string>) => M
+	readonly onComplete?: ((value: Redacted.Redacted<string>) => M) | undefined
 	/** StyleX styles applied after the field's own. */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 export const OneTimeCode = <M>(h: Html.H<M>, options: OneTimeCodeOptions<M>) => {

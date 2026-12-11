@@ -383,7 +383,7 @@ export const Legend = <M>(h: Html.H<M>, options: {
 	readonly label: string
 	readonly entries: ReadonlyArray<LegendEntry>
 	readonly toggle?: ((id: string) => M) | undefined
-	readonly style?: Style
+	readonly style?: Style | undefined
 }) =>
 	h.ul.attrs({ "aria-label": options.label, ...sx(frameStyles.legend, options.style) }).children(
 		...options.entries.map((entry) => {

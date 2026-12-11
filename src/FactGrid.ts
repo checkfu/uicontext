@@ -64,25 +64,25 @@ export interface Fact<M> {
 	/** The value as people read it: "$48,200", "48 of 50", "2 hours ago". */
 	readonly value: string | View.Content<M>
 	/** A quieter line under the value: "+12% this month", "Renews 1 March". */
-	readonly hint?: string
+	readonly hint?: string | undefined
 	/** Colors the value: `success`, `warning` or `danger`. */
-	readonly tone?: "success" | "warning" | "danger"
+	readonly tone?: "success" | "warning" | "danger" | undefined
 }
 
 export interface FactGridOptions<M> {
 	/** What the facts are about: "Account", "This agent". */
-	readonly label?: string
+	readonly label?: string | undefined
 	/** The tiles, in order. */
 	readonly facts: ReadonlyArray<Fact<M>>
 	/** The most tiles in a row; 3 by default. */
-	readonly columns?: number
+	readonly columns?: number | undefined
 	/** A tile's narrowest width, in px, before the row wraps; 120 by default. */
-	readonly minWidth?: number
+	readonly minWidth?: number | undefined
 	/** `tiles` (the default) on a bordered surface, or `plain` with no border, for inside a card. */
-	readonly variant?: "tiles" | "plain"
+	readonly variant?: "tiles" | "plain" | undefined
 	/** A larger value, for the facts at the top of a page. */
-	readonly size?: "md" | "lg"
-	readonly style?: Style
+	readonly size?: "md" | "lg" | undefined
+	readonly style?: Style | undefined
 }
 
 /** Label and value tiles in a grid that wraps, as a description list. */

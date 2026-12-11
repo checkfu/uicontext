@@ -61,7 +61,7 @@ export interface SparkBarsOptions {
 	readonly highlight?: number | undefined
 	readonly color?: ChartColor | undefined
 	readonly locale?: string | undefined
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 /** Each column's height from 0 to 1 against the largest; a period with data never quite vanishes. */

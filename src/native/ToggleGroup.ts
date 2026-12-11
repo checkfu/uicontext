@@ -15,15 +15,15 @@ export interface ToggleGroupItem<M> {
 	/** The button's name; shown unless the item has an icon and the group is `iconOnly`. */
 	readonly label: string
 	/** An icon before the label, or in its place with `iconOnly`. */
-	readonly icon?: View.Content<M>
+	readonly icon?: View.Content<M> | undefined
 	/** Shown in the hint and announced: "mod+b". A phone has no keys, so it isn't drawn. */
-	readonly shortcut?: string
-	readonly disabled?: boolean
+	readonly shortcut?: string | undefined
+	readonly disabled?: boolean | undefined
 }
 
 export interface ToggleGroupOptions<M> {
 	/** Names the group among others in the same view; needed for more than one. */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** The group's accessible name: "Text style", "Columns". */
 	readonly label: string
 	readonly items: ReadonlyArray<ToggleGroupItem<M>>
@@ -32,15 +32,15 @@ export interface ToggleGroupOptions<M> {
 	/** What a press asks for: the values to store and pass back as `value`. */
 	readonly onChange: (value: ReadonlyArray<string>) => M
 	/** Any number on at once; at most one by default. */
-	readonly multiple?: boolean
+	readonly multiple?: boolean | undefined
 	/** Icons alone, each named by its label: an editor's toolbar. */
-	readonly iconOnly?: boolean
+	readonly iconOnly?: boolean | undefined
 	/** No frame around the buttons, for a group inside a toolbar that has one. */
-	readonly bare?: boolean
-	readonly orientation?: "horizontal" | "vertical"
-	readonly disabled?: boolean
+	readonly bare?: boolean | undefined
+	readonly orientation?: "horizontal" | "vertical" | undefined
+	readonly disabled?: boolean | undefined
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 const styles = themed((t) => ({

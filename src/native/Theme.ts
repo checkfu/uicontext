@@ -27,7 +27,7 @@ type Of<K extends string, V> = { readonly [P in K]: V }
 
 /** A type role as the text style React Native takes. */
 export interface TypeStyle {
-	readonly fontFamily?: string
+	readonly fontFamily?: string | undefined
 	readonly fontSize: number
 	readonly fontWeight: NativeLanguage["typography"][TypeRoleName]["weight"]
 	readonly lineHeight: number
@@ -438,8 +438,8 @@ const ThemeOwner = Native.component({
  *   ThemeProvider(h, { props: { theme: brand }, view: ... })
  */
 export const ThemeProvider = <M, R = never>(h: Native.H<M>, options: {
-	readonly key?: string
-	readonly props?: ThemeProviderProps
+	readonly key?: string | undefined
+	readonly props?: ThemeProviderProps | undefined
 	readonly view: (theme: Theme) => View.Content<M, R>
 }): View.Content<M, R> =>
 	ThemeOwner(h, {

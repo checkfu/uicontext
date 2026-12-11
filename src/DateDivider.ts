@@ -30,9 +30,9 @@ export interface DayOptions {
 	/** The instant it is now, ISO: days are counted back from its day. */
 	readonly now: string
 	/** The reader's IANA time zone, such as "Europe/London": it decides which day an instant falls on. */
-	readonly timeZone?: string
+	readonly timeZone?: string | undefined
 	/** Writes weekdays and dates in this language. */
-	readonly locale?: string
+	readonly locale?: string | undefined
 }
 
 /** "Today", "Yesterday", a weekday within the week, then a date, with the year once it isn't this one. */
@@ -93,10 +93,10 @@ export interface DateDividerOptions {
 	/** The day: from `dayLabel`, or any words. */
 	readonly label: string
 	/** The label at the start of the line rather than in the middle. */
-	readonly align?: "center" | "start"
+	readonly align?: "center" | "start" | undefined
 	/** Sticks to the top of its scrolling feed, on a pill, while the day's items pass under it. */
-	readonly sticky?: boolean
-	readonly style?: Style
+	readonly sticky?: boolean | undefined
+	readonly style?: Style | undefined
 }
 
 /** A line across a feed with the day in it: a separator named for the day. */

@@ -18,7 +18,7 @@ export interface LinkedIssue {
 	/** "FW-431" */
 	readonly key: string
 	readonly title: string
-	readonly href?: string
+	readonly href?: string | undefined
 	readonly state?: "open" | "done" | "closed" | undefined
 }
 
@@ -33,9 +33,9 @@ export interface PullRequestOverviewData {
 	readonly title: string
 	readonly number: number
 	/** where it lives on the code host; the number links there */
-	readonly href?: string
+	readonly href?: string | undefined
 	/** "fieldwork/web" */
-	readonly repository?: string
+	readonly repository?: string | undefined
 	/** who opened it */
 	readonly author: string
 	/** the branch with the change */
@@ -43,13 +43,13 @@ export interface PullRequestOverviewData {
 	/** the branch it merges into */
 	readonly base: string
 	readonly state: "draft" | "open" | "merged" | "closed"
-	readonly additions?: number
-	readonly deletions?: number
+	readonly additions?: number | undefined
+	readonly deletions?: number | undefined
 	/** the issue it closes; null when none is linked, left out when the app has no issues */
-	readonly issue?: LinkedIssue | null
+	readonly issue?: LinkedIssue | null | undefined
 	readonly reviewers: ReadonlyArray<OverviewReviewer>
 	readonly checks: ReadonlyArray<PullRequestCheck>
-	readonly sync?: BranchSync
+	readonly sync?: BranchSync | undefined
 }
 
 /** People first, then agents, each in the order asked. */

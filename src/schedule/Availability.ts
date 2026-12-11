@@ -123,7 +123,7 @@ export interface SlotQuery {
 	/** minutes the meeting lasts */
 	readonly duration: number
 	/** minutes between offered starts; the duration by default, at most 60 */
-	readonly step?: number
+	readonly step?: number | undefined
 	/** what's already on the host's calendar: ISO instants */
 	readonly busy: ReadonlyArray<{ readonly start: string; readonly end: string }>
 	/** the current instant, ISO */

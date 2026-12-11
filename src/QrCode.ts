@@ -334,16 +334,16 @@ export interface QrCodeOptions {
 	/** The text to encode: a link, an `otpauth://` URI, a ticket number. */
 	readonly value: string
 	/** What it's for, said to screen readers: "Invite link". The value follows it. */
-	readonly label?: string
+	readonly label?: string | undefined
 	/** How much of it can be lost and still read: L 7%, M 15% (the default), Q 25%, H 30%. */
-	readonly level?: QrLevel
+	readonly level?: QrLevel | undefined
 	/** Its width and height in pixels, quiet zone included; 176 by default. */
-	readonly size?: number
+	readonly size?: number | undefined
 	/** Blank modules round the code; 4 by default, the least readers want. */
-	readonly margin?: number
+	readonly margin?: number | undefined
 	/** Shows the value under the code, for whoever can't scan it. */
-	readonly caption?: boolean
-	readonly style?: Style
+	readonly caption?: boolean | undefined
+	readonly style?: Style | undefined
 }
 
 const styles = stylex.create({

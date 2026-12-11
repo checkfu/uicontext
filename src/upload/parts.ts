@@ -145,7 +145,7 @@ export const RefusalList = <M>(
 		readonly showAll: boolean
 		readonly onShowAll: M
 		readonly onDismiss: M
-		readonly style?: Style
+		readonly style?: Style | undefined
 	},
 ) => {
 	const shown = options.showAll ? options.refused : options.refused.slice(0, 3)

@@ -138,7 +138,7 @@ export const PopoverTrigger = <M>(
 		/** The id of the popover it opens and closes. */
 		readonly target: string
 		/** StyleX styles for the button: one style, or a list such as `buttonStyle()` */
-		readonly style?: Style
+		readonly style?: Style | undefined
 	},
 ) =>
 	h.button.attrs({ type: "button", popovertarget: options.target, ...sx(anchorName(options.target), options.style) })
@@ -151,22 +151,22 @@ export interface PopoverOptions<M, C extends View.Input<M, unknown>> {
 	/** the browser opened or closed it (its trigger, Escape, a click outside); the Model follows */
 	readonly onOpenChange: (open: boolean) => M
 	/** The side of its trigger it opens on; `bottom` by default. */
-	readonly side?: PopoverSide
+	readonly side?: PopoverSide | undefined
 	/** The trigger's edge it lines up with; `start` by default. */
-	readonly align?: PopoverAlign
+	readonly align?: PopoverAlign | undefined
 	/** @deprecated Use `side` and `align`: "bottom-end" is `side: "bottom", align: "end"`. */
-	readonly placement?: Placement
+	readonly placement?: Placement | undefined
 	/** The popover's accessible name, when its content has no heading. */
-	readonly label?: string
+	readonly label?: string | undefined
 	/**
 	 * For a popover no trigger opens (a menu item asks for it): a selector for the element it sits
 	 * against, which carries `anchorName(id)` from Anchor.ts in its styles
 	 */
-	readonly anchor?: string
+	readonly anchor?: string | undefined
 	/** What the popover holds. */
 	readonly children: C
 	/** StyleX styles applied after the popover's own. */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 export const Popover = <M, C extends View.Input<M, unknown>>(h: Html.H<M>, options: PopoverOptions<M, C>) => {

@@ -16,7 +16,7 @@ const { t } = labels(viewportLabels)
 export interface TextBarOptions<M> {
 	readonly shape: Shape
 	/** a press starts: keep the text open through it */
-	readonly onPress?: M
+	readonly onPress?: M | undefined
 	readonly onFormat: (action: TextFormatAction) => M
 }
 

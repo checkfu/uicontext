@@ -30,15 +30,15 @@ export interface AgendaOptions<M, E extends View.Input<M, unknown>> {
 	readonly timeZone: string
 	/** the app's current instant (ISO) */
 	readonly now: string
-	readonly locale?: string
-	readonly hour12?: boolean
+	readonly locale?: string | undefined
+	readonly hour12?: boolean | undefined
 	readonly onOpen: (occurrence: string) => M
 	/** the occurrence whose details are open */
-	readonly selected?: string | null
+	readonly selected?: string | null | undefined
 	/** what an empty period shows under "Nothing scheduled": a button to add an event */
-	readonly empty?: E
+	readonly empty?: E | undefined
 	/** names the list: "Upcoming" */
-	readonly label?: string
+	readonly label?: string | undefined
 }
 
 const styles = stylex.create({

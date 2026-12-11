@@ -98,43 +98,43 @@ type Format = NonNullable<Parameters<typeof NumberField>[1]["props"]["format"]>
 
 export interface NumberInputOptions<M> {
 	/** Names the field among others in the same view; needed for more than one. */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** What the number is: "Seats", "Price". */
 	readonly label: string
 	/** The number, or `null` for an empty field. The caller keeps it. */
 	readonly value: number | null
-	readonly min?: number
-	readonly max?: number
+	readonly min?: number | undefined
+	readonly max?: number | undefined
 	/** What a key, a button press and a dragged pixel change it by; `1` by default. */
-	readonly step?: number
+	readonly step?: number | undefined
 	/** What Shift with an arrow changes it by; ten steps by default. */
-	readonly largeStep?: number
+	readonly largeStep?: number | undefined
 	/**
 	 * How it reads, as `Intl.NumberFormat` options: `{ style: "currency", currency: "EUR" }`,
 	 * `{ style: "unit", unit: "kilogram" }`, `{ style: "percent" }`, `{ maximumFractionDigits: 2 }`.
 	 */
-	readonly format?: Format
+	readonly format?: Format | undefined
 	/** The reader's locale: "de-DE" reads "1.234,5". The browser's by default. */
-	readonly locale?: string
+	readonly locale?: string | undefined
 	/** A word after the number that Intl has no unit for: "seats", "per month". */
-	readonly suffix?: string
+	readonly suffix?: string | undefined
 	/** Drag the label to change the value; true by default. */
-	readonly scrub?: boolean
+	readonly scrub?: boolean | undefined
 	/** The − and + buttons; true by default. */
-	readonly buttons?: boolean
-	readonly placeholder?: string
-	readonly description?: string
-	readonly error?: string
-	readonly disabled?: boolean
-	readonly readOnly?: boolean
-	readonly required?: boolean
-	readonly name?: string
+	readonly buttons?: boolean | undefined
+	readonly placeholder?: string | undefined
+	readonly description?: string | undefined
+	readonly error?: string | undefined
+	readonly disabled?: boolean | undefined
+	readonly readOnly?: boolean | undefined
+	readonly required?: boolean | undefined
+	readonly name?: string | undefined
 	/** Each value asked for: while typing, per step and during a scrub. Store it as `value`. */
 	readonly onChange: (value: number | null) => M
 	/** The value once the person is done: on blur, after a key, on releasing a button or a scrub. Save here. */
-	readonly onCommit?: (value: number | null) => M
+	readonly onCommit?: ((value: number | null) => M) | undefined
 	/** StyleX styles applied after the field's own. */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 export const NumberInput = <M>(h: Html.H<M>, options: NumberInputOptions<M>) => {

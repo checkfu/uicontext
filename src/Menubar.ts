@@ -32,7 +32,7 @@ export const menubarClosed: MenubarState = { open: null, submenu: null }
 export interface MenubarMenu {
 	readonly name: string
 	readonly entries: ReadonlyArray<MenuEntry>
-	readonly disabled?: boolean
+	readonly disabled?: boolean | undefined
 }
 
 const styles = stylex.create({
@@ -81,7 +81,7 @@ const styles = stylex.create({
 
 export interface MenubarOptions<M> {
 	/** Names the menubar among others in the same view; needed for more than one. */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** What the bar is for: "Editor". */
 	readonly label: string
 	/** The bar's menus, in order. */
@@ -93,9 +93,9 @@ export interface MenubarOptions<M> {
 	/** An action picked, a checkbox toggled or a radio option chosen, with the menu it was in. */
 	readonly onSelect: (event: typeof MenuEvents.Type, menu: string) => M | undefined
 	/** A border and a surface around the bar. */
-	readonly framed?: boolean
-	readonly disabled?: boolean
-	readonly style?: Style
+	readonly framed?: boolean | undefined
+	readonly disabled?: boolean | undefined
+	readonly style?: Style | undefined
 }
 
 /** A row of menus, such as File, Edit and View, that the arrow keys move through as one control. */

@@ -28,12 +28,12 @@ export interface Step {
 	/** the domain's run status: a step is one execution */
 	readonly status: RunStatus
 	/** the call's input and result, already formatted (often JSON) */
-	readonly input?: string
-	readonly result?: string
+	readonly input?: string | undefined
+	readonly result?: string | undefined
 	/** already formatted: "1.2s" */
-	readonly duration?: string
+	readonly duration?: string | undefined
 	/** for a failed or refused step: what went wrong, in a sentence. Shown without opening the step. */
-	readonly error?: string
+	readonly error?: string | undefined
 }
 
 export interface ChecklistItem {
@@ -179,7 +179,7 @@ export interface AgentPlanOptions<M, R = never> {
 	/** what the agent did, in order: each tool call, command or app action */
 	readonly steps: ReadonlyArray<Step>
 	/** the list's accessible name; "Steps" by default */
-	readonly label?: string
+	readonly label?: string | undefined
 	/** a failed step's Retry: the message to send, or undefined where it can't be retried */
 	readonly onRetry?: (step: Step) => M | undefined
 	/**
@@ -188,7 +188,7 @@ export interface AgentPlanOptions<M, R = never> {
 	 */
 	readonly detail?: (step: Step) => View.Input<M, R> | undefined
 	/** gives the copy buttons of input and result keys of their own when several lists share a parent */
-	readonly key?: string
+	readonly key?: string | undefined
 }
 
 /** A step's input or result, labelled, with a Copy button. */
@@ -260,14 +260,14 @@ export const Checklist = <M>(
 		/** the plan's items, in order, each not started, in progress or done */
 		readonly items: ReadonlyArray<ChecklistItem>
 		/** the list's accessible name; "Plan" by default */
-		readonly label?: string
+		readonly label?: string | undefined
 		/**
 		 * "plan" reads as an assistant's live plan in a card: done items get a green check and step
 		 * back, the current one an open ring and bold text, the rest a gray ring.
 		 */
-		readonly variant?: "list" | "plan"
+		readonly variant?: "list" | "plan" | undefined
 		/** @deprecated Use `variant`. */
-		readonly look?: "list" | "plan"
+		readonly look?: "list" | "plan" | undefined
 	},
 ) => {
 	const plan = (options.variant ?? options.look) === "plan"

@@ -29,7 +29,7 @@ export interface TabItem<V extends string> {
 
 export interface TabsOptions<M, V extends string, R = never> {
 	/** names the tabs among others in the same view; needed for more than one */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** The tab list's accessible name: "Views". */
 	readonly label: string
 	/** The selected tab's value, or null for none. The caller keeps it. */
@@ -43,9 +43,9 @@ export interface TabsOptions<M, V extends string, R = never> {
 	/** `shared` keeps one panel mounted across tabs, for tabs that change the data of one continuing view; otherwise each tab has its own panel. */
 	readonly panelMode?: "shared" | undefined
 	/** Controls at the end of the tab row, such as a filter or a New button. */
-	readonly actions?: Native.NoTextInput<M, R>
+	readonly actions?: Native.NoTextInput<M, R> | undefined
 	/** Content between the tab row and the panels, such as a toolbar. */
-	readonly beforePanels?: Native.NoTextInput<M, R>
+	readonly beforePanels?: Native.NoTextInput<M, R> | undefined
 	/**
 	 * `segmented` by default on iOS: a lifted chip on a gray well. `underline` sets the tabs along a
 	 * rule and is Android's default, as its tabs are. `pills` is the web's look for a page's views: a
@@ -53,7 +53,7 @@ export interface TabsOptions<M, V extends string, R = never> {
 	 */
 	readonly variant?: "pills" | "segmented" | "underline" | undefined
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 const styles = themed((t) => ({
@@ -118,7 +118,7 @@ const styles = themed((t) => ({
  * so tabs that don't fit scroll off the screen's edge rather than stopping short of it.
  */
 export type TabRowOptions<M, V extends string, R = never> = Pick<TabsOptions<M, V, R>, "label" | "value" | "items" | "onChange" | "actions" | "variant" | "testID"> & {
-	readonly inset?: number
+	readonly inset?: number | undefined
 }
 
 /** The row of tabs without panels: the caller draws what the current tab shows. */

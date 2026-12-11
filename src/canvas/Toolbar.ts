@@ -78,15 +78,15 @@ export interface ToolbarOptions<M, E extends View.Input<M, unknown>> {
 	readonly groups: ReadonlyArray<ToolbarGroup>
 	readonly onToolChange: (tool: CanvasTool) => M
 	/** the tool each group shows, by group id: the caller remembers the last one used */
-	readonly shown?: Readonly<Record<string, CanvasTool>>
+	readonly shown?: Readonly<Record<string, CanvasTool>> | undefined
 	readonly mode?: {
 		readonly value: CanvasMode
 		readonly options: ReadonlyArray<CanvasMode>
 		readonly onChange: (mode: CanvasMode) => M
 	}
 	/** controls after the tools: undo and redo, a zoom */
-	readonly end?: E
-	readonly style?: Style
+	readonly end?: E | undefined
+	readonly style?: Style | undefined
 }
 
 const modeNames: Record<CanvasMode, string> = { design: "Design", prototype: "Prototype", inspect: "Inspect" }

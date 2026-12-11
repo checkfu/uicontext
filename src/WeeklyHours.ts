@@ -25,23 +25,23 @@ const { t } = labels(weeklyHoursLabels)
 
 export interface WeeklyHoursOptions<M> {
 	/** Names it among others in the same view. */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** The group's name: "Delivery schedule". */
 	readonly label: string
 	/** Show the label to screen readers only, for a row that already names it. */
-	readonly hideLabel?: boolean
+	readonly hideLabel?: boolean | undefined
 	/** A line under the label: "Notifications wait until the next time in these hours." */
-	readonly description?: string
+	readonly description?: string | undefined
 	readonly value: Hours
 	/** The whole new value: store it and pass it back as `value`. */
 	readonly onChange: (value: Hours) => M
 	/** A 12-hour clock with AM and PM; the reader's clock when left out. */
-	readonly hour12?: boolean
+	readonly hour12?: boolean | undefined
 	/** Minutes between the times offered; 30 by default. */
-	readonly step?: number
+	readonly step?: number | undefined
 	/** The day the week starts on, 0 for Sunday; the reader's when left out. */
-	readonly firstDay?: number
-	readonly disabled?: boolean
+	readonly firstDay?: number | undefined
+	readonly disabled?: boolean | undefined
 }
 
 const styles = stylex.create({

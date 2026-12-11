@@ -37,26 +37,26 @@ export interface AccordionItemData {
 	/** The heading: the question, the group's name. */
 	readonly title: string
 	/** A short note at the end of the heading: a count, a status, "Optional". */
-	readonly meta?: string
+	readonly meta?: string | undefined
 	/** Can't be opened or closed. */
-	readonly disabled?: boolean
+	readonly disabled?: boolean | undefined
 }
 
 export interface AccordionOptions<M, I extends AccordionItemData, R = never> {
 	/** Names the accordion among others in the same view; needed for more than one. */
-	readonly key?: string
+	readonly key?: string | undefined
 	readonly items: ReadonlyArray<I>
 	/** The values of the open items. The caller keeps them and stores what `onOpenChange` asks for. */
 	readonly open: ReadonlyArray<string>
 	/** Several items open at once; one at a time by default, so opening one closes the others. */
-	readonly multiple?: boolean
+	readonly multiple?: boolean | undefined
 	/** The values to keep: store them and pass them back as `open`. */
 	readonly onOpenChange: (open: ReadonlyArray<string>) => M
 	/** What an open item shows. */
 	readonly panel: (item: I) => Native.NoTextInput<M, R>
 	/** A bordered box around the items; bare rows with dividers by default. */
-	readonly boxed?: boolean
-	readonly testID?: string
+	readonly boxed?: boolean | undefined
+	readonly testID?: string | undefined
 }
 
 /** What `open` becomes when `value` is tapped. */
@@ -93,16 +93,16 @@ export const Accordion = <M, I extends AccordionItemData, R = never>(h: Native.H
 
 export interface DisclosureOptions<M, R = never> {
 	/** Names the disclosure among others in the same view; needed for more than one. */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** The button's words: "Advanced options", "Show 3 earlier steps". */
 	readonly title: string
 	/** Whether it's open. The caller keeps it and stores what `onOpenChange` asks for. */
 	readonly open: boolean
 	readonly onOpenChange: (open: boolean) => M
-	readonly disabled?: boolean
+	readonly disabled?: boolean | undefined
 	/** What it shows when open. */
 	readonly children: Native.NoTextInput<M, R>
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 /** One section behind a small button, for detail most people skip. */

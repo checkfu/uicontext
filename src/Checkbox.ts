@@ -90,31 +90,31 @@ const styles = stylex.create({
 
 export interface CheckboxOptions<M> {
 	/** names the checkbox among others in the same view; needed for more than one */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** Whether it's ticked. The caller keeps it and passes back what `onToggle` asks for. */
 	readonly checked: boolean
 	/** some of what it stands for is ticked: shown as a dash, announced as mixed */
-	readonly indeterminate?: boolean
+	readonly indeterminate?: boolean | undefined
 	/** Can't be pressed or focused, and is skipped when its form submits. */
-	readonly disabled?: boolean
+	readonly disabled?: boolean | undefined
 	/** Shows the value and stays focusable, but a press doesn't change it: a setting only an admin can change. */
-	readonly readOnly?: boolean
+	readonly readOnly?: boolean | undefined
 	/** Must be ticked before its form submits. */
-	readonly required?: boolean
+	readonly required?: boolean | undefined
 	/** the form field's name: a ticked checkbox submits its `value` under it */
-	readonly name?: string
+	readonly name?: string | undefined
 	/** What a ticked box submits under `name`; `on` by default. */
-	readonly value?: string
+	readonly value?: string | undefined
 	/** the visible label beside the box; leave it out inside a FormField */
-	readonly label?: string
+	readonly label?: string | undefined
 	/** the accessible name when there's no visible label (a row's selection box) */
-	readonly ariaLabel?: string
+	readonly ariaLabel?: string | undefined
 	/** what a press asks for: the value to store and pass back as `checked` */
 	readonly onToggle: (checked: boolean) => M
 	/** a FormField's attributes: its label names the box, its description and error describe it */
-	readonly field?: FieldControlAttrs
+	readonly field?: FieldControlAttrs | undefined
 	/** StyleX styles applied after the checkbox’s own. */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 /** The tick, or the dash of a mixed checkbox. */

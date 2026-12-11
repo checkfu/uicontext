@@ -21,8 +21,8 @@ export interface RadioOption {
 	readonly value: string
 	readonly label: string
 	/** a line under the label, read out with the option */
-	readonly description?: string
-	readonly disabled?: boolean
+	readonly description?: string | undefined
+	readonly disabled?: boolean | undefined
 }
 
 const styles = stylex.create({
@@ -95,7 +95,7 @@ export interface RadioGroupOptions<M> {
 	/** the group's id; each option's description is identified from it */
 	readonly id: string
 	/** names the group among others in the same view; needed for more than one */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** The picked option's value, or null when none is picked yet. The caller keeps it. */
 	readonly value: string | null
 	/** The choices, each with a value, a label and an optional description. */
@@ -103,23 +103,23 @@ export interface RadioGroupOptions<M> {
 	/** what a pick asks for: the value to store and pass back as `value` */
 	readonly onChange: (value: string) => M
 	/** a visible name above the options; leave it out inside a FormField */
-	readonly label?: string
+	readonly label?: string | undefined
 	/** the accessible name when there's no visible label */
-	readonly ariaLabel?: string
+	readonly ariaLabel?: string | undefined
 	/** Stacked or in a row; arrow keys move along either way; `vertical` by default. */
-	readonly orientation?: "vertical" | "horizontal"
+	readonly orientation?: "vertical" | "horizontal" | undefined
 	/** No option can be picked or focused. */
-	readonly disabled?: boolean
+	readonly disabled?: boolean | undefined
 	/** Shows the pick and stays navigable, but no option can be picked. */
-	readonly readOnly?: boolean
+	readonly readOnly?: boolean | undefined
 	/** An option must be picked before its form submits. */
-	readonly required?: boolean
+	readonly required?: boolean | undefined
 	/** the form field: the picked value submits under `name` */
-	readonly name?: string
+	readonly name?: string | undefined
 	/** a FormField's attributes: its label names the group, its description and error describe it */
-	readonly field?: FieldControlAttrs
+	readonly field?: FieldControlAttrs | undefined
 	/** StyleX styles applied after the group’s own. */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 export const RadioGroup = <M>(h: Html.H<M>, options: RadioGroupOptions<M>) => {

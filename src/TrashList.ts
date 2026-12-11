@@ -28,14 +28,14 @@ export interface TrashListOptions<M> {
 	/** the time now, ISO, to count the days left */
 	readonly now: string
 	/** how long a record can be restored; null keeps it until restored. 30 by default */
-	readonly keepDays?: number | null
+	readonly keepDays?: number | null | undefined
 	readonly onRestore: (id: string) => M
 	/** what Restore says: "Unarchive" for an archive. "Restore" by default */
-	readonly restoreLabel?: string
+	readonly restoreLabel?: string | undefined
 	/** opens the record, from its heading */
-	readonly onOpen?: (id: string) => M
+	readonly onOpen?: ((id: string) => M) | undefined
 	/** deletes it now, for good */
-	readonly onDelete?: (id: string) => M
+	readonly onDelete?: ((id: string) => M) | undefined
 	/** shown in the list's place when there are none */
 	readonly empty?: View.Input<M> | undefined
 }

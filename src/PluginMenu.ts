@@ -15,15 +15,15 @@ export { type MenuConnector, type Plugin, type PluginCommand, pluginMenuEntries 
 
 export interface PluginMenuOptions<M> {
 	/** names the menu among others in the same view */
-	readonly key?: string
+	readonly key?: string | undefined
 	readonly plugins: ReadonlyArray<Plugin>
 	readonly connectors: ReadonlyArray<MenuConnector>
 	/** a command was picked, by plugin and name */
 	readonly onCommand: (plugin: string, command: string) => M
 	readonly onConnector: (id: string, included: boolean) => M
-	readonly onManage?: M
-	readonly onFiles?: M
-	readonly disabled?: boolean
+	readonly onManage?: M | undefined
+	readonly onFiles?: M | undefined
+	readonly disabled?: boolean | undefined
 }
 
 // Plugin Menu: what a task can draw on, from the composer's + button, and the commands to start
@@ -81,8 +81,8 @@ const styles = stylex.create({
 export const CommandCards = <M>(h: Html.H<M>, options: {
 	readonly commands: ReadonlyArray<PluginCommand & { readonly plugin: string; readonly pluginName?: string }>
 	readonly onSelect: (plugin: string, command: string) => M
-	readonly label?: string
-	readonly style?: Style
+	readonly label?: string | undefined
+	readonly style?: Style | undefined
 }) =>
 	h.ul.attrs({ "aria-label": options.label ?? t(h, "pluginMenu.commands"), ...sx(styles.grid, options.style) }).children(options.commands.map((command) =>
 		h.li.key(`${command.plugin}:${command.name}`).children(

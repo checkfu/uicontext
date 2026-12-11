@@ -89,11 +89,11 @@ export interface BarListItem<M> {
 	readonly label: string
 	readonly value: number
 	/** A favicon, a flag, a ColorDot before the label. */
-	readonly icon?: View.Content<M>
+	readonly icon?: View.Content<M> | undefined
 	/** Makes the row a link to its own report. */
-	readonly href?: string
+	readonly href?: string | undefined
 	/** More numbers after the value, in the order of `headings` past the first two: views, bounce. */
-	readonly columns?: ReadonlyArray<string | View.Content<M>>
+	readonly columns?: ReadonlyArray<string | View.Content<M>> | undefined
 }
 
 export interface BarListOptions<M> {
@@ -102,19 +102,19 @@ export interface BarListOptions<M> {
 	/** The rows, in any order: the largest goes first. */
 	readonly items: ReadonlyArray<BarListItem<M>>
 	/** Writes a value, such as "$1.2K" or "38%". Plain numbers in the reader's format otherwise. */
-	readonly format?: (value: number) => string
+	readonly format?: ((value: number) => string) | undefined
 	/** Shows each row's share of the total after its value. */
-	readonly share?: boolean
+	readonly share?: boolean | undefined
 	/** Column headings over the rows: ["Page", "Views"], then one per extra column. */
-	readonly headings?: ReadonlyArray<string>
+	readonly headings?: ReadonlyArray<string> | undefined
 	/** Makes each row a button that asks for this: filter the page by it. */
-	readonly onSelect?: (id: string) => M
+	readonly onSelect?: ((id: string) => M) | undefined
 	/** Keeps the given order instead of putting the largest first. */
-	readonly sorted?: boolean
+	readonly sorted?: boolean | undefined
 	/** Draws only this many rows. */
-	readonly limit?: number
-	readonly locale?: string
-	readonly style?: Style
+	readonly limit?: number | undefined
+	readonly locale?: string | undefined
+	readonly style?: Style | undefined
 }
 
 

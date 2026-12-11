@@ -14,15 +14,15 @@ const { t } = labels(changesToolbarLabels)
 // their counts, the change's size, and the app's controls at the end.
 
 export interface ChangesToolbarOptions<M, R = never> {
-	readonly key?: string
+	readonly key?: string | undefined
 	readonly view: ChangesView
 	readonly files: number
 	readonly commits: number
-	readonly additions?: number
-	readonly deletions?: number
+	readonly additions?: number | undefined
+	readonly deletions?: number | undefined
 	readonly onView: (view: ChangesView) => M
-	readonly end?: Native.NoTextInput<M, R>
-	readonly testID?: string
+	readonly end?: Native.NoTextInput<M, R> | undefined
+	readonly testID?: string | undefined
 }
 
 const styles = themed((t) => ({

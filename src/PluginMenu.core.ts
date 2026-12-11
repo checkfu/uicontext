@@ -13,7 +13,7 @@ export interface PluginCommand {
 	/** what it does, in a sentence */
 	readonly description: string
 	/** the words it fills the composer with */
-	readonly prompt?: string
+	readonly prompt?: string | undefined
 }
 
 export interface Plugin {
@@ -28,7 +28,7 @@ export interface MenuConnector {
 	/** this task may reach it */
 	readonly included: boolean
 	/** not connected yet: listed, but it can't be ticked */
-	readonly disconnected?: boolean
+	readonly disconnected?: boolean | undefined
 }
 
 /** What the menu lists, and the messages its picks send: both hosts' options share these. */
@@ -37,8 +37,8 @@ export interface PluginMenuChoices<M> {
 	readonly connectors: ReadonlyArray<MenuConnector>
 	readonly onCommand: (plugin: string, command: string) => M
 	readonly onConnector: (id: string, included: boolean) => M
-	readonly onManage?: M
-	readonly onFiles?: M
+	readonly onManage?: M | undefined
+	readonly onFiles?: M | undefined
 }
 
 type SubmenuEntry = (typeof MenuSubmenu.Type)["entries"][number]

@@ -20,7 +20,7 @@ export interface TileRowOptions<M, R = never> {
 	/** about the row's width in points, the page's less its padding: it picks the columns */
 	readonly width: number
 	/** a tile's narrowest width; 150 by default */
-	readonly min?: number
+	readonly min?: number | undefined
 	/** the tiles, each a view; the row sizes them */
 	readonly tiles: ReadonlyArray<Native.ViewElement<M, R, Native.ViewEvents, "view">>
 }

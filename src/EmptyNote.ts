@@ -68,12 +68,12 @@ export interface EmptyNoteOptions<M> {
 	/** What isn't there, as a sentence: "No open tickets for this customer." */
 	readonly text: string
 	/** The one thing to do about it. */
-	readonly action?: EmptyNoteAction<M>
+	readonly action?: EmptyNoteAction<M> | undefined
 	/** A small icon before the text. */
-	readonly icon?: View.Content<M>
+	readonly icon?: View.Content<M> | undefined
 	/** A dashed outline around it, centered: for a slot that's waiting to be filled. */
-	readonly framed?: boolean
-	readonly style?: Style
+	readonly framed?: boolean | undefined
+	readonly style?: Style | undefined
 }
 
 /** A one-line note that a section has nothing to show, with an optional action. */

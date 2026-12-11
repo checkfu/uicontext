@@ -25,13 +25,13 @@ export interface TreemapItem {
 	readonly label: string
 	readonly value: number
 	/** the group it belongs to, which sets its color */
-	readonly group?: string
+	readonly group?: string | undefined
 }
 
 export interface TreemapGroup {
 	readonly id: string
 	readonly label: string
-	readonly color?: ChartColor
+	readonly color?: ChartColor | undefined
 }
 
 export interface TreemapTile {
@@ -169,16 +169,16 @@ export interface TreemapOptions<M> {
 	readonly label: string
 	readonly items: ReadonlyArray<TreemapItem>
 	/** the groups items belong to, in legend order; without them each item takes the next color */
-	readonly groups?: ReadonlyArray<TreemapGroup>
-	readonly format?: ChartFormat
+	readonly groups?: ReadonlyArray<TreemapGroup> | undefined
+	readonly format?: ChartFormat | undefined
 	/** pixels; 320 by default */
-	readonly height?: number
+	readonly height?: number | undefined
 	/** how wide the box is for its height, for the layout; 1.6 by default. The tiles stretch to the real box. */
-	readonly ratio?: number
+	readonly ratio?: number | undefined
 	/** makes each tile a button */
-	readonly onSelect?: (id: string) => M
-	readonly locale?: string
-	readonly style?: Style
+	readonly onSelect?: ((id: string) => M) | undefined
+	readonly locale?: string | undefined
+	readonly style?: Style | undefined
 }
 
 const pct = (n: number) => `${Math.round(n * 10000) / 100}%`

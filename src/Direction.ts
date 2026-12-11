@@ -68,8 +68,8 @@ const DirectionOwner = /* @__PURE__ */ Html.component({
  *   ReadingDirectionProvider(h, { props: { direction: "rtl" }, view: (dir) => h.main.attr("dir", dir).children(...) })
  */
 export const ReadingDirectionProvider = <M, R = never>(h: Html.H<M>, options: {
-	readonly key?: string
-	readonly props?: { readonly direction?: Direction }
+	readonly key?: string | undefined
+	readonly props?: { readonly direction?: Direction } | undefined
 	readonly view: (direction: Direction) => View.Content<M, R>
 }): View.Content<M, R> =>
 	DirectionOwner(h, {

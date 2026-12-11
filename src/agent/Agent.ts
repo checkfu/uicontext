@@ -184,7 +184,7 @@ export interface ActionSpec<Model, Props> {
 	// oxlint-disable-next-line typescript/no-explicit-any -- the action's decoded Message
 	readonly confirmationTitle?: (model: Model, props: Props, message: any) => string | undefined
 	/** hidden from agents while false */
-	readonly enabled?: (model: Model, props: Props) => boolean
+	readonly enabled?: ((model: Model, props: Props) => boolean) | undefined
 	/** checks the decoded input against the current state; return why it's wrong, or undefined */
 	// oxlint-disable-next-line typescript/no-explicit-any -- the action's decoded Message
 	readonly check?: (model: Model, props: Props, message: any) => string | undefined
@@ -193,27 +193,27 @@ export interface ActionSpec<Model, Props> {
 	 * holds, up to `timeout`, so it returns only once the Model shows the change.
 	 */
 	// oxlint-disable-next-line typescript/no-explicit-any -- the action's decoded Message
-	readonly settled?: (model: Model, props: Props, message: any) => boolean
+	readonly settled?: ((model: Model, props: Props, message: any) => boolean) | undefined
 	/**
 	 * Destructive or irreversible: the agent names its target, and a person confirms. A function of the
 	 * decoded input when only some inputs are (a bulk action whose "Delete" is and "Label" isn't).
 	 */
 	// oxlint-disable-next-line typescript/no-explicit-any -- the action's decoded Message
-	readonly consequential?: boolean | ((model: Model, props: Props, message: any) => boolean)
+	readonly consequential?: boolean | ((model: Model, props: Props, message: any) => boolean) | undefined
 	/** for consequential actions: the exact state the action applies to. The agent must name it back. */
-	readonly target?: (model: Model, props: Props) => Json
+	readonly target?: ((model: Model, props: Props) => Json) | undefined
 	/**
 	 * In place of `target`, for an action on one of many things (a row, by id): the state of the thing
 	 * this input names, as the snapshot or `choices` show it. Agents see `target: "per input"`.
 	 */
 	// oxlint-disable-next-line typescript/no-explicit-any -- the action's decoded Message
-	readonly targetOf?: (model: Model, props: Props, message: any) => Json
+	readonly targetOf?: ((model: Model, props: Props, message: any) => Json) | undefined
 	/**
 	 * A consequential action that can be undone (archive, which restores; a change of owner): a
 	 * person may let agents do it for the rest of the session without asking. Leave it out for
 	 * anything that deletes or can't be taken back: those are confirmed every time.
 	 */
-	readonly reversible?: boolean
+	readonly reversible?: boolean | undefined
 }
 
 export interface ContractSpec<Model, Props, Msg extends { readonly _tag: string }, Snapshot> {
@@ -228,11 +228,11 @@ export interface ContractSpec<Model, Props, Msg extends { readonly _tag: string 
 		readonly from: (model: Model, props: Props) => Snapshot
 	}
 	/** the choices inside the component, for `page_query` (a picker's options) */
-	readonly choices?: (model: Model, props: Props) => ReadonlyArray<{ readonly value: string; readonly label: string }>
+	readonly choices?: ((model: Model, props: Props) => ReadonlyArray<{ readonly value: string; readonly label: string }>) | undefined
 	/** the Messages an agent may send, by tag */
 	readonly actions: { readonly [Tag in Msg["_tag"]]?: ActionSpec<Model, Props> }
 	/** how long `act` waits for `settled` */
-	readonly timeout?: Duration.Input
+	readonly timeout?: Duration.Input | undefined
 }
 
 /** A decode failure as an agent reads it: what was expected and where, without the error's wrapper. */

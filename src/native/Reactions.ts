@@ -64,9 +64,9 @@ export interface ReactionPickerOptions<M> {
 	/** the reader picked an emoji: add theirs, or take it back if it's already theirs */
 	readonly onToggle: (emoji: string, on: boolean) => M
 	/** what the reader has already reacted with, shown chosen */
-	readonly mine?: ReadonlyArray<string>
+	readonly mine?: ReadonlyArray<string> | undefined
 	/** the emoji to offer; a common set by default */
-	readonly choices?: ReadonlyArray<string>
+	readonly choices?: ReadonlyArray<string> | undefined
 }
 
 /** A round button that opens a sheet of emoji; picking one asks to add it (or take it back). */
@@ -108,9 +108,9 @@ export interface ReactionsOptions<M> {
 	/** the reader pressed a chip: `on` adds theirs, false takes it back */
 	readonly onToggle: (emoji: string, on: boolean) => M
 	/** a picker after the chips, to add a new one */
-	readonly picker?: Omit<ReactionPickerOptions<M>, "onToggle" | "mine">
+	readonly picker?: Omit<ReactionPickerOptions<M>, "onToggle" | "mine"> | undefined
 	/** "react" when the reader may react; read-only chips without it */
-	readonly can?: ReadonlyArray<"react">
+	readonly can?: ReadonlyArray<"react"> | undefined
 }
 
 /** The chips under a message, and the picker to add one. */

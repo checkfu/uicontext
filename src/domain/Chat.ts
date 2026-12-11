@@ -151,9 +151,9 @@ export interface PromptSuggestion {
 	/** the bold first words: "Plan a launch" */
 	readonly title: string
 	/** the rest, muted: "for a mobile app in six weeks" */
-	readonly detail?: string
+	readonly detail?: string | undefined
 	/** what gets sent; the title and detail when left out */
-	readonly prompt?: string
+	readonly prompt?: string | undefined
 	/** a chip's mark: page, chart, document, search, code, table, idea, or none */
-	readonly icon?: string
+	readonly icon?: string | undefined
 }

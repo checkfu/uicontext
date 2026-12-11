@@ -22,12 +22,12 @@ export interface TimelineStep<M> {
 	readonly title: string
 	readonly state: TimelineState
 	/** when, as the reader should see it: "Mon 2 Dec, 09:14", "4 min ago" */
-	readonly time?: string
+	readonly time?: string | undefined
 	/** the ISO time, for the <time> element */
-	readonly datetime?: string
-	readonly description?: string | View.Content<M>
+	readonly datetime?: string | undefined
+	readonly description?: string | View.Content<M> | undefined
 	/** a line in the time's column, after it: "2m 14s" */
-	readonly meta?: string
+	readonly meta?: string | undefined
 }
 
 const breathe = stylex.keyframes({ "0%, 100%": { opacity: 1 }, "50%": { opacity: 0.35 } })
@@ -112,12 +112,12 @@ export interface StatusTimelineOptions<M> {
 	readonly label: string
 	readonly steps: ReadonlyArray<TimelineStep<M>>
 	/** `compact`: less room between steps, for a side panel. */
-	readonly density?: "comfortable" | "compact"
+	readonly density?: "comfortable" | "compact" | undefined
 	/** @deprecated Use `density: "compact"`. */
-	readonly dense?: boolean
+	readonly dense?: boolean | undefined
 	/** The current step pulses while it's working; off for a step that's waiting on someone. */
-	readonly working?: boolean
-	readonly style?: Style
+	readonly working?: boolean | undefined
+	readonly style?: Style | undefined
 }
 
 /** The steps something goes through, top to bottom, with when each happened. */

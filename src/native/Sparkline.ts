@@ -22,7 +22,7 @@ export interface SparklineOptions {
 	readonly label: string
 	readonly format?: ChartFormat | undefined
 	/** points; 64 by default */
-	readonly width?: number
+	readonly width?: number | undefined
 	/** points; 24 by default */
 	readonly height?: number | undefined
 	/** a soft fill under the line */
@@ -32,7 +32,7 @@ export interface SparklineOptions {
 	readonly color?: ChartColor | undefined
 	readonly locale?: string | undefined
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 // the line sits this far inside the box, so the dots at its ends aren't clipped

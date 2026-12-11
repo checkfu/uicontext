@@ -11,11 +11,11 @@ export interface ColorDotOptions {
 	/** Any color the platform takes: "#7c3aed", "rgb(124 58 237)". */
 	readonly color: string
 	/** `dot` (the default), `square` for labels and calendars, `ring` for one that's off or hidden. */
-	readonly shape?: "dot" | "square" | "ring"
+	readonly shape?: "dot" | "square" | "ring" | undefined
 	/** 8pt (`sm`) by default. */
-	readonly size?: "xs" | "sm" | "md" | "lg"
+	readonly size?: "xs" | "sm" | "md" | "lg" | undefined
 	/** What the color means, when nothing beside it says: "Work calendar". */
-	readonly label?: string
+	readonly label?: string | undefined
 }
 
 const SIZES = { xs: 6, sm: 8, md: 10, lg: 12 } as const

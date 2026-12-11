@@ -224,13 +224,13 @@ export interface ToasterOptions<M, C extends View.Input<M, unknown>> {
 	/** a toast closed by the person or by its timer */
 	readonly onDismissed?: (id: string) => M | undefined
 	/** milliseconds before a toast closes on its own, 5000 by default */
-	readonly timeout?: number
+	readonly timeout?: number | undefined
 	/** how many show at once, 3 by default; older ones wait their turn */
-	readonly limit?: number
+	readonly limit?: number | undefined
 	/** the stack's landmark name, "Notifications" by default */
-	readonly label?: string
+	readonly label?: string | undefined
 	/** styles for the element around the children: a flex column, when the body fills a frame */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 export const Toaster = <M, C extends View.Input<M, unknown>>(h: Html.H<M>, options: ToasterOptions<M, C>) =>
@@ -294,7 +294,7 @@ export const Toaster = <M, C extends View.Input<M, unknown>>(h: Html.H<M>, optio
 
 /** One toast in a `ToastPreview`: what `showToast` takes, and the label of its action, if it has one. */
 export interface ToastPreviewItem extends Omit<ToastInput, "timeout"> {
-	readonly action?: string
+	readonly action?: string | undefined
 }
 
 /**

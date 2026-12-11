@@ -53,25 +53,25 @@ export const PageHeader = <
 		/** The page's name, as its heading. */
 		readonly title: string
 		/** The title's heading level: 1 for a page, 2 or 3 for a section inside one; 1 by default. */
-		readonly headingLevel?: 1 | 2 | 3
+		readonly headingLevel?: 1 | 2 | 3 | undefined
 		/** The heading's id, so a region can name itself by it. */
-		readonly titleId?: string
+		readonly titleId?: string | undefined
 		/** StyleX styles for the heading, applied after its own. */
-		readonly titleStyle?: Style
+		readonly titleStyle?: Style | undefined
 		/** Moves focus to the heading once it appears, as after a route change, so screen readers start there. */
-		readonly focus?: boolean
+		readonly focus?: boolean | undefined
 		/** A sentence under the title on what the page is for. */
-		readonly description?: string
+		readonly description?: string | undefined
 		/** Buttons at the end of the title row, such as New or Share. */
-		readonly actions?: A
+		readonly actions?: A | undefined
 		/** Where the page sits, above the title, in a Breadcrumb landmark. */
-		readonly breadcrumb?: B
+		readonly breadcrumb?: B | undefined
 		/** Something right after the title, such as a status badge or a favorite button. */
-		readonly accessory?: D
+		readonly accessory?: D | undefined
 		/** A line of facts under the title: an owner, a date, a count. */
-		readonly metadata?: E
+		readonly metadata?: E | undefined
 		/** `compact` for dense admin screens and panels: a smaller title and tighter gaps; `comfortable` by default. */
-		readonly density?: "comfortable" | "compact"
+		readonly density?: "comfortable" | "compact" | undefined
 	},
 ) => {
 	const compact = options.density === "compact"

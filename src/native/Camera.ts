@@ -19,7 +19,7 @@ export const hasCamera = (): boolean =>
 	(globalThis as { __nativeComponentRegistry__hasComponent?: (name: string) => boolean }).__nativeComponentRegistry__hasComponent?.(cameraViewName) === true
 
 interface CameraModule {
-	readonly requestCameraPermissionsAsync?: () => Promise<{ readonly granted: boolean; readonly canAskAgain?: boolean }>
+	readonly requestCameraPermissionsAsync?: (() => Promise<{ readonly granted: boolean; readonly canAskAgain?: boolean }>) | undefined
 }
 const cameraModule = (): CameraModule | undefined =>
 	(globalThis as { readonly expo?: { readonly modules?: { readonly ExpoCamera?: CameraModule } } }).expo?.modules?.ExpoCamera
@@ -56,12 +56,12 @@ const view = /* @__PURE__ */ Native.defineView(() => new Native.Element<any, nev
 
 export interface CameraPreviewOptions<M> {
 	/** which camera: the one facing the reader by default */
-	readonly facing?: "front" | "back"
+	readonly facing?: "front" | "back" | undefined
 	/** the view's box; the picture fills it, cropped */
-	readonly style?: object
+	readonly style?: object | undefined
 	/** the camera couldn't start; `message` is the system's, for a log, not the reader */
-	readonly onFailed?: (message: string) => M
-	readonly testID?: string
+	readonly onFailed?: ((message: string) => M) | undefined
+	readonly testID?: string | undefined
 }
 
 /** The camera, live: the front camera mirrored, as the reader sees themselves in a mirror. */

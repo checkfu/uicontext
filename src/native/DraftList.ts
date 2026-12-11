@@ -24,7 +24,7 @@ export interface DraftListOptions<M> {
 	readonly drafts: ReadonlyArray<DraftCard>
 	readonly onOpen: (id: string) => M
 	readonly onDiscard: (id: string) => M
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 const styles = themed((t) => ({

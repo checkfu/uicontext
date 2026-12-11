@@ -149,15 +149,15 @@ export const Terminal = <M>(
 		/** the commands and their output, oldest first */
 		readonly entries: ReadonlyArray<TerminalEntry>
 		/** "loading" shows a placeholder; "ready" by default */
-		readonly status?: "loading" | "ready"
+		readonly status?: "loading" | "ready" | undefined
 		/** what shows before anything has run; "Nothing has run yet" when left out */
-		readonly empty?: { readonly title: string; readonly hint?: string }
+		readonly empty?: { readonly title: string; readonly hint?: string } | undefined
 		/** lines are still arriving */
-		readonly streaming?: boolean
+		readonly streaming?: boolean | undefined
 		/** lines of one command's output shown before the rest fold away; all of them by default */
-		readonly maxLines?: number
+		readonly maxLines?: number | undefined
 		/** a Copy button on each command, for its prompt and output; true by default */
-		readonly copy?: boolean
+		readonly copy?: boolean | undefined
 	},
 ) => {
 	if (options.status === "loading") return SkeletonList(h, { label: t(h, "shell.loadingLabel", { label: options.label.toLowerCase() }), shape: "rows", count: 6 })

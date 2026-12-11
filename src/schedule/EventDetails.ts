@@ -154,14 +154,14 @@ export interface EventPopoverOptions<M, X extends View.Input<M, unknown>> {
 	readonly event: ScheduleEvent
 	/** the zone times read in: the reader's */
 	readonly timeZone: string
-	readonly locale?: string
-	readonly hour12?: boolean
+	readonly locale?: string | undefined
+	readonly hour12?: boolean | undefined
 	/** Escape, a press outside, or the close button */
 	readonly onClose: M
-	readonly onEdit?: M
-	readonly onDelete?: M
+	readonly onEdit?: M | undefined
+	readonly onDelete?: M | undefined
 	/** more actions before Edit: "Duplicate", "Copy link" */
-	readonly extra?: X
+	readonly extra?: X | undefined
 }
 
 /** An event's details, opened beside its block (on a phone, from the bottom). */

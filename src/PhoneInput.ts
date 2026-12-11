@@ -34,7 +34,7 @@ export interface PhoneCountry {
 	/** How many digits a number has, after the calling code: [10] or [10, 11]. */
 	readonly lengths: ReadonlyArray<number>
 	/** A leading digit dialled at home and dropped abroad: "0" in most of Europe. */
-	readonly trunk?: string
+	readonly trunk?: string | undefined
 }
 
 const c = (code: string, dial: string, pattern: string, lengths: ReadonlyArray<number>, trunk?: string): PhoneCountry => ({ code, dial, pattern, lengths, ...(trunk === undefined ? {} : { trunk }) })

@@ -61,8 +61,8 @@ const Stars = <M>(h: Native.H<M>, theme: Theme, value: number, max: number, size
 export interface ReviewItemOptions {
 	readonly review: Review
 	/** stars a review can give; 5 by default */
-	readonly max?: number
-	readonly locale?: string
+	readonly max?: number | undefined
+	readonly locale?: string | undefined
 }
 
 /** One review: its stars, title, words, author, day and notes. */
@@ -91,22 +91,22 @@ export interface ReviewSummaryOptions<M> {
 	/** The reviews to list: all of them, or the page the server sent with `counts` for the totals. */
 	readonly reviews: ReadonlyArray<Review>
 	/** How many gave each number of stars, 1 star first; counted from `reviews` by default. */
-	readonly counts?: ReadonlyArray<number>
+	readonly counts?: ReadonlyArray<number> | undefined
 	/** The stars the list is filtered to, or null for every review. The caller keeps it. */
 	readonly stars: number | null
 	/** A bar was tapped: the stars to filter to, or null to show every review again. */
 	readonly onStarsChange: (stars: number | null) => M
 	/** How many of the filtered reviews show; all of them by default. */
-	readonly shown?: number
+	readonly shown?: number | undefined
 	/** Show more was tapped. Without it there's no Show more. */
-	readonly onMore?: M
+	readonly onMore?: M | undefined
 	/** More are loading: Show more waits. */
-	readonly loadingMore?: boolean
+	readonly loadingMore?: boolean | undefined
 	/** Stars a review can give; 5 by default. */
-	readonly max?: number
+	readonly max?: number | undefined
 	/** Names it among others in the same view, and starts its test ids; "reviews" by default. */
-	readonly id?: string
-	readonly locale?: string
+	readonly id?: string | undefined
+	readonly locale?: string | undefined
 }
 
 /** The average, a bar per star that filters, and the reviews. */

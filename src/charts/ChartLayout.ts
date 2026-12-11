@@ -52,10 +52,10 @@ export interface Mark {
 	readonly index: number
 	readonly series: ChartSeries
 	readonly kind: "line" | "area" | "bar"
-	readonly line?: string
-	readonly area?: string
-	readonly bars?: ReadonlyArray<{ readonly key: number; readonly d: string }>
-	readonly dots?: ReadonlyArray<readonly [number, number]>
+	readonly line?: string | undefined
+	readonly area?: string | undefined
+	readonly bars?: ReadonlyArray<{ readonly key: number; readonly d: string }> | undefined
+	readonly dots?: ReadonlyArray<readonly [number, number]> | undefined
 	readonly end?: readonly [number, number] | undefined
 	/** the y (or x, sideways) of each point's top, for the hover dots */
 	readonly tops: ReadonlyArray<number | null>

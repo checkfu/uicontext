@@ -9,7 +9,7 @@ export interface ClipboardShape {
 	/** Puts text on the clipboard; fails when the platform refuses. */
 	readonly write: (text: string) => Effect.Effect<void, ClipboardUnavailable>
 	/** The text on the clipboard, where the host lets an app read it. */
-	readonly read?: () => Effect.Effect<string, ClipboardUnavailable>
+	readonly read?: (() => Effect.Effect<string, ClipboardUnavailable>) | undefined
 }
 
 export class ClipboardUnavailable extends Schema.TaggedError<ClipboardUnavailable>()("ClipboardUnavailable", { cause: Schema.Unknown }) {}

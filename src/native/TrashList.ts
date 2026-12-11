@@ -23,12 +23,12 @@ export interface TrashListOptions<M> {
 	readonly label: string
 	readonly entries: ReadonlyArray<TrashEntry>
 	readonly now: string
-	readonly keepDays?: number | null
+	readonly keepDays?: number | null | undefined
 	readonly onRestore: (id: string) => M
-	readonly restoreLabel?: string
-	readonly onOpen?: (id: string) => M
-	readonly onDelete?: (id: string) => M
-	readonly testID?: string
+	readonly restoreLabel?: string | undefined
+	readonly onOpen?: ((id: string) => M) | undefined
+	readonly onDelete?: ((id: string) => M) | undefined
+	readonly testID?: string | undefined
 }
 
 const styles = themed((t) => ({

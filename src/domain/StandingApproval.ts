@@ -88,7 +88,7 @@ export const missingYes = (options: {
 	readonly owner: string
 	readonly account: string
 	readonly mine: boolean
-	readonly now?: string
+	readonly now?: string | undefined
 }): string | undefined => {
 	const { standings, key, owner, account, mine } = options
 	if (covering(standings, key, options.now) !== undefined) return undefined

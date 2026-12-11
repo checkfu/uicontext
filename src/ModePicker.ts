@@ -23,14 +23,14 @@ export interface Mode {
 
 export interface ModePickerOptions<M> {
 	/** names the picker among others in the same view */
-	readonly key?: string
+	readonly key?: string | undefined
 	readonly modes: ReadonlyArray<Mode>
 	/** the current mode's id */
 	readonly value: string
 	readonly onChange: (mode: string) => M
 	/** "sm" in a composer, "md" beside a title */
-	readonly size?: "sm" | "md"
-	readonly disabled?: boolean
+	readonly size?: "sm" | "md" | undefined
+	readonly disabled?: boolean | undefined
 }
 
 export const ModePicker = <M>(h: Html.H<M>, options: ModePickerOptions<M>) => {

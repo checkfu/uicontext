@@ -92,7 +92,7 @@ export interface Candidate {
 	/** the title, which counts most */
 	readonly title: string
 	/** more of it: a description, its words count less */
-	readonly body?: string
+	readonly body?: string | undefined
 }
 
 export interface Alike {

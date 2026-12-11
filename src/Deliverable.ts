@@ -261,13 +261,13 @@ export interface DeliverableCardOptions<M> {
 	readonly name: string
 	readonly content: DeliverableContent
 	/** the file is open in the viewer now: Open reads "Opened" */
-	readonly open?: boolean
+	readonly open?: boolean | undefined
 	/** still being made: no Open yet */
-	readonly generating?: boolean
+	readonly generating?: boolean | undefined
 	readonly onOpen: M
-	readonly onDownload?: M
-	readonly locale?: string
-	readonly style?: Style
+	readonly onDownload?: M | undefined
+	readonly locale?: string | undefined
+	readonly style?: Style | undefined
 }
 
 /** The finished file in the conversation: kind, name, "Slides · PPTX · 8 slides", Open and Download. */

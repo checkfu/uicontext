@@ -66,11 +66,11 @@ export const SettingsBody = <M, C extends View.Input<M, unknown>>(
 		/** the page's title: "Notifications" */
 		readonly title: string
 		/** a sentence under the title about what the page sets */
-		readonly lead?: string
+		readonly lead?: string | undefined
 		/** a wider column, for a page that stands alone; account pages share the usual one, so switching between them keeps the width */
-		readonly wide?: boolean
+		readonly wide?: boolean | undefined
 		/** 2 when it's part of a page with its own `h1`; its sections' headings follow one level down */
-		readonly headingLevel?: 1 | 2
+		readonly headingLevel?: 1 | 2 | undefined
 		/** the page's sections */
 		readonly children: C
 	},
@@ -116,15 +116,15 @@ export const SettingsSection = <M, C extends View.Input<M, unknown>, A extends V
 		/** the section's heading, which also names it for screen readers */
 		readonly title: string
 		/** a sentence under the heading */
-		readonly description?: string
+		readonly description?: string | undefined
 		/** content beside the heading, such as a button */
-		readonly aside?: A
+		readonly aside?: A | undefined
 		/** the frame around the children: `plain` by default; `false` leaves them unframed */
-		readonly card?: "plain" | "padded" | "flush" | false
+		readonly card?: "plain" | "padded" | "flush" | false | undefined
 		/** extra StyleX styles for the section */
-		readonly style?: Style
+		readonly style?: Style | undefined
 		/** 3 in a page block that's part of another page; 2 by default */
-		readonly headingLevel?: 2 | 3
+		readonly headingLevel?: 2 | 3 | undefined
 		/** the section's rows or fields */
 		readonly children: C
 	},
@@ -220,13 +220,13 @@ export const SettingsSaveBar = <M>(
 	options: {
 		readonly state: SettingsSaveState
 		/** how many settings changed, to say so: "3 unsaved changes" */
-		readonly changes?: number
+		readonly changes?: number | undefined
 		/** why the save was refused, with what to do: "The name is taken. Choose another." */
-		readonly error?: string
+		readonly error?: string | undefined
 		readonly onSave: M
 		readonly onDiscard: M
 		/** "Save changes" by default */
-		readonly saveLabel?: string
+		readonly saveLabel?: string | undefined
 	},
 ) => {
 	if (options.state === "clean") return h.div.attrs({ role: "status", "aria-live": "polite" })

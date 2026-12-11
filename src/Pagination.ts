@@ -124,22 +124,22 @@ export interface PaginationOptions<M> {
 	/** How many rows there are, or `null` when the server doesn't say. */
 	readonly total: number | null
 	/** With `total: null`: there's a page after this one. */
-	readonly hasMore?: boolean
+	readonly hasMore?: boolean | undefined
 	/** What a row is, for the range: "issue" reads "1–20 of 1,284 issues". */
-	readonly noun?: readonly [one: string, other: string]
+	readonly noun?: readonly [one: string, other: string] | undefined
 	/** The page sizes to offer. Without it there's no size menu. */
-	readonly pageSizes?: ReadonlyArray<number>
+	readonly pageSizes?: ReadonlyArray<number> | undefined
 	/** The page asked for: store it as `page` and fetch it. */
 	readonly onPage: (page: number) => M
 	/** The page size asked for, with the page that keeps the first row in view. */
-	readonly onPageSize?: (pageSize: number, page: number) => M
+	readonly onPageSize?: ((pageSize: number, page: number) => M) | undefined
 	/** Pages as links, for pages a search engine or a new tab should reach: `(page) => \`?page=${page}\``. */
-	readonly href?: (page: number) => string
+	readonly href?: ((page: number) => string) | undefined
 	/** Names the navigation landmark; "Pagination" by default. */
-	readonly label?: string
-	readonly disabled?: boolean
+	readonly label?: string | undefined
+	readonly disabled?: boolean | undefined
 	/** StyleX styles applied after the bar's own. */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 const Arrow = <M>(h: Html.H<M>, d: string) =>

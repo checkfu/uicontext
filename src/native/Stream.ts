@@ -25,19 +25,19 @@ export interface StreamOptions<M> {
 	/** everything received so far */
 	readonly text: string
 	/** shown while nothing has arrived yet; "Thinking…" when left out */
-	readonly waitingLabel?: string
+	readonly waitingLabel?: string | undefined
 	/** how long the agent thought, shown as "Thought for Ns" above the reply */
 	readonly reasoning?: { readonly text?: string | undefined; readonly seconds?: number | undefined } | undefined
 	/** for "stopped": who stopped it */
-	readonly stoppedBy?: Actor
+	readonly stoppedBy?: Actor | undefined
 	/** for "failed": why, in a sentence */
-	readonly failure?: string
+	readonly failure?: string | undefined
 	/** sent to stop it; omit when this person can't stop it */
-	readonly onStop?: M
+	readonly onStop?: M | undefined
 	/** sent to try again once it failed or was stopped; omit when it can't be retried */
-	readonly onRetry?: M
+	readonly onRetry?: M | undefined
 	/** tells this reply apart from others on the screen: the message id */
-	readonly key?: string
+	readonly key?: string | undefined
 }
 
 const styles = themed((t) => ({

@@ -37,30 +37,30 @@ export interface TurnFooterOptions<M> {
 	readonly elapsed: number
 	/** when it finished, as an ISO time; left out while it runs */
 	readonly at?: string | undefined
-	readonly state?: "running" | "done" | "stopped" | "failed"
-	readonly timeZone?: string
-	readonly locale?: string
+	readonly state?: "running" | "done" | "stopped" | "failed" | undefined
+	readonly timeZone?: string | undefined
+	readonly locale?: string | undefined
 	/** tokens the turn used, in and out together */
 	readonly tokens?: number | undefined
 	/** what the tokens cost, in dollars */
 	readonly cost?: number | undefined
 	/** the model that answered, by name */
 	readonly model?: string | undefined
-	readonly files?: ReadonlyArray<TurnFooterFile>
+	readonly files?: ReadonlyArray<TurnFooterFile> | undefined
 	/** file chips before "+N more"; 2 by default */
-	readonly limit?: number
+	readonly limit?: number | undefined
 	/** the answer's text, for Copy */
 	readonly copy?: string | undefined
 	/** pressing a file's chip */
-	readonly openedFile?: (path: string) => M
+	readonly openedFile?: ((path: string) => M) | undefined
 	/** the person's thumb on the turn */
 	readonly rating?: TurnRating | undefined
 	/** pressing a thumb; "none" takes it back. No thumbs when left out */
-	readonly rated?: (rating: TurnRating | "none") => M
+	readonly rated?: ((rating: TurnRating | "none") => M) | undefined
 	/** pressing Quote: the app adds the answer to its composer's quotes. No Quote when left out */
-	readonly quoted?: M
+	readonly quoted?: M | undefined
 	/** pressing Branch: the app starts a new chat from this turn. No Branch when left out */
-	readonly branched?: M
+	readonly branched?: M | undefined
 }
 
 const styles = themed((t) => ({

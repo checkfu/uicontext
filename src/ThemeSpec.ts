@@ -607,12 +607,12 @@ export interface ThemeSpecOptions<C> {
 	/** which scheme to show: the sheet sets it, and prints that scheme's colors */
 	readonly mode: Mode
 	/** the theme's StyleX themes; leave out when an ancestor sets the variables */
-	readonly theme?: ReadonlyArray<Style>
+	readonly theme?: ReadonlyArray<Style> | undefined
 	/** the piece of UI that captures the language */
-	readonly signature?: C
+	readonly signature?: C | undefined
 	/** a line under the summary, such as which template starts in it */
-	readonly note?: string
-	readonly headingLevel?: 1 | 2
+	readonly note?: string | undefined
+	readonly headingLevel?: 1 | 2 | undefined
 }
 
 /** A design language on one sheet. */

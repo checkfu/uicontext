@@ -98,10 +98,10 @@ const values = stylex.create({ share: (share: string) => ({ transform: `scaleX($
 export interface ReviewItemOptions {
 	readonly review: Review
 	/** stars a review can give; 5 by default */
-	readonly max?: number
+	readonly max?: number | undefined
 	/** the level of its title; 3 by default */
-	readonly headingLevel?: 2 | 3 | 4 | 5 | 6
-	readonly locale?: string
+	readonly headingLevel?: 2 | 3 | 4 | 5 | 6 | undefined
+	readonly locale?: string | undefined
 }
 
 /** One review: its stars, title, words, author, day and notes. */
@@ -128,25 +128,25 @@ export interface ReviewSummaryOptions<M> {
 	/** The reviews to list: all of them, or the page the server sent with `counts` for the totals. */
 	readonly reviews: ReadonlyArray<Review>
 	/** How many gave each number of stars, 1 star first; counted from `reviews` by default. */
-	readonly counts?: ReadonlyArray<number>
+	readonly counts?: ReadonlyArray<number> | undefined
 	/** The stars the list is filtered to, or null for every review. The caller keeps it. */
 	readonly stars: number | null
 	/** A bar was pressed: the stars to filter to, or null to show every review again. */
 	readonly onStarsChange: (stars: number | null) => M
 	/** How many of the filtered reviews show; all of them by default. */
-	readonly shown?: number
+	readonly shown?: number | undefined
 	/** Show more was pressed. Without it there's no Show more. */
-	readonly onMore?: M
+	readonly onMore?: M | undefined
 	/** More are loading: Show more waits. */
-	readonly loadingMore?: boolean
+	readonly loadingMore?: boolean | undefined
 	/** Stars a review can give; 5 by default. */
-	readonly max?: number
+	readonly max?: number | undefined
 	/** The level of each review's title; 3 by default, under a "Reviews" heading. */
-	readonly headingLevel?: 2 | 3 | 4 | 5 | 6
+	readonly headingLevel?: 2 | 3 | 4 | 5 | 6 | undefined
 	/** Starts the ids inside it, unique on the page; "reviews" by default. */
-	readonly id?: string
-	readonly locale?: string
-	readonly style?: Style
+	readonly id?: string | undefined
+	readonly locale?: string | undefined
+	readonly style?: Style | undefined
 }
 
 /** The average, a bar per star that filters, and the reviews. */

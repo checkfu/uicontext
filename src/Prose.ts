@@ -108,11 +108,11 @@ export interface ProseOptions<M> {
 	 * `[n]` markers in `Text` into chips this way. Everything not replaced keeps Prose's elements and
 	 * styles.
 	 */
-	readonly views?: Partial<Markdown.Views<M>>
+	readonly views?: Partial<Markdown.Views<M>> | undefined
 	/** what text the parser doesn't accept shows as, in place of the text itself */
-	readonly plain?: (text: string) => View.Content<M> | string
+	readonly plain?: ((text: string) => View.Content<M> | string) | undefined
 	/** styles laid over Prose's own, such as a larger reading size in a conversation */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 /** Prose's own views, which `options.views` are merged over. */

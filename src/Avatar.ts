@@ -115,13 +115,13 @@ export const avatarLabel = (person: Pick<AvatarPerson, "name" | "presence" | "in
 
 export interface AvatarOptions extends AvatarPerson {
 	/** Names this avatar among others in the same view; needed for more than one with a picture. */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** 20, 24, 32, 40 or 64px; `sm` by default. */
-	readonly size?: AvatarSize
+	readonly size?: AvatarSize | undefined
 	/** Leave the avatar out of the accessibility tree, when its name is already written beside it. */
-	readonly decorative?: boolean
+	readonly decorative?: boolean | undefined
 	/** StyleX styles applied after the avatar's own. */
-	readonly style?: Style
+	readonly style?: Style | undefined
 }
 
 const fallbackOf = <M>(h: Html.H<M>, options: AvatarOptions, size: AvatarSize) =>

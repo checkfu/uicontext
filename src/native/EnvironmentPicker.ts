@@ -15,20 +15,20 @@ const { t } = labels(environmentPickerLabels)
 //   EnvironmentPicker(h, { environments, value: model.env, onChange: (id) => Msg.PickedEnv({ id }) })
 
 export interface EnvironmentPickerOptions<M> {
-	readonly key?: string
+	readonly key?: string | undefined
 	readonly environments: ReadonlyArray<Environment>
 	/** the devices environments run on, for their names and whether they're online */
-	readonly devices?: ReadonlyArray<Device>
+	readonly devices?: ReadonlyArray<Device> | undefined
 	/** the environment's id, or null for none */
 	readonly value: string | null
 	readonly onChange: (id: string | null) => M
 	/** offers "No environment": the session only talks */
-	readonly allowNone?: boolean
+	readonly allowNone?: boolean | undefined
 	/** offers "New environment…" */
-	readonly onCreate?: M
+	readonly onCreate?: M | undefined
 	/** "sm" in a composer, "md" beside a title */
-	readonly size?: "sm" | "md"
-	readonly disabled?: boolean
+	readonly size?: "sm" | "md" | undefined
+	readonly disabled?: boolean | undefined
 }
 
 export const EnvironmentPicker = <M>(h: Native.H<M>, o: EnvironmentPickerOptions<M>) => {

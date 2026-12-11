@@ -86,8 +86,8 @@ export interface SplitViewOptions<M> {
 	/** Names the detail's region: "Message". */
 	readonly detailLabel: string
 	/** The list's width beside the detail; "minmax(16rem, 22rem)" by default. */
-	readonly listWidth?: string
-	readonly style?: Style
+	readonly listWidth?: string | undefined
+	readonly style?: Style | undefined
 }
 
 /** A list beside the open row's detail; one at a time, with Back, when it's narrow. */

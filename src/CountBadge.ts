@@ -52,22 +52,22 @@ const styles = stylex.create({
 
 export interface CountBadgeOptions {
 	/** How many. Nothing is drawn at 0, unless `showZero`. */
-	readonly count?: number
+	readonly count?: number | undefined
 	/** What it counts, singular: "unread message". The plural adds an s; give `nouns` otherwise. */
-	readonly noun?: string
+	readonly noun?: string | undefined
 	/** The plural when it isn't the noun and an s: "replies". */
-	readonly nouns?: string
+	readonly nouns?: string | undefined
 	/** Above this it reads "99+". 99 by default. */
-	readonly max?: number
+	readonly max?: number | undefined
 	/** A dot instead of a number. */
-	readonly dot?: boolean
+	readonly dot?: boolean | undefined
 	/** What the dot means, for a screen reader: "New activity". */
-	readonly label?: string
+	readonly label?: string | undefined
 	/** `accent` (the default) for what needs you, `danger` for what's wrong, `quiet` for a plain tally. */
-	readonly tone?: "accent" | "danger" | "quiet"
-	readonly showZero?: boolean
-	readonly locale?: string
-	readonly style?: Style
+	readonly tone?: "accent" | "danger" | "quiet" | undefined
+	readonly showZero?: boolean | undefined
+	readonly locale?: string | undefined
+	readonly style?: Style | undefined
 }
 
 /** What the badge shows: "7", or "99+" past `max`. */

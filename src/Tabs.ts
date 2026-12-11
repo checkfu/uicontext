@@ -173,9 +173,9 @@ export const Tabs = <
 		/** `shared` keeps one panel mounted across tabs, for tabs that change the data of one continuing view; otherwise each tab has its own panel. */
 		readonly panelMode?: "shared" | undefined
 		/** Controls at the end of the tab row, such as a filter or a New button. */
-		readonly actions?: A
+		readonly actions?: A | undefined
 		/** Content between the tab row and the panels, such as a toolbar. */
-		readonly beforePanels?: B
+		readonly beforePanels?: B | undefined
 		/**
 		 * `pills` by default: a page's views, the current one filled. `segmented` is a lifted chip on a
 		 * gray well, for a few modes of one control. `underline` sets the tabs along a rule, for steps
@@ -183,17 +183,17 @@ export const Tabs = <
 		 */
 		readonly variant?: "pills" | "segmented" | "underline" | undefined
 		/** StyleX styles for the root. */
-		readonly style?: Style
+		readonly style?: Style | undefined
 		/** StyleX styles for the row that holds the tabs and actions. */
-		readonly toolbarStyle?: Style
+		readonly toolbarStyle?: Style | undefined
 		/** StyleX styles for the tab list. */
-		readonly listStyle?: Style
+		readonly listStyle?: Style | undefined
 		/** StyleX styles for every tab. */
-		readonly tabStyle?: Style
+		readonly tabStyle?: Style | undefined
 		/** StyleX styles for the selected tab, applied last. */
-		readonly currentStyle?: Style
+		readonly currentStyle?: Style | undefined
 		/** StyleX styles for each panel, as to let one fill a page. */
-		readonly panelStyle?: Style
+		readonly panelStyle?: Style | undefined
 	},
 ) =>
 	HeadlessTabs(h, {

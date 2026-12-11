@@ -54,11 +54,11 @@ interface AddressFormat {
 	readonly city: string
 	readonly region: string | null
 	/** A list for the region, code and name. */
-	readonly regions?: ReadonlyArray<readonly [string, string]>
+	readonly regions?: ReadonlyArray<readonly [string, string]> | undefined
 	readonly postal: string | null
-	readonly pattern?: RegExp
-	readonly example?: string
-	readonly upper?: boolean
+	readonly pattern?: RegExp | undefined
+	readonly example?: string | undefined
+	readonly upper?: boolean | undefined
 	/** How a label prints it, by field: each line a list of fields joined by spaces. */
 	readonly print: ReadonlyArray<ReadonlyArray<Field>>
 }

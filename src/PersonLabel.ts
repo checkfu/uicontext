@@ -57,19 +57,19 @@ export interface PersonLabelOptions {
 		/** A stable id: it picks the avatar's color. */
 		readonly id: string
 		readonly name: string
-		readonly image?: string
-		readonly presence?: typeof AvatarPresence.Type
-		readonly agent?: boolean
+		readonly image?: string | undefined
+		readonly presence?: typeof AvatarPresence.Type | undefined
+		readonly agent?: boolean | undefined
 	}
 	/** The quieter line under the name: a role, an email, when they last replied. */
-	readonly meta?: string
+	readonly meta?: string | undefined
 	/** `sm` for lists and table cells, `md` (the default) for panels, `lg` for a profile header. */
-	readonly size?: "sm" | "md" | "lg"
+	readonly size?: "sm" | "md" | "lg" | undefined
 	/** Makes the whole row a link to the person. */
-	readonly href?: string
+	readonly href?: string | undefined
 	/** Names this avatar among others in the same view; needed for more than one with a picture. */
-	readonly key?: string
-	readonly style?: Style
+	readonly key?: string | undefined
+	readonly style?: Style | undefined
 }
 
 const avatarSize = { sm: "sm", md: "md", lg: "lg" } as const

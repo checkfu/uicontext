@@ -212,14 +212,14 @@ export interface DeliverableCardOptions<M> {
 	readonly name: string
 	readonly content: DeliverableContent
 	/** the file is open in the viewer now */
-	readonly open?: boolean
+	readonly open?: boolean | undefined
 	/** still being made: it can't open yet */
-	readonly generating?: boolean
+	readonly generating?: boolean | undefined
 	readonly onOpen: M
 	/** a phone has no downloads folder; the browser's Download is left out */
-	readonly onDownload?: M
-	readonly locale?: string
-	readonly testID?: string
+	readonly onDownload?: M | undefined
+	readonly locale?: string | undefined
+	readonly testID?: string | undefined
 }
 
 /** The finished file in the conversation: its kind, name and "Slides · PPTX · 8 slides"; a tap opens it. */

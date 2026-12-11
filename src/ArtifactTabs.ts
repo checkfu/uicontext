@@ -34,7 +34,7 @@ const { t } = labels(artifactTabsLabels)
 
 export interface ArtifactTabsOptions<M, B> {
 	/** names it among others on the page */
-	readonly key?: string
+	readonly key?: string | undefined
 	/** everything the conversation made */
 	readonly made: ReadonlyArray<MadeArtifact>
 	readonly state: ArtifactTabsState
@@ -44,11 +44,11 @@ export interface ArtifactTabsOptions<M, B> {
 	readonly onShow: (id: string) => M
 	readonly onClose: (id: string) => M
 	/** a dragged or Alt+Shift+arrowed tab's new place; left out, tabs keep their order */
-	readonly onMove?: (id: string, index: number) => M
+	readonly onMove?: ((id: string, index: number) => M) | undefined
 	/** an open artifact's content */
 	readonly body: (artifact: MadeArtifact) => B
 	/** what Made here says while there's nothing: your own words for your own kinds */
-	readonly empty?: { readonly title: string; readonly hint?: string }
+	readonly empty?: { readonly title: string; readonly hint?: string } | undefined
 }
 
 const styles = stylex.create({

@@ -61,7 +61,7 @@ const LocaleOwner = /* @__PURE__ */ Html.component({
  * kit's readers and with pieces on any host, so arrow keys follow it.
  */
 export const LocaleProvider = <M, R = never>(h: Html.H<M>, options: {
-	readonly key?: string
+	readonly key?: string | undefined
 	/** the locale, and optionally the direction, currency, time zone and labels: `{ locale: "de-DE", labels: de }` */
 	readonly props: LocaleProviderProps
 	/** what it wraps, given the resolved locale; set `lang` and `dir` from it on the element it returns */
