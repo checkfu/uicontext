@@ -16047,7 +16047,8 @@
         "effect@4.2.1"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button"
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/kbd"
       ],
       "files": [
         {
@@ -29797,6 +29798,11 @@
           "path": "src/domain/TextRange.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/TextRange.ts"
+        },
+        {
+          "path": "src/editor.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/editor.stylex.ts"
         },
         {
           "path": "src/icons/agent.ts",

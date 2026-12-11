@@ -3,4 +3,5 @@ export const dialogLabels = {
 	"dialog.expand": "Expand",
 	"dialog.shrink": "Shrink",
 	"dialog.addDescription": "Add description…",
+	"dialog.createAndKeepOpen": "Create and keep open",
 } as const

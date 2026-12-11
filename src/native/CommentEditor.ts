@@ -21,11 +21,12 @@ const styles = themed((t) => ({
 		borderColor: t.color.controlLine,
 		borderRadius: t.corner.control,
 	},
+	bare: { backgroundColor: "transparent", minHeight: 96, paddingHorizontal: 0, paddingVertical: 0, borderWidth: 0 },
 } as const))
 
 export const CommentEditor = Native.component(CommentEditorLogic).make({
 	view: (h, model) =>
-		h.view.style(styles(themeOf(h)).field).children(
+		h.view.style(h.props.bare === true ? { ...styles(themeOf(h)).field, ...styles(themeOf(h)).bare } : styles(themeOf(h)).field).children(
 			Editor(h, {
 				key: "editor",
 				props: {

@@ -13,7 +13,7 @@ import { type Accepts, parity, role, run } from "./hosts/native.ts"
 // A create dialog as a composer: no heading or labels on screen, a name and a description, and a
 // primary button that waits for a name.
 
-parity<Accepts<Omit<CreateDialogOptions<never>, "chips" | "more">, Omit<WebCreateDialogOptions<never>, "trigger" | "chips" | "more">>>(true)
+parity<Accepts<Omit<CreateDialogOptions<never>, "chips" | "more" | "editor">, Omit<WebCreateDialogOptions<never>, "trigger" | "chips" | "more" | "editor">>>(true)
 
 const Message = UiSchema.TaggedEnum({ Toggled: { open: Schema.Boolean }, Typed: { title: Schema.String }, Wrote: { text: Schema.String }, Submitted: {} })
 const Model = Schema.Struct({ open: Schema.Boolean, title: Schema.String, text: Schema.String, made: Schema.Array(Schema.String) })
@@ -50,7 +50,21 @@ const Phone = Native.component({ name: "NewIssuePhone", model: Model, message: M
 	view: (h, model) => h.view.children(CreateDialog(h, options(model))),
 })
 
+const WithEditor = Html.component({ name: "NewIssueEditor", model: Model, message: Message }).make({
+	init: () => ({ open: true, title: "Offline mode", text: "", made: [] }),
+	update,
+	view: (h, model) => WebCreateDialog(h, { ...options(model), onSubmitAndStay: Message.Submitted(), editor: h.div.attrs({ "data-editor-slot": "" }).children("@Ada") }),
+})
+
 describe("create dialog", () => {
+	it("takes an editor in place of the description box, and offers Mod+Shift+Enter to stay open", async () => {
+		const html = await ssr(WithEditor, {})
+		expect(html).toContain("data-editor-slot")
+		expect(html).not.toContain('placeholder="Add description…"')
+		expect(html).toMatch(/title="Create issue \([^)]*\) · Create and keep open \([^)]*\)"/u)
+		expect(html).toContain("Meta+Shift+Enter")
+	})
+
 	it("shows no heading or labels in the browser, and the button waits for a title", async () => {
 		const html = await ssr(Web, {})
 		expect(html).toContain('placeholder="Issue title"')
