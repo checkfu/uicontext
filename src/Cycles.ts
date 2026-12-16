@@ -180,7 +180,7 @@ const ring = <M>(h: Html.H<M>, cycle: CycleEntry, state: CycleState) => {
 const stateChip = <M>(h: Html.H<M>, state: CycleState) =>
 	h.span.attrs(sx(styles.chip, state === "current" && styles.chipCurrent)).children(t(h, `cycles.state.${state}`))
 
-export interface CycleTimelineOptions<M> {
+export interface CycleTimelineOptions<M, D extends View.Input<M, unknown> = never> {
 	/** the list's name: "Cycles" */
 	readonly label: string
 	/** newest first: `timelineOrder` sorts them */
@@ -190,12 +190,12 @@ export interface CycleTimelineOptions<M> {
 	/** where a cycle's name links to */
 	readonly href?: ((cycle: CycleEntry) => string) | undefined
 	/** what opens beneath a cycle's row: the running one's burn-up. Nothing for the rest. */
-	readonly detail?: ((cycle: CycleEntry, state: CycleState) => View.Input<M, unknown>) | undefined
+	readonly detail?: ((cycle: CycleEntry, state: CycleState) => D) | undefined
 	readonly locale?: string | undefined
 }
 
 /** The cycles down a line through time: a dot and a start day each, the lived part in the accent. */
-export const CycleTimeline = <M>(h: Html.H<M>, options: CycleTimelineOptions<M>) => {
+export const CycleTimeline = <M, const D extends View.Input<M, unknown> = never>(h: Html.H<M>, options: CycleTimelineOptions<M, D>) => {
 	const locale = localeOf(h, options.locale)
 	const today = options.now.slice(0, 10)
 	return h.ol.attrs({ "aria-label": options.label, ...sx(styles.timeline) }).children(
@@ -230,7 +230,7 @@ export const CycleTimeline = <M>(h: Html.H<M>, options: CycleTimelineOptions<M>)
 	)
 }
 
-export interface CyclePanelOptions<M> {
+export interface CyclePanelOptions<M, A extends View.Input<M, unknown> = never> {
 	readonly cycle: CycleEntry
 	/** today, an ISO day or time */
 	readonly now: string
@@ -244,14 +244,14 @@ export interface CyclePanelOptions<M> {
 	readonly breakdown?: string | null | undefined
 	readonly onBreakdown?: ((id: string) => M) | undefined
 	/** controls after the title: a menu, a favorite star */
-	readonly actions?: View.Input<M, unknown> | undefined
+	readonly actions?: A | undefined
 	/** the title's level, 2 by default */
 	readonly headingLevel?: 2 | 3 | undefined
 	readonly locale?: string | undefined
 }
 
 /** One cycle at a glance: its state and days, its burn-up or plan, and how it splits. */
-export const CyclePanel = <M>(h: Html.H<M>, options: CyclePanelOptions<M>) => {
+export const CyclePanel = <M, const A extends View.Input<M, unknown> = never>(h: Html.H<M>, options: CyclePanelOptions<M, A>) => {
 	const { cycle } = options
 	const locale = localeOf(h, options.locale)
 	const state = cycleState(cycle, options.now)
