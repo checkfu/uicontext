@@ -48,6 +48,7 @@ export const ArchivePageNoDeps = Html.component({
 	props: Schema.Struct({ tab: Schema.Literals(["archived", "deleted"]), now: Schema.String }),
 	model: Schema.Struct({}),
 	message: ArchivePageMessage,
+	reads: { toast: { provider: ToastProvider, optional: true } },
 	queries: {
 		putAway: { query: ListPutAway, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },

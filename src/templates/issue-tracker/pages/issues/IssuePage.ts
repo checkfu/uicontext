@@ -294,7 +294,7 @@ export const IssuePageNoDeps = Html.component({
 	model: IssuePageModel,
 	message: IssuePageMessage,
 	events: PageEvents,
-	reads: { locale: localeSource },
+	reads: { locale: localeSource, toast: { provider: ToastProvider, optional: true } },
 	queries: {
 		detail: { query: GetIssue, args: ({ props }) => ({ id: props.id }) },
 		issues: { query: ListIssues, args: () => ({}) },

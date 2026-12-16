@@ -483,7 +483,7 @@ export class Issues extends Context.Service<Issues, {
 				const at = yield* now
 				const extra = key === "status" ? statusSideEffects(issue, value, at, flow) : key === "cycle" ? { added: value === null ? null : at } : {}
 				// marking an open issue a duplicate closes it, as merging it from triage does
-				const closing = key === "duplicateOf" && typeof value === "string" && !isClosed(flow, issue) ? { status: yield* stateFor("canceled"), completedAt: at } : {}
+				const closing: Readonly<Record<string, Value>> = key === "duplicateOf" && typeof value === "string" && !isClosed(flow, issue) ? { status: yield* stateFor("canceled"), completedAt: at } : {}
 				// in a single-select label group the new label takes its sibling's place
 				const kept: Value = key === "labels" && Array.isArray(value)
 					? keepLabels((yield* Ref.get(workspace)).labels, Array.isArray(issue.values["labels"]) ? issue.values["labels"] : [], value)
