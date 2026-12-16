@@ -83,7 +83,10 @@ const styles = stylex.create({
 	codeWrap: { minInlineSize: 0 },
 	line: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", paddingInlineEnd: space.lg },
 	marked: { backgroundColor: `color-mix(in srgb, ${choice.blue} 10%, transparent)`, boxShadow: `inset 2px 0 0 ${choice.blue}` },
-	number: { minInlineSize: "2ch", paddingInline: space.lg, textAlign: "end", color: color.faint, userSelect: "none", fontVariantNumeric: "tabular-nums" },
+	// content-box, so the padding doesn't eat the width the digits need
+	number: { boxSizing: "content-box", minInlineSize: "2ch", paddingInline: space.lg, textAlign: "end", color: color.faint, userSelect: "none", fontVariantNumeric: "tabular-nums" },
+	// each line is its own grid, so every number takes the width of the longest one to keep the code in one column
+	digits: (digits: number) => ({ minInlineSize: `${digits}ch` }),
 	noNumber: { inlineSize: space.lg },
 	text: { whiteSpace: "pre" },
 	textWrap: { whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
@@ -150,7 +153,7 @@ export const CodeBlock = /* @__PURE__ */ Html.component(CodeBlockLogic).make({
 						shown.map((line, i) =>
 							h.span.key(String(i)).attrs({ "data-line": String(i + 1), ...sx(styles.line, marked.has(i + 1) && styles.marked) }).children(
 								props.lineNumbers === true
-									? h.span.attrs({ "aria-hidden": "true", ...sx(styles.number) }).children(String(i + 1))
+									? h.span.attrs({ "aria-hidden": "true", ...sx(styles.number, styles.digits(String(lines.length).length)) }).children(String(i + 1))
 									: h.span.attrs({ "aria-hidden": "true", ...sx(styles.noNumber) }),
 								h.span.attrs(sx(props.wrap === true ? styles.textWrap : styles.text)).children(
 									line.length === 0 ? "\n" : [...line.map((t, j) => (t.kind === "plain" ? t.text : h.span.key(String(j)).attrs(sx(tokenStyle[t.kind])).children(t.text))), "\n"],
