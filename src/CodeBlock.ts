@@ -84,7 +84,7 @@ const styles = stylex.create({
 	line: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", paddingInlineEnd: space.lg },
 	marked: { backgroundColor: `color-mix(in srgb, ${choice.blue} 10%, transparent)`, boxShadow: `inset 2px 0 0 ${choice.blue}` },
 	// content-box, so the padding doesn't eat the width the digits need
-	number: { boxSizing: "content-box", minInlineSize: "2ch", paddingInline: space.lg, textAlign: "end", color: color.faint, userSelect: "none", fontVariantNumeric: "tabular-nums" },
+	number: { boxSizing: "content-box", paddingInline: space.lg, textAlign: "end", color: color.faint, userSelect: "none", fontVariantNumeric: "tabular-nums" },
 	// each line is its own grid, so every number takes the width of the longest one to keep the code in one column
 	digits: (digits: number) => ({ minInlineSize: `${digits}ch` }),
 	noNumber: { inlineSize: space.lg },
