@@ -104,7 +104,12 @@ const styles = stylex.create({
 	},
 	textarea: { minBlockSize: 80, resize: "vertical" },
 	// a dense control for toolbars, rows and side panels: a control's height, no taller
-	small: { minBlockSize: density.control, blockSize: density.control, paddingBlock: 0 },
+	// inside a group the group draws the height, so a small field still fills its frame
+	small: {
+		minBlockSize: { default: density.control, [stylex.when.ancestor("[data-control-frame]")]: 0 },
+		blockSize: { default: density.control, [stylex.when.ancestor("[data-control-frame]")]: "auto" },
+		paddingBlock: 0,
+	},
 	// a label above its own control: a click on the text focuses the control
 	wrapLabel: { display: "flex", flexDirection: "column", gap: space.sm, fontSize: font.sm, color: color.muted },
 	// a field with no frame of its own, inside something that draws one
