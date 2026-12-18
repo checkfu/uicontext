@@ -64,6 +64,18 @@ describe("workspace list", () => {
 		expect(textOf(html)).not.toContain("Dark mode for settings")
 	})
 
+	it("says a workspace that changed a moment ago is \"now\", not \"now ago\"", async () => {
+		const groups = arrangeWorkspaces(sampleWorkspaces, defaultWorkspaceDisplay, names).map((group) => ({
+			...group,
+			workspaces: group.workspaces.map((row, index) => ({ ...row, age: index === 0 ? "now" : "2h" })),
+		}))
+		const html = await ssr(WebWorkspaceList, { label: "Workspaces", groups, current: "audit", can: ["done", "archive"], display: defaultWorkspaceDisplay })
+		const words = textOf(html)
+		expect(words).not.toContain("now ago")
+		expect(words).toContain("now")
+		expect(words).toContain("2h ago")
+	})
+
 	it("marks done with a tap on a phone, archives from a long press, and opens folded agents", () =>
 		run(Effect.gen(function* () {
 			const groups = arrangeWorkspaces(sampleWorkspaces, defaultWorkspaceDisplay, names)
