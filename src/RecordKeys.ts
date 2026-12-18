@@ -56,6 +56,18 @@ export const collectionIntent = (
 	return shortcut === undefined ? null : { _tag: "Shortcut", field: shortcut.field }
 }
 
+/**
+ * Whether a press belongs to someone else, so a record view leaves it alone: a letter held with
+ * Ctrl or Meta that the view does not itself name (`own`, lower case). A view's keydown handler
+ * takes the keys it answers and stops them there, so taken by letter alone, Mod+K never reached
+ * the page's command menu while a row had focus, and the browser's own Mod+F and Mod+R were
+ * stopped too. Keys that are not letters (the arrows, Home, Enter) are not this function's to judge.
+ */
+export const someoneElses = (
+	press: { readonly key: string; readonly ctrl: boolean; readonly meta: boolean },
+	own: ReadonlyArray<string>,
+): boolean => (press.ctrl || press.meta) && press.key.length === 1 && !own.includes(press.key.toLowerCase())
+
 /** Every key a record view's keydown handler should take for the shared keymap. */
 export const collectionKeys = (shortcuts: ReadonlyArray<FieldShortcut> = []): ReadonlySet<string> =>
 	new Set(["j", "k", "J", "K", "x", " ", ...shortcuts.flatMap((s) => [s.key.toLowerCase(), s.key.toUpperCase()])])
