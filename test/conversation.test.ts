@@ -1,12 +1,13 @@
 import { UiSchema } from "effect/ui"
 import { Html, HtmlServer } from "effect/ui/html"
 import { TestHost } from "effect/ui/testing"
-import { Effect, Layer, Schema, type Scope } from "effect"
+import { Effect, Layer, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import * as Agent from "../src/agent/Agent.ts"
 import { makeTools } from "../src/agent/AgentPage.ts"
 import { Approval } from "../src/Approval.ts"
 import { Composer } from "../src/Composer.ts"
+import { run } from "./kit-harness.ts"
 
 // The agent contracts of the conversation kit, driven through the page tools on TestHost.
 
@@ -72,9 +73,6 @@ const setup = (canAnswer: boolean) =>
 		yield* TestHost.settle
 		return { root, act, registry }
 	})
-
-const run = <A, E>(effect: Effect.Effect<A, E, TestHost.TestHost | Scope.Scope>) =>
-	Effect.runPromise(effect.pipe(Effect.scoped, Effect.provide(TestHost.layer())))
 
 describe("Approval's answered footer", () => {
 	it.each([

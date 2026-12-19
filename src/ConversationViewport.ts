@@ -7,6 +7,7 @@ import { sx, varName } from "./Sx.ts"
 import { color, corner, elevation, font, motion, space, density, weight, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeSource } from "./Locale.ts"
+import { lettersStay } from "./PageKeys.ts"
 import { conversationViewportLabels } from "./locale/en/conversationViewport.ts"
 
 const { t } = labels(conversationViewportLabels)
@@ -14,9 +15,16 @@ const { t } = labels(conversationViewportLabels)
 // A conversation's scrolling region, anchored to the bottom: it follows new messages until the reader
 // scrolls back, then offers "Jump to latest". Older messages loading above keep the reader's place
 // (the row they were reading stays where it was), and reaching the top reports `ReachedStart` so the
-// app can load more. Given the id of the unread line (`unread`), it opens with that line at the top,
-// below any sticky header, so the first new message reads whole; while the line is above the view a
-// pill leads back to it. When everything is read it opens flush at the bottom.
+// app can load more, as does opening on rows that don't fill the view. Given the id of the unread line
+// (`unread`), it opens with that line at the top, below any sticky header, so the first new message
+// reads whole; while the line is above the view a pill leads back to it. When everything is read it
+// opens flush at the bottom. Given the id of any row (`openAt`), it opens there instead, about a third
+// of the way down, and again whenever the id changes. `Following` says whether the reader is at the
+// newest row: once as the view opens, then as it changes. While nothing is loaded (`loading`) there
+// is no latest to jump to, and the button waits.
+//
+// The region takes focus, and a letter typed there is meant for the composer beside it, not for a page
+// key: it is kept (`lettersStay`). The arrow keys, Space, Home and End still scroll it.
 //
 // Rows that should hold the reader's place carry `data-anchor`. A row that arrives at the bottom while
 // the reader is there rises into place; rows drawn when it opens, or loaded above, just appear.
@@ -100,15 +108,19 @@ const Message = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ReachedBottom: {},
 	ClickedJump: {},
 	ClickedJumpToUnread: {},
+	/** a character typed while the region has focus: kept from the page's keys (`lettersStay`) */
+	KeptLetter: {},
 })
 
 export const ConversationViewportEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
-	/** the reader scrolled to the top: load older messages, if there are any */
+	/** the reader is near the top, or the rows don't fill the view: load older messages, if there are any */
 	ReachedStart: {},
 	/** the reader neared the bottom while newer messages wait (`later`): load them */
 	ReachedEnd: {},
 	/** the reader asked for the newest while newer messages wait (`later`): show the newest */
 	RequestedLatest: {},
+	/** whether the reader is at the newest row: said once as the view opens, then as it changes */
+	Following: { following: Schema.Boolean },
 })
 
 const bottomTolerance = 2
@@ -199,6 +211,8 @@ const startDistance = 240
 
 interface Options {
 	readonly unread: string | undefined
+	/** the element id of the row the view opens at, before the unread line; a new one is gone to */
+	readonly openAt: string | undefined
 	/** how much of the top a sticky header in the content covers, in CSS pixels */
 	readonly inset: number
 	/** newer messages wait below the last row: the view doesn't follow the bottom, and nearing it reports */
@@ -240,25 +254,33 @@ const arrivals = (viewport: HTMLElement, following: () => boolean) => {
 
 function observeViewport(viewport: HTMLElement, options: Options) {
 	let following = true
+	// whether following was said yet: the state the view opens in is news too, though nothing changed it
+	let said = false
 	let unreadAbove = false
 	let previousTop = viewport.scrollTop
 	// the row the reader is reading, and how far below the viewport's top it sits
 	let anchor: { readonly node: Element; readonly offset: number } | null = null
+	// the heights the ends were last reported at, and the list's last: an end come to again after rows
+	// were let go is told again
+	let lastHeight = 0
 	let lastStartHeight = -1
 	let lastEndHeight = -1
 	let unread = options.unread
+	let openAt = options.openAt
 	let later = options.later
 
 	const follow = (next: boolean) => {
-		if (following === next) return
+		if (following === next && said) return
 		following = next
+		said = true
 		options.report(Message.FollowingChanged({ following: next }))
 	}
 
-	const unreadNode = () => (unread === undefined ? null : viewport.ownerDocument.getElementById(unread))
+	// a row of this view, by its element id
+	const nodeOf = (id: string | undefined) => (id === undefined ? null : viewport.ownerDocument.getElementById(id))
 
 	const measureUnread = () => {
-		const node = unreadNode()
+		const node = nodeOf(unread)
 		const above = node !== null && node.getBoundingClientRect().bottom < viewport.getBoundingClientRect().top + 4
 		if (above === unreadAbove) return
 		unreadAbove = above
@@ -302,7 +324,14 @@ function observeViewport(viewport: HTMLElement, options: Options) {
 		}
 		remember()
 		measureUnread()
-		if (viewport.scrollTop < startDistance && viewport.scrollHeight !== lastStartHeight && viewport.scrollHeight > viewport.clientHeight) {
+		// rows were let go: an end come to again is told again, though the list was this tall before
+		if (viewport.scrollHeight < lastHeight) {
+			lastStartHeight = -1
+			lastEndHeight = -1
+		}
+		lastHeight = viewport.scrollHeight
+		// near the top, or the rows don't fill the view: the reader can't scroll to it to ask for more
+		if (viewport.scrollTop < startDistance && viewport.scrollHeight !== lastStartHeight) {
 			lastStartHeight = viewport.scrollHeight
 			options.report(Message.ReachedTop())
 		}
@@ -330,26 +359,41 @@ function observeViewport(viewport: HTMLElement, options: Options) {
 
 	// until the reader moves the view, it keeps opening where it opened, as images and fonts settle
 	let settled = true
+	// false until the view has opened: a row named later that isn't here yet leaves it where it is
+	let opened = false
 	const offsetOf = (node: Element) => node.getBoundingClientRect().top - viewport.getBoundingClientRect().top + viewport.scrollTop
+
+	// where the view goes, and whether it follows what arrives after
+	const land = (top: number, after: boolean) => {
+		viewport.scrollTop = top
+		previousTop = viewport.scrollTop
+		follow(after)
+	}
 
 	const open = () => {
 		if (viewport.clientHeight === 0) return
 		const bottom = () => viewport.scrollHeight - viewport.clientHeight
+		const asked = nodeOf(openAt)
+		if (asked !== null) {
+			// about a third of the way down while more than a screen follows the row, or newer rows wait
+			// below; otherwise the bottom shows it, with all that follows
+			const offset = offsetOf(asked)
+			if (later || viewport.scrollHeight - offset > viewport.clientHeight) land(Math.max(0, offset - viewport.clientHeight / 3), false)
+			else land(bottom(), !later)
+			opened = true
+			return
+		}
+		// named but not here yet: a view that already opened waits where it is
+		if (opened && openAt !== undefined) return
 		// where it opened stays put once the line is read and goes
-		const start = options.unread === undefined ? null : viewport.ownerDocument.getElementById(options.unread)
+		const start = nodeOf(options.unread)
 		// the bottom wins while the line still shows whole there, below any sticky header: only the room
 		// above it is lost, and a font that wraps one more line can't hide the newest message
 		const whole = start === null || offsetOf(start) - options.inset >= bottom() - bottomTolerance
 		const target = start === null ? Infinity : Math.max(0, offsetOf(start) - roomAbove(options.inset))
-		if (!whole && target < bottom() - bottomTolerance) {
-			viewport.scrollTop = target
-			previousTop = viewport.scrollTop
-			follow(false)
-			return
-		}
-		viewport.scrollTop = bottom()
-		previousTop = viewport.scrollTop
-		follow(!later)
+		if (!whole && target < bottom() - bottomTolerance) land(target, false)
+		else land(bottom(), !later)
+		opened = true
 	}
 
 	const unsettle = () => {
@@ -363,6 +407,9 @@ function observeViewport(viewport: HTMLElement, options: Options) {
 	const stopWatching = watchScrollport(viewport, resized, sync)
 	const stopArrivals = arrivals(viewport, () => following)
 	sync()
+	// the state the view opened in is said too, when nothing changed it from where it started; one with
+	// no size yet (covered, on a phone) says nothing until it opens
+	if (viewport.clientHeight > 0) follow(following)
 
 	return {
 		jump: (focus: boolean) => {
@@ -373,7 +420,7 @@ function observeViewport(viewport: HTMLElement, options: Options) {
 			sync()
 		},
 		jumpToUnread: () => {
-			const node = unreadNode()
+			const node = nodeOf(unread)
 			if (node === null) return
 			settled = false
 			viewport.scrollTop = offsetOf(node) - roomAbove(options.inset)
@@ -385,6 +432,15 @@ function observeViewport(viewport: HTMLElement, options: Options) {
 		setUnread: (next: string | undefined) => {
 			unread = next
 			measureUnread()
+		},
+		setOpenAt: (next: string | undefined) => {
+			// named no longer: it moves nobody, and the row stays where the view opens while it settles
+			if (next === undefined) return
+			openAt = next
+			// a row named anew is opened at, wherever the reader is, and keeps its place as the view settles
+			settled = true
+			open()
+			sync()
 		},
 		setLater: (next: boolean) => {
 			later = next
@@ -399,10 +455,10 @@ function observeViewport(viewport: HTMLElement, options: Options) {
 }
 
 const ObserveViewport = /* @__PURE__ */ Mount.makeStream("ConversationViewport.Observe", {
-	args: { jump: Schema.Number, toUnread: Schema.Number, inset: Schema.Number, later: Schema.Boolean, latest: Schema.optional(Schema.String), unread: Schema.optional(Schema.String) },
+	args: { jump: Schema.Number, toUnread: Schema.Number, inset: Schema.Number, later: Schema.Boolean, latest: Schema.optional(Schema.String), unread: Schema.optional(Schema.String), openAt: Schema.optional(Schema.String) },
 }, (viewport: HTMLElement, initial, changes) => Stream.callback<typeof Message.Type>(Effect.fnUntraced(function* (queue) {
 	const observer = yield* Effect.acquireRelease(
-		Effect.sync(() => observeViewport(viewport, { unread: initial.unread, inset: initial.inset, later: initial.later, report: (message) => Queue.offerUnsafe(queue, message) })),
+		Effect.sync(() => observeViewport(viewport, { unread: initial.unread, openAt: initial.openAt, inset: initial.inset, later: initial.later, report: (message) => Queue.offerUnsafe(queue, message) })),
 		(observer) => Effect.sync(observer.dispose),
 	)
 	let last = initial
@@ -411,6 +467,7 @@ const ObserveViewport = /* @__PURE__ */ Mount.makeStream("ConversationViewport.O
 		last = next
 		if (next.unread !== previous.unread) observer.setUnread(next.unread)
 		if (next.later !== previous.later) observer.setLater(next.later)
+		if (next.openAt !== previous.openAt) observer.setOpenAt(next.openAt)
 		if (next.toUnread !== previous.toUnread) return observer.jumpToUnread()
 		// the reader asked for the newest, or sent something of their own: either way, go there
 		if (next.jump === previous.jump && next.latest === previous.latest) return
@@ -441,6 +498,12 @@ export const ConversationViewport = /* @__PURE__ */ Html.component({
 		latest: Schema.optional(Schema.String),
 		/** the element id of the unread line: the view opens there, and a pill leads back to it */
 		unread: Schema.optional(Schema.String),
+		/**
+		 * The element id of the row the view opens at instead of the unread line or the bottom, such as
+		 * a message a link names: about a third of the way down, with what surrounds it. When the id
+		 * changes, the view opens at the new row.
+		 */
+		openAt: Schema.optional(Schema.String),
 		/** the pill's words while the unread line is above the view: "3 new messages" */
 		unreadLabel: Schema.optional(Schema.String),
 		/** how much of the top a sticky header in the content covers, in CSS pixels: rows open below it */
@@ -450,6 +513,8 @@ export const ConversationViewport = /* @__PURE__ */ Html.component({
 		 * doesn't follow the bottom, nearing it reports `ReachedEnd`, and Jump to latest reports `RequestedLatest`.
 		 */
 		later: Schema.optional(Schema.Boolean),
+		/** no message is here yet, only what stands in for them: there is no latest to jump to */
+		loading: Schema.optional(Schema.Boolean),
 	}),
 	model: Schema.Struct({ following: Schema.Boolean, jump: Schema.Number, toUnread: Schema.Number, unreadAbove: Schema.Boolean }),
 	message: Message,
@@ -460,12 +525,13 @@ export const ConversationViewport = /* @__PURE__ */ Html.component({
 }).make({
 	init: () => ({ following: true, jump: 0, toUnread: 0, unreadAbove: false }),
 	update: {
-		FollowingChanged: ($, { following }) => $.evolve({ following }),
+		FollowingChanged: ($, { following }) => $.evolve({ following }).emit(ConversationViewportEvents.Following({ following })),
 		UnreadAboveChanged: ($, { above }) => $.evolve({ unreadAbove: above }),
 		ReachedTop: ($) => $.emit(ConversationViewportEvents.ReachedStart()),
 		ReachedBottom: ($) => ($.props.later === true ? $.emit(ConversationViewportEvents.ReachedEnd()) : $.model),
 		ClickedJump: ($) => ($.props.later === true ? $.emit(ConversationViewportEvents.RequestedLatest()) : $.evolve({ jump: (jump) => jump + 1 })),
 		ClickedJumpToUnread: ($) => $.evolve({ toUnread: (n) => n + 1 }),
+		KeptLetter: ($) => $.model,
 	},
 	view: (h, model) => {
 		const { label, maxHeight, unread, unreadLabel } = h.props
@@ -473,7 +539,8 @@ export const ConversationViewport = /* @__PURE__ */ Html.component({
 		return h.div.attrs(sx(styles.root)).children(
 			h.div.key("viewport")
 				.attrs({ role: "region", "aria-label": label, tabindex: "0", ...sx(styles.viewport, maxHeight !== undefined && styles.limit(maxHeight), inset > 0 && styles.inset(inset)) })
-				.onMount(ObserveViewport({ jump: model.jump, toUnread: model.toUnread, inset, later: h.props.later === true, latest: h.props.latest, unread }))
+				.on("keydown", lettersStay(Message.KeptLetter()), { preventDefault: true })
+				.onMount(ObserveViewport({ jump: model.jump, toUnread: model.toUnread, inset, later: h.props.later === true, latest: h.props.latest, unread, openAt: h.props.openAt }))
 				.children(h.div.attrs(sx(styles.content)).children(h.slots.content)),
 			unread !== undefined && model.unreadAbove && h.div.key("unread").attrs(sx(styles.actions, styles.top)).children(
 				h.button.attrs({ type: "button", ...sx(styles.unread) }).on("click", Message.ClickedJumpToUnread()).children(
@@ -481,7 +548,7 @@ export const ConversationViewport = /* @__PURE__ */ Html.component({
 					unreadLabel ?? t(h, "conversationViewport.jumpToUnread"),
 				),
 			),
-			(!model.following || h.props.later === true) && h.div.key("actions").attrs(sx(styles.actions)).children(
+			h.props.loading !== true && (!model.following || h.props.later === true) && h.div.key("actions").attrs(sx(styles.actions)).children(
 				Button(h, { style: styles.jump }).on("click", Message.ClickedJump()).children(ArrowIcon(h, false), t(h, "conversationViewport.jumpToLatest")),
 			),
 		)
