@@ -40,6 +40,6 @@ export const ModelPicker = Html.component({
 
 export const example = {
 	title: "Picker",
-	description: "With closeOnPick, choosing one value closes the menu, as a picker's does. The button shows the choice.",
+	description: "With closeOnPick, choosing a value closes the menu, as a picker's does, the one it already shows included. The button shows the choice.",
 	order: 3,
 }

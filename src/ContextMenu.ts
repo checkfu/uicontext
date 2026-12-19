@@ -13,7 +13,8 @@ import { only } from "./Emit.ts"
 // ContextMenu: the menu a right click opens over rows, files, cards and canvas objects, at the
 // pointer; on a touch screen a long press opens it under the finger, and the Menu key or Shift+F10
 // opens it from the keyboard. It takes the same entries as Menu: actions with shortcuts, checkbox
-// and radio items, labels, separators and submenus.
+// and radio items, labels, separators and submenus. An action closes the menu, picked in a submenu
+// too; a checkbox or a radio item leaves it open.
 //
 // One menu can serve many areas: mark each with `area(builder, id)`, and the id of the one that
 // opened it comes back as `state.target`, so the entries can be the ones for that row.
@@ -125,7 +126,8 @@ export const ContextMenu = <M, C extends View.Content<M>>(h: Html.H<M>, options:
 										return event === undefined ? undefined : options.onSelect(event, state.target)
 									},
 									openSubmenu: (value) => options.onStateChange({ ...state, submenu: value }),
-									closeSubmenu: (value) => options.onStateChange({ ...state, submenu: state.submenu === value ? null : state.submenu }),
+									// the menu around it reports a pick's close first: written from the state drawn then, this must not open it again
+									closeSubmenu: (value, closes) => options.onStateChange({ ...state, open: state.open && closes === "submenu", submenu: state.submenu === value ? null : state.submenu }),
 								})
 							: []),
 					),

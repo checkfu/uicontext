@@ -306,8 +306,12 @@ export interface MenuRowsOptions<M> {
 	readonly pick: (value: string, checked: boolean | undefined) => M | undefined
 	/** the submenu with this value asks to open */
 	readonly openSubmenu: (value: string) => M
-	/** and to close */
-	readonly closeSubmenu: (value: string) => M
+	/**
+	 * and to close. `closes` is `"menu"` when the whole menu closes with it, as after a pick in the
+	 * submenu, and `"submenu"` when it closes alone, as on a press on the menu around it, which the
+	 * submenu hears as outside itself.
+	 */
+	readonly closeSubmenu: (value: string, closes: "menu" | "submenu") => M
 }
 
 /**
@@ -335,7 +339,8 @@ export const menuRows = <M>(h: Html.H<M>, menu: KitMenuParts<M>, entries: Readon
 			onEmit: {
 				...onEmit,
 				RequestedOpen: () => options.openSubmenu(entry.value),
-				RequestedClose: () => options.closeSubmenu(entry.value),
+				// a pick closes every menu above it; the menu around it reports first, so this must not say it's open
+				RequestedClose: ({ reason }) => options.closeSubmenu(entry.value, reason === "item-press" ? "menu" : "submenu"),
 			},
 			view: (submenu) =>
 				h.div.key(`submenu-${entry.value}`).children(

@@ -95,7 +95,10 @@ export const MenuProps = /* @__PURE__ */ Schema.Struct({
 	tabbable: Schema.optional(Schema.Boolean),
 	/** a field at the top of the menu that filters every item, the submenus' too: its placeholder, and what shows when nothing matches */
 	search: Schema.optional(Schema.Struct({ placeholder: Schema.String, empty: Schema.String })),
-	/** a radio pick closes the menu too, as a picker's does (a status or a model); a checkbox still leaves it open */
+	/**
+	 * a radio pick closes the menu too, as a picker's does (a status or a model), the option it already has
+	 * included; a checkbox still leaves it open
+	 */
 	closeOnPick: Schema.optional(Schema.Boolean),
 })
 export type MenuProps = typeof MenuProps.Type
@@ -155,6 +158,14 @@ export const eventOf = (
 	}
 	return undefined
 }
+
+/** Whether the kit's `value` is the radio option its group already has, in a submenu too: a pick that asks for nothing. */
+const isChosen = (entries: ReadonlyArray<MenuEntry>, value: string): boolean =>
+	entries.some((entry) =>
+		entry._tag === "Submenu"
+			? isChosen(entry.entries, value)
+			: entry._tag === "Radio" && entry.value !== null && radioValue(entry.group, entry.value) === value,
+	)
 
 /** Text as a search compares it: lower case, without accents, spaces or punctuation. */
 const searchable = (text: string) => text.normalize("NFD").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase()
@@ -222,7 +233,10 @@ export const MenuLogic = MenuDefinition.logic({
 			RequestedCloseSubmenu: ({ value }) => ($.model.submenu === value ? $.evolve({ submenu: null }) : $.model),
 			PickedMenuItem: ({ value, checked }) => {
 				const event = eventOf($.props.entries, value, checked)
-				if (event === undefined) return $.model
+				if (event === undefined) {
+					// the option a picker already has asks for nothing, but a picker's menu is done all the same
+					return $.props.closeOnPick === true && isChosen($.props.entries, value) ? $.evolve({ open: false, submenu: null, query: "" }) : $.model
+				}
 				// an action closes every menu; a checkbox or a radio item leaves them open to pick again, unless radio picks close it
 				const closes = event._tag === "RequestedPick" || $.model.query !== "" || (event._tag === "RequestedPickRadio" && $.props.closeOnPick === true)
 				return closes ? $.evolve({ open: false, submenu: null, query: "" }).emit(event) : $.emit(event)

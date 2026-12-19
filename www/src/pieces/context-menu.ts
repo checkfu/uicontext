@@ -12,6 +12,7 @@ export const piece: Piece = {
 	accessibility: [
 		"Each area it covers gets `tabindex=\"0\"`, so the keyboard reaches it and opens the same menu a right click or a long press does. While it’s open the rest of the page is hidden from screen readers, and closing it puts focus back where it was.",
 		"Its rows are Menu’s: `menuitem`, `menuitemcheckbox` and `menuitemradio` that say whether they’re checked, with shortcuts read through `aria-keyshortcuts`. The area it opened from stays highlighted while it’s open.",
+		"An action closes the menu from wherever it was picked, a submenu included. A checkbox or a radio item leaves it open.",
 	],
 	worstCase: "worst-case.ts",
 }

@@ -131,7 +131,9 @@ export const Menubar = <M>(h: Html.H<M>, options: MenubarOptions<M>) => {
 													submenu: open ? state.submenu : null,
 													pick,
 													openSubmenu: (value) => options.onStateChange({ open: m.name, submenu: value }),
-													closeSubmenu: (value) => options.onStateChange({ open: state.open, submenu: state.submenu === value ? null : state.submenu }),
+													// a pick in the submenu closes the whole menubar, and stays closed: the stale state here must not open the menu again
+													closeSubmenu: (value, closes) =>
+														options.onStateChange(closes === "menu" ? menubarClosed : { open: state.open, submenu: state.submenu === value ? null : state.submenu }),
 												})
 											: []),
 									),
