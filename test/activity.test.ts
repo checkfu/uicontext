@@ -12,7 +12,8 @@ import {
 	timeText,
 } from "../src/Activity.ts"
 import type { Actor } from "../src/domain/Actor.ts"
-import { agentPage, run } from "./kit-harness.ts"
+import { run } from "./kit-harness.ts"
+import { agentPage } from "./agent-harness.ts"
 
 // K-ACTIVITY: grouping, wording, relative times, restore, and the server-rendered feed.
 

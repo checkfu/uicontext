@@ -35,7 +35,7 @@ describe("digit picks", () => {
 		const s = Story.start(RecordList, { label: "Tasks", records, fields: [status, priority] })
 		s.send(RecordListMessage.ClickedCell({ item: "i1", key: "status" }))
 		s.send(RecordListMessage.RequestedEditorQuery({ query: "3" }))
-		s.emitted(RecordListEvents.RequestedEdit({ request: s.model.pending[0]!.request, item: "i1", key: "status", value: "done" }))
+		s.emitted(RecordListEvents.RequestedEdit({ request: s.model.pending[0]!.request, item: "i1", key: "status", value: "done", before: "todo" }))
 		expect(s.model.editing).toBeNull()
 		s.expectExact(HtmlCommand.Focus).resolve(HtmlCommand.Focus, { found: true })
 	})

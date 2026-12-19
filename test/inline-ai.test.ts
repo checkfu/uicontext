@@ -4,7 +4,8 @@ import { Story, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { InlineAi, InlineAiEvents, InlineAiMessage, type InlineAiProps, InlineAiStatus } from "../src/InlineAi.ts"
-import { agentPage, run, ssr } from "./kit-harness.ts"
+import { run, ssr } from "./kit-harness.ts"
+import { agentPage } from "./agent-harness.ts"
 
 const base: InlineAiProps = {
 	id: "run",

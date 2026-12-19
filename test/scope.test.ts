@@ -11,7 +11,8 @@ import {
 	type ScopeSettingProps,
 	ScopeTree,
 } from "../src/Scope.ts"
-import { run, ssr, textOf, withAgent } from "./kit-harness.ts"
+import { run, ssr, textOf } from "./kit-harness.ts"
+import { withAgent } from "./agent-harness.ts"
 
 const org = { id: "org", label: "Organization", value: "mention", href: "/settings" }
 const team = { id: "eng", label: "Engineering", value: "auto" }

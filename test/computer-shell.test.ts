@@ -16,7 +16,8 @@ import {
 	Terminal,
 	terminalText,
 } from "../src/Shell.ts"
-import { agentPage, run, serverHtml, textOf } from "./kit-harness.ts"
+import { run, serverHtml, textOf } from "./kit-harness.ts"
+import { agentPage } from "./agent-harness.ts"
 
 const scoped = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) => Effect.runPromise(Effect.scoped(effect))
 

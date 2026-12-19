@@ -15,7 +15,8 @@ import {
 	usageLevel,
 	usageText,
 } from "../src/Usage.ts"
-import { run, ssr, textOf, withAgent } from "./kit-harness.ts"
+import { run, ssr, textOf } from "./kit-harness.ts"
+import { withAgent } from "./agent-harness.ts"
 
 /** The editor for people who can edit; "request more" for people who can't. */
 const withRequest = <P extends object>(canEdit: boolean, sent: boolean, props: P) =>

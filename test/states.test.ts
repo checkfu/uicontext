@@ -14,7 +14,8 @@ import {
 	type RejectionCopy,
 } from "../src/States.ts"
 import { SkeletonList } from "../src/Skeleton.ts"
-import { run, ssr, textOf, withAgent } from "./kit-harness.ts"
+import { run, ssr, textOf } from "./kit-harness.ts"
+import { withAgent } from "./agent-harness.ts"
 
 const copy = {
 	NotAnAdministrator: { sentence: "Only admins can change spend limits.", nextStep: "Ask an admin to raise it." },

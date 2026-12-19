@@ -4,7 +4,8 @@ import { Story, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { Gate, GateEvents, GateMessage, gateSentence } from "../src/Gate.ts"
-import { run, ssr, textOf, withAgent } from "./kit-harness.ts"
+import { run, ssr, textOf } from "./kit-harness.ts"
+import { withAgent } from "./agent-harness.ts"
 
 const PageMessage = UiSchema.TaggedEnum({ AskedAdmin: {} })
 

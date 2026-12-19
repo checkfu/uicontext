@@ -5,7 +5,8 @@ import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { SettingList, type SettingItem } from "../src/SettingList.ts"
 import { SettingsBody, SettingsSection } from "../src/Settings.ts"
-import { run, ssr, withAgent } from "./kit-harness.ts"
+import { run, ssr } from "./kit-harness.ts"
+import { withAgent } from "./agent-harness.ts"
 
 // K-SETTINGS: a settings page's layout, and rows of switches and choices that ask for each change, with
 // read-only reasons, and an agent contract whose every change names the row's current value.

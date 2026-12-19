@@ -15,7 +15,8 @@ import {
 	VaultMessage,
 	type VaultProps,
 } from "../src/Secret.ts"
-import { run, ssr, textOf, withAgent } from "./kit-harness.ts"
+import { run, ssr, textOf } from "./kit-harness.ts"
+import { withAgent } from "./agent-harness.ts"
 
 const TOKEN = "sk-test-0123456789abcdef"
 const saved = { at: "2026-11-03T15:00:00Z", actor: { id: "ana", name: "Ana", kind: "person" as const }, hint: "ends in cdef" }

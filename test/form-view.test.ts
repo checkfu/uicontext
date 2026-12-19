@@ -18,7 +18,8 @@ import {
 	responseValues,
 	shownFields,
 } from "../src/FormView.ts"
-import { run, ssr, textOf, withAgent } from "./kit-harness.ts"
+import { run, ssr, textOf } from "./kit-harness.ts"
+import { withAgent } from "./agent-harness.ts"
 
 const fields: ReadonlyArray<Property> = [
 	{ key: "contact", label: "Your name", kind: "text" },

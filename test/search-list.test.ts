@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
 import { Effect } from "effect"
 import { SearchList, searchListMatches } from "../src/SearchList.ts"
-import { run, ssr, textOf, withAgent } from "./kit-harness.ts"
+import { run, ssr, textOf } from "./kit-harness.ts"
+import { withAgent } from "./agent-harness.ts"
 
 const items = [
 	{ value: "a", key: "ENG-1", label: "Fix the login page", detail: "Open" },

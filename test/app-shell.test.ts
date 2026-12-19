@@ -4,7 +4,8 @@ import { Locator, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { AppShell, layoutScript, shellKeys, StatusBar, StatusItem } from "../src/AppShell.ts"
-import { run, ssr, withAgent } from "./kit-harness.ts"
+import { run, ssr } from "./kit-harness.ts"
+import { withAgent } from "./agent-harness.ts"
 
 // K-SHELL: the frame. Its landmarks and slots on the server, the sidebar's collapse and keyboard
 // resize, the panel's close request, and its agent contract.

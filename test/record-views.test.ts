@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest"
 import { Calendar, CalendarEvents, CalendarMessage, type CalendarProps, monthOf, shiftMonth, weeksOf } from "../src/Calendar.ts"
 import { Gallery, GalleryEvents, GalleryMessage, type GalleryProps } from "../src/Gallery.ts"
 import type { Item, Property } from "../src/Property.ts"
-import { agentPage, run, serverHtml, ssr } from "./kit-harness.ts"
+import { run, serverHtml, ssr } from "./kit-harness.ts"
+import { agentPage } from "./agent-harness.ts"
 
 // K-GALLERY and K-CALENDAR: records as cards, and records on a month of days.
 

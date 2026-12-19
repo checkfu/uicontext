@@ -4,7 +4,8 @@ import { Story, TestHost } from "effect/ui/testing"
 import { Effect, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import { MemoryResetScope, memoryMatches, MemoryViewer, MemoryViewerEvents, type MemoryViewerProps } from "../src/Memory.ts"
-import { agentPage, run } from "./kit-harness.ts"
+import { run } from "./kit-harness.ts"
+import { agentPage } from "./agent-harness.ts"
 
 const scoped = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) => Effect.runPromise(Effect.scoped(effect))
 

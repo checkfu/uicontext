@@ -4,7 +4,8 @@ import { Locator, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { type CommandItem, CommandMenu, fuzzyMatch, RECENT_GROUP, shownCommands } from "../src/CommandMenu.ts"
-import { run, ssr, withAgent } from "./kit-harness.ts"
+import { run, ssr } from "./kit-harness.ts"
+import { withAgent } from "./agent-harness.ts"
 
 // K-CMD: filtering and pages, the combobox keyboard, and commands for agents.
 

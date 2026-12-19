@@ -17,7 +17,8 @@ import {
 	ToolRulesMessage,
 	type ToolRulesProps,
 } from "../src/Rules.ts"
-import { run, ssr, textOf, withAgent } from "./kit-harness.ts"
+import { run, ssr, textOf } from "./kit-harness.ts"
+import { withAgent } from "./agent-harness.ts"
 
 const tools: ToolRulesProps = {
 	agentId: "tools",

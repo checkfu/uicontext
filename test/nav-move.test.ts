@@ -5,7 +5,8 @@ import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { LocaleProvider } from "../src/Locale.ts"
 import { Nav, NavBrowserMessage as NavMessage, NavEvents, type NavSection } from "../src/Nav.ts"
-import { run, ssr, withAgent } from "./kit-harness.ts"
+import { run, ssr } from "./kit-harness.ts"
+import { withAgent } from "./agent-harness.ts"
 
 // K-NAV moves: a thing placed twice (links), putting items in order among siblings by drag, Alt+arrows
 // and agents, and moving in and out of a parent.

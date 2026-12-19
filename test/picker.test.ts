@@ -3,7 +3,8 @@ import { Html } from "effect/ui/html"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { Picker, type PickerOption } from "../src/Picker.ts"
-import { run, withAgent } from "./kit-harness.ts"
+import { run } from "./kit-harness.ts"
+import { withAgent } from "./agent-harness.ts"
 
 // Picker registers its own contract, unless the component it sits in exposes the value itself.
 

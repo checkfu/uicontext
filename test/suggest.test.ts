@@ -4,7 +4,8 @@ import { Story, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { Suggest, SuggestEvents, SuggestMessage, type SuggestProps, SuggestStatus } from "../src/Suggest.ts"
-import { agentPage, run, serverHtml, ssr } from "./kit-harness.ts"
+import { run, serverHtml, ssr } from "./kit-harness.ts"
+import { agentPage } from "./agent-harness.ts"
 
 const pending: SuggestProps = {
 	id: "s1",

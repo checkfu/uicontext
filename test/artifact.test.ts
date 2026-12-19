@@ -14,7 +14,8 @@ import {
 	ArtifactViewerMessage,
 	type ArtifactViewerProps,
 } from "../src/Artifact.ts"
-import { agentPage, run, ssr } from "./kit-harness.ts"
+import { run, ssr } from "./kit-harness.ts"
+import { agentPage } from "./agent-harness.ts"
 
 const card: ArtifactCardProps = {
 	id: "f1",

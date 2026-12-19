@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest"
 import { Block, type Block as BlockT, fromMarkdown, revision } from "../src/Blocks.ts"
 import { agentRange, applyBlockType, Editor, EditorEvents, EditorMessage, type EditorProps, linkPages, menuItems, SeedBlockIds } from "../src/Editor.ts"
 import { BlocksView } from "../src/EditorBlocks.ts"
-import { agentPage, run, serverHtml, ssr } from "./kit-harness.ts"
+import { run, serverHtml, ssr } from "./kit-harness.ts"
+import { agentPage } from "./agent-harness.ts"
 
 const ids = () => {
 	let n = 0

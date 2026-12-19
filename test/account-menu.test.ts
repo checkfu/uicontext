@@ -4,7 +4,8 @@ import { Locator, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { AccountMenu, type AccountMenuProps } from "../src/AccountMenu.ts"
-import { run, ssr, withAgent } from "./kit-harness.ts"
+import { run, ssr } from "./kit-harness.ts"
+import { withAgent } from "./agent-harness.ts"
 
 // K-SHELL's account menu: a menu button over the kit's menu popup, keys as the APG menu button, the app's
 // items and workspaces as requests, and sign-out kept from agents.

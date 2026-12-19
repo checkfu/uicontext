@@ -11,7 +11,8 @@ import {
 	AgentEditorEvents,
 	type AgentEditorProps,
 } from "../src/AgentEditor.ts"
-import { agentPage, run } from "./kit-harness.ts"
+import { run } from "./kit-harness.ts"
+import { agentPage } from "./agent-harness.ts"
 
 const base: AgentEditorProps = {
 	id: "a1",

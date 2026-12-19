@@ -13,7 +13,8 @@ import {
 	auditTime,
 	filterAudit,
 } from "../src/Audit.ts"
-import { run, ssr, textOf, withAgent } from "./kit-harness.ts"
+import { run, ssr, textOf } from "./kit-harness.ts"
+import { withAgent } from "./agent-harness.ts"
 
 const entries: ReadonlyArray<AuditEntry> = [
 	{

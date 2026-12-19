@@ -5,7 +5,8 @@ import { Effect, Redacted, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { only } from "../src/Emit.ts"
 import { Members, type MembersProps } from "../src/Members.ts"
-import { run, ssr, withAgent } from "./kit-harness.ts"
+import { run, ssr } from "./kit-harness.ts"
+import { withAgent } from "./agent-harness.ts"
 
 // K-MEMBERS: people with roles, role changes and removal as requests (removal confirmed inline), an
 // invite form that asks for a link, the link shown once, and an agent contract that never reads it.

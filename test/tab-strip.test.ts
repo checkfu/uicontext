@@ -4,7 +4,8 @@ import { Locator, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { closeTab, moveTab, StripTab, TabStrip } from "../src/TabStrip.ts"
-import { run, ssr, withAgent } from "./kit-harness.ts"
+import { run, ssr } from "./kit-harness.ts"
+import { withAgent } from "./agent-harness.ts"
 
 // K-TAB-STRIP: document tabs. The list helpers, the requests a click, a middle click and the keys
 // make, a tab that can't close, and the agent contract.

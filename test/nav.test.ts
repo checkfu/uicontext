@@ -4,7 +4,8 @@ import { Locator, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { Nav, type NavSection } from "../src/Nav.ts"
-import { run, ssr, withAgent } from "./kit-harness.ts"
+import { run, ssr } from "./kit-harness.ts"
+import { withAgent } from "./agent-harness.ts"
 
 // K-NAV: a navigation tree per section, keyboard as the APG navigation treeview, actions in a menu,
 // moves as requests, and an agent contract whose destructive actions name their item.

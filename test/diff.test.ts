@@ -22,7 +22,8 @@ import {
 	InlineDiff,
 	visibleRows,
 } from "../src/Diff.ts"
-import { agentPage, run, serverHtml, ssr } from "./kit-harness.ts"
+import { run, serverHtml, ssr } from "./kit-harness.ts"
+import { agentPage } from "./agent-harness.ts"
 
 const before = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"].join("\n")
 const after = ["a", "B", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n"].join("\n")

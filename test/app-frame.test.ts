@@ -3,7 +3,8 @@ import { Html } from "effect/ui/html"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { AppFrame, PageBar } from "../src/AppFrame.ts"
-import { run, ssr, withAgent } from "./kit-harness.ts"
+import { run, ssr } from "./kit-harness.ts"
+import { withAgent } from "./agent-harness.ts"
 
 // AppFrame's sidebar options: a frame without a sidebar, for a page that draws its own navigation,
 // and a link group pinned to the sidebar's foot.

@@ -4,7 +4,8 @@ import { Story, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { Inbox, InboxEvents, InboxItem, InboxMessage, type InboxProps } from "../src/Inbox.ts"
-import { agentPage, run, ssr } from "./kit-harness.ts"
+import { run, ssr } from "./kit-harness.ts"
+import { agentPage } from "./agent-harness.ts"
 
 // K-INBOX as the list of what waits on the person across sessions: a row's answers (Allow, Deny)
 // are buttons on the row while it's open, and an agent's answer names the row.

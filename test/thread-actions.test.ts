@@ -12,7 +12,8 @@ import {
 	type ConversationViewProps,
 } from "../src/Conversation.ts"
 import type { Actor } from "../src/domain/Actor.ts"
-import { agentPage, run, ssr } from "./kit-harness.ts"
+import { run, ssr } from "./kit-harness.ts"
+import { agentPage } from "./agent-harness.ts"
 import { ThreadBodyHost } from "./thread-body.fixture.ts"
 
 // K-THREAD with per-message actions (ConversationView): buttons per message, a request per click, and an
