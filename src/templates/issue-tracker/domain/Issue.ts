@@ -169,8 +169,8 @@ export const NewIssue = /* @__PURE__ */ Schema.Struct({
 })
 export type NewIssue = typeof NewIssue.Type
 
-/** One field change on one issue. */
-export const IssueEdit = /* @__PURE__ */ Schema.Struct({ id: Schema.String, key: Schema.String, value: Value })
+/** One field change on one issue. `before` is what the person saw as they changed it: a field changed since then is refused. */
+export const IssueEdit = /* @__PURE__ */ Schema.Struct({ id: Schema.String, key: Schema.String, value: Value, before: Schema.optional(Value) })
 export type IssueEdit = typeof IssueEdit.Type
 
 /** A saved view to store: a new one (id null) or a change to an existing one. */

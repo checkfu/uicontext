@@ -98,7 +98,7 @@ describe("Markdown twins", () => {
 
 	it("lists a template's pieces and structure", () => {
 		const template = files.get("/blocks/issue-tracker.md") ?? ""
-		for (const heading of ["## Screens", "## Pieces", "## Structure", "## Where your backend plugs in"]) expect(template).toContain(heading)
+		for (const heading of ["## Screens", "## Pieces", "## Structure", "## Where your backend plugs in", "## Your own backend"]) expect(template).toContain(heading)
 	})
 
 	it("links only to pages and twins that exist", () => {

@@ -5,7 +5,7 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Avatar } from "./Glyph.ts"
 import { type Style, sx } from "./Sx.ts"
-import { scheme } from "./themes.stylex.ts"
+import { scheme } from "./scheme.ts"
 import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeSource, withNotes } from "./Locale.ts"
@@ -366,7 +366,6 @@ const styles = stylex.create({
 		color: color.panel,
 		fontSize: font.xxs,
 		fontWeight: weight.semibold,
-		// eslint-disable-next-line no-restricted-syntax -- the line is the badge's height, so the text sits centered
 		lineHeight: "16px",
 		textAlign: "center",
 		fontVariantNumeric: "tabular-nums",

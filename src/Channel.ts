@@ -317,7 +317,7 @@ const styles = stylex.create({
 		opacity: { default: 0, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, [stylex.when.ancestor(":focus-within")]: 1 },
 	},
 	main: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0 },
-	// eslint-disable-next-line no-restricted-syntax -- one line for the name and the time, so they share a baseline
+	// eslint-disable-next-line leading/role -- one line for the name and the time, so they share a baseline
 	head: { display: "flex", alignItems: "baseline", flexWrap: "wrap", columnGap: space.sm, minWidth: 0, lineHeight: "20px" },
 	name: { fontSize: font.base, fontWeight: weight.semibold, color: color.fg, letterSpacing: tracking.title },
 	nameButton: {
@@ -336,7 +336,6 @@ const styles = stylex.create({
 		alignSelf: "center",
 		paddingInline: 5,
 		height: 16,
-		// eslint-disable-next-line no-restricted-syntax -- the line is the badge's height, so the text sits centered
 		lineHeight: "16px",
 		borderRadius: `calc(${corner.tag} - 2px)`,
 		backgroundColor: color.selected,
@@ -1271,7 +1270,7 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 					? Thinking(h)
 					: m.body.trim() !== "" && Prose(h, m.body, customEmoji.length === 0
 						? { style: styles.prose }
-						: { style: styles.prose, views: { Text: (_h, node) => withCustomEmoji(h, node.value, customEmoji) }, plain: (text) => withCustomEmoji(h, text, customEmoji) }),
+						: { style: styles.prose, views: { Text: (_h, node) => withCustomEmoji(h, node.value, customEmoji) } }),
 			m.deleted !== true && m.forwarded !== undefined && h.blockquote.attrs({ "aria-label": t(h, "channel.forwardedFrom", { where: m.forwarded.where }), ...sx(styles.quote) }).children(
 				h.div.attrs(sx(styles.quoteHead)).children(
 					h.span.attrs(sx(styles.quoteName)).children(m.forwarded.actor.name),
@@ -1616,6 +1615,8 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 					// past the newest drawn: the app loads the page after it
 					ReachedEnd: () => (newer !== undefined && shown.at(-1)?.id === messages.at(-1)?.id ? newer.request : undefined),
 					RequestedLatest: () => newer?.latest,
+					// the app's `lastRead` says what was seen; the channel doesn't mark it itself
+					Following: () => undefined,
 				},
 				slots: { content: timeline },
 			})

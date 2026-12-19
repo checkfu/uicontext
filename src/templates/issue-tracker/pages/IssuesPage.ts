@@ -92,13 +92,13 @@ export const IssuesPageMessage = UiSchema.TaggedEnum({
 type IssuesPageMessage = typeof IssuesPageMessage.Type
 
 export class UpdateIssue extends Command.Service<UpdateIssue>()("issue-tracker/UpdateIssue", {
-	args: { request: Schema.String, id: Schema.String, key: Schema.String, value: Value },
+	args: { request: Schema.String, id: Schema.String, key: Schema.String, value: Value, before: Schema.optional(Value) },
 	success: IssuesPageMessage,
 	mode: "queue",
 	invalidates: () => [IssuesTag],
 }) {
-	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ request, id, key, value }) =>
-		issues.update({ id, key, value }).pipe(Effect.match({
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ request, id, key, value, before }) =>
+		issues.update({ id, key, value, ...(before === undefined ? {} : { before }) }).pipe(Effect.match({
 			onSuccess: () => IssuesPageMessage.SucceededUpdateIssue({ request }),
 			onFailure: (error) => IssuesPageMessage.FailedUpdateIssue({
 				request, reason: error._tag === "IssueRefused" ? error.reason : "This issue no longer exists.",
@@ -143,16 +143,13 @@ export class DeleteView extends Command.Service<DeleteView>()("issue-tracker/Del
 		Effect.as(issues.deleteView(id), IssuesPageMessage.SucceededDeleteView({ id }))))
 }
 
-/** Focuses the issues' current row or card each time `asked` changes, unless focus is already among them. */
+/** Focuses a board's current card, or a timeline's, each time `asked` changes, unless focus is already among them. */
 const FocusIssues = Mount.makeStream("IssuesPage/FocusIssues", { args: { asked: Schema.Number } }, (stage: HTMLElement, _args, changes) =>
 	Stream.drop(changes, 1).pipe(
 		Stream.tap(() => Effect.sync(() => {
 			if (stage.contains(document.activeElement)) return
-			// a list's current cell (its scroller takes Tab too, but keys go to the cells), else a card or a
-			// bar; a group's heading isn't an issue, so the first j lands on the first issue under it
-			const current = stage.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')
-			const heading = current?.closest('[role="row"]')?.getAttribute("data-key")?.startsWith("g:") === true
-			const target = (heading ? stage.querySelector<HTMLElement>('[role="row"][data-key^="r:"] [data-title-cell]') : current) ?? stage.querySelector<HTMLElement>('[tabindex="0"]')
+			// a timeline's item, else a card or a bar
+			const target = stage.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]') ?? stage.querySelector<HTMLElement>('[tabindex="0"]')
 			target?.focus()
 		})),
 		Stream.drain,
@@ -220,7 +217,7 @@ const IssuesPageModel = Schema.Struct({
 	/** the timeline's days and column width, when the person moved them */
 	range: Schema.NullOr(Schema.Struct({ from: Schema.String, to: Schema.String })),
 	scale: Schema.Literals(["day", "week", "month"]),
-	/** counts move keys pressed outside the issues, each of which brings focus to the current one */
+	/** counts move keys pressed outside a board or a timeline, each of which brings focus to its current one */
 	focusAsked: Schema.Number,
 	/** the change still gathering from one gesture, for the root's Undo, and its first request */
 	gathering: Change,
@@ -237,6 +234,10 @@ const draftOf = (model: IssuesPageModel, props: IssuesPageProps) => (model.confi
 
 /** The saved view the route names: the first one at the scope's own address. */
 const savedView = (views: ReadonlyArray<SavedView>, id: string | null) => (id === null ? views[0] : views.find((v) => v.id === id))
+
+/** The view on screen: the unsaved draft, when there is one, else the saved view the route names. */
+const shownView = (model: IssuesPageModel, props: IssuesPageProps, views: ReadonlyArray<SavedView>) =>
+	draftOf(model, props) ?? savedView(inScope(views, props.scope), props.view)?.view
 
 const IssuesAgent = Agent.contract({
 	component: "IssuesPage",
@@ -289,11 +290,14 @@ export const IssuesPageNoDeps = Html.component({
 	init: () => ({ config: null, query: "", outcomes: [], compact: false, range: null, scale: "week" as const, focusAsked: 0, gathering: [], gatheredFrom: "", hiddenColumns: {} }),
 	subscriptions: ($) => [
 		IssuesAgent($),
-		// j and k work from anywhere on the page, as in the list itself
-		pageKeys([
-			{ key: "j", message: IssuesPageMessage.PressedMoveKey() },
-			{ key: "k", message: IssuesPageMessage.PressedMoveKey() },
-		]),
+		// a board or a timeline has no page keys of its own: j and k bring focus into them. The list takes
+		// its own (`pageKeys`), landing on rows, past a group's heading
+		...(shownView($.model, $.props, AsyncResult.getOrElse($.queries.views, () => []))?.layout === "list"
+			? []
+			: [pageKeys([
+					{ key: "j", message: IssuesPageMessage.PressedMoveKey() },
+					{ key: "k", message: IssuesPageMessage.PressedMoveKey() },
+				])]),
 	],
 	update: {
 		RequestedView: ($, { view }) => $.evolve({ config: { view: $.props.view, value: view } }),
@@ -321,12 +325,12 @@ export const IssuesPageNoDeps = Html.component({
 		},
 		SearchedIssues: ($, { query }) => $.evolve({ query }),
 		Resized: ($, { compact }) => $.evolve({ compact }),
-		RequestedEdit: ($, { request, item, key, value }) => {
+		RequestedEdit: ($, { request, item, key, value, before }) => {
 			// each value is read before it lands, so Undo can put it back
 			const change = changeOf([{ item, key, value }], AsyncResult.getOrElse($.queries.issues, () => []))
 			const first = $.model.gathering.length === 0 && change.length > 0
 			const step = $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)], gathering: (g) => [...g, ...change], gatheredFrom: (g) => (first ? request : g) })
-				.run(UpdateIssue.make({ request, id: item, key, value }).pipe(Command.afterRefetch("3 seconds")))
+				.run(UpdateIssue.make({ request, id: item, key, value, before }).pipe(Command.afterRefetch("3 seconds")))
 			return first ? step.run(GatherChange.make({})) : step
 		},
 		GatheredChange: ($) => {
@@ -427,7 +431,7 @@ export const IssuesPageNoDeps = Html.component({
 		const issues = scopeIssues(all, scope, workspace.states)
 		const saved = savedView(views, h.props.view)
 		const fields = issueFieldsFor(workspace, all)
-		const view = draftOf(model, h.props) ?? saved?.view
+		const view = shownView(model, h.props, allViews)
 		const needle = query.trim().toLowerCase()
 		// each title links to its page, so a click, a middle click and "copy link" all work
 		const linked = issues.map((item) => ({ ...item, href: IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id: item.id } })) }))
@@ -491,8 +495,10 @@ export const IssuesPageNoDeps = Html.component({
 				// a narrow list gives its width to titles: no checkboxes (j/k and x still select) and no keys
 				// rows drag only in a hand-ordered view (Display > Ordering > Manual); a sorted one has no handles
 				: RecordList(h, { key, props: { label: "Issues", agentId: `issue-tracker-list:${key}`, records: compact ? records.map(({ prefix: _, ...item }) => item) : records, fields, selectable: !compact, reorderable: view.sort.length === 0, view: shown, shortcuts: issueShortcuts, outcomes, columns: listColumns, menu: rowMenu, fresh: h.props.fresh === null ? [] : [h.props.fresh], today: now.slice(0, 10),
-					create: "New issue", noun: { one: "issue", other: "issues" }, locale: localeOf(h, undefined) ?? "en-US",
-					empty: { title: needle === "" ? "No issues here" : `No issues match “${query.trim()}”`, hint: "Try another filter.", create: "New issue", art: "views" } },
+				// the page's main list: j, k, x and Escape reach it from anywhere on the page
+				pageKeys: true,
+				create: "New issue", noun: { one: "issue", other: "issues" }, locale: localeOf(h, undefined) ?? "en-US",
+				empty: { title: needle === "" ? "No issues here" : `No issues match “${query.trim()}”`, hint: "Try another filter.", create: "New issue", art: "views" } },
 				// every issue is loaded: no pages to ask for
 				onEmit: { ...common, RequestedMore: () => undefined } })
 		}

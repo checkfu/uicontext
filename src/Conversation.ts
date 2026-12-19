@@ -136,7 +136,6 @@ const styles = stylex.create({
 		minWidth: 0,
 		minHeight: 20,
 		fontSize: font.sm,
-		// eslint-disable-next-line no-restricted-syntax -- the row's line matches the avatar beside it
 		lineHeight: "20px",
 	},
 	// beside its 20px avatar, never pushed under it
@@ -522,7 +521,6 @@ const content = <M, R = never>(h: Html.H<M>, m: ConversationMessage, body?: View
 			: (body ?? (empty ? false : Prose(h, streaming ? settleStreaming(m.body) : keepLineBreaks(m), {
 				style: styles.prose,
 				views: { ...replyViews(m.id, { streaming, run }), ...(citations.length === 0 ? {} : { Text: (_h, node) => cited(node.value) }) },
-				...(citations.length === 0 ? {} : { plain: cited }),
 			}))),
 		artifacts.length > 0 && h.div.attrs(sx(styles.artifacts)).children(
 			...artifacts.map((a) => h.div.key(a.id).children(ArtifactLink(h, {

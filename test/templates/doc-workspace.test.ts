@@ -1003,7 +1003,8 @@ describe("a database's own screen", () => {
 
 describe("a screen whose code is on its way", () => {
 	it("holds its place with grey rows rather than an empty page", async () => {
-		const text = textOf(await ssr(DocWorkspaceApp, { route: DocWorkspaceRoute.Ask() }))
+		// before any lazy code arrives: on an idle machine the screen's module loads inside the default budget
+		const text = textOf(await ssr(DocWorkspaceApp, { route: DocWorkspaceRoute.Ask() }, { budget: 0 }))
 		expect(text).toContain("Loading Ask AI")
 	})
 })

@@ -60,6 +60,7 @@ describe("Keyboard tables", () => {
 		const noTable: Readonly<Record<string, string>> = {
 			"theme-spec": "its keys belong to the sample screens it renders, not to the theme spec",
 			computer: "a key on the screen goes to the remote machine; the piece only counts it as use",
+			"conversation-viewport": "it answers no key of its own: its keydown only keeps a typed letter from running a page key",
 		}
 		const own = (slug: string) => Object.values(catalog).flatMap((entries) => entries[slug]?.slice(2) ?? []).filter((path) => path.endsWith(".ts"))
 		const slugs = Object.values(catalog).flatMap((entries) => Object.keys(entries))
