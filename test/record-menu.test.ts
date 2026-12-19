@@ -75,8 +75,8 @@ describe("List right-click menu", () => {
 		s.send(RecordListMessage.PickedRowMenu({ item: "i3", event: MenuEvents.RequestedPickRadio({ group: "field:status", value: "done" }) }))
 		const [first, second] = s.model.pending
 		s.emitted(
-			RecordListEvents.RequestedEdit({ request: first!.request, item: "i1", key: "status", value: "done" }),
-			RecordListEvents.RequestedEdit({ request: second!.request, item: "i3", key: "status", value: "done" }),
+			RecordListEvents.RequestedEdit({ request: first!.request, item: "i1", key: "status", value: "done", before: "todo" }),
+			RecordListEvents.RequestedEdit({ request: second!.request, item: "i3", key: "status", value: "done", before: "doing" }),
 		)
 		expect(s.model.rowMenu.open).toBe(false)
 	})
@@ -92,7 +92,7 @@ describe("List right-click menu", () => {
 		const s = Story.start(RecordList, listProps())
 		s.send(RecordListMessage.ChangedRowMenu({ menu: { open: true, target: "row", submenu: "field:labels" } }))
 		s.send(RecordListMessage.PickedRowMenu({ item: "i3", event: MenuEvents.RequestedToggle({ value: "field:labels\u0001ui", checked: true }) }))
-		s.emitted(RecordListEvents.RequestedEdit({ request: s.model.pending[0]!.request, item: "i3", key: "labels", value: ["ui"] }))
+		s.emitted(RecordListEvents.RequestedEdit({ request: s.model.pending[0]!.request, item: "i3", key: "labels", value: ["ui"], before: [] }))
 		expect(s.model.rowMenu.open).toBe(true)
 	})
 })

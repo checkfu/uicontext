@@ -9,6 +9,7 @@ import { DataGridMessage } from "./Message.ts"
 export const HANDLED = new Set([
 	"ArrowDown",
 	"ArrowUp",
+	// reading-order arrows: the grid's update turns Left and Right with inlineKey before it moves the focus
 	"ArrowLeft",
 	"ArrowRight",
 	"PageDown",

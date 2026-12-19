@@ -9,7 +9,9 @@ const tracked = execFileSync("git", ["ls-files"], { encoding: "utf8" }).split("\
 
 describe("repository text", () => {
 	it("keeps README.md and AGENTS.md as the only markdown pages", () => {
-		expect(tracked.filter((file) => /\.(md|mdx|mdc)$/i.test(file))).toEqual(["AGENTS.md", "README.md"])
+		// the page an app installs beside the kit is a file the registry ships, not a page of this repository
+		const shipped = "registry/app-setup/README.md"
+		expect(tracked.filter((file) => file !== shipped && /\.(md|mdx|mdc)$/i.test(file))).toEqual(["AGENTS.md", "README.md"])
 	})
 
 	it("ships no agent instruction file other than the root AGENTS.md", () => {

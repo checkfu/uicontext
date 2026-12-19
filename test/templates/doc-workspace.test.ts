@@ -13,10 +13,13 @@ import { databaseCsv } from "../../src/templates/doc-workspace/domain/Export.ts"
 import { digestOn, hourLabel, ownLevel } from "../../src/templates/doc-workspace/domain/Notify.ts"
 import { databaseHref, DocWorkspaceRoute, formHref, notificationsHref, settingsHref, pageHref } from "../../src/templates/doc-workspace/routes.ts"
 import { Docs, DocsFixture } from "../../src/templates/doc-workspace/services/Docs.ts"
-import { SampleLatency } from "../../src/templates/shared/sample.ts"
+import { SampleLatency, sampleTimeAt } from "../../src/templates/shared/sample.ts"
 import { DatabasePage } from "../../src/templates/doc-workspace/pages/databases/DatabasePage.ts"
+import { DatabaseLoading } from "../../src/templates/doc-workspace/components/DatabaseLazy.ts"
+import { collectionsSeed } from "../../src/templates/doc-workspace/services/seed.ts"
+import type { Html } from "effect/ui/html"
 import { DocWorkspaceApp } from "../../src/templates/doc-workspace/App.ts"
-import { ssr, textOf } from "../kit-harness.ts"
+import { serverHtml, ssr, textOf } from "../kit-harness.ts"
 import { Story } from "effect/ui/testing"
 import { CanvasViewportEvents } from "../../src/canvas/Viewport.core.ts"
 import { create } from "../../src/canvas/Scene.ts"
@@ -995,9 +998,17 @@ describe("a chat's own address", () => {
 
 describe("a database's own screen", () => {
 	it("holds the view's place while its code loads, so Automations doesn't jump", async () => {
-		const text = textOf(await ssr(DatabasePage, { id: "tasks", now: "2026-11-30T09:00:00.000Z" }))
-		expect(text).toContain("Loading Launch tasks")
-		expect(text.indexOf("All tasks")).toBeLessThan(text.indexOf("Automations"))
+		// how long the view's import takes is the machine's to say, so the slot is drawn on its own: the
+		// block's frame, title and tabs, and rows as tall as the view will be
+		const now = "2026-11-30T09:00:00.000Z"
+		const loading = textOf(await serverHtml((h) => DatabaseLoading(h as Html.H<never>, { block: "tasks", found: collectionsSeed(sampleTimeAt(Date.parse(now))).tasks!, now, full: true })))
+		expect(loading).toContain("Launch tasks")
+		expect(loading).toContain("Loading Launch tasks")
+		// and on the page, the view's slot (loading or loaded) comes after the view's tabs and before Automations
+		const text = textOf(await ssr(DatabasePage, { id: "tasks", now }))
+		expect(text).toContain("All tasks")
+		expect(text).toContain("Automations")
+		expect(text.indexOf("Launch tasks")).toBeLessThan(text.indexOf("Automations"))
 	})
 })
 
