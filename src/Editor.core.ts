@@ -149,7 +149,7 @@ export const EditorProps = /* @__PURE__ */ Schema.Struct({
 	placeholder: Schema.optional(Schema.String),
 	/** when the whole document is empty */
 	emptyPlaceholder: Schema.optional(Schema.String),
-	/** the block types the menu offers (default: every type but embed) */
+	/** the block types the menu offers and a typed Markdown prefix or Mod+Alt+digit makes (default: every type but embed) */
 	blockTypes: Schema.optional(Schema.Array(BlockType)),
 	/** the app's own `/` commands, sent as `RequestedPickCommand` */
 	commands: Schema.optional(Schema.Array(SlashCommand)),
@@ -702,7 +702,8 @@ export const fieldTrigger = (block: Block, text: string, caret: number, refs: Re
 /**
  * Typing in a block's field: its new content, and a line that now starts with a Markdown prefix
  * (`- `, `1. `, `# `, `[] `, `> `, ```` ``` ````, `---`) turns into that kind of block. `caret` is
- * set when the block changed shape, so the field reads it again.
+ * set when the block changed shape, so the field reads it again. A prefix makes only a block type
+ * the editor holds (`allowed`; every type when left out).
  */
 export const typeInField = (
 	blocks: ReadonlyArray<Block>,
@@ -711,11 +712,12 @@ export const typeInField = (
 	caret: number,
 	refs: ReadonlyArray<MentionRef>,
 	makeId: MakeId = newBlockId,
+	allowed?: ReadonlySet<BlockType>,
 ): { readonly blocks: ReadonlyArray<Block>; readonly caret: Point | null } => {
 	const block = blocks.find((b) => b.id === id)
 	if (block === undefined || !isTextBlock(block)) return { blocks, caret: null }
 	const typed = withText(blocks, block, text, refs)
-	const shortcut = blockShortcut(typed, { block: id, offset: fieldOffset(block, text, caret, refs) }, makeId)
+	const shortcut = blockShortcut(typed, { block: id, offset: fieldOffset(block, text, caret, refs) }, makeId, allowed)
 	return shortcut === null ? { blocks: typed, caret: null } : shortcut
 }
 

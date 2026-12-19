@@ -119,8 +119,11 @@ export {
 // contenteditable run by a Mount (EditorMount.ts); blocks are plain data (Blocks.ts) and controlled:
 // the app keeps them and the editor reports every change as `RequestedChange`. Type `/` for the block menu,
 // `@` for mentions (the app answers `RequestedQueryMention` with `mentionOptions`), Markdown at the start of
-// a line (`# `, `- `, `1. `, `[] `, `> `, ```` ``` ````, `---`) or around words (`**bold**`), and
-// select text for the toolbar: marks, link, turn into, and the app's own actions such as "Ask AI".
+// a line (`# `, `- `, `1. `, `[] `, `> `, ```` ``` ````, `---`; a prefix makes only a block type the
+// editor holds, so `> ` is a quote where it holds no toggles) or around words (`**bold**`, `[text](url)`),
+// and select text for the toolbar: marks, link, turn into, and the app's own actions such as "Ask AI".
+// The toolbar opens below the selection, covering no line above it, and a triple-click picks one line's
+// own words.
 //
 //   Editor(h, { key: "body", props: { id: "page-1", label: "Page", blocks: model.blocks },
 //     onEmit: { RequestedChange: ({ blocks }) => Msg.EditedBody({ blocks }), ... } })
@@ -136,6 +139,10 @@ export {
 // (Up and Down move, Shift extends, Enter goes back to the text), Shift+click adds blocks, Mod+Shift
 // (or Alt+Shift) with Up and Down moves them, Tab nests them, Mod+/ opens the menu, Mod+D
 // duplicates, Backspace deletes. Escape then Tab reaches "+" and the handle.
+//
+// Undo and redo hold whole pages of the person's own edits. The page's own save coming back, the same
+// words however it writes them, is no step to undo; a document that arrives with other words (someone
+// else's saved change, a page put back) empties both, so an undo never writes earlier words over it.
 //
 // A `database` block is a view of the app's records: the app draws it in the `databases` slot, as
 // an element with `data-database-for` set to the block's id (InlineDatabase does), and the editor
@@ -1604,6 +1611,7 @@ export const Editor = /* @__PURE__ */ Html.component({
 								remove: t(h, "editor.remove"),
 							},
 							uploads: uploadsOf(h, p.uploads),
+							...(p.blockTypes === undefined ? {} : { blockTypes: p.blockTypes }),
 							...(p.pageTitle === undefined ? {} : { pageTitle: p.pageTitle }),
 						}).pipe(Mount.map(reportToMessage)),
 					),

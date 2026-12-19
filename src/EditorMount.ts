@@ -1,5 +1,4 @@
 import { Mount } from "effect/ui"
-import { Positioning } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { tint } from "./tints.stylex.ts"
@@ -9,7 +8,6 @@ import {
 	backspaceAtStart,
 	cardBefore,
 	Block,
-	BlockColor,
 	blockShortcut,
 	blocksIn,
 	contentLength,
@@ -18,15 +16,13 @@ import {
 	duplicateBlocks,
 	deleteRange,
 	type Edit,
+	endingInWords,
 	ensureLine,
 	fromHtml,
 	fromText,
 	hiddenBlocks,
 	folds,
 	idsIn,
-	imageSrc,
-	mediaSrc,
-	frameSrc,
 	indentBlocks,
 	insertImage,
 	insertEmbed,
@@ -36,13 +32,11 @@ import {
 	toInlineMath,
 	insertText,
 	isCollapsed,
-	isMath,
 	isTextBlock,
 	lineAfter,
 	lineAtEnd,
 	type Mark,
 	marksAt,
-	markTags,
 	MENTION_CHAR,
 	mentionRef,
 	dropDepths,
@@ -59,8 +53,7 @@ import {
 	pressEnter,
 	Range,
 	replaceRange,
-	run,
-	safeHref,
+	sameWords,
 	setLink,
 	setTypes,
 	pasteCells,
@@ -78,41 +71,24 @@ import {
 	withChildren,
 	chosenBlocks,
 	topmostOf,
-	type BlockType,
-	type Heading,
+	BlockType,
 	headingsOf,
 	columnRuns,
 	settleColumns,
-	type Inline,
 } from "./Blocks.ts"
 import { inlineKey } from "./Direction.ts"
 import { EditorChangeToken, EditorSync, Trigger } from "./Editor.core.ts"
-import {
-	blockStyle,
-	blockStyles,
-	codeLanguages,
-	blockTag,
-	classOf,
-	FRAME_ALLOW,
-	FRAME_SANDBOX,
-	isPerson,
-	isTime,
-	layTex,
-	type TexKit,
-	markerStyle,
-	markStyle,
-	mentionStyle,
-	PAGE_GLYPH,
-	textColorStyle,
-	headingAnchor,
-	textDirection,
-	textStyle,
-	tocLevels,
-} from "./EditorBlocks.ts"
+import { blockStyles, classOf } from "./EditorBlocks.ts"
 import { EARLY_INPUT, type EarlyInput } from "./EditorEarly.ts"
 import { replayEarly } from "./EditorEarly.core.ts"
-import { parseTex } from "./Tex.ts"
-import { iconPaths } from "./icons/paths.ts"
+import { documentChange, historyOnArrival, type Snapshot } from "./editor/History.ts"
+import { goesToPage, isMac, RESTING_KEYS, stopsAtTable, typeByDigit } from "./editor/Keys.ts"
+import { clipLeft, clipRight, firstLineMiddle, openPart, position, toolbarSide } from "./editor/Floating.ts"
+import { blockElementOf, caretBeside, cellOf, domPointIn, offsetInContainer, onEdgeLine, precedes, unitsOf } from "./editor/Selection.ts"
+import { adopt, blockChildren, readAll, readInline } from "./editor/Read.ts"
+import { drawBlock, drawnKey, readsIn, typePlaceholder } from "./editor/Draw.ts"
+import { paintUpload, storedPictures, swapPictures } from "./editor/Files.ts"
+import { el, isElement } from "./editor/Dom.ts"
 
 // Editor's Mount: one native contenteditable, run with the platform. The browser types, selects,
 // spell-checks, composes (IME) and deletes inside a block; this Mount reads the block back after each
@@ -122,9 +98,19 @@ import { iconPaths } from "./icons/paths.ts"
 // read into blocks through an allow-list (`fromHtml`); no HTML from content is ever inserted.
 //
 // It also places the editor's floating parts (slash menu, selection toolbar, an aside such as an AI
-// prompt) through the CSSOM, and keeps a held range highlighted while focus is elsewhere.
+// prompt) through the CSSOM, and keeps a held range highlighted while focus is elsewhere. The toolbar
+// goes below the selection unless the editor's own margin above its first line holds it, and hides as a
+// press lands in the text, so it covers no word a person is about to read or press.
+//
+// The rules that need none of its state are in `editor/`: which keys it keeps (`Keys.ts`), how a document
+// handed to it treats undo and redo (`History.ts`), where its floating parts go (`Floating.ts`), a caret's
+// place in a block's text (`Selection.ts`), how blocks are drawn and read back (`Draw.ts`, `Read.ts`), and
+// the files a person adds (`Files.ts`). What reads its live state stays here.
 
 export { EditorChangeToken, EditorSync, Trigger }
+export { historyOnArrival, type Arrival } from "./editor/History.ts"
+export { CELL_KEYS, goesToPage, RESTING_KEYS, stopsAtTable } from "./editor/Keys.ts"
+export { TOOLBAR_GAP, toolbarSide, type Span } from "./editor/Floating.ts"
 
 /** Two JSON values alike, walked in place: no strings built, so nothing for the collector to sweep. A missing key equals undefined. */
 const sameJson = (a: unknown, b: unknown): boolean => {
@@ -155,6 +141,8 @@ export const EditorArgs = /* @__PURE__ */ Schema.Struct({
 	trigger: Schema.NullOr(Trigger),
 	slash: Schema.Boolean,
 	mentions: Schema.Boolean,
+	/** the block types this editor holds, where it holds fewer than all: a typed shortcut makes no other */
+	blockTypes: Schema.optional(Schema.Array(BlockType)),
 	/** a selection to put back, once per nonce (after a menu or toolbar edit); `slash` opens the block menu at it */
 	select: Schema.NullOr(Schema.Struct({ range: Range, nonce: Schema.Number, slash: Schema.optional(Schema.Boolean), cell: Schema.optional(Schema.Struct({ row: Schema.Number, column: Schema.Number })) })),
 	/** a range kept highlighted while focus is elsewhere */
@@ -246,8 +234,12 @@ export type ImageFile = typeof ImageFile.Type
 
 /** Copied blocks, so a paste inside an editor keeps marks and structure. */
 export const BLOCKS_MIME = "application/x-editor-blocks+json"
-/** The space between the gutter's handle and the block it's beside, in pixels. */
-const GUTTER_GAP = 8
+/**
+ * The space between the gutter's handle and the block it's beside, in pixels. The handle's own box
+ * already pads its grip, so this keeps the hover off the letters while a page's usual 56px margin
+ * still holds the whole gutter.
+ */
+const GUTTER_GAP = 4
 /** How much room the block menu needs left of the gutter to open there, in pixels. */
 const BLOCK_MENU_ROOM = 240
 
@@ -295,7 +287,6 @@ const styles = stylex.create({
 		color: color.panel,
 		fontSize: font.xs,
 		fontWeight: weight.semibold,
-		// eslint-disable-next-line no-restricted-syntax -- the line is the badge's height, so the text sits centered
 		lineHeight: "18px",
 		textAlign: "center",
 	},
@@ -318,671 +309,6 @@ const BUBBLE_GAP = 20
 /** ...and keep this much room from the edge that ends the margin. */
 const BUBBLE_ROOM = 12
 
-type Snapshot = { readonly blocks: ReadonlyArray<Block>; readonly selection: Range | null }
-
-type Stored = { readonly image?: Block["image"]; readonly embed?: Block["embed"] }
-
-/** Pictures and files the app has stored since `before`: each preview's address, with what replaces it. */
-const storedPictures = (before: ReadonlyArray<Block>, after: ReadonlyArray<Block>) => {
-	const stored = new Map<string, Stored>()
-	let now: Map<string, Block> | undefined
-	for (const b of before) {
-		if (b.image?.uploading !== true && b.embed?.uploading !== true) continue
-		now ??= new Map(after.map((a) => [a.id, a]))
-		const { image, embed } = now.get(b.id) ?? {}
-		if (b.image?.uploading === true && image !== undefined && image.uploading !== true && image.src !== b.image.src) stored.set(b.image.src, { image })
-		const preview = b.embed?.href
-		if (b.embed?.uploading === true && preview !== undefined && embed !== undefined && embed.uploading !== true && embed.href !== preview) stored.set(preview, { embed })
-	}
-	return stored
-}
-
-/** Puts stored pictures and files in place of their previews. */
-const swapPictures = (blocks: ReadonlyArray<Block>, stored: ReadonlyMap<string, Stored>) =>
-	blocks.map((b) => {
-		const image = b.image === undefined ? undefined : stored.get(b.image.src)?.image
-		if (image !== undefined) return { ...b, image }
-		const embed = b.embed?.uploading !== true || b.embed.href === undefined ? undefined : stored.get(b.embed.href)?.embed
-		return embed === undefined ? b : { ...b, embed }
-	})
-
-const typePlaceholder: Partial<Record<BlockType, string>> = {
-	heading1: "Heading 1",
-	heading2: "Heading 2",
-	heading3: "Heading 3",
-	bulleted: "List",
-	numbered: "List",
-	todo: "To-do",
-	toggle: "Toggle",
-	quote: "Quote",
-	callout: "Callout",
-}
-
-/** Mod+Alt+digit turns the block into a type (the keys document editors share). */
-const typeByDigit: ReadonlyMap<string, BlockType> = new Map([
-	["Digit0", "paragraph"],
-	["Digit1", "heading1"],
-	["Digit2", "heading2"],
-	["Digit3", "heading3"],
-	["Digit4", "todo"],
-	["Digit5", "bulleted"],
-	["Digit6", "numbered"],
-	["Digit7", "toggle"],
-	["Digit8", "code"],
-])
-
-// ---------------------------------------------------------------------------
-// Drawing blocks
-// ---------------------------------------------------------------------------
-
-const domKit: TexKit<Node> = {
-	node: (tag, styles, children, grid) => {
-		const node = document.createElement(tag)
-		node.className = classOf(...styles)
-		if (grid !== undefined) node.style.gridTemplateColumns = grid
-		node.append(...children)
-		return node
-	},
-	text: (value) => document.createTextNode(value),
-}
-
-const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string) => {
-	const node = document.createElement(tag)
-	if (className !== undefined && className !== "") node.className = className
-	return node
-}
-
-const fillInline = (container: HTMLElement, content: ReadonlyArray<Inline>) => {
-	for (const inline of content) {
-		if (inline.mention !== undefined && isMath(inline.mention)) {
-			const m = inline.mention
-			const tex = parseTex(m.label)
-			const chip = el("span", classOf(blockStyles.mathInline, ...(tex === undefined ? [blockStyles.mathSource] : [])))
-			chip.contentEditable = "false"
-			chip.dataset.mention = m.kind
-			chip.dataset.id = m.id
-			chip.dataset.label = m.label
-			chip.setAttribute("role", "math")
-			chip.setAttribute("aria-label", m.label)
-			if (tex === undefined) chip.textContent = m.label
-			else chip.append(layTex(domKit, tex))
-			container.append(chip)
-			continue
-		}
-		if (inline.mention !== undefined) {
-			const m = inline.mention
-			const href = m.href === undefined ? undefined : safeHref(m.href)
-			const look = classOf(...mentionStyle(m))
-			const chip = href === undefined ? el("span", look) : el("a", look)
-			if (href !== undefined) chip.setAttribute("href", href)
-			chip.contentEditable = "false"
-			chip.dataset.mention = m.kind
-			chip.dataset.id = m.id
-			chip.dataset.label = m.label
-			if (m.icon !== undefined) chip.dataset.icon = m.icon
-			if (isPerson(m) || isTime(m)) {
-				const at = el("span", classOf(blockStyles.mentionAt))
-				at.textContent = "@"
-				chip.append(at, m.label)
-				if (m.kind === "reminder") {
-					const clock = el("span", classOf(blockStyles.mentionAfter))
-					clock.setAttribute("aria-hidden", "true")
-					clock.textContent = "⏰"
-					chip.append(clock)
-				}
-			} else {
-				if (m.icon !== undefined) {
-					const icon = el("span", classOf(blockStyles.mentionIcon))
-					icon.setAttribute("aria-hidden", "true")
-					icon.textContent = m.icon
-					chip.append(icon)
-				} else chip.append(pageGlyph())
-				const name = el("span", classOf(blockStyles.mentionObject))
-				name.textContent = m.label
-				chip.append(name)
-			}
-			container.append(chip)
-			continue
-		}
-		const marks = inline.marks ?? []
-		let node: Node = document.createTextNode(inline.text)
-		if (marks.length > 0) {
-			const tag = marks.includes("code") ? "code" : marks.includes("bold") ? "strong" : marks.includes("italic") ? "em" : "span"
-			const run = el(tag, classOf(...marks.map((mark) => markStyle[mark])))
-			run.dataset.marks = marks.join(" ")
-			run.append(node)
-			node = run
-		}
-		if (inline.color !== undefined || inline.highlight !== undefined) {
-			const tone = el("span", classOf(...textColorStyle(inline)))
-			if (inline.color !== undefined) tone.dataset.color = inline.color
-			if (inline.highlight !== undefined) tone.dataset.highlight = inline.highlight
-			tone.append(node)
-			node = tone
-		}
-		const href = inline.href === undefined ? undefined : safeHref(inline.href)
-		if (href !== undefined) {
-			const link = el("a", classOf(blockStyles.link))
-			link.setAttribute("href", href)
-			link.setAttribute("rel", "noopener noreferrer")
-			link.append(node)
-			node = link
-		}
-		container.append(node)
-	}
-	// an empty line, or one ending in a line break, needs a placeholder break to show its last line
-	const last = content.at(-1)
-	if (last === undefined || (last.mention === undefined && last.text.endsWith("\n"))) {
-		const br = el("br")
-		br.dataset.trailing = ""
-		container.append(br)
-	}
-}
-
-const SVG = "http://www.w3.org/2000/svg"
-/** The pencil on the small button that edits a button block's steps. */
-const pencilGlyph = () => {
-	const svg = document.createElementNS(SVG, "svg")
-	svg.setAttribute("viewBox", "0 0 24 24")
-	svg.setAttribute("width", "14")
-	svg.setAttribute("height", "14")
-	svg.setAttribute("aria-hidden", "true")
-	svg.setAttribute("fill", "none")
-	svg.setAttribute("stroke", "currentColor")
-	svg.setAttribute("stroke-width", "2")
-	svg.setAttribute("stroke-linecap", "round")
-	svg.setAttribute("stroke-linejoin", "round")
-	const path = document.createElementNS(SVG, "path")
-	path.setAttribute("d", iconPaths.pencil)
-	svg.append(path)
-	return svg
-}
-const pageGlyph = () => {
-	const svg = document.createElementNS(SVG, "svg")
-	svg.setAttribute("viewBox", "0 0 16 16")
-	svg.setAttribute("aria-hidden", "true")
-	svg.setAttribute("fill", "none")
-	svg.setAttribute("stroke", "currentColor")
-	svg.setAttribute("stroke-width", "1.3")
-	svg.setAttribute("stroke-linejoin", "round")
-	svg.setAttribute("class", classOf(blockStyles.mentionGlyph))
-	const path = document.createElementNS(SVG, "path")
-	path.setAttribute("d", PAGE_GLYPH)
-	svg.append(path)
-	return svg
-}
-
-const textContainer = (block: Block) => {
-	const container = el(block.type === "code" ? "code" : "span", classOf(...textStyle(block)))
-	container.dataset.text = ""
-	if (block.type === "code") container.spellcheck = false
-	fillInline(container, block.content)
-	return container
-}
-
-/** Sets the block's own reading direction from its text, or lets it follow the page. */
-const readsIn = (node: HTMLElement, block: Block) => {
-	const dir = block.type === "code" ? "ltr" : isTextBlock(block) ? textDirection(plainText(block.content)) : undefined
-	if (dir === undefined) node.removeAttribute("dir")
-	else node.dir = dir
-}
-
-const marker = (block: Block) => {
-	const span = el("span", classOf(...markerStyle(block)))
-	span.contentEditable = "false"
-	return span
-}
-
-/** Where dragged blocks land: before a block (`null`: the end), in a column or out of columns, and the line to draw. */
-interface Drop {
-	readonly before: string | null
-	readonly column: number | null
-	/** how deep the first block lands */
-	readonly depth: number
-	readonly line: { readonly y: number; readonly left: number; readonly width: number; readonly height?: number } | null
-	/** a drop on a block's left or right edge, which puts the blocks in a column beside it */
-	readonly beside?: { readonly target: string; readonly side: "left" | "right" } | undefined
-}
-
-const englishWords: EditorArgs["words"] = {
-	contents: "Table of contents",
-	contentsEmpty: "Add headings to the page and they're listed here.",
-	database: "Database",
-	button: "Button",
-	editButton: "Edit button",
-	addRow: "Add a row",
-	addColumn: "Add a column",
-	uploading: "Uploading",
-	cancel: "Cancel",
-	retry: "Retry",
-	remove: "Remove",
-}
-
-/**
- * Under a file's card while it uploads: a bar, how far it got, and Cancel; once it stops, why, with
- * Retry and Remove. `paintUpload` fills it in from the app's `uploads`.
- */
-const uploadRow = (words: EditorArgs["words"]) => {
-	const row = el("div", classOf(blockStyles.uploadRow))
-	row.dataset.upload = ""
-	const track = el("span", classOf(blockStyles.uploadTrack))
-	const fill = el("span", classOf(blockStyles.uploadFill))
-	fill.dataset.fill = ""
-	track.append(fill)
-	const status = el("span", classOf(blockStyles.uploadStatus))
-	status.dataset.status = ""
-	status.setAttribute("role", "status")
-	status.textContent = words.uploading
-	const button = (action: string, label: string) => {
-		const b = el("button", classOf(blockStyles.uploadButton))
-		b.type = "button"
-		b.dataset.action = action
-		b.textContent = label
-		return b
-	}
-	const retry = button("retry-upload", words.retry)
-	retry.hidden = true
-	row.append(track, status, retry, button("cancel-upload", words.cancel))
-	return row
-}
-
-/** Shows a file's progress, or why it stopped, in its `uploadRow`. */
-const paintUpload = (row: HTMLElement, upload: EditorArgs["uploads"][number] | undefined, words: EditorArgs["words"]) => {
-	const failed = upload?.failed === true
-	row.toggleAttribute("data-failed", failed)
-	const fill = row.querySelector<HTMLElement>("[data-fill]")
-	if (fill !== null) fill.style.transform = `scaleX(${failed ? 0 : Math.min(1, Math.max(0, upload?.fraction ?? 0))})`
-	const status = row.querySelector<HTMLElement>("[data-status]")
-	const text = upload?.status ?? words.uploading
-	if (status !== null && status.textContent !== text) status.textContent = text
-	const retry = row.querySelector<HTMLButtonElement>('[data-action="retry-upload"]')
-	if (retry !== null) retry.hidden = !failed
-	const cancel = row.querySelector<HTMLButtonElement>('[data-action="cancel-upload"]')
-	if (cancel !== null) cancel.textContent = failed ? words.remove : words.cancel
-}
-
-const drawBlock = (
-	block: Block,
-	first: boolean,
-	number: number | undefined,
-	hidden: boolean,
-	headings: ReadonlyArray<Heading> = [],
-	words: EditorArgs["words"] = englishWords,
-): HTMLElement => {
-	const node = el(isTextBlock(block) ? (blockTag(block) as keyof HTMLElementTagNameMap) : "div", classOf(...blockStyle(block, first, hidden)))
-	node.dataset.block = block.id
-	node.dataset.type = block.type
-	readsIn(node, block)
-	if (number !== undefined) node.dataset.number = String(number)
-	switch (block.type) {
-		case "divider": {
-			node.contentEditable = "false"
-			node.append(el("hr", classOf(blockStyles.rule)))
-			return node
-		}
-		case "toc": {
-			// each heading is a link that moves the caret to it; the list is drawn again when a heading changes
-			node.contentEditable = "false"
-			const nav = el("nav", classOf(blockStyles.toc))
-			nav.setAttribute("aria-label", words.contents)
-			if (headings.length === 0) {
-				const empty = el("span", classOf(blockStyles.tocEmpty))
-				empty.textContent = words.contentsEmpty
-				nav.append(empty)
-			}
-			for (const heading of headings) {
-				const link = el("a", classOf(blockStyles.tocLink, tocLevels[heading.level]))
-				link.setAttribute("href", `#${headingAnchor(heading.id)}`)
-				link.dataset.action = "toc"
-				link.dataset.target = heading.id
-				link.textContent = heading.text
-				nav.append(link)
-			}
-			node.append(nav)
-			return node
-		}
-		case "button": {
-			// a real button with its label, and a small one beside it that opens its steps
-			node.contentEditable = "false"
-			const face = el("button", classOf(blockStyles.buttonFace))
-			face.type = "button"
-			face.dataset.action = "press-button"
-			face.textContent = plainText(block.content) || words.button
-			const edit = el("button", classOf(blockStyles.buttonEdit))
-			edit.type = "button"
-			edit.dataset.action = "edit-button"
-			edit.setAttribute("aria-label", words.editButton)
-			edit.title = words.editButton
-			edit.append(pencilGlyph())
-			node.append(face, edit)
-			return node
-		}
-		case "table": {
-			// each cell is a small editable line of its own; + below and beside add a row and a column
-			node.contentEditable = "false"
-			const frame = el("div", classOf(blockStyles.tableFrame))
-			frame.dataset.table = ""
-			const scroll = el("div", classOf(blockStyles.tableScroll))
-			const table = el("table", classOf(blockStyles.table))
-			const body = el("tbody")
-			tableRows(block).forEach((cells, row) => {
-				const tr = el("tr")
-				cells.forEach((content, column) => {
-					const head = row === 0 && block.table?.header === true
-					const td = el(head ? "th" : "td", classOf(blockStyles.cell, head && blockStyles.headCell))
-					if (head) td.setAttribute("scope", "col")
-					const text = el("div", classOf(blockStyles.cellText))
-					text.contentEditable = "true"
-					text.dataset.cell = ""
-					text.dataset.row = String(row)
-					text.dataset.column = String(column)
-					fillInline(text, content)
-					td.append(text)
-					tr.append(td)
-				})
-				body.append(tr)
-			})
-			table.append(body)
-			scroll.append(table)
-			const add = (action: "add-row" | "add-column", label: string) => {
-				const button = el("button", classOf(blockStyles.tableAdd, action === "add-row" ? blockStyles.tableAddRow : blockStyles.tableAddColumn))
-				button.type = "button"
-				button.tabIndex = -1
-				button.dataset.action = action
-				button.setAttribute("aria-label", label)
-				button.title = label
-				button.textContent = "+"
-				return button
-			}
-			frame.append(scroll, add("add-column", words.addColumn), add("add-row", words.addRow))
-			node.append(frame)
-			return node
-		}
-		case "database": {
-			// the app's view is placed over this space; its height follows the view's
-			node.contentEditable = "false"
-			node.dataset.database = block.id
-			node.setAttribute("aria-label", block.embed?.title ?? words.database)
-			return node
-		}
-		case "embed": {
-			node.contentEditable = "false"
-			const e = block.embed
-			if (e === undefined) return node
-			if (e.media === "math") {
-				// an equation: typeset from the TeX in `detail`; what the subset can't read shows as written
-				const source = e.detail ?? ""
-				const tex = parseTex(source)
-				node.setAttribute("role", "math")
-				node.setAttribute("aria-label", source)
-				const box = el(tex === undefined ? "code" : "div", classOf(blockStyles.math, ...(tex === undefined ? [blockStyles.mathSource] : [])))
-				if (tex === undefined) box.textContent = source
-				else {
-					box.setAttribute("aria-hidden", "true")
-					box.append(layTex(domKit, tex, true))
-				}
-				node.append(box)
-				return node
-			}
-			// a video, a recording, a PDF or a web page plays or opens in the page, above its card; a file still uploading only shows its card
-			const media = e.media === undefined || e.href === undefined || e.uploading === true ? undefined : e.media === "frame" ? frameSrc(e.href) : mediaSrc(e.href)
-			if (e.media !== undefined && media !== undefined) {
-				if (e.media === "frame") {
-					const page = el("iframe", classOf(blockStyles.media, blockStyles.mediaFrame))
-					page.src = media
-					page.title = e.title
-					page.loading = "lazy"
-					page.setAttribute("sandbox", FRAME_SANDBOX)
-					page.setAttribute("allow", FRAME_ALLOW)
-					page.referrerPolicy = "strict-origin-when-cross-origin"
-					page.allowFullscreen = true
-					node.append(page)
-				} else if (e.media === "pdf") {
-					// the app serves the file as a PDF (and nothing else at that address), so the browser's viewer opens it
-					const doc = el("iframe", classOf(blockStyles.media, blockStyles.mediaPdf))
-					doc.src = media
-					doc.title = e.title
-					doc.loading = "lazy"
-					node.append(doc)
-				} else {
-					const player = el(e.media, classOf(blockStyles.media))
-					player.src = media
-					player.controls = true
-					player.preload = "metadata"
-					player.setAttribute("aria-label", e.title)
-					node.append(player)
-				}
-			}
-			const href = e.href === undefined || e.uploading === true ? undefined : safeHref(e.href)
-			const card = el(href === undefined ? "span" : "a", classOf(blockStyles.embed))
-			if (href !== undefined) card.setAttribute("href", href)
-			card.dataset.embed = ""
-			const kind = el("span", classOf(blockStyles.embedKind))
-			kind.textContent = e.kind
-			const title = el("span", classOf(blockStyles.embedTitle))
-			title.textContent = e.title
-			card.append(kind, title)
-			if (e.detail !== undefined) {
-				const detail = el("span", classOf(blockStyles.embedDetail))
-				detail.textContent = e.detail
-				card.append(detail)
-			}
-			node.append(card)
-			if (e.uploading === true) node.append(uploadRow(words))
-			return node
-		}
-		case "todo": {
-			// a label, so a press anywhere on the marker checks the box
-			const box = el("label", classOf(...markerStyle(block), blockStyles.checkMarker))
-			box.contentEditable = "false"
-			const input = el("input", classOf(blockStyles.check))
-			input.type = "checkbox"
-			input.checked = block.checked === true
-			input.dataset.action = "check"
-			input.setAttribute("aria-label", block.checked === true ? "Done" : "Not done")
-			box.append(input)
-			node.append(box)
-			break
-		}
-		case "heading1":
-		case "heading2":
-		case "heading3":
-		case "toggle": {
-			// a heading that folds gets a toggle's button; other headings have no marker
-			if (!folds(block)) break
-			const box = marker(block)
-			const button = el("button", classOf(blockStyles.toggleButton, block.collapsed !== true && blockStyles.toggleOpen))
-			button.type = "button"
-			button.dataset.action = "toggle"
-			button.setAttribute("aria-expanded", block.collapsed === true ? "false" : "true")
-			button.setAttribute("aria-label", block.collapsed === true ? "Show what's inside" : "Hide what's inside")
-			button.textContent = "▶"
-			box.append(button)
-			node.append(box)
-			break
-		}
-		case "image": {
-			const frame = el("span", classOf(blockStyles.pictureFrame))
-			frame.contentEditable = "false"
-			const src = block.image === undefined ? undefined : imageSrc(block.image.src)
-			if (block.image === undefined || src === undefined) {
-				// no picture yet: choose a file, or paste or drop one here
-				const pick = el("span", classOf(blockStyles.picturePick))
-				const button = el("label", classOf(blockStyles.pickButton))
-				const input = el("input", classOf(blockStyles.pickInput))
-				input.type = "file"
-				input.accept = "image/*"
-				input.dataset.action = "image-file"
-				button.append(input, "Choose an image")
-				const hint = el("span")
-				hint.textContent = "or paste or drop one"
-				pick.append(button, hint)
-				frame.append(pick)
-			} else {
-				const img = el("img", classOf(blockStyles.picture, block.image.uploading === true && blockStyles.uploading))
-				img.src = src
-				img.alt = block.image.alt ?? plainText(block.content)
-				img.draggable = false
-				if (block.image.width !== undefined && block.image.height !== undefined) {
-					img.width = block.image.width
-					img.height = block.image.height
-				}
-				frame.append(img)
-				if (block.image.uploading === true) {
-					const label = el("span", classOf(blockStyles.uploadingLabel))
-					label.setAttribute("role", "status")
-					label.textContent = "Uploading…"
-					frame.append(label)
-				}
-			}
-			node.append(frame)
-			break
-		}
-		case "callout": {
-			const icon = el("span", classOf(blockStyles.calloutIcon))
-			icon.contentEditable = "false"
-			icon.setAttribute("aria-hidden", "true")
-			icon.textContent = "💡"
-			node.append(icon)
-			break
-		}
-		case "code": {
-			// the language, chosen from a list in the block's corner
-			const label = el("span", classOf(blockStyles.codeLabel))
-			label.contentEditable = "false"
-			const select = el("select", classOf(blockStyles.codeLanguage))
-			select.dataset.action = "language"
-			select.setAttribute("aria-label", "Code language")
-			const known = codeLanguages.some(([value]) => value === block.language)
-			const options: ReadonlyArray<readonly [string, string]> =
-				block.language === undefined || known ? codeLanguages : [...codeLanguages, [block.language, block.language]]
-			for (const [value, name] of options) {
-				const option = el("option")
-				option.value = value
-				option.textContent = name
-				option.selected = value === (block.language ?? "")
-				select.append(option)
-			}
-			label.append(select)
-			node.append(label)
-			break
-		}
-		default:
-			break
-	}
-	node.append(textContainer(block))
-	return node
-}
-
-// ---------------------------------------------------------------------------
-// Reading blocks back, and offsets
-// ---------------------------------------------------------------------------
-
-const isElement = (node: Node): node is HTMLElement => node.nodeType === 1
-const isText = (node: Node): node is Text => node.nodeType === 3
-/** The table cell a node is in, if any. */
-const cellOf = (node: Node | null): HTMLElement | null =>
-	node === null ? null : ((isElement(node) ? node : node.parentElement)?.closest<HTMLElement>("[data-cell]") ?? null)
-
-/** Reads a text container's inline content: text, marks, links and mentions. */
-const readInline = (container: HTMLElement): ReadonlyArray<Inline> => {
-	const out: Array<Inline & { br?: true }> = []
-	const walk = (node: Node, marks: ReadonlyArray<Mark>, href: string | undefined, tone: Pick<Inline, "color" | "highlight">) => {
-		for (const child of Array.from(node.childNodes)) {
-			if (isText(child)) {
-				const text = child.data.replaceAll("\u200B", "")
-				if (text !== "") out.push({ ...run(text, marks, href), ...tone })
-			} else if (isElement(child)) {
-				if (child.dataset.mention !== undefined) {
-					const label = child.dataset.label ?? child.textContent ?? ""
-					const link = child.getAttribute("href")
-					out.push({
-						text: label,
-						mention: mentionRef(child.dataset.mention, child.dataset.id ?? "", label, link, child.dataset.icon),
-					})
-				} else if (child.tagName === "BR") {
-					out.push({ text: "\n", br: true })
-				} else if (child.contentEditable !== "false") {
-					const own = child.dataset.marks
-					const added: ReadonlyArray<Mark> =
-						own !== undefined ? (own.split(" ").filter(Boolean) as ReadonlyArray<Mark>) : [markTags.get(child.tagName)].filter((m) => m !== undefined)
-					const link = child.tagName === "A" ? (safeHref(child.getAttribute("href") ?? "") ?? href) : href
-					const color = child.dataset.color
-					const highlight = child.dataset.highlight
-					walk(child, [...marks, ...added], link, {
-						...tone,
-						...(color !== undefined && Schema.is(BlockColor)(color) ? { color } : {}),
-						...(highlight !== undefined && Schema.is(BlockColor)(highlight) ? { highlight } : {}),
-					})
-				}
-			}
-		}
-	}
-	walk(container, [], undefined, {})
-	// the last break only holds the line open
-	if (out.at(-1)?.br === true) out.pop()
-	return out.map(({ br: _, ...inline }) => inline)
-}
-
-type Unit = { readonly node: Node; readonly length: number }
-
-/** The pieces of a container that offsets count: text, mentions (1) and line breaks (1). */
-const unitsOf = (container: HTMLElement): ReadonlyArray<Unit> => {
-	const out: Array<Unit> = []
-	const walk = (node: Node) => {
-		for (const child of Array.from(node.childNodes)) {
-			if (isText(child)) out.push({ node: child, length: child.data.length })
-			else if (isElement(child)) {
-				if (child.dataset.mention !== undefined) out.push({ node: child, length: 1 })
-				else if (child.tagName === "BR") out.push({ node: child, length: child.dataset.trailing === undefined ? 1 : 0 })
-				else if (child.contentEditable !== "false") walk(child)
-			}
-		}
-	}
-	walk(container)
-	// a trailing break the browser left counts for nothing
-	const last = out.at(-1)
-	if (last !== undefined && isElement(last.node) && last.node.tagName === "BR") out[out.length - 1] = { node: last.node, length: 0 }
-	return out
-}
-
-const precedes = (a: Node, b: Node) => !b.contains(a) && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
-
-const offsetBefore = (units: ReadonlyArray<Unit>, target: Node) =>
-	units.reduce((sum, unit) => (unit.node !== target && precedes(unit.node, target) ? sum + unit.length : sum), 0)
-
-const offsetInContainer = (container: HTMLElement, node: Node, offset: number) => {
-	const units = unitsOf(container)
-	if (isText(node)) return offsetBefore(units, node) + Math.min(offset, node.data.length)
-	if (node === container && offset >= node.childNodes.length) return units.reduce((s, u) => s + u.length, 0)
-	const child = node.childNodes[offset]
-	if (child !== undefined) return offsetBefore(units, child)
-	const inside = units.filter((u) => node.contains(u.node)).reduce((s, u) => s + u.length, 0)
-	return offsetBefore(units, node) + inside
-}
-
-const domPointIn = (container: HTMLElement, offset: number): readonly [Node, number] => {
-	let at = 0
-	for (const unit of unitsOf(container)) {
-		if (isText(unit.node)) {
-			if (offset <= at + unit.length) return [unit.node, offset - at]
-		} else if (offset === at) {
-			const parent = unit.node.parentNode!
-			return [parent, Array.prototype.indexOf.call(parent.childNodes, unit.node)]
-		}
-		at += unit.length
-	}
-	const last = container.lastChild
-	if (last !== null && isElement(last) && last.tagName === "BR") return [container, container.childNodes.length - 1]
-	return [container, container.childNodes.length]
-}
-
-// ---------------------------------------------------------------------------
-// The session
-// ---------------------------------------------------------------------------
-
-const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/u.test(navigator.platform)
-
 const unsent = new WeakMap<Element, () => ReadonlyArray<Block> | null>()
 
 /**
@@ -1001,6 +327,17 @@ const MORE_BLOCKS = 1000
  * view in place as blocks are drawn, and that mustn't draw them all at once.
  */
 const DRAWS_REST = /* @__PURE__ */ new Set(["keydown", "beforeinput", "mousedown", "pointerdown", "click", "focus", "selectstart", "copy", "cut", "paste", "dragover", "drop", "wheel", "touchmove"])
+
+/** Where dragged blocks land: before a block (`null`: the end), in a column or out of columns, and the line to draw. */
+interface Drop {
+	readonly before: string | null
+	readonly column: number | null
+	/** how deep the first block lands */
+	readonly depth: number
+	readonly line: { readonly y: number; readonly left: number; readonly width: number; readonly height?: number } | null
+	/** a drop on a block's left or right edge, which puts the blocks in a column beside it */
+	readonly beside?: { readonly target: string; readonly side: "left" | "right" } | undefined
+}
 
 const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorReport) => void) => {
 	let args = first
@@ -1138,15 +475,6 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		cleanup.push(() => target.removeEventListener(type, listener, options))
 	}
 
-	/** What a block's element was drawn from: a block is drawn again only when this changes. */
-	const drawnKey = (
-		block: Block,
-		index: number,
-		numbers: ReadonlyMap<string, number>,
-		hidden: ReadonlySet<string>,
-		headings: ReadonlyArray<Heading>,
-	) => JSON.stringify([block, numbers.get(block.id) ?? 0, hidden.has(block.id), index === 0, block.type === "toc" ? headings : 0])
-
 	/** file blocks the app is still storing */
 	let uploadingBlocks: ReadonlyArray<string> = []
 	const draw = () => {
@@ -1278,52 +606,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		return g !== null && (g.contains(document.activeElement) || g.querySelector("[data-popup-open]") !== null)
 	}
 
-	/**
-	 * The middle of a block's first line, measured from the page itself: the first character's box
-	 * wherever the block has text, so type, font, line height and padding all agree; an empty line's
-	 * text box and its line height otherwise; the top of anything else (a divider, a picture).
-	 */
-	const firstLineMiddle = (block: HTMLElement, box: DOMRect) => {
-		// a code block's first line is its language label
-		const label = block.querySelector<HTMLElement>('[data-action="language"]')
-		if (label !== null) {
-			const r = label.getBoundingClientRect()
-			if (r.height > 0) return r.top + r.height / 2
-		}
-		const text = block.querySelector<HTMLElement>("[data-text]")
-		if (text === null) return box.top + Math.min(box.height, 28) / 2
-		const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT, { acceptNode: (n) => ((n.nodeValue ?? "").trim() === "" ? NodeFilter.FILTER_SKIP : NodeFilter.FILTER_ACCEPT) })
-		const first = walker.nextNode()
-		if (first !== null) {
-			const range = document.createRange()
-			const at = (first.nodeValue ?? "").search(/\S/u)
-			range.setStart(first, at)
-			range.setEnd(first, at + 1)
-			const rect = [...range.getClientRects()].find((r) => r.height > 0)
-			if (rect !== undefined) return rect.top + rect.height / 2
-		}
-		const style = getComputedStyle(text)
-		const size = parseFloat(style.fontSize)
-		const resolved = parseFloat(style.lineHeight)
-		const line = Number.isFinite(resolved) ? resolved : size * 1.2
-		return text.getBoundingClientRect().top + parseFloat(style.paddingTop || "0") + parseFloat(style.borderTopWidth || "0") + line / 2
-	}
-
-	/** Puts the gutter beside the hovered block's first line. */
-	/** The left edge `el` can show at: the page's, or that of the nearest box around it that clips. */
-	const clipLeft = (el: HTMLElement) => {
-		for (let at = el.parentElement; at !== null && at !== document.body; at = at.parentElement) {
-			if (getComputedStyle(at).overflowX !== "visible") return Math.max(0, at.getBoundingClientRect().left)
-		}
-		return 0
-	}
-	const clipRight = (el: HTMLElement) => {
-		for (let at = el.parentElement; at !== null && at !== document.body; at = at.parentElement) {
-			if (getComputedStyle(at).overflowX !== "visible") return Math.min(window.innerWidth, at.getBoundingClientRect().right)
-		}
-		return window.innerWidth
-	}
 	let roomBeside = true
+	/** Puts the gutter beside the hovered block's first line. */
 	const placeGutter = () => {
 		const g = gutter()
 		if (g === null) return
@@ -1416,23 +700,6 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		root.focus({ preventScroll: true })
 		const offset = isTextBlock(block) ? contentLength(block.content) : 0
 		write({ anchor: { block: id, offset }, focus: { block: id, offset } })
-	}
-
-	/**
-	 * Where a caret kept across a replacement goes: where it was, unless its line became a block that
-	 * holds no text (an upload that turned the line into a file card), when it goes to the start of the
-	 * next line that does, or the end of the one before.
-	 */
-	const caretBeside = (keep: Range): Range => {
-		const block = byId.get(keep.anchor.block)
-		if (!isCollapsed(keep) || block === undefined || isTextBlock(block)) return keep
-		const at = doc.findIndex((b) => b.id === block.id)
-		const after = doc.slice(at + 1).find(isTextBlock)
-		if (after !== undefined) return { anchor: { block: after.id, offset: 0 }, focus: { block: after.id, offset: 0 } }
-		const before = doc.slice(0, at).findLast(isTextBlock)
-		if (before === undefined) return keep
-		const offset = contentLength(before.content)
-		return { anchor: { block: before.id, offset }, focus: { block: before.id, offset } }
 	}
 
 	/** Moves blocks to a new document, keeping the caret or the chosen blocks. */
@@ -1575,32 +842,6 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 
 	const containerOf = (id: string) => nodes.get(id)?.el.querySelector<HTMLElement>("[data-text]") ?? null
 
-	/** The root, or a column: the elements whose children are blocks. */
-	const holdsBlocks = (node: Node | null) => node === root || (node !== null && isElement(node) && node.dataset.column !== undefined && node.parentElement?.parentNode === root)
-
-	const blockElementOf = (node: Node): HTMLElement | null => {
-		let at: Node | null = node
-		while (at !== null && at !== root && !holdsBlocks(at.parentNode)) at = at.parentNode
-		return at !== null && at !== root && isElement(at) && at.dataset.block !== undefined ? at : null
-	}
-
-	/** The block elements in document order, the ones inside columns included, and anything else there. */
-	const blockChildren = (): ReadonlyArray<ChildNode> => {
-		// plain loops: this runs on every key, over every block of a long page
-		const out: Array<ChildNode> = []
-		const rowElements = new Set<Node>(rows.values())
-		for (let child = root.firstChild; child !== null; child = child.nextSibling) {
-			if (!rowElements.has(child)) {
-				out.push(child)
-				continue
-			}
-			for (let column = child.firstChild; column !== null; column = column.nextSibling) {
-				for (let node = column.firstChild; node !== null; node = node.nextSibling) out.push(node)
-			}
-		}
-		return out
-	}
-
 	const toPoint = (node: Node | null, offset: number) => {
 		if (node === null || !root.contains(node)) return null
 		if (node === root || (isElement(node) && (node.dataset.columns !== undefined || node.dataset.column !== undefined) && node.dataset.block === undefined)) {
@@ -1615,7 +856,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			const block = byId.get(id)
 			return { block: id, offset: end && block !== undefined ? contentLength(block.content) : 0 }
 		}
-		const blockEl = blockElementOf(node)
+		const blockEl = blockElementOf(root, node)
 		const id = blockEl?.dataset.block
 		const block = id === undefined ? undefined : byId.get(id)
 		if (blockEl === null || id === undefined || block === undefined) return null
@@ -1920,51 +1161,36 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		return box
 	}
 
-	// a part above or below the text it's for, kept 8px inside the window; `stretch` spans the editor
-	const position = (node: HTMLElement, rect: DOMRect, side: "above" | "below", stretch: boolean) => {
-		const box = root.getBoundingClientRect()
-		const anchor = stretch ? { x: box.left, y: rect.top, width: box.width, height: rect.height } : { x: rect.left, y: rect.top, width: rect.width, height: rect.height }
-		const viewport = { x: 0, y: 0, width: innerWidth, height: innerHeight }
-		const at = Positioning.place({
-			anchor,
-			popup: { width: stretch ? box.width : node.offsetWidth, height: node.offsetHeight },
-			arrow: null,
-			boundary: viewport,
-			anchorClip: viewport,
-			rtl: false,
-			options: Positioning.resolveOptions(
-				{ align: "start", sideOffset: side === "above" ? 8 : 6, collisionPadding: 8, collisionAvoidance: { side: "flip", align: "shift", fallbackAxisSide: "none" } },
-				{ side: side === "above" ? "top" : "bottom" },
-			),
-		})
-		node.style.setProperty("position", "fixed")
-		node.style.setProperty("inset", "auto")
-		node.style.setProperty("margin", "0")
-		node.style.setProperty("top", `${Math.round(at.y)}px`)
-		node.style.setProperty("left", `${Math.round(at.x)}px`)
-		if (stretch) node.style.setProperty("width", `${Math.round(box.width)}px`)
-	}
-
-	const openPart = (id: string) => {
-		const node = document.getElementById(id)
-		return node !== null && node.matches(":popover-open") ? node : null
-	}
-
 	const place = () => {
 		const menu = openPart(args.menuId)
 		if (menu !== null) {
 			const rect = caretRect(selection)
-			if (rect !== null) position(menu, rect, "below", false)
+			if (rect !== null) position(root, menu, rect, "below", false)
 		}
 		const toolbar = openPart(args.toolbarId)
 		if (toolbar !== null && selection !== null) {
-			// a caret in a link gets the link's card below it; a selection gets the toolbar above it
+			// a caret in a link gets the link's card below it; a selection gets the toolbar on the side
+			// `toolbarSide` says: below, unless the editor's own margin holds it above.
+			// A press in the text hid it (see "pointerdown"): it shows again where it is placed, for a
+			// selection or a link's card; a caret that is in no link is about to close it
+			if (!isCollapsed(selection) || linkAt(doc, selection.focus) !== undefined) toolbar.style.removeProperty("visibility")
 			if (isCollapsed(selection)) {
 				const rect = caretRect(selection)
-				if (rect !== null) position(toolbar, rect, "below", false)
+				if (rect !== null) position(root, toolbar, rect, "below", false)
 			} else {
-				const rect = domRange(selection)?.getBoundingClientRect()
-				if (rect !== undefined) position(toolbar, rect, "above", false)
+				const range = domRange(selection)
+				if (range !== null) {
+					const rect = range.getBoundingClientRect()
+					const first = visibleBlocks()[0]
+					const side = toolbarSide({
+						lines: Array.from(range.getClientRects()).filter((r) => r.height > 0),
+						textTop: (first === undefined ? root : (containerOf(first.block.id) ?? first.el)).getBoundingClientRect().top,
+						editorTop: root.getBoundingClientRect().top,
+						height: toolbar.offsetHeight,
+						screenBottom: innerHeight,
+					})
+					position(root, toolbar, rect, side, false)
+				}
 			}
 		}
 		const aside = openPart(args.asideId)
@@ -1973,7 +1199,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			const r = domRange(anchor)
 			const rects = r?.getClientRects()
 			const last = (rects === undefined ? undefined : Array.from(rects).at(-1)) ?? r?.getBoundingClientRect()
-			if (last !== undefined) position(aside, last, "below", true)
+			if (last !== undefined) position(root, aside, last, "below", true)
 		}
 	}
 
@@ -2014,76 +1240,9 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 
 	// ---- reading what the browser typed ----
 
-	/** Moves anything the browser typed beside a block's text into it. */
-	const adopt = (blockEl: HTMLElement) => {
-		const container = blockEl.querySelector<HTMLElement>("[data-text]")
-		if (container === null) return
-		let after = false
-		for (const child of Array.from(blockEl.childNodes)) {
-			if (child === container) {
-				after = true
-				continue
-			}
-			if (isElement(child) && child.contentEditable === "false") continue
-			if (after) container.append(child)
-			else container.insertBefore(child, container.firstChild)
-		}
-	}
-
-	const readAll = (): ReadonlyArray<Block> => {
-		const out: Array<Block> = []
-		const used = new Set<string>()
-		let loose: Array<Inline> = []
-		let looseColumn: number | undefined
-		const flushLoose = () => {
-			if (loose.length > 0) {
-				out.push({ id: newBlockId(), type: "paragraph", content: loose, ...(looseColumn === undefined ? {} : { column: looseColumn }) })
-			}
-			loose = []
-		}
-		// a row of columns holds its blocks one column after another
-		const children = Array.from(root.childNodes).flatMap((child): ReadonlyArray<readonly [ChildNode, number | undefined]> =>
-			isElement(child) && child.dataset.columns !== undefined
-				? Array.from(child.childNodes).flatMap((column) => {
-						const at = isElement(column) ? Number(column.dataset.column) : Number.NaN
-						return Array.from(column.childNodes, (node) => [node, Number.isNaN(at) ? undefined : at] as const)
-					})
-				: [[child, undefined] as const],
-		)
-		for (const [child, column] of children) {
-			if (column !== looseColumn) flushLoose()
-			looseColumn = column
-			if (isText(child)) {
-				if (child.data !== "") loose.push({ text: child.data })
-				continue
-			}
-			if (!isElement(child)) continue
-			const id = child.dataset.block
-			const known = id === undefined ? undefined : byId.get(id)
-			if (known === undefined) {
-				const span = el("span")
-				span.append(...Array.from(child.childNodes).map((n) => n.cloneNode(true)))
-				loose.push(...readInline(span))
-				continue
-			}
-			flushLoose()
-			const fresh = used.has(known.id) ? newBlockId() : known.id
-			used.add(fresh)
-			if (!isTextBlock(known)) {
-				out.push({ ...known, id: fresh })
-				continue
-			}
-			adopt(child)
-			const container = child.querySelector<HTMLElement>("[data-text]")
-			out.push({ ...known, id: fresh, content: container === null ? [] : readInline(container) })
-		}
-		flushLoose()
-		return out
-	}
-
 	const sync = (inputType: string, data: string | null) => {
 		const before = doc
-		const placed = blockChildren()
+		const placed = blockChildren(root, rows)
 		const drawn = new Set<Node>()
 		for (const entry of nodes.values()) drawn.add(entry.el)
 		const structural =
@@ -2091,15 +1250,15 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			placed.some((child) => !drawn.has(child)) ||
 			Array.from(root.childNodes).some((child) => isElement(child) && child.dataset.columns !== undefined && !Array.from(rows.values()).includes(child))
 		if (structural) {
-			doc = ensureLine(readAll())
+			doc = ensureLine(readAll(root, byId))
 		} else {
 			const sel = document.getSelection()
 			const touched = new Set<string>()
 			for (const node of [sel?.anchorNode, sel?.focusNode]) {
-				const blockEl = node === null || node === undefined ? null : blockElementOf(node)
+				const blockEl = node === null || node === undefined ? null : blockElementOf(root, node)
 				if (blockEl?.dataset.block !== undefined) touched.add(blockEl.dataset.block)
 			}
-			if (touched.size === 0) doc = ensureLine(readAll())
+			if (touched.size === 0) doc = ensureLine(readAll(root, byId))
 			else {
 				doc = doc.map((block) => {
 					if (!touched.has(block.id) || !isTextBlock(block)) return block
@@ -2149,8 +1308,9 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		// Markdown shortcuts
 		const caret = selection !== null && isCollapsed(selection) ? selection.anchor : null
 		if (inputType === "insertText" && data !== null && caret !== null) {
-			const blockEdit = data === " " || data === "`" || data === "-" ? blockShortcut(doc, caret) : null
-			const inlineEdit = blockEdit === null && "*_~`$".includes(data) ? inlineShortcut(doc, caret) : null
+			const blockEdit =
+				data === " " || data === "`" || data === "-" ? blockShortcut(doc, caret, undefined, args.blockTypes === undefined ? undefined : new Set(args.blockTypes)) : null
+			const inlineEdit = blockEdit === null && "*_~`$)".includes(data) ? inlineShortcut(doc, caret) : null
 			const shortcut = blockEdit ?? inlineEdit
 			if (shortcut !== null) {
 				// undo goes back to the text as typed
@@ -2174,6 +1334,9 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	// ---- commands on the model ----
 
 	const markRange = (mark: Mark) => {
+		// the selection as it is now: Mod+B pressed straight after selecting comes before the frame that
+		// reads the new selection, and would mark the old one (as Mod+K already knows)
+		syncSelection()
 		const sel = selection ?? read()
 		if (sel === null) return
 		if (isCollapsed(sel)) {
@@ -2210,7 +1373,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	/** The cell the caret was last in, where it goes back to. */
 	let lastCell: { readonly block: string; readonly row: number; readonly column: number } | null = null
 	const placeOf = (cell: HTMLElement) => {
-		const id = blockElementOf(cell)?.dataset.block
+		const id = blockElementOf(root, cell)?.dataset.block
 		return id === undefined ? null : { block: id, row: Number(cell.dataset.row), column: Number(cell.dataset.column) }
 	}
 	const cellEl = (block: string, row: number, column: number) =>
@@ -2275,15 +1438,6 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const offset = up && isTextBlock(next) ? contentLength(next.content) : 0
 		write({ anchor: { block: next.id, offset }, focus: { block: next.id, offset } })
 		reveal()
-	}
-	/** Whether the caret is on the cell's first (or last) line. */
-	const onEdgeLine = (cell: HTMLElement, up: boolean) => {
-		const sel = document.getSelection()
-		if (sel === null || sel.rangeCount === 0) return true
-		const caret = sel.getRangeAt(0).getClientRects()[0]
-		if (caret === undefined || caret.height === 0) return true
-		const box = cell.getBoundingClientRect()
-		return up ? caret.top - box.top < caret.height * 0.75 : box.bottom - caret.bottom < caret.height * 0.75
 	}
 	const cellKey = (event: KeyboardEvent, cell: HTMLElement, block: Block) => {
 		const at = placeOf(cell)
@@ -2413,7 +1567,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	}
 	const tableEvent = (event: Event) => {
 		const target = event.target as Node | null
-		const blockEl = target === null ? null : blockElementOf(target)
+		const blockEl = target === null ? null : blockElementOf(root, target)
 		const id = blockEl?.dataset.block
 		const block = id === undefined ? undefined : byId.get(id)
 		if (id === undefined || block?.type !== "table") return
@@ -2481,15 +1635,17 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 				return
 		}
 	}
+	/** Whether an event is a table's: one the listener below gives the table, and the text's handlers leave alone. */
+	const inTable = (event: Event) => (event.target as Element | null)?.closest?.("[data-table]") != null
 	for (const type of ["beforeinput", "input", "keydown", "keyup", "paste", "copy", "cut", "drop", "dragstart", "compositionstart", "compositionend", "mousedown", "click", "focusin", "focusout"]) {
 		on(
 			root,
 			type,
 			(event) => {
-				const target = event.target as Element | null
-				if (target?.closest?.("[data-table]") == null) return
-				// the page's own handlers leave a table to this one
-				if (type !== "focusin" && type !== "focusout") event.stopPropagation()
+				if (!inTable(event)) return
+				// the page's own handlers leave a table to this one, except for a key that is the page's
+				const key = event instanceof KeyboardEvent ? event : null
+				if (stopsAtTable(type, key, key !== null && (isMac() ? key.metaKey : key.ctrlKey))) event.stopPropagation()
 				tableEvent(event)
 			},
 			{ capture: true },
@@ -2661,6 +1817,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const was = resting.filter((id) => byId.has(id))
 		// Tab leaves; undo and redo work; a modifier alone waits for its key
 		if (key === "Tab" || key === "Shift" || key === "Alt" || key === "Meta" || key === "Control" || (mod && (key === "z" || key === "Z" || key === "y"))) return false
+		// handled by leaving it alone: the page's and the browser's keys work here too
+		if (goesToPage(event, mod, RESTING_KEYS)) return true
 		event.preventDefault()
 		if (was.length === 0) {
 			resting = []
@@ -2918,6 +2076,8 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		pressedAt = null
 	})
 	on<KeyboardEvent>(root, "keydown", (event) => {
+		// a table's keys are its own, taken in the capture phase
+		if (inTable(event)) return
 		pressedAt = event.timeStamp
 		if (event.isComposing || composing) return
 		// a button inside the page (a button block's) takes its own Enter and Space
@@ -3042,7 +2202,9 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			if (sel !== null) rearrange(duplicateBlocks(doc, idsIn(doc, sel)).blocks, "duplicate")
 			return
 		}
-		const digit = event.altKey ? typeByDigit.get(event.code) : undefined
+		// a block this editor can't hold is no key's to make
+		const keyed = event.altKey ? typeByDigit.get(event.code) : undefined
+		const digit = keyed !== undefined && (args.blockTypes === undefined || args.blockTypes.includes(keyed)) ? keyed : undefined
 		if (digit !== undefined) {
 			event.preventDefault()
 			return turnInto(digit)
@@ -3113,7 +2275,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		if (blockSel.length > 0 && event.shiftKey) {
 			// Shift+click adds the blocks up to the one clicked; with Mod (Alt off a Mac), it adds or drops just that one
 			const target = event.target as Node | null
-			const blockEl = target === null ? null : blockElementOf(target)
+			const blockEl = target === null ? null : blockElementOf(root, target)
 			const id = blockEl?.dataset.block
 			if (id !== undefined && (isMac() ? event.metaKey : event.altKey)) {
 				event.preventDefault()
@@ -3133,17 +2295,44 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	on<Event>(root, "change", (event) => {
 		const input = event.target as HTMLInputElement | null
 		if (input?.dataset.action === "image-file") {
-			const id = blockElementOf(input)?.dataset.block
+			const id = blockElementOf(root, input)?.dataset.block
 			if (id !== undefined) addFiles(Array.from(input.files ?? []), id, true)
 			input.value = ""
 			return
 		}
 		const select = event.target as HTMLSelectElement | null
 		if (select?.dataset.action !== "language") return
-		const id = blockElementOf(select)?.dataset.block
+		const id = blockElementOf(root, select)?.dataset.block
 		if (id === undefined || !byId.has(id)) return
 		const language = select.value === "" ? undefined : select.value
 		apply({ blocks: updateBlock(doc, id, { language }), caret: { block: id, offset: 0 } }, "format", false)
+	})
+
+	// A press in the text, outside the selection toolbar, hides the toolbar before the press lands: a
+	// double-click's second press reaches the word under where it was. It shows again once placed.
+	on<PointerEvent>(
+		root,
+		"pointerdown",
+		() => {
+			const toolbar = openPart(args.toolbarId)
+			if (toolbar !== null) toolbar.style.setProperty("visibility", "hidden")
+		},
+		{ capture: true },
+	)
+
+	// a line picked with a triple-click ends in its own words: what is typed over it, and a Backspace,
+	// leave the next line alone. A double-click past a line's end picks no more than that end: a caret
+	on<MouseEvent>(root, "mouseup", (event) => {
+		if (event.detail < 2 || inTable(event)) return
+		const picked = read()
+		if (picked === null) return
+		const line = endingInWords(doc, picked)
+		if (line === picked) return
+		// said here: what is written is the selection already, so reading it again finds nothing new to say
+		write(line)
+		pendingMarks = null
+		report({ _tag: "Selected", selection: line })
+		follow()
 	})
 
 	on<MouseEvent>(root, "click", (event) => {
@@ -3162,13 +2351,13 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		if (action?.dataset.action === "language") return
 		if ((action?.dataset.action === "press-button" || action?.dataset.action === "edit-button") && root.contains(action)) {
 			event.preventDefault()
-			const id = blockElementOf(action)?.dataset.block
+			const id = blockElementOf(root, action)?.dataset.block
 			if (id !== undefined) report({ _tag: action.dataset.action === "press-button" ? "PressedButton" : "OpenedButton", block: id })
 			return
 		}
 		if ((action?.dataset.action === "cancel-upload" || action?.dataset.action === "retry-upload") && root.contains(action)) {
 			event.preventDefault()
-			const id = blockElementOf(action)?.dataset.block
+			const id = blockElementOf(root, action)?.dataset.block
 			if (id === undefined || !byId.has(id)) return
 			if (action.dataset.action === "retry-upload") return report({ _tag: "RetriedUpload", block: id })
 			// the file goes from the page; the caret goes where it was
@@ -3189,7 +2378,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			return
 		}
 		if (action !== null && root.contains(action)) {
-			const id = blockElementOf(action)?.dataset.block
+			const id = blockElementOf(root, action)?.dataset.block
 			const block = id === undefined ? undefined : byId.get(id)
 			if (block === undefined) return
 			if (action.dataset.action === "toggle") event.preventDefault()
@@ -3282,7 +2471,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const files = Array.from(event.dataTransfer?.files ?? [])
 		if (files.length > 0) {
 			const over = event.target as Node | null
-			const target = (over === null ? null : blockElementOf(over))?.dataset.block ?? read()?.focus.block ?? doc.at(-1)?.id
+			const target = (over === null ? null : blockElementOf(root, over))?.dataset.block ?? read()?.focus.block ?? doc.at(-1)?.id
 			if (target !== undefined) addFiles(files, target)
 			return
 		}
@@ -3346,7 +2535,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	})
 	// typing puts the gutter away; the next move of the pointer brings it back
 	on<KeyboardEvent>(root, "keydown", (event) => {
-		if (!args.handles || event.metaKey || event.ctrlKey || event.key === "Shift" || event.key === "Alt" || event.key === "Escape") return
+		if (inTable(event) || !args.handles || event.metaKey || event.ctrlKey || event.key === "Shift" || event.key === "Alt" || event.key === "Escape") return
 		if (drag !== null || blockSel.length > 0 || gutterBusy()) return
 		cancelHide()
 		showGutter(false)
@@ -3905,23 +3094,12 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 
 	// ---- the component's args ----
 
-	const documentChange = (next: EditorArgs, json: string) => {
-		if (revision === undefined) return json === lastArgsJson ? undefined : echoes.includes(json) ? "echo" : "replace"
-		const state = next.sync
-		if (state === undefined) return undefined
-		const token = state.acknowledged
-		if (state.revision > revision) return token === undefined ? "replace" : undefined
-		return token?.session === session && token.revision === revision && token.sequence === sequence && sequence > 0
-			? "acknowledge"
-			: undefined
-	}
-
 	const update = (next: EditorArgs, discardComposition = false) => {
 		const incomingRevision = next.sync?.revision
 		if (revision !== undefined && incomingRevision !== undefined && incomingRevision < revision) return
 		args = next
 		const json = JSON.stringify(next.blocks)
-		const change = documentChange(next, json)
+		const change = documentChange(next, json, { session, revision, sequence, lastJson: lastArgsJson, echoes })
 		if ((change !== undefined && change !== "echo") || (next.select !== null && next.select.nonce !== lastNonce)) drawRest()
 		if (composing) {
 			pendingArgs = next
@@ -3948,13 +3126,20 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 				if (stored.size > 0) {
 					for (const stack of [undo, redo]) stack.splice(0, stack.length, ...stack.map((snapshot) => ({ ...snapshot, blocks: swapPictures(snapshot.blocks, stored) })))
 				}
-				if (changed && (stored.size === 0 || JSON.stringify(swapPictures(doc, stored)) !== json)) record("external")
+				// a save's echo, saying what the editor says, is no step to undo: one history across saves.
+				// Someone else's words arriving clear undo and redo: see historyOnArrival
+				const wordsChanged = changed && !sameWords(doc, next.blocks) && (stored.size === 0 || JSON.stringify(swapPictures(doc, stored)) !== json)
+				if (historyOnArrival(change, wordsChanged) === "Clear") {
+					undo.length = 0
+					redo.length = 0
+					lastKind = ""
+				}
 				const keep = focused ? read() : null
 				if (changed) doc = ensureLine(next.blocks)
 				if (discardComposition) nodes.clear()
 				draw()
 				if (keep !== null && keep.anchor.block !== "" && byId.has(keep.anchor.block) && byId.has(keep.focus.block)) {
-					write(caretBeside(keep))
+					write(caretBeside(doc, byId, keep))
 				}
 			}
 		}

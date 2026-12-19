@@ -10,8 +10,9 @@ import type { Point, Range } from "./domain/TextRange.ts"
 // document the same way. Positions are `{ block, offset }`, where offset counts characters in the
 // block's text and a mention counts as one.
 //
-// Markdown goes both ways (`toMarkdown`, `fromMarkdown`), and pasted HTML is read element by element
-// into blocks (`fromHtml`): an allow-list of tags and marks, never markup passed through.
+// Markdown goes both ways (`toMarkdown`, `fromMarkdown`; a pipe in a table cell is escaped, so one in a
+// cell's code reads back), and pasted HTML is read element by element into blocks (`fromHtml`): an
+// allow-list of tags and marks, never markup passed through.
 
 export const BlockType = /* @__PURE__ */ Schema.Literals([
 	"paragraph",
@@ -415,7 +416,6 @@ export const ordered = (blocks: ReadonlyArray<Block>, range: Range): { readonly 
 export const isCollapsed = (range: Range) =>
 	range.anchor.block === range.focus.block && range.anchor.offset === range.focus.offset
 
-/** The selected text, blocks joined by new lines. */
 /**
  * A comment's range after the text around it was edited: where `quote` still is. The range itself while it
  * still reads `quote`; else the place in its block (then anywhere) where `quote` is, nearest the old start.
@@ -438,6 +438,7 @@ export const followQuote = (blocks: ReadonlyArray<Block>, range: Range, quote: s
 	return range
 }
 
+/** The selected text, blocks joined by new lines. */
 export const textIn = (blocks: ReadonlyArray<Block>, range: Range) => {
 	const { from, to } = ordered(blocks, range)
 	const start = indexOf(blocks, from.block)
@@ -452,6 +453,20 @@ export const textIn = (blocks: ReadonlyArray<Block>, range: Range) => {
 			return [plainText(slice(block.content, a, b))]
 		})
 		.join("\n")
+}
+
+/**
+ * A range that ends at the very start of a later block, ended in the words before it: a triple-click
+ * picks a line so in every browser, and the line after is no part of it. Any other range as it is.
+ */
+export const endingInWords = (blocks: ReadonlyArray<Block>, range: Range): Range => {
+	const { from, to } = ordered(blocks, range)
+	if (to.offset !== 0 || from.block === to.block) return range
+	const start = indexOf(blocks, from.block)
+	const end = blocks.slice(start, indexOf(blocks, to.block)).findLast((block) => isTextBlock(block))
+	if (start < 0 || end === undefined) return range
+	const last = { block: end.id, offset: contentLength(end.content) }
+	return range.focus === to ? { anchor: range.anchor, focus: last } : { anchor: last, focus: range.focus }
 }
 
 /** The blocks a range touches, cut to the range (for copying, or for an AI to rewrite). */
@@ -1228,35 +1243,39 @@ export const hiddenBlocks = (blocks: ReadonlyArray<Block>): ReadonlySet<string> 
 // Markdown shortcuts, as you type
 // ---------------------------------------------------------------------------
 
-const prefixes: ReadonlyArray<readonly [string, BlockType, Partial<Block>?]> = [
-	["#", "heading1"],
-	["##", "heading2"],
-	["###", "heading3"],
-	["-", "bulleted"],
-	["*", "bulleted"],
-	["+", "bulleted"],
-	["1.", "numbered"],
-	["1)", "numbered"],
-	["[]", "todo", { checked: false }],
-	["[ ]", "todo", { checked: false }],
-	["[x]", "todo", { checked: true }],
-	// `>` folds (a toggle), `"` quotes
-	[">", "toggle"],
-	["|>", "toggle"],
-	['"', "quote"],
-	["!", "callout"],
+/** Each prefix, the blocks it makes in order of choice (the first the editor allows), and what it sets. */
+const prefixes: ReadonlyArray<readonly [string, ReadonlyArray<BlockType>, Partial<Block>?]> = [
+	["#", ["heading1"]],
+	["##", ["heading2"]],
+	["###", ["heading3"]],
+	["-", ["bulleted"]],
+	["*", ["bulleted"]],
+	["+", ["bulleted"]],
+	["1.", ["numbered"]],
+	["1)", ["numbered"]],
+	["[]", ["todo"], { checked: false }],
+	["[ ]", ["todo"], { checked: false }],
+	["[x]", ["todo"], { checked: true }],
+	// `>` folds (a toggle), or quotes where the editor holds no toggles, as Markdown reads it; `"` quotes
+	[">", ["toggle", "quote"]],
+	["|>", ["toggle"]],
+	['"', ["quote"]],
+	["!", ["callout"]],
 ]
 
 /**
  * After a space is typed: a Markdown prefix at the start of a paragraph turns it into that block
  * (`# `, `- `, `1. `, `[] `, `> `, `" `). After a third backtick or dash on an empty line: a code block or a
- * divider. Returns null when the text isn't a shortcut.
+ * divider. Returns null when the text isn't a shortcut. A prefix makes the first block type the editor
+ * holds (`allowed`; every type when left out), and none when it holds none of them.
  */
 export const blockShortcut = (
 	blocks: ReadonlyArray<Block>,
 	caret: Point,
 	makeId: MakeId = newBlockId,
+	allowed?: ReadonlySet<BlockType>,
 ): Edit | null => {
+	const may = (type: BlockType) => allowed === undefined || allowed.has(type)
 	const index = indexOf(blocks, caret.block)
 	const block = blocks[index]
 	if (block === undefined || block.type === "code" || !isTextBlock(block)) return null
@@ -1265,6 +1284,7 @@ export const blockShortcut = (
 	if (before === "```" || before === "---") {
 		// on a line of text, or at the start of a list item (an empty bullet becomes the code or the rule)
 		if (block.type !== "paragraph" && !isListLike(block.type)) return null
+		if (!may(before === "```" ? "code" : "divider")) return null
 		const rest = slice(block.content, caret.offset)
 		if (before === "```") {
 			const code = makeBlock(block.id, "code", rest, { indent: block.indent, column: block.column })
@@ -1279,8 +1299,9 @@ export const blockShortcut = (
 	if (!before.endsWith(" ")) return null
 	const marker = before.slice(0, -1)
 	const match = prefixes.find(([p]) => p === marker)
-	if (match === undefined) return null
-	const [, type, extra] = match
+	const type = match?.[1].find(may)
+	if (match === undefined || type === undefined) return null
+	const extra = match[2]
 	// only text turns into a block; a list item can become a different list or a heading
 	if (block.type !== "paragraph" && !(isListLike(block.type) && type !== block.type)) return null
 	const { checked: _c, collapsed: _t, toggle: _f, ...rest } = block
@@ -1299,13 +1320,27 @@ const inlineMarkers: ReadonlyArray<readonly [string, Mark]> = [
 
 /**
  * After a closing `*`, `_`, `` ` `` or `~` is typed: `**bold**`, `*italic*`, `` `code` ``, `~~strike~~`
- * become marked text, without the markers. Only within plain text (not across a mention).
+ * become marked text, without the markers. Only within plain text (not across a mention). And
+ * `[words](address)` becomes the words, linked, once its bracket closes.
  */
 export const inlineShortcut = (blocks: ReadonlyArray<Block>, caret: Point, makeId: MakeId = newBlockId): Edit | null => {
 	const index = indexOf(blocks, caret.block)
 	const block = blocks[index]
 	if (block === undefined || block.type === "code" || !isTextBlock(block)) return null
 	const before = offsetText(block.content).slice(0, caret.offset)
+	// `[words](address)` becomes the words, linked, once its bracket closes: only an address a page may
+	// follow, and not `![…](…)`, which is a picture
+	const link = before.endsWith(")") ? /\[([^[\]]+)\]\(([^()\s]+)\)$/u.exec(before) : null
+	if (link !== null) {
+		const [whole, words = "", address = ""] = link
+		const open = before.length - whole.length
+		const href = safeHref(address)
+		if (href !== undefined && before[open - 1] !== "!" && !words.includes(MENTION_CHAR)) {
+			const linked = slice(block.content, open + 1, open + 1 + words.length).map((inline) => ({ ...inline, href }))
+			const content = [...slice(block.content, 0, open), ...linked, ...slice(block.content, caret.offset)]
+			return { blocks: replaceAt(blocks, index, 1, withContent(block, content)), caret: { block: block.id, offset: open + words.length } }
+		}
+	}
 	// `$x^2$` becomes an equation in the line; a price like "$5-$6" has no letters or LaTeX in it and stays
 	if (before.endsWith("$") && before.length > 2) {
 		const close = before.length - 1
@@ -1389,6 +1424,14 @@ const inlineMarkdown = (content: ReadonlyArray<Inline>) =>
 		})
 		.join("")
 
+/**
+ * A table cell's Markdown with every pipe in it escaped. Words already write theirs (`\|`), but a code
+ * span holds its characters as they are, and a bare pipe there would end the cell: the table split in
+ * two where its writer had one. A table's reader takes `\|` back to `|` inside code as well.
+ */
+export const inCell = (markdown: string): string =>
+	markdown.replaceAll(/(\\*)\|/gu, (all, slashes: string) => (slashes.length % 2 === 1 ? all : `${slashes}\\|`))
+
 /** The document as Markdown (with task lists, strikethrough, and alerts for callouts). */
 export const toMarkdown = (blocks: ReadonlyArray<Block>): string => {
 	const numbers = numbering(blocks)
@@ -1441,7 +1484,7 @@ export const toMarkdown = (blocks: ReadonlyArray<Block>): string => {
 				lines.push(`${pad}${text}`)
 				break
 			case "table": {
-				const rows = tableRows(block).map((r) => `| ${r.map((c) => inlineMarkdown(c).replaceAll("\\\n", "<br>") || " ").join(" | ")} |`)
+				const rows = tableRows(block).map((r) => `| ${r.map((c) => inCell(inlineMarkdown(c)).replaceAll("\\\n", "<br>") || " ").join(" | ")} |`)
 				const rule = `|${tableRows(block)[0]!.map(() => " --- ").join("|")}|`
 				// Markdown tables always have a header: without one, an empty row names the columns
 				const head = block.table?.header === true ? rows.slice(0, 1) : [`|${tableRows(block)[0]!.map(() => "   ").join("|")}|`]
@@ -1470,6 +1513,19 @@ export const toMarkdown = (blocks: ReadonlyArray<Block>): string => {
 	}
 	return lines.join("")
 }
+
+/**
+ * Whether two block lists say the same thing, line for line: the same kinds and the same words,
+ * however each writes them (an empty line with no runs or one empty run, a space at a line's end
+ * the app doesn't keep). A document coming back this way, a save's own echo, is no change of the
+ * editor's: no step to undo.
+ */
+export const sameWords = (a: ReadonlyArray<Block>, b: ReadonlyArray<Block>): boolean =>
+	a.length === b.length &&
+	a.every((block, at) => {
+		const other = b[at]
+		return other !== undefined && other.type === block.type && toMarkdown([block]).trimEnd() === toMarkdown([other]).trimEnd()
+	})
 
 // ---------------------------------------------------------------------------
 // HTML, for what's copied out to other apps (mail, other documents)

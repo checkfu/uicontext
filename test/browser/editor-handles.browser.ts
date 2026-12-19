@@ -181,9 +181,11 @@ describe("the gutter's handles", () => {
 		const gripInk = ink(grip)
 		// a stroked plus's box leaves out its stroke: its line is about 1.4px wide
 		expect(Math.abs(gripInk.bottom - gripInk.top - (plusInk.bottom - plusInk.top + 1.4))).toBeLessThan(1)
-		// and the handle's hover stops well short of the heading's first letter
+		// and the handle's hover stops a clear gap short of the heading's first letter: the whole
+		// gutter fits a page's 56px margin
 		const text = document.querySelector(`[data-block="h"] [data-text]`)!.getBoundingClientRect()
-		expect(text.left - b.right).toBeGreaterThanOrEqual(6)
+		expect(text.left - b.right).toBeGreaterThanOrEqual(3)
+		expect(text.left - b.right).toBeLessThan(6)
 	})
 
 	it("sit right beside a nested line or a page link, not out in the page's margin", async () => {
@@ -215,7 +217,7 @@ describe("the gutter's handles", () => {
 			const text = mounted.root.querySelector(`[data-block="${id}"] [data-text]`)!
 			const first = text.querySelector("[data-mention]") ?? text
 			const gap = first.getBoundingClientRect().left - handle.right
-			if (gap < 4 || gap > 12) far.push(`${id}: ${gap.toFixed(1)}px`)
+			if (gap < 2 || gap > 8) far.push(`${id}: ${gap.toFixed(1)}px`)
 		}
 		expect(far).toEqual([])
 	})

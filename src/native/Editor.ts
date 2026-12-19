@@ -440,6 +440,8 @@ export const Editor = Native.component({
 		const blocks = blocksOf(props, model)
 		const refs = mentionRefsOf(props, blocks)
 		const ids = mintIds(model, props.id)
+		// a typed Markdown prefix makes only a block type this editor holds
+		const allowed = props.blockTypes === undefined ? undefined : new Set(props.blockTypes)
 		const find = (id: string) => blocks.find((b) => b.id === id)
 		/** The button whose sheet is open. */
 		const sheetButton = () => (model.sheet?.mode === "button" ? blocks.find((b) => b.id === model.sheet!.block && b.type === "button") : undefined)
@@ -535,7 +537,7 @@ export const Editor = Native.component({
 				}
 				const tail = before === null ? 0 : Math.max(0, before.text.length - before.selection.end)
 				const caret = Math.max(0, text.length - tail)
-				const typed = typeInField(blocks, block, text, caret, refs, ids.make)
+				const typed = typeInField(blocks, block, text, caret, refs, ids.make, allowed)
 				if (typed.caret !== null) return change(typed.blocks, typed.caret)
 				const trigger = fieldTrigger(found, text, caret, refs, props.mentions === true)
 				const local = { from: revision(props.blocks), blocks: typed.blocks }
@@ -579,7 +581,7 @@ export const Editor = Native.component({
 				const draft = model.draft
 				if (draft === null) return $.model
 				const out = applyFormat(draft.text, draft.selection.start, draft.selection.end, format as ComposerFormat)
-				const typed = typeInField(blocks, draft.block, out.text, out.end, refs, ids.make)
+				const typed = typeInField(blocks, draft.block, out.text, out.end, refs, ids.make, allowed)
 				return $.evolve({ local: { from: revision(props.blocks), blocks: typed.blocks }, draft: { block: draft.block, text: out.text, selection: { start: out.start, end: out.end } }, minted: ids.minted })
 					.emit(EditorEvents.RequestedChange({ id: props.id, blocks: typed.blocks }))
 			},
@@ -589,7 +591,7 @@ export const Editor = Native.component({
 				const safe = safeHref(href)
 				if (draft === null || safe === undefined) return $.model
 				const out = linkInField(draft.text, draft.selection.start, draft.selection.end, safe, label)
-				const typed = typeInField(blocks, draft.block, out.text, out.end, refs, ids.make)
+				const typed = typeInField(blocks, draft.block, out.text, out.end, refs, ids.make, allowed)
 				return $.evolve({ local: { from: revision(props.blocks), blocks: typed.blocks }, draft: { block: draft.block, text: out.text, selection: { start: out.start, end: out.end } }, sheet: null, target: draft.block, minted: ids.minted })
 					.run(FocusTarget.make({}))
 					.emit(EditorEvents.RequestedChange({ id: props.id, blocks: typed.blocks }))
