@@ -47,9 +47,9 @@ export const companions: Readonly<Record<string, ReadonlyArray<string>>> = {
 
 /**
  * Files the importing item installs itself rather than through the item that lists them: the tokens
- * every component reads, which an item may also list.
+ * every component reads, which an item may also list; and the scheme classes.
  */
-const carried = new Set(["src/tokens.stylex.ts"])
+const carried = new Set(["src/tokens.stylex.ts", "src/scheme.ts"])
 
 /**
  * Native modules a file draws with but never imports: it names their views to Fabric directly. An
@@ -65,6 +65,15 @@ const nativeModules: Readonly<Record<string, ReadonlyArray<string>>> = {
 	"src/native/Video.ts": ["react-native-video"],
 	// the reader's camera, live, through expo-camera's view and its module in Expo's host
 	"src/native/Camera.ts": ["expo-camera"],
+}
+
+/**
+ * Development packages a file needs without importing them: the Vitest config, for the tests that
+ * scripts/uicontext-tests.ts brings into an app beside it. An item with the file installs the
+ * package, at the version this repository develops with.
+ */
+const developmentModules: Readonly<Record<string, ReadonlyArray<string>>> = {
+	"registry/app-setup/vitest.config.ts": ["@effect/vitest"],
 }
 
 /** Files every item installs: `only()`, which handles some of any piece's events, and the locale every piece reads. */
@@ -115,9 +124,13 @@ const publishedRoot = "~/src/ui/uicontext"
 // monorepo), so these paths don't depend on its aliases.
 const appTargets: Readonly<Record<string, string>> = {
 	"registry/app-setup/vite.config.ts": "~/vite.config.ts",
+	"registry/app-setup/vitest.config.ts": "~/vitest.config.ts",
 	"registry/app-setup/tsconfig.uicontext.json": "~/tsconfig.uicontext.json",
 	"registry/app-setup/base.css": "~/src/base.css",
 	"registry/app-setup/uicontext-lock.ts": "~/scripts/uicontext-lock.ts",
+	"registry/app-setup/uicontext-tests.ts": "~/scripts/uicontext-tests.ts",
+	// the one file that says what the installed folder is: the app setup brings it, and no later install replaces it
+	"registry/app-setup/README.md": "~/src/ui/uicontext/README.md",
 	"registry/native-setup/index.js": "~/index.js",
 	"registry/native-setup/metro.config.mjs": "~/metro.config.mjs",
 	"registry/native-setup/tsconfig.uicontext.json": "~/tsconfig.uicontext.json",
@@ -191,7 +204,11 @@ const makeItem = (
 	}
 	roots.forEach(collect)
 	const modulesUsed = [...paths].flatMap((path) => nativeModules[path] ?? [])
+	const developedWith = [...new Set([...paths].flatMap((path) => developmentModules[path] ?? []))]
 	paths.add("LICENSE")
+	// the lock script comes with every item too, as the license does: an app that installs one piece
+	// and never the app setup can still record where the piece came from
+	paths.add("registry/app-setup/uicontext-lock.ts")
 	const files = [...paths].sort().map((path) => ({ path, type: "registry:file", target: targetFor(path) }))
 	if (new Set(files.map(({ target }) => target.toLowerCase())).size !== files.length) {
 		throw new Error(`Registry item ${name} has overlapping install paths.`)
@@ -200,7 +217,7 @@ const makeItem = (
 	// dependencies, since an Expo app's CLI installs through `expo install`, which takes no -D
 	const dependencies: string[] = [...(options.packages ?? []).map((dependency) => `${dependency}@${runtimeVersions[dependency] ?? developmentVersions[dependency]}`), ...new Set(modulesUsed)]
 	const devDependencies: string[] = []
-	for (const dependency of [...packages].sort()) {
+	for (const dependency of [...new Set([...packages, ...developedWith])].sort()) {
 		const runtime = runtimeVersions[dependency]
 		const development = developmentVersions[dependency]
 		if (runtime) dependencies.push(`${dependency}@${runtime}`)
@@ -291,7 +308,7 @@ export const buildItems = (): ReadonlyArray<RegistryItem> => {
 	// import (the same domain, queries, services and routes), with no browser pages.
 	const templateFiles = (dir: string) => sourceFilesIn(`src/templates/${dir}`).filter((path) => path !== `src/templates/${dir}/template.ts` && !path.startsWith(`src/templates/${dir}/native/`))
 	items.push(...Object.entries(starters).map(([name, { title, description, dir }]) =>
-		makeItem(name, title, description, [...templateFiles(dir), "src/themes.stylex.ts"]),
+		makeItem(name, title, description, templateFiles(dir)),
 	))
 	for (const [name, { title, dir }] of Object.entries(starters)) {
 		if (!existsSync(`src/templates/${dir}/native`)) continue

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { existsSync, readFileSync } from "node:fs"
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { cp, lstat, mkdtemp, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path"
@@ -11,6 +11,7 @@ import { preview } from "vite"
 import { catalog } from "./catalog.ts"
 import { shard } from "./check-pages.ts"
 import { starters } from "./starters.ts"
+import { unusedIn } from "./unused.ts"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 const fixtures = join(root, "verification/registry-consumer")
@@ -45,6 +46,8 @@ type Case = {
 	fresh?: { readonly template: string } | { readonly demo: string }
 	/** follow the Installation page's "Start a new app" steps as written, with npm */
 	guide?: true
+	/** bring the kit's own tests for the items into the app with scripts/uicontext-tests.ts, from this checkout, and run them */
+	tests?: true
 }
 type RegistryItem = { dependencies?: string[]; devDependencies?: string[]; registryDependencies?: string[]; files: Array<{ path: string; target: string }> }
 type Manifest = { dependencies?: Record<string, string>; devDependencies?: Record<string, string> }
@@ -80,6 +83,8 @@ const builtIn: ReadonlyArray<Case> = [
 	// one item, then its docs page's examples: the install brings what they import, through its dependencies
 	{ name: "dialog-examples", items: ["dialog"], examples: "dialog" },
 	{ name: "list-examples", items: ["record-list"], examples: "record-list" },
+	// the kit's own tests in a fresh app: the script says what they need, then they run against the installed copy
+	{ name: "shipped-tests", items: ["app-setup", "prose"], tests: true },
 ]
 // A fresh app, as the installation guide makes one: the setup, then the item, with the plain add
 // command and no components.json. A template runs from its main.ts, as its page says; a piece shows
@@ -94,7 +99,7 @@ const freshCases = (): ReadonlyArray<Case> => {
 	}), { name: "installation-npm", items: [], guide: true }]
 }
 // App setup installs these at the app's root; everything else installs under src/ui/uicontext.
-const appTargets = new Set(["~/vite.config.ts", "~/tsconfig.uicontext.json", "~/src/base.css", "~/scripts/uicontext-lock.ts"])
+const appTargets = new Set(["~/vite.config.ts", "~/vitest.config.ts", "~/tsconfig.uicontext.json", "~/src/base.css", "~/scripts/uicontext-lock.ts", "~/scripts/uicontext-tests.ts"])
 const examplesDir = join(root, "www/src/examples")
 const cases: ReadonlyArray<Case> = values.fresh ? (values.case === undefined ? shard(freshCases()) : freshCases().filter(({ name }) => name === values.case))
 	: values.template && values.items
@@ -137,10 +142,143 @@ async function copyExamples(slug: string, src: string) {
 	assert(copied.size > 0, `No examples for ${slug}`)
 	return [...copied].map((file) => relative(examplesDir, file))
 }
+
+/**
+ * `update` on a tiny kit repository: one file replaced (you hadn't edited it), one merged (you had,
+ * on other lines), one left with markers (both sides changed the same line), and one you copied by
+ * hand and adopted, which merges against the commit you gave and then belongs to its item.
+ */
+function lockUpdateExercise(bun: string, lockScript: string) {
+	// scratch directories, so the exercise's files never reach the install's typecheck and build
+	const app = mkdtempSync(join(tmpdir(), "uicontext-app-"))
+	const kit = mkdtempSync(join(tmpdir(), "uicontext-kit-"))
+	try {
+		lockUpdateSteps(app, kit, bun, lockScript)
+	} finally {
+		rmSync(app, { recursive: true, force: true })
+		rmSync(kit, { recursive: true, force: true })
+	}
+}
+
+/** The steps of the update exercise: an empty app, and a kit repository with two commits. */
+function lockUpdateSteps(app: string, kit: string, bun: string, lockScript: string) {
+	const write = (path: string, text: string) => writeFileSync(join(kit, path), text)
+	const kitFile = (name: string) => join(app, "src/ui/uicontext/components", name)
+	const git = (message: string) => run(kit, "git", ["-c", "user.email=kit@example", "-c", "user.name=kit", "commit", "-qm", message])
+	const gitAdd = () => run(kit, "git", ["add", "registry.json", "src"])
+	run(kit, "git", ["init", "-q"])
+	const source = (name: string) => `${name.charAt(0).toUpperCase()}${name.slice(1)}.ts`
+	const item = (name: string) => `  { "name": "${name}", "files": [{ "path": "src/${source(name)}", "target": "~/src/ui/uicontext/components/${source(name)}" }] }`
+	const registry = (names: ReadonlyArray<string>) => write("registry.json", `{ "items": [\n${names.map(item).join(",\n")}\n] }\n`)
+	mkdirSync(join(app, "src/ui/uicontext/components"), { recursive: true })
+	mkdirSync(join(kit, "src"))
+
+	write("src/Plain.ts", "first line\nsecond line\nthird line\n")
+	write("src/Both.ts", "one\ntwo\nthree\n")
+	write("src/Clash.ts", "alpha\nbeta\ngamma\n")
+	write("src/Added.ts", "top\nheld\nbottom\n")
+	registry(["plain", "both", "clash", "added"])
+	gitAdd()
+	git("A")
+	const a = command(kit, "git", ["rev-parse", "HEAD"]).output.trim()
+	assert(/^[0-9a-f]{40}$/u.test(a), "the fixture's first commit")
+
+	writeFileSync(kitFile("Plain.ts"), "first line\nsecond line\nthird line\n")
+	writeFileSync(kitFile("Both.ts"), "one\ntwo\nthree\n")
+	writeFileSync(kitFile("Clash.ts"), "alpha\nbeta\ngamma\n")
+	run(app, bun, [lockScript, "record", a, "plain", "both", "clash", "--registry", join(kit, "registry.json")])
+	writeFileSync(kitFile("Added.ts"), "top changed by you\nheld\nbottom\n")
+	run(app, bun, [lockScript, "adopt", a, "src/ui/uicontext/components/Added.ts"])
+
+	write("src/Plain.ts", "first line\nsecond line\nTHIRD LINE BY UPSTREAM\n")
+	write("src/Both.ts", "one\ntwo changed by you\ntwo changed by upstream, same line\nthree\n")
+	write("src/Clash.ts", "alpha changed\nbeta\ngamma\n")
+	write("src/Added.ts", "top\nheld\nbottom\nnow upstream too\n")
+	registry(["plain", "both", "clash", "added"])
+	gitAdd()
+	git("B")
+	const b = command(kit, "git", ["rev-parse", "HEAD"]).output.trim()
+
+	// your edits: Both on the line upstream also changed, Clash on a line upstream left alone
+	writeFileSync(kitFile("Plain.ts"), "first line\nsecond line\nthird line\n")
+	writeFileSync(kitFile("Both.ts"), "one\ntwo changed by you\nthree\n")
+	writeFileSync(kitFile("Clash.ts"), "alpha\nbeta\ngamma changed by you\n")
+	const updated = command(app, bun, [lockScript, "update", b, "plain", "both", "clash", "added", "--source", kit])
+	assert(updated.status === 1, `update should report its conflict and stop:\n${updated.output}`)
+	assert(updated.output.includes("conflict    src/ui/uicontext/components/Both.ts"), updated.output)
+	assert(updated.output.includes("updated     src/ui/uicontext/components/Plain.ts"), updated.output)
+	assert(updated.output.includes("merged      src/ui/uicontext/components/Clash.ts"), updated.output)
+	assert(readFileSync(kitFile("Plain.ts"), "utf8").includes("THIRD LINE BY UPSTREAM"), "the untouched file is replaced")
+	assert(readFileSync(kitFile("Clash.ts"), "utf8") === "alpha changed\nbeta\ngamma changed by you\n", "both edits survive a clean merge")
+	assert(readFileSync(kitFile("Both.ts"), "utf8").includes("<<<<<<<"), "the clash carries markers")
+
+	writeFileSync(kitFile("Both.ts"), "one\ntwo changed by you\ntwo changed by upstream, same line\nthree\n")
+	const record = command(app, bun, [lockScript, "record", b, "plain", "both", "clash", "added", "--source", kit])
+	assert(record.status === 0, `record after the fix:\n${record.output}`)
+	assert(readFileSync(kitFile("Added.ts"), "utf8") === "top changed by you\nheld\nbottom\nnow upstream too\n", "the adopted file merges against its own commit")
+	const lock = JSON.parse(readFileSync(join(app, "uicontext.lock.json"), "utf8")) as { items: Record<string, unknown>; adopted?: Record<string, unknown> }
+	assert(Object.keys(lock.items).length === 4, `items recorded: ${Object.keys(lock.items).join(", ")}`)
+	assert(lock.adopted === undefined || Object.keys(lock.adopted).length === 0, "an item's file is the item's now, not an adopted one")
+	assert(command(app, bun, [lockScript, "status"]).output.includes("Every installed file is as it was installed."), "status after the update")
+}
+
+/**
+ * The kit's own tests in a fresh app: `scripts/uicontext-tests.ts` brings them in from a commit of
+ * this checkout, and Vitest runs them against the installed copy. The commit is made in a scratch
+ * repository from the working tree's registry.json and tests, since those are what the app installed
+ * from. Prose alone has no test that runs: both of its tests import the citations piece, and the
+ * script says so.
+ */
+async function shippedTests(pkg: string, items: ReadonlyArray<string>, setupSteps: string[]) {
+	const kit = mkdtempSync(join(tmpdir(), "uicontext-kit-"))
+	try {
+		mkdirSync(join(kit, "test"))
+		cpSync(join(root, "registry.json"), join(kit, "registry.json"))
+		for (const file of ["kit-harness.ts", ...readdirSync(join(root, "test")).filter((name) => name.endsWith(".test.ts"))]) {
+			cpSync(join(root, "test", file), join(kit, "test", file))
+		}
+		const git = (message: string) => run(kit, "git", ["-c", "user.email=kit@example", "-c", "user.name=kit", "commit", "-qm", message])
+		run(kit, "git", ["init", "-q"])
+		run(kit, "git", ["add", "registry.json", "test"])
+		git("the kit's registry and tests")
+		const commit = command(kit, "git", ["rev-parse", "HEAD"]).output.trim()
+		assert(/^[0-9a-f]{40}$/u.test(commit), "the kit's commit")
+
+		// with Bun, as the lock exercise runs the lock script: the runner's Node isn't pinned to one that reads TypeScript
+		const lockScript = join(pkg, "scripts/uicontext-lock.ts")
+		const testsScript = join(pkg, "scripts/uicontext-tests.ts")
+		const shipped = () => command(pkg, bun, [testsScript, "add", "prose", "--source", kit])
+		run(pkg, bun, [lockScript, "record", commit, ...items, "--registry", join(root, "registry.json")])
+		// with the setup and prose alone, the script writes nothing and says what the tests need
+		const first = shipped()
+		assert(first.status === 0, `add before citations:\n${first.output}`)
+		assert(/\bskipped\s+test\/prose\.test\.ts\s+\(needs src\/Cite\.ts, which this app hasn't installed: the citations item brings it\)/u.test(first.output), first.output)
+		assert(!existsSync(join(pkg, "test")), `add before citations wrote a test:\n${first.output}`)
+		setupSteps.push("the tests script names the item a skipped test needs")
+
+		await install(pkg, artifactPath("citations"))
+		const second = shipped()
+		assert(second.status === 0, `add after citations:\n${second.output}`)
+		assert(second.output.includes("copied     test/uicontext/prose.test.ts"), second.output)
+		const tests = readdirSync(join(pkg, "test/uicontext"))
+		assert(tests.includes("kit-harness.ts") && tests.includes("prose.test.ts"), tests.join(", "))
+		assert(readFileSync(join(pkg, "test/uicontext/prose.test.ts"), "utf8").includes('from "../../src/ui/uicontext/components/Prose.ts"'), "the test imports the installed Prose.ts")
+		setupSteps.push("the kit's tests of prose brought in from the checkout's commit")
+
+		// as CI has it: the locale the kit's tests are written for
+		const ran = command(pkg, "npx", ["vitest", "run", "test/uicontext"], { LANG: "en_US.UTF-8", LC_ALL: "en_US.UTF-8" })
+		assert(ran.status === 0, `vitest in the app:\n${ran.output}`)
+		assert(/Test Files\s+\d+ passed \(\d+\)/u.test(ran.output), ran.output)
+		setupSteps.push("the shipped tests pass in the app")
+	} finally {
+		rmSync(kit, { recursive: true, force: true })
+	}
+}
+
 const json = async <A>(path: string): Promise<A> => JSON.parse(await readFile(path, "utf8")) as A
-const command = (cwd: string, executable: string, args: ReadonlyArray<string>) => {
+const command = (cwd: string, executable: string, args: ReadonlyArray<string>, environment: NodeJS.ProcessEnv = {}) => {
 	const result = spawnSync(executable, args, {
-		cwd, env, encoding: "utf8", timeout: 120_000, stdio: ["ignore", "pipe", "pipe"],
+		cwd, env: { ...env, ...environment }, encoding: "utf8", timeout: 120_000, stdio: ["ignore", "pipe", "pipe"],
 	})
 	if (result.error) throw result.error
 	return { status: result.status, output: result.stdout + result.stderr }
@@ -330,7 +468,7 @@ async function verifyConsumer(test: Case, browser: Browser, mode: "regular" | "b
 	const app = await realpath(await mkdtemp(join(tmpdir(), "uicontext-consumer-")))
 	try {
 		if (test.template) await copyTemplate(test.template, app)
-		else if (test.fresh || test.guide) await copyTemplate(join(fixtures, "fresh"), app)
+		else if (test.fresh || test.guide || test.tests !== undefined) await copyTemplate(join(fixtures, "fresh"), app)
 		else {
 			await copyTemplate(join(fixtures, "common"), app)
 			await copyTemplate(join(fixtures, "cases", test.name), app)
@@ -363,6 +501,8 @@ async function verifyConsumer(test: Case, browser: Browser, mode: "regular" | "b
 		const examples = test.examples === undefined ? [] : await copyExamples(test.examples, join(pkg, "src"))
 		if (test.fresh) await writeFresh(pkg, test.fresh)
 		await verifyLinks(app)
+		// what the install carries that nothing in it uses (its files and the examples copied above): reported, not failed
+		const carried = unusedIn(join(pkg, "src"))
 		// a workspace package may have its own bins (isolated installs) or share the root's
 		const bin = (name: string) => [pkg, app].map((dir) => join(dir, "node_modules/.bin", name)).find((path) => existsSync(path)) ?? join(app, "node_modules/.bin", name)
 		const tsc = bin("tsc")
@@ -379,6 +519,12 @@ async function verifyConsumer(test: Case, browser: Browser, mode: "regular" | "b
 			const status = command(pkg, bun, [lockScript, "status"])
 			assert(status.status === 0 && /as it was installed/u.test(status.output), status.output)
 			setupSteps.push("lock records every installed file")
+			lockUpdateExercise(bun, lockScript)
+			setupSteps.push("lock update merges a newer commit three ways")
+		}
+		if (test.tests !== undefined) {
+			await shippedTests(pkg, test.items, setupSteps)
+			return { items: test.items, setupSteps, journeys: [{ name: "the kit's tests pass against the installed copy", passed: true }] }
 		}
 		if (mode === "broken-closure") {
 			const checked = command(app, tsc, ["--noEmit"])
@@ -392,7 +538,12 @@ async function verifyConsumer(test: Case, browser: Browser, mode: "regular" | "b
 			assert(inside(app, await realpath(resolve(pkg, path))), `TypeScript resolved outside the consumer (${path})`)
 		}
 		run(pkg, bin("vite"), ["build"])
-		return { ...await runBrowser(pkg, browser, mode === "blocked-css"), items: test.items, setupSteps: [...setupSteps, "strict typecheck", "production build"] }
+		return {
+			...await runBrowser(pkg, browser, mode === "blocked-css"),
+			items: test.items,
+			setupSteps: [...setupSteps, "strict typecheck", "production build"],
+			carried: { files: carried.files, exports: carried.exports.map(({ file, names }) => `${file}: ${names.join(", ")}`) },
+		}
 	} finally {
 		if (values.keep) console.log(`Kept consumer at ${app}`)
 		else await rm(app, { recursive: true, force: true })

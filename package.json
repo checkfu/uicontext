@@ -1,5 +1,6 @@
 {
   "name": "uicontext",
+  "version": "0.0.1",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -33,8 +34,9 @@
     "typecheck": "bun run api:generate && bun scripts/typecheck.ts",
     "typecheck:near": "bun scripts/typecheck-near.ts",
     "lint": "eslint .",
+    "strict": "bun scripts/strict-budget.ts",
     "verify": "bun run verify:checks && bun run test:browser",
-    "verify:checks": "bun run typecheck && bun run lint && bun run test && bun run registry:generate && bun run test:consumer && bun run quality && bun run build && bun run test:previews && bun run test:layout-shift && bun run test:landing-layout && bun run test:a11y"
+    "verify:checks": "bun run typecheck && bun run lint && bun run strict && bun run test && bun run registry:generate && bun run test:consumer && bun run quality && bun run build && bun run test:previews && bun run test:layout-shift && bun run test:landing-layout && bun run test:a11y"
   },
   "dependencies": {
     "@effect/ui-native": "4.2.1",

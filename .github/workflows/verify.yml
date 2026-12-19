@@ -53,6 +53,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: bun run lint
         timeout-minutes: 5
+      - name: Strict budget
+        if: ${{ !cancelled() }}
+        # non-null assertions, `any`, casts and Schema.Number in src/: each family's count only goes down
+        run: bun run strict
+        timeout-minutes: 5
       - name: Registry
         if: ${{ !cancelled() }}
         # a change that adds or moves files commits the regenerated registry with it

@@ -108,7 +108,8 @@ export const intro: Guide = {
 	trail: [],
 	sections: [
 		{ id: "how-it-works", title: "How it works", blocks: [
-			{ words: "Run a piece's install command. The CLI copies its source, and the files it imports, into your app. From then on it's your code. A piece with an Effect UI Native view installs it as `<name>-native`. The CLI skips files you already have, so a piece added later uses your copy of a shared file, even an older one; Updating shows how to refresh them." },
+			{ words: "Run a piece's install command. The CLI copies its source, and the files it imports, into your app. From then on it's your code. A piece with an Effect UI Native view installs it as `<name>-native`. The CLI skips files you already have, so a piece added later uses your copy of a shared file, even an older one; Updating shows how to bring in a newer one and keep your edits." },
+			{ words: "Change a piece in your app's own code around it, not in its file: a view function or component that passes what it takes. A file left as it was installed can be updated; a file edited inside is yours to merge." },
 			{ install: "button" },
 		] },
 		{ id: "fit-together", title: "How the pieces fit", blocks: [
@@ -264,6 +265,17 @@ DataGrid(h, {
   props: { label: "Deals", records, fields, openable: true },
   onEmit: only({ RequestedOpen: ({ item }) => Message.OpenedDeal({ id: item }) }),
 })`
+
+const followLink = `import { Command } from "effect/ui"
+import { BackOr, FollowLink } from "./ui/uicontext/components/app/FollowLink.ts"
+
+// a record's page is a route of this app: its link is followed, as a click on the link would
+const open = (id: string) => FollowLink.make({ href: \`/deals/\${id}\` }).pipe(Command.asNoop)
+
+// in update: the list asks to open a record
+RequestedOpen: ($, { item }) => $.run(open(item)),
+// Escape goes back to where the page was opened from, or to the list when it wasn't
+PressedEscape: ($) => $.run(BackOr.make({ href: "/" }).pipe(Command.asNoop)),`
 
 const dataModule = `import { Command, Query } from "effect/ui"
 import { Effect, Schema } from "effect"
@@ -482,39 +494,46 @@ session @ 7e6327e
 Changed since install (keep these edits when you update):
   edited  src/ui/uicontext/components/AppShell.ts  (app-shell)`
 
+const updateExample = `updated     src/ui/uicontext/components/AppShell.ts
+merged      src/ui/uicontext/components/appShell.stylex.ts
+conflict    src/ui/uicontext/components/Shell.ts  (1 hunk carries markers)
+
+1 file came out with conflict markers. Fix them, then record:
+  node scripts/uicontext-lock.ts record 8c41d2f app-shell`
+
 export const updating: Guide = {
 	path: "/docs/updating",
 	title: "Updating",
-	description: "Record the commit each item came from. To update, install a newer commit and read the diff.",
+	description: "Record the commit each item came from. `update` then brings in a newer commit and keeps your edits.",
 	trail: [{ href: "/docs", label: "Docs" }, { label: "Updating" }],
 	sections: [
 		{ id: "lock", title: "Record what you installed", blocks: [
-			{ words: "The app setup installs `scripts/uicontext-lock.ts`. After an install, record the items and the commit you installed them from. Commit `uicontext.lock.json` with the files." },
+			{ words: "Every item installs `scripts/uicontext-lock.ts`. After an install, record the items and the commit you installed them from, and commit `uicontext.lock.json` with the files." },
 			{ words: "An install from uicontext.com comes from the newest commit that passed every check. This prints its full SHA:" },
 			{ command: "curl -s https://uicontext.com/r/commit.txt", label: "Copy the command that prints the installed commit" },
 			{ command: "node scripts/uicontext-lock.ts record <sha> app-setup app-bootstrap app-shell", label: "Copy the record command" },
 			{ code: lockExample, label: "uicontext.lock.json", lang: "json" },
-			{ words: "The lock holds a hash of each file as installed, so it can tell which files you have edited since." },
+			{ words: "A release is a tag. `https://uicontext.com/r/version.txt` names the one the site serves, and a lock may record it by its name instead of a commit: `record v0.0.1 app-shell`." },
+			{ words: "The lock holds a hash of each file as installed, so `status` can tell which files you have edited since:" },
+			{ command: "node scripts/uicontext-lock.ts status", label: "Copy the status command" },
+			{ code: statusExample, label: "the status output", lang: "text" },
+			{ words: "A file you copied by hand, from no install, is given the commit it came from:" },
+			{ command: "node scripts/uicontext-lock.ts adopt <sha> src/ui/uicontext/components/Composer.ts", label: "Copy the adopt command" },
 		] },
-		{ id: "update", title: "Update an item", blocks: [{ steps: [
-			{ title: "See what you changed", blocks: [
-				{ words: "Start from a clean working tree. `status` lists the installed files you edited. Keep those edits through the update." },
-				{ command: "node scripts/uicontext-lock.ts status", label: "Copy the status command" },
-				{ code: statusExample, label: "the status output", lang: "text" },
-			] },
-			{ title: "Install the newer commit", blocks: [
-				{ words: "`--overwrite` replaces the item's files, and the files it imports, with that commit's. Use a full SHA, such as the one `commit.txt` prints: the CLI doesn't take a short one." },
-				{ command: "npx shadcn@latest add checkfu/uicontext/app-shell#<sha> --overwrite", label: "Copy the update command" },
-			] },
-			{ title: "Read the diff", blocks: [
-				{ words: "Review the changes, put back your own edits, and run your typecheck and tests." },
-				{ command: "git diff", label: "Copy the diff command" },
-			] },
-			{ title: "Record the new commit", blocks: [
-				{ command: "node scripts/uicontext-lock.ts record <sha> app-shell", label: "Copy the record command" },
-				{ words: "Commit the lock with the update. The lock's diff then shows which items moved and from which commit." },
-			] },
-		] }] },
+		{ id: "update", title: "Update an item", blocks: [
+			{ words: "Start from a clean working tree. `update` brings the item's files, and the files it installs with, to a newer commit. A file you have not edited is replaced. Where you edited and upstream changed other lines, both edits stay. Where both changed the same lines, the file is written with conflict markers, and nothing is recorded until you fix them." },
+			{ command: "node scripts/uicontext-lock.ts update <sha> app-shell", label: "Copy the update command" },
+			{ code: updateExample, label: "the update output", lang: "text" },
+			{ words: "It needs git on your path, and reads the files from GitHub. `--dry-run` says what would change and writes nothing. `--source <dir>` reads them from a checkout of the repository instead." },
+			{ command: "node scripts/uicontext-lock.ts record <sha> app-shell", label: "Copy the record command" },
+			{ words: "When every file merged, the lock already names the new commit. After a conflict, record it once the markers are gone. Commit the files with the lock: the lock's diff then shows which items moved, and from which commit." },
+			{ words: "The kit's tests run against the installed copy, so bring in the new commit's and run them first: `node scripts/uicontext-tests.ts add --overwrite app-shell`, then `npx vitest run test/uicontext`." },
+		] },
+		{ id: "reset", title: "Reset an item you have not edited", blocks: [
+			{ words: "`--overwrite` replaces the item's files, and the files it imports, with that commit's, whatever was changed in them. Use it only for an item you have not edited. Use a full SHA, such as the one `commit.txt` prints: the CLI doesn't take a short one." },
+			{ command: "npx shadcn@latest add checkfu/uicontext/app-shell#<sha> --overwrite", label: "Copy the reset command" },
+			{ command: "node scripts/uicontext-lock.ts record <sha> app-shell", label: "Copy the record command" },
+		] },
 	],
 }
 
@@ -555,6 +574,9 @@ export const appGuide: Guide = {
 			{ code: dealRoute, label: "src/routes.ts" },
 			{ words: "A piece's `onEmit` object must handle every event it sends; `only` handles the ones you name and drops the rest." },
 			{ code: openPage, label: "a page that opens a record" },
+			{ words: "`createApp` also provides two Commands for moving by address. `FollowLink` follows an `href` as a click on a link to it would: a page of the app opens inside it, anything else is a full page load. `BackOr` goes back one entry when the history has one, and follows its `href` when the page was opened from its address, so going back never leaves the app. End both with `Command.asNoop`; the app's entry provides them, so a page needs no Layer of its own." },
+			{ code: followLink, label: "following a link, and going back or else to a page" },
+			{ words: "A link to a `#hash` lands on its element once the element renders: after each navigation the app waits up to five seconds for it, and stops if you scroll, click or type first." },
 		] },
 		{ id: "load-data", title: "Load and change data", blocks: [
 			{ words: "A Query reads, a Command writes. Each is a service with a Schema for what it returns; the page lists its queries, and the kit loads them, caches them and reloads what a Command `invalidates`." },

@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process"
 import { readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { itemUrl } from "./catalog.ts"
+import packageJson from "../package.json" with { type: "json" }
 
 // The site serves the built items, and the site deploys only after every check passes. So an item
 // installed from it names its dependencies on the site too, and the whole install comes from one
@@ -24,3 +25,6 @@ for (const file of readdirSync(out)) {
 }
 const commit = process.env["GITHUB_SHA"] ?? execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim()
 writeFileSync(join(out, "commit.txt"), `${commit}\n`)
+// version.txt names the release this build belongs to, as the package.json says it: a lock recorded
+// by a tag's name (`v0.0.1`) and this say the same thing
+writeFileSync(join(out, "version.txt"), `${packageJson.version}\n`)

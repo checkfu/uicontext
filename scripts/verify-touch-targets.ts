@@ -8,6 +8,11 @@
 // between them that clips or scrolls it: a long name or an unbroken email that pushes a row's numbers
 // or its trailing button off the side.
 //
+// The issue tracker's preview is checked again in the states a person leaves it in, not only as it
+// loads: with a row hovered, and with a row's menu open (a long press, then a press on a submenu's
+// entry). Everything on screen counts in each, a menu's entries included. A state that can't be
+// reached on the page fails it like a page that couldn't be loaded.
+//
 // A link inside running text is exempt. Anything else small on purpose carries
 // `data-small-target="<why>"`; keep those rare.
 //
@@ -15,7 +20,7 @@
 //   TOUCH_URL=http://localhost:5173 bun scripts/verify-touch-targets.ts   a running server instead
 //   bun scripts/verify-touch-targets.ts button chat     only the pages whose path contains one of these
 import assert from "node:assert/strict"
-import { chromium, type Page } from "playwright"
+import { chromium, type Locator, type Page } from "playwright"
 import { flagshipSlugs } from "../www/src/landing/flagships.ts"
 import { allPaths } from "../www/src/pages.ts"
 import { distBuilt, distOrigin, serveDist } from "./check-pages.ts"
@@ -29,6 +34,68 @@ const paths = [...allPaths.filter((path) => /^\/docs\/components\/[^/]+$/u.test(
 const lanes = Number(process.env["TOUCH_LANES"] ?? 4)
 
 type Small = { readonly what: string; readonly size: string }
+
+/** A state a page is checked in, besides as it loads: `reach` puts it there, or says why it can't be. */
+type State = { readonly name: string; readonly reach: (page: Page) => Promise<string | undefined> }
+
+const asLoaded: State = { name: "as it loads", reach: async () => undefined }
+
+/** A finger held still on `target`: a long press, which opens what a long press opens there. */
+const longPress = async (page: Page, target: Locator) => {
+	const box = await target.boundingBox()
+	if (box === null) throw new Error("Nothing to press on.")
+	// past the row's own edge, where its cells and links start
+	const point = { x: box.x + Math.min(120, box.width / 3), y: box.y + box.height / 2 }
+	const session = await page.context().newCDPSession(page)
+	try {
+		await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] })
+		await page.waitForTimeout(900)
+		await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+		// the finger lifting is no press: the kit lets none through for half a second after a long press
+		await page.waitForTimeout(600)
+	} finally {
+		await session.detach()
+	}
+}
+
+/** The first row of the issue tracker's list, in its preview. */
+const firstRow = (page: Page) => page.locator('[data-standalone] [role="row"][data-key^="r:"]').first()
+
+/** Whether `locator` comes on screen within a few seconds. */
+const arrives = (locator: Locator) => locator.first().waitFor({ state: "visible", timeout: 5000 }).then(() => true, () => false)
+
+// The pointer over a row: a finger can't hover, but a tap leaves a row hovered until the next one, so
+// what a hover reveals has to be a target on a phone too. The row's menu: a long press opens it, and a
+// press on an entry with a submenu opens that. (The tracker turns selection off on a phone, so there
+// is no selection state to check here.)
+const trackerStates: ReadonlyArray<State> = [
+	{
+		name: "a row hovered",
+		reach: async (page) => {
+			const row = firstRow(page)
+			if (await row.count() === 0) return "the list shows no row"
+			await row.hover()
+			return (await page.locator('[data-standalone] [role="row"]:hover').count()) === 0 ? "the pointer is over no row" : undefined
+		},
+	},
+	{
+		name: "a row's menu open",
+		reach: async (page) => {
+			const row = firstRow(page)
+			if (await row.count() === 0) return "the list shows no row"
+			// a page keeps its closed menus in the document: only what is on screen counts
+			const menus = page.locator('[data-standalone] [role="menu"]:visible')
+			await longPress(page, row)
+			if (!(await arrives(menus))) return "a long press on a row opened no menu"
+			// a press on an entry opens its submenu
+			await page.locator('[data-standalone] [role="menuitem"][aria-haspopup="menu"]:visible').first().tap()
+			return (await arrives(menus.nth(1))) ? undefined : "a press on the menu's entry with a submenu opened no submenu"
+		},
+	},
+]
+
+/** The states `path` is checked in: as it loads, and what its page lets a person leave open. */
+const statesOf = (path: string): ReadonlyArray<State> => (path === "/blocks/issue-tracker/preview" ? [asLoaded, ...trackerStates] : [asLoaded])
 
 const external = process.env["TOUCH_URL"]
 const origin = external ?? distOrigin
@@ -168,6 +235,10 @@ const measure = (args: { readonly roots: ReadonlyArray<string>; readonly minimum
 	for (const a of measured) {
 		for (const b of measured) {
 			if (a === b || a.el.contains(b.el) || b.el.contains(a.el) || labelOf(a.el)?.contains(b.el) === true) continue
+			// a menu lies over what is outside it, the menu it opened from included: its entries are what a
+			// tap lands on there
+			const menu = a.el.closest("[data-menu-popup]")
+			if (menu !== null && !menu.contains(b.el)) continue
 			const o = intersect(a.hit, b.drawn)
 			if (width(o) < 1 || height(o) < 1) continue
 			b.el.scrollIntoView({ block: "center", inline: "center" })
@@ -213,6 +284,9 @@ const spills = (roots: ReadonlyArray<string>): Array<Small> => {
 	return found
 }
 
+/** Every check to make: each page as it loads, then again in each state a person can leave it in. */
+const checks = paths.flatMap((path) => statesOf(path).map((state) => ({ path, state })))
+
 const started = performance.now()
 const browser = await chromium.launch(process.env["CHROME_PATH"] ? { executablePath: process.env["CHROME_PATH"] } : {})
 const found = new Map<string, Array<Small>>()
@@ -220,21 +294,30 @@ const failures: Array<string> = []
 try {
 	const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" })
 	if (external === undefined) await serveDist(context)
-	const queue = [...paths]
+	const queue = [...checks]
 	await Promise.all(Array.from({ length: lanes }, async () => {
 		const page = await context.newPage()
-		for (let path = queue.shift(); path !== undefined; path = queue.shift()) {
+		for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
+			const { path, state } = next
+			const label = state === asLoaded ? path : `${path} with ${state.name}`
 			try {
 				await page.goto(`${origin}${path}`, { waitUntil: "load", timeout: 60_000 })
 				await settle(page)
 				assert(await page.evaluate(() => matchMedia("(pointer: coarse)").matches), "the page doesn't see a coarse pointer")
+				const why = await state.reach(page)
+				if (why !== undefined) {
+					failures.push(`${label}: ${why}`)
+					continue
+				}
+				// what a state opened takes a moment to take presses, and counts as a target only then
+				await page.waitForTimeout(400)
 				const roots = path.startsWith("/docs/") ? ["#preview [data-example-panel]:not([hidden])", "[data-doc-example] [data-example-panel]:not([hidden])"] : ["[data-standalone]"]
 				// what runs over first: checking a tap's neighbours scrolls them into view, which moves the page
 				const spilled = await page.evaluate(spills, roots)
 				const small = [...await page.evaluate(measure, { roots, minimum }), ...spilled]
-				if (small.length > 0) found.set(path, small)
+				if (small.length > 0) found.set(label, small)
 			} catch (error) {
-				failures.push(`${path}: ${String(error).split("\n")[0]}`)
+				failures.push(`${label}: ${String(error).split("\n")[0]}`)
 			}
 		}
 		await page.close()
@@ -245,11 +328,13 @@ try {
 
 const seconds = ((performance.now() - started) / 1000).toFixed(0)
 const count = [...found.values()].reduce((n, list) => n + list.length, 0)
-for (const [path, list] of found) {
-	console.error(`\n${path}`)
+for (const [page, list] of found) {
+	console.error(`\n${page}`)
 	const counted = Map.groupBy(list, (s) => `${s.what} ${s.size}`)
 	for (const [line, same] of counted) console.error(`  ${line}${same.length > 1 ? ` (×${same.length})` : ""}`)
 }
 for (const failure of failures) console.error(`Couldn't check ${failure}`)
-assert.equal(count + failures.length, 0, `${count} touch targets under ${minimum}×${minimum}px, taking taps from a neighbour, or running off their example on ${found.size} of ${paths.length} pages, ${failures.length} pages unchecked (${seconds}s).`)
-console.log(`Every touch target on ${paths.length} pages is at least ${minimum}×${minimum}px at 390px with a coarse pointer (${seconds}s).`)
+const further = checks.length - paths.length
+const scope = `${paths.length} pages${further === 0 ? "" : `, as each loads and in ${further} more states`}`
+assert.equal(count + failures.length, 0, `${count} touch targets under ${minimum}×${minimum}px, taking taps from a neighbour, or running off their example, on ${found.size} of ${checks.length} pages and states, ${failures.length} unchecked (${seconds}s).`)
+console.log(`Every touch target on ${scope} is at least ${minimum}×${minimum}px at 390px with a coarse pointer (${seconds}s).`)

@@ -41,7 +41,7 @@ npx shadcn@latest add https://uicontext.com/r/issue-tracker.json
 
 Every template is listed at [uicontext.com/blocks](https://uicontext.com/blocks).
 
-[Installation](https://uicontext.com/docs/installation) covers new apps, existing apps and monorepos. [Updating](https://uicontext.com/docs/updating) covers pinning and upgrades.
+[Installation](https://uicontext.com/docs/installation) covers new apps, existing apps and monorepos. [Updating](https://uicontext.com/docs/updating) covers pinning and upgrades. [Testing](https://uicontext.com/docs/testing#kit-tests) covers the kit's own tests in your app, which tell what an edit or an update broke.
 
 ## Develop
 
@@ -55,6 +55,7 @@ bun run verify    # everything CI runs
 | --- | --- |
 | Browser tests | `bun run test:browser` (needs Playwright Chromium, or set `CHROME_PATH`) |
 | Install tests in fresh apps | `bun run test:consumer` |
+| Strict budget | `bun run strict`: non-null assertions, `any`, casts and `Schema.Number` in `src/`, each family's count only goes down |
 | Rebuild the registry | `bun run registry:generate` |
 | Rebuild the API reference | `bun run api:generate` |
 | Change theme values | edit `tokens/source.ts`, then `bun run tokens` |

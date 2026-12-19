@@ -87,12 +87,15 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 	"Foundations": {
 		"app-setup": [
 			"App Setup",
-			"The build setup an app needs: Vite with StyleX, a base stylesheet and TypeScript settings.",
+			"The build setup an app needs: Vite with StyleX, a base stylesheet, TypeScript settings and a Vitest config.",
 			"registry/app-setup/vite.config.ts",
+			"registry/app-setup/vitest.config.ts",
 			"registry/app-setup/base.css",
 			"registry/app-setup/tsconfig.uicontext.json",
 			"registry/app-setup/webmcp.ts",
 			"registry/app-setup/uicontext-lock.ts",
+			"registry/app-setup/uicontext-tests.ts",
+			"registry/app-setup/README.md",
 		],
 		"app-bootstrap": ["App Bootstrap", "Starts an app from its routes, with sign-in in front and the shell and pages behind it.", "src/app/createApp.ts", "src/app/AuthGate.ts", "src/app/Ids.ts", "src/app/Connection.ts"],
 		themes: ["Themes", "Color, type and spacing tokens, with light, dark and app themes you can nest.", "src/themes.stylex.ts", "src/themeValues.ts", "src/AppTheme.ts"],

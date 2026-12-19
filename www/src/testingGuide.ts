@@ -56,9 +56,10 @@ export const testing: Guide = {
 			{ install: "testing" },
 		] },
 		{ id: "setup", title: "Set up Vitest", blocks: [
-			{ words: "The browser helpers run in Vitest's browser mode, with StyleX so pieces look as they do in the app." },
+			{ words: "The browser helpers run in Vitest's browser mode, with StyleX so pieces look as they do in the app. The app setup brings a `vitest.config.ts` that runs tests in Node, so the browser config is a second file beside it." },
 			{ command: "npm i -D vitest @vitest/browser-playwright playwright", label: "Copy the install command" },
-			{ code: configExample, label: "vitest.config.ts", lang: "ts" },
+			{ code: configExample, label: "vitest.browser.config.ts", lang: "ts" },
+			{ command: "npx vitest run -c vitest.browser.config.ts", label: "Copy the run command" },
 			{ words: "`mount` puts a component on the test's page and gives back its `root`, a `ui` screen over the whole page, and `unmount`. Pass the services it needs from outside as `layer`." },
 		] },
 		{ id: "screen", title: "Page objects in a browser", blocks: [
@@ -81,5 +82,11 @@ export const testing: Guide = {
 			{ code: agentsExample, label: "a TestHost test", lang: "ts" },
 			{ words: "`piece(id)` takes the contract's id, and `find(component, label)` the first piece of a kind. Each has `snapshot`, `choices`, `actions` and `act(action, input)`. A consequential action runs without asking: the test stands in for the person." },
 		] },
-	],
+		{ id: "kit-tests", title: "The kit’s tests in your app", blocks: [
+			{ words: "The kit tests every piece. `scripts/uicontext-tests.ts`, which the app setup installs, brings the tests of the items you name, and of the items they installed with, into `test/uicontext/`, from the commit `uicontext.lock.json` records for each. Their imports point at the files under `src/ui/uicontext`, so they test your installed copy: run them first after `update`, and after an edit inside a piece." },
+			{ command: "node scripts/uicontext-tests.ts add app-bootstrap app-shell", label: "Copy the add command" },
+			{ command: "npx vitest run test/uicontext", label: "Copy the run command" },
+			{ words: "A test that needs a piece your app hasn't installed, or a package it lacks, is left out, and the script says which: install it, then run the command again. `--commit <sha>` stands in for an item the lock has nothing for, and `--source <dir>` reads a checkout of the repository instead of GitHub. The files it writes are the kit's, so keep your own tests under other names; after an update, `add --overwrite` brings in the newer commit's." },
+		] },
+],
 }
