@@ -54,6 +54,10 @@ with their imports pointing at the files in this folder:
     node scripts/uicontext-tests.ts add app-shell
     npx vitest run test/uicontext
 
+The setup brings no test runner. The first `add` names what its tests need, at the versions the kit
+develops with, as an `npm install -D` line: run it, then `add` again. It then writes a
+`vitest.config.ts` beside the Vite config; an app with one of its own keeps it.
+
 They test the installed copy, so run them after an edit inside a piece, and first after `update`
 (`add --overwrite` then takes the newer commit's tests). A test that needs a piece this app hasn't
 installed is left out, and the script says which item brings it.

@@ -69,6 +69,8 @@ const kit: Record<string, string> = {
 	"test/browser/alpha.test.ts": 'import { Alpha } from "../../src/Alpha.ts"\n',
 	"test/hosts/alpha.test.ts": 'import { Alpha } from "../../src/Alpha.ts"\n',
 	"test/templates/alpha.test.ts": 'import { Alpha } from "../../src/Alpha.ts"\n',
+	"registry/app-setup/vitest.config.ts": 'import { mergeConfig } from "vitest/config"\nexport default mergeConfig({}, { test: { include: ["test/**/*.test.ts"] } })\n',
+	"package.json": JSON.stringify({ devDependencies: { vitest: "5.1.1", "@effect/vitest": "4.2.1" } }),
 }
 /** An app that installed alpha, and beta beside it: alpha's and beta's files are there, gamma's are not. */
 const installed: Record<string, string> = {
@@ -109,7 +111,11 @@ describe("the kit's tests in an app", () => {
 			"test/uicontext/alpha-strings.test.ts",
 			"test/uicontext/alpha.test.ts",
 			"test/uicontext/kit-harness.ts",
+			"vitest.config.ts",
 		])
+		// the tests run with the app's Vite config: the kit's own Vitest config is written beside it, as it is
+		expect(readFileSync(join(app, "vitest.config.ts"), "utf8")).toBe(kit["registry/app-setup/vitest.config.ts"])
+		expect(report.versions).toEqual({})
 		expect([...readdirSync(join(app, "test/uicontext"))].sort()).toEqual([
 			"alpha-dynamic.test.ts",
 			"alpha-strings.test.ts",
@@ -149,6 +155,7 @@ describe("the kit's tests in an app", () => {
 			"copied     test/uicontext/alpha-strings.test.ts",
 			"copied     test/uicontext/alpha.test.ts",
 			"copied     test/uicontext/kit-harness.ts",
+			"copied     vitest.config.ts",
 			"skipped    test/alpha-gone.test.ts  (needs src/Gamma.ts, which this app hasn't installed: the gamma item brings it)",
 			"skipped    test/alpha-native.test.ts  (needs src/native/Alpha.ts, a Native piece, which the app setup's Vitest config can't compile)",
 			"skipped    test/alpha-repository.test.ts  (needs ../scripts/helpers.ts, which only the kit's repository has)",
@@ -166,6 +173,24 @@ describe("the kit's tests in an app", () => {
 			path: "test/beta-package.test.ts",
 			needs: ["the package @scope/left-out, which this app hasn't installed"],
 		})
+		// a package the kit doesn't list is named at `latest`
+		expect(report.versions).toEqual({ "@scope/left-out": "latest" })
+	})
+
+	it("names what a test lacks at the version the kit develops with", async () => {
+		const { repository, commit } = setup()
+		// an app without Vitest: a test that imports it is left out, and the install line names it
+		const lock = JSON.stringify({ items: { alpha: { ref: commit, files: {} } } })
+		const app = folder({
+			"uicontext.lock.json": lock,
+			"src/ui/uicontext/components/Alpha.ts": "export const Alpha = 1\n",
+			"src/ui/uicontext/components/Shared.ts": "export const shared = 1\n",
+			"node_modules/effect/package.json": "{}\n",
+		})
+		const report = await add({ cwd: app, names: ["alpha"], commit: undefined, source: repository, overwrite: false })
+		expect(report.skipped).toContainEqual({ path: "test/alpha.test.ts", needs: ["the package vitest, which this app hasn't installed"] })
+		expect(report.versions).toEqual({ vitest: "5.1.1" })
+		expect(linesOf(report)).toContain("skipped    test/alpha.test.ts  (needs the package vitest, which this app hasn't installed)")
 	})
 
 	it("reads the tests at the commit the lock records, not the checkout's newest", async () => {
@@ -188,10 +213,10 @@ describe("the kit's tests in an app", () => {
 
 	it("leaves a file changed here as it is, unless asked to overwrite", async () => {
 		const { app, shipped } = setup()
-		expect((await shipped(["alpha"])).written.length).toBe(4)
+		expect((await shipped(["alpha"])).written.length).toBe(5)
 		const again = await shipped(["alpha"])
 		expect(again.written).toEqual([])
-		expect(again.unchanged.length).toBe(4)
+		expect(again.unchanged.length).toBe(5)
 		const changed = join(app, "test/uicontext/alpha.test.ts")
 		writeFileSync(changed, "// changed here\n")
 		const kept = await shipped(["alpha"])

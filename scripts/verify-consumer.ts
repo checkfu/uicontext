@@ -99,7 +99,7 @@ const freshCases = (): ReadonlyArray<Case> => {
 	}), { name: "installation-npm", items: [], guide: true }]
 }
 // App setup installs these at the app's root; everything else installs under src/ui/uicontext.
-const appTargets = new Set(["~/vite.config.ts", "~/vitest.config.ts", "~/tsconfig.uicontext.json", "~/src/base.css", "~/scripts/uicontext-lock.ts", "~/scripts/uicontext-tests.ts"])
+const appTargets = new Set(["~/vite.config.ts", "~/tsconfig.uicontext.json", "~/src/base.css", "~/scripts/uicontext-lock.ts", "~/scripts/uicontext-tests.ts"])
 const examplesDir = join(root, "www/src/examples")
 const cases: ReadonlyArray<Case> = values.fresh ? (values.case === undefined ? shard(freshCases()) : freshCases().filter(({ name }) => name === values.case))
 	: values.template && values.items
@@ -233,13 +233,17 @@ async function shippedTests(pkg: string, items: ReadonlyArray<string>, setupStep
 	const kit = mkdtempSync(join(tmpdir(), "uicontext-kit-"))
 	try {
 		mkdirSync(join(kit, "test"))
+		mkdirSync(join(kit, "registry", "app-setup"), { recursive: true })
 		cpSync(join(root, "registry.json"), join(kit, "registry.json"))
+		// what the tests script reads beside the tests: the Vitest config it writes, and the package.json it names versions from
+		cpSync(join(root, "package.json"), join(kit, "package.json"))
+		cpSync(join(root, "registry/app-setup/vitest.config.ts"), join(kit, "registry", "app-setup", "vitest.config.ts"))
 		for (const file of ["kit-harness.ts", ...readdirSync(join(root, "test")).filter((name) => name.endsWith(".test.ts"))]) {
 			cpSync(join(root, "test", file), join(kit, "test", file))
 		}
 		const git = (message: string) => run(kit, "git", ["-c", "user.email=kit@example", "-c", "user.name=kit", "commit", "-qm", message])
 		run(kit, "git", ["init", "-q"])
-		run(kit, "git", ["add", "registry.json", "test"])
+		run(kit, "git", ["add", "registry.json", "test", "package.json", "registry"])
 		git("the kit's registry and tests")
 		const commit = command(kit, "git", ["rev-parse", "HEAD"]).output.trim()
 		assert(/^[0-9a-f]{40}$/u.test(commit), "the kit's commit")
@@ -252,18 +256,30 @@ async function shippedTests(pkg: string, items: ReadonlyArray<string>, setupStep
 		// with the setup and prose alone, the script writes nothing and says what the tests need
 		const first = shipped()
 		assert(first.status === 0, `add before citations:\n${first.output}`)
-		assert(/\bskipped\s+test\/prose\.test\.ts\s+\(needs src\/Cite\.ts, which this app hasn't installed: the citations item brings it\)/u.test(first.output), first.output)
+		assert(/\bskipped\s+test\/prose\.test\.ts\s+\(needs/u.test(first.output), first.output)
+		assert(first.output.includes("src/Cite.ts, which this app hasn't installed: the citations item brings it"), first.output)
 		assert(!existsSync(join(pkg, "test")), `add before citations wrote a test:\n${first.output}`)
 		setupSteps.push("the tests script names the item a skipped test needs")
 
 		await install(pkg, artifactPath("citations"))
+		// the setup brings no test runner: the script says what to install, at the versions the kit develops with
 		const second = shipped()
 		assert(second.status === 0, `add after citations:\n${second.output}`)
-		assert(second.output.includes("copied     test/uicontext/prose.test.ts"), second.output)
+		const installLine = /^  npm install -D (.+)$/mu.exec(second.output)?.[1]
+		// on npm 10 the line carries --legacy-peer-deps, the way round its crash beside the Effect override
+		assert(installLine !== undefined && /^(?:--legacy-peer-deps )?vitest@5\.1\.1$/u.test(installLine), `add after citations:\n${second.output}`)
+		run(pkg, "npm", ["install", "--no-audit", "--no-fund", "-D", ...String(installLine).split(" ")])
+		setupSteps.push("the tests script names the packages its tests need, at the kit's versions")
+
+		const third = shipped()
+		assert(third.status === 0, `add with the runner installed:\n${third.output}`)
+		assert(third.output.includes("copied     test/uicontext/prose.test.ts"), third.output)
+		assert(third.output.includes("copied     vitest.config.ts"), third.output)
 		const tests = readdirSync(join(pkg, "test/uicontext"))
 		assert(tests.includes("kit-harness.ts") && tests.includes("prose.test.ts"), tests.join(", "))
 		assert(readFileSync(join(pkg, "test/uicontext/prose.test.ts"), "utf8").includes('from "../../src/ui/uicontext/components/Prose.ts"'), "the test imports the installed Prose.ts")
-		setupSteps.push("the kit's tests of prose brought in from the checkout's commit")
+		assert(readFileSync(join(pkg, "vitest.config.ts"), "utf8") === readFileSync(join(root, "registry/app-setup/vitest.config.ts"), "utf8"), "the app's vitest.config.ts is the kit's")
+		setupSteps.push("the kit's tests of prose brought in from the checkout's commit, with the config they run in")
 
 		// as CI has it: the locale the kit's tests are written for. The app's own binary, not npx: what
 		// is checked is vitest's exit, not npm's
@@ -282,7 +298,8 @@ const command = (cwd: string, executable: string, args: ReadonlyArray<string>, e
 		cwd, env: { ...env, ...environment }, encoding: "utf8", timeout: 120_000, stdio: ["ignore", "pipe", "pipe"],
 	})
 	if (result.error) throw result.error
-	return { status: result.status, output: result.stdout + result.stderr }
+	// a tool that colours its output on CI (vitest does) is read here as it reads without a terminal
+	return { status: result.status, output: (result.stdout + result.stderr).replace(/\u001b\[[0-9;]*[A-Za-z]/gu, "") }
 }
 const run = (cwd: string, executable: string, args: ReadonlyArray<string>) => {
 	const result = command(cwd, executable, args)

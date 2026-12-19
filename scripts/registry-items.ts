@@ -67,15 +67,6 @@ const nativeModules: Readonly<Record<string, ReadonlyArray<string>>> = {
 	"src/native/Camera.ts": ["expo-camera"],
 }
 
-/**
- * Development packages a file needs without importing them: the Vitest config, for the tests that
- * scripts/uicontext-tests.ts brings into an app beside it. An item with the file installs the
- * package, at the version this repository develops with.
- */
-const developmentModules: Readonly<Record<string, ReadonlyArray<string>>> = {
-	"registry/app-setup/vitest.config.ts": ["@effect/vitest"],
-}
-
 /** Files every item installs: `only()`, which handles some of any piece's events, and the locale every piece reads. */
 const everywhere = ["src/Emit.ts", "src/Locale.ts", "src/locale/key.ts"]
 
@@ -124,7 +115,6 @@ const publishedRoot = "~/src/ui/uicontext"
 // monorepo), so these paths don't depend on its aliases.
 const appTargets: Readonly<Record<string, string>> = {
 	"registry/app-setup/vite.config.ts": "~/vite.config.ts",
-	"registry/app-setup/vitest.config.ts": "~/vitest.config.ts",
 	"registry/app-setup/tsconfig.uicontext.json": "~/tsconfig.uicontext.json",
 	"registry/app-setup/base.css": "~/src/base.css",
 	"registry/app-setup/uicontext-lock.ts": "~/scripts/uicontext-lock.ts",
@@ -204,7 +194,6 @@ const makeItem = (
 	}
 	roots.forEach(collect)
 	const modulesUsed = [...paths].flatMap((path) => nativeModules[path] ?? [])
-	const developedWith = [...new Set([...paths].flatMap((path) => developmentModules[path] ?? []))]
 	paths.add("LICENSE")
 	// the lock script comes with every item too, as the license does: an app that installs one piece
 	// and never the app setup can still record where the piece came from
@@ -217,7 +206,7 @@ const makeItem = (
 	// dependencies, since an Expo app's CLI installs through `expo install`, which takes no -D
 	const dependencies: string[] = [...(options.packages ?? []).map((dependency) => `${dependency}@${runtimeVersions[dependency] ?? developmentVersions[dependency]}`), ...new Set(modulesUsed)]
 	const devDependencies: string[] = []
-	for (const dependency of [...new Set([...packages, ...developedWith])].sort()) {
+	for (const dependency of [...new Set(packages)].sort()) {
 		const runtime = runtimeVersions[dependency]
 		const development = developmentVersions[dependency]
 		if (runtime) dependencies.push(`${dependency}@${runtime}`)

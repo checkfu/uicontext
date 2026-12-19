@@ -11,8 +11,10 @@
 // with `--source <dir>`, from a checkout of the repository with git. A test is an item's when it
 // imports a file the registry gives to that item: Avatar.ts belongs to avatar, not to the items that
 // share it. A test is skipped, and the script says why, when it needs a file of the kit this app
-// hasn't installed, a package the app lacks, or the repository itself. It writes under test/uicontext
-// only, and replaces a file there that differs from the kit's only with --overwrite.
+// hasn't installed, a package the app lacks, or the repository itself; of each package it lacks, the
+// script names the version the kit develops with. It writes under test/uicontext, and, beside the
+// Vite config, the kit's vitest.config.ts (an app with its own keeps it); it replaces a file that
+// differs from the kit's only with --overwrite.
 //
 // Run it with Node 22.18 or later, or Bun. `--source` needs git on the path. GITHUB_TOKEN, if set,
 // goes to GitHub's API, which limits an address that asks too often.
@@ -25,6 +27,8 @@ const LOCK = "uicontext.lock.json"
 const REPOSITORY = "checkfu/uicontext"
 /** the harness the kit's tests share: the one file beside them that ships too */
 const HARNESS = "test/kit-harness.ts"
+/** the Vitest config the kit's tests run with, in the repository and written at an app's root */
+const CONFIG = "registry/app-setup/vitest.config.ts"
 /** where an app keeps the kit's `src/…`, and where this script writes the tests */
 const COMPONENTS = "src/ui/uicontext/components"
 const TESTS = "test/uicontext"
@@ -52,6 +56,8 @@ interface Source {
 	registry: (ref: string) => Promise<ReadonlyArray<RegistryItem>>
 	/** every test an app can run at the commit, and the harness */
 	tests: (ref: string) => Promise<ReadonlyArray<KitFile>>
+	/** one file of the repository at the commit */
+	file: (ref: string, path: string) => Promise<string>
 }
 
 const usage = `Usage:
@@ -100,6 +106,7 @@ const fromGitHub = (): Source => {
 	}
 	return {
 		registry: async (ref) => itemsOf(await raw(ref, "registry.json"), `${ref}:registry.json`),
+		file: raw,
 		tests: async (ref) => {
 			const response = await fetch(`https://api.github.com/repos/${REPOSITORY}/git/trees/${encodeURIComponent(ref)}?recursive=1`, { headers })
 			if (!response.ok) throw new Error(`Couldn't list the kit's files at ${ref}: ${response.status} ${response.statusText}.`)
@@ -124,6 +131,7 @@ const fromCheckout = (dir: string): Source => {
 	}
 	return {
 		registry: async (ref) => itemsOf(git(["show", `${ref}:registry.json`]).toString("utf8"), `${ref}:registry.json in ${dir}`),
+		file: async (ref, path) => git(["show", `${ref}:${path}`]).toString("utf8"),
 		tests: async (ref) => {
 			const paths = git(["ls-tree", "-r", "--name-only", ref, "--", "test"]).toString("utf8").split("\n").filter(isKitTest)
 			// one process reads them all: `git show` for each of hundreds of tests takes seconds
@@ -250,6 +258,8 @@ export interface Report {
 	readonly kept: ReadonlyArray<string>
 	/** left out, with what each needs before it can run in this app */
 	readonly skipped: ReadonlyArray<{ readonly path: string; readonly needs: ReadonlyArray<string> }>
+	/** the version the kit develops with, of each package a skipped test needs and this app lacks */
+	readonly versions: Readonly<Record<string, string>>
 }
 
 /** Brings the tests of the named items into test/uicontext: what was written, and what was left out and why. */
@@ -287,8 +297,10 @@ export const add = async (options: Options): Promise<Report> => {
 	for (const [item, ref] of items) membersAt.set(ref, new Set([...(membersAt.get(ref) ?? []), item]))
 
 	const testsAt = new Map<string, Promise<ReadonlyArray<KitFile>>>()
+	const packagesAt = new Map<string, Promise<Record<string, unknown>>>()
 	const shipped = new Map<string, string>()
 	const skipped: Array<{ readonly path: string; readonly needs: ReadonlyArray<string> }> = []
+	const lacking = new Set<string>()
 	let harness: KitFile | undefined
 	for (const [ref, members] of membersAt) {
 		// the registry gives a file to the item that lists it with the fewest files: Avatar.ts belongs to
@@ -309,7 +321,10 @@ export const add = async (options: Options): Promise<Report> => {
 				if (path === undefined) {
 					if (specifier.startsWith("node:")) continue
 					const name = specifier.split("/").slice(0, specifier.startsWith("@") ? 2 : 1).join("/")
-					if (!hasPackageFrom(cwd, name)) needs.add(`the package ${name}, which this app hasn't installed`)
+					if (!hasPackageFrom(cwd, name)) {
+					needs.add(`the package ${name}, which this app hasn't installed`)
+					lacking.add(name)
+				}
 				} else if (path !== HARNESS) {
 					const installed = inApp(path)
 					if (installed === undefined) needs.add(`${specifier}, which only the kit's repository has`)
@@ -344,6 +359,16 @@ export const add = async (options: Options): Promise<Report> => {
 
 	const files = new Map<string, string>(shipped)
 	if (harness !== undefined) files.set(`${TESTS}/kit-harness.ts`, rewrite(harness))
+	// the tests run with the app's Vite config: the kit's Vitest config is written beside it, unless the app has one
+	const ref = commits[0]?.ref
+	if (files.size > 0 && ref !== undefined) files.set("vitest.config.ts", await read.file(ref, CONFIG))
+	// what a skipped test lacks, at the version the kit develops with
+	const versions: Record<string, string> = {}
+	for (const name of [...lacking].sort()) {
+		const manifest = await cached(packagesAt, ref ?? "", async () => JSON.parse(await read.file(ref ?? "", "package.json")) as Record<string, unknown>)
+		const listed = [manifest["devDependencies"], manifest["dependencies"]].find((group) => typeof group === "object" && group !== null && name in group)
+		versions[name] = typeof listed === "object" && listed !== null ? String((listed as Record<string, unknown>)[name]) : "latest"
+	}
 	const written: string[] = []
 	const unchanged: string[] = []
 	const kept: string[] = []
@@ -362,7 +387,18 @@ export const add = async (options: Options): Promise<Report> => {
 		mkdirSync(join(cwd, TESTS), { recursive: true })
 		for (const [target, source] of writing) writeFileSync(join(cwd, target), source)
 	}
-	return { commits, written, unchanged, kept, skipped: skipped.sort((a, b) => a.path.localeCompare(b.path)) }
+	return { commits, written, unchanged, kept, skipped: skipped.sort((a, b) => a.path.localeCompare(b.path)), versions }
+}
+
+/**
+ * Whether npm here is 10 or older, which stops with "Cannot read properties of null (reading
+ * 'edgesOut')" when a package with peers (Vitest) is installed beside the Effect override every kit
+ * app carries. `--legacy-peer-deps` is the way round, and changes nothing where every peer is
+ * installed already, as in a kit app.
+ */
+const legacyPeers = (): boolean => {
+	const run = spawnSync("npm", ["--version"], { encoding: "utf8" })
+	return run.status === 0 && Number(/^(\d+)/u.exec(run.stdout.trim())?.[1]) <= 10
 }
 
 /** The report as the script prints it: one line per commit, then one per file. */
@@ -394,8 +430,9 @@ const main = async (args: ReadonlyArray<string>) => {
 		overwrite: rest.includes("--overwrite"),
 	})
 	for (const line of linesOf(report)) console.log(line)
-	if (report.skipped.some(({ needs }) => needs.some((need) => need.includes("hasn't installed")))) {
-		console.log("\nInstall what a skipped test needs, then run this again.")
+	if (Object.keys(report.versions).length > 0) {
+		// npm's own form; with another package manager, the same packages
+		console.log(`\nInstall what a skipped test needs, then run this again:\n  npm install -D ${legacyPeers() ? "--legacy-peer-deps " : ""}${Object.entries(report.versions).map(([name, version]) => `${name}@${version}`).join(" ")}`)
 	}
 	const runnable = report.written.length + report.unchanged.length + report.kept.length
 	if (runnable > 0) console.log(`\nRun them:\n  npx vitest run ${TESTS}`)

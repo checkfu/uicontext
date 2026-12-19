@@ -87,9 +87,8 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 	"Foundations": {
 		"app-setup": [
 			"App Setup",
-			"The build setup an app needs: Vite with StyleX, a base stylesheet, TypeScript settings and a Vitest config.",
+			"The build setup an app needs: Vite with StyleX, a base stylesheet, TypeScript settings, and the scripts that record where a file came from and bring the kit's tests.",
 			"registry/app-setup/vite.config.ts",
-			"registry/app-setup/vitest.config.ts",
 			"registry/app-setup/base.css",
 			"registry/app-setup/tsconfig.uicontext.json",
 			"registry/app-setup/webmcp.ts",
