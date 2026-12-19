@@ -52,7 +52,8 @@ const kit: Record<string, string> = {
 		"",
 	].join("\n"),
 	"test/alpha-dynamic.test.ts": 'import { shared } from "../src/Shared.ts"\nconst load = () => import("../src/Alpha.ts")\n',
-	"test/alpha-strings.test.ts": 'import { Alpha } from "../src/Alpha.ts"\nconst shown = \'import { themed } from "./Theme.ts"\'\n',
+	// a string that looks like an import is left as it is
+	"test/alpha-strings.test.ts": 'import { Alpha } from "../src/Alpha.ts"\nconst shown = \'import("../src/Alpha.ts")\'\nconst said = "import(\\"../src/Shared.ts")"\n',
 	// a file of the repository no install brings
 	"test/alpha-repository.test.ts": 'import { Alpha } from "../src/Alpha.ts"\nimport { helper } from "../scripts/helpers.ts"\n',
 	// a piece this app hasn't installed
@@ -127,7 +128,7 @@ describe("the kit's tests in an app", () => {
 		].join("\n"))
 		expect(inApp(app, "alpha-dynamic.test.ts")).toBe('import { shared } from "../../src/ui/uicontext/components/Shared.ts"\nconst load = () => import("../../src/ui/uicontext/components/Alpha.ts")\n')
 		// a line that only looks like an import is left as it is
-		expect(inApp(app, "alpha-strings.test.ts")).toBe('import { Alpha } from "../../src/ui/uicontext/components/Alpha.ts"\nconst shown = \'import { themed } from "./Theme.ts"\'\n')
+		expect(inApp(app, "alpha-strings.test.ts")).toBe('import { Alpha } from "../../src/ui/uicontext/components/Alpha.ts"\nconst shown = \'import("../src/Alpha.ts")\'\nconst said = "import(\\"../src/Shared.ts")"\n')
 		expect(inApp(app, "kit-harness.ts")).toBe(harness)
 		// beta's tests are not alpha's
 		expect(report.kept).toEqual([])

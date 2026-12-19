@@ -168,12 +168,18 @@ const NATIVE = /^src\/(?:native\/|templates\/[^/]+\/native\/)/u
 const readsRepository =
 	/import\.meta\.(?:url|dirname)|__dirname|\b(?:execFile|execFileSync|exec|spawn|spawnSync)\(\s*["']git["']|\b(?:readFileSync|readdirSync|existsSync|statSync|readFile|readdir)\(\s*["'`](?:src|www|scripts|tokens|registry|test|verification|examples|packages|public)\//u
 
+/** Whether `at` sits inside a string or a comment: its line has an open quote or a `//` before it. */
+const insideWords = (source: string, at: number): boolean => {
+	const before = source.slice(source.lastIndexOf("\n", at) + 1, at)
+	return (before.match(/["'`]/gu) ?? []).length % 2 === 1 || before.includes("//")
+}
+
 const importsOf = (source: string): ReadonlyArray<Import> =>
 	IMPORTS.flatMap((pattern) =>
 		[...source.matchAll(pattern)].flatMap((match) => {
 			const specifier = match[2]
 			const at = match.indices?.[2]?.[0]
-			return specifier !== undefined && at !== undefined ? [{ specifier, at }] : []
+			return specifier !== undefined && at !== undefined && !insideWords(source, match.index) ? [{ specifier, at }] : []
 		}),
 	).sort((a, b) => a.at - b.at)
 

@@ -13,9 +13,9 @@
 // `--source <dir>` reads a commit's files from a checkout instead of GitHub. It needs git on the
 // path.
 import { createHash } from "node:crypto"
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join, resolve } from "node:path"
+import { dirname, isAbsolute, join, relative, resolve } from "node:path"
 import { spawnSync } from "node:child_process"
 
 const LOCK = "uicontext.lock.json"
@@ -48,7 +48,7 @@ interface Lock {
 }
 
 const usage = `Usage:
-  node scripts/uicontext-lock.ts record <sha> <item...> [--registry <path or URL>]
+  node scripts/uicontext-lock.ts record <sha> <item...> [--registry <path or URL>] [--source <dir>]
   node scripts/uicontext-lock.ts update <sha> <item...> [--registry <path or URL>] [--source <dir>] [--dry-run]
   node scripts/uicontext-lock.ts adopt <sha> <file...>
   node scripts/uicontext-lock.ts status`
@@ -63,6 +63,21 @@ const hash = (path: string) => hashText(readFileSync(path, "utf8"))
 
 /** `~/src/ui/…` is the app's `src/ui/…`. */
 const local = (target: string) => (target.startsWith("~/") ? target.slice(2) : target)
+
+/** Whether `path` is `root` itself or inside it. */
+const inside = (root: string, path: string) => {
+	const to = relative(root, path)
+	return to === "" || (!to.startsWith("..") && !isAbsolute(to))
+}
+
+/** Whether two texts are the same file: line endings are the checkout's business, not an edit. */
+const same = (a: string, b: string) => a === b || a.replaceAll("\r\n", "\n") === b.replaceAll("\r\n", "\n")
+
+/** Writes a file, and the folders on its way: an item's newer commit may bring a file into a folder the app doesn't have yet. */
+const write = (path: string, text: string) => {
+	mkdirSync(dirname(path), { recursive: true })
+	writeFileSync(path, text)
+}
 
 const readLock = (cwd: string): Lock => {
 	if (!existsSync(join(cwd, LOCK))) return { registry: REPOSITORY, items: {} }
@@ -192,26 +207,32 @@ const adopt = (cwd: string, ref: string, paths: ReadonlyArray<string>) => {
 	console.log(`Recorded ${paths.length === 1 ? paths[0] : `${paths.length} files`} as copied from ${ref} in ${LOCK}.`)
 }
 
-/** One three-way merge with git: the merged text, and how many hunks carry conflict markers. */
-const mergeFile = (oursPath: string, base: string, theirs: string, oldRef: string, ref: string): { text: string; conflicts: number } => {
+/**
+ * One three-way merge with git: the merged text, and how many hunks carry conflict markers. The
+ * three are merged with one line ending, whatever the checkout gave, and the result keeps yours.
+ */
+const mergeFile = (ours: string, base: string, theirs: string, oldRef: string, ref: string): { text: string; conflicts: number } => {
+	const unix = (text: string) => text.replaceAll("\r\n", "\n")
 	const work = mkdtempSync(join(tmpdir(), "uicontext-merge-"))
+	let problem: string | undefined
+	let merged: { text: string; conflicts: number } = { text: ours, conflicts: 0 }
 	try {
-		const basePath = join(work, "base")
-		const theirsPath = join(work, "theirs")
-		writeFileSync(basePath, base)
-		writeFileSync(theirsPath, theirs)
+		for (const [name, text] of [["ours", ours], ["base", base], ["theirs", theirs]] as const) writeFileSync(join(work, name), unix(text))
 		const run = spawnSync(
 			"git",
-			["merge-file", "-p", "-L", "yours", "-L", oldRef === "" ? "installed" : oldRef, "-L", ref, oursPath, basePath, theirsPath],
+			["merge-file", "-p", "-L", "yours", "-L", oldRef === "" ? "installed" : oldRef, "-L", ref, join(work, "ours"), join(work, "base"), join(work, "theirs")],
 			{ encoding: "utf8", maxBuffer: 1 << 24 },
 		)
 		// the exit status counts the hunks that conflict; a larger one is git itself failing
-		const conflicts = run.status ?? fail(`git is needed for a merge: ${run.error?.message ?? "it couldn't run"}.`)
-		if (conflicts > 127) fail(`git merge-file failed on ${oursPath}:\n${run.stderr.trim()}`)
-		return { text: run.stdout, conflicts }
+		if (run.error !== undefined) problem = `git is needed for a merge: ${run.error.message}.`
+		else if ((run.status ?? 255) > 127) problem = `git merge-file failed:\n${run.stderr.trim()}`
+		else merged = { text: run.stdout, conflicts: run.status ?? 0 }
 	} finally {
 		rmSync(work, { recursive: true, force: true })
 	}
+	// said after the scratch files are gone, since it leaves
+	if (problem !== undefined) return fail(problem)
+	return { text: ours.includes("\r\n") ? merged.text.replaceAll("\n", "\r\n") : merged.text, conflicts: merged.conflicts }
 }
 
 interface Outcome {
@@ -243,15 +264,23 @@ const update = async (
 		registries.set(oldRef, loaded)
 		return loaded
 	}
-	// the commit a file was installed from: one it was adopted with, else its item's
-	const installedRef = (target: string): string | undefined =>
-		lock.adopted?.[target]?.ref ?? Object.values(lock.items).find((item) => Object.hasOwn(item.files, target))?.ref
-	/** What a file was at the commit it was installed from: nothing when no commit is recorded, or when the registry there has no such file. */
-	const baseOf = async (target: string, asInstalled: string): Promise<string | undefined> => {
-		const oldRef = installedRef(target)
-		if (oldRef === undefined) return undefined
-		const path = (await registryAt(oldRef)).flatMap((one) => one.files).find((one) => one.target === asInstalled)?.path
-		return path === undefined ? undefined : await read.file(oldRef, path)
+	/**
+	 * What a file was at each commit it may have been installed from: the one it was adopted with, and
+	 * every recorded item's that lists it. Items are updated one at a time, so a file several bring
+	 * (the lock script, the license) is at whichever of their commits was updated last. A commit whose
+	 * registry has no such file gives none.
+	 */
+	const basesOf = async (target: string, asInstalled: string): Promise<ReadonlyArray<{ readonly ref: string; readonly text: string }>> => {
+		const refs = new Set<string>()
+		const copied = lock.adopted?.[target]?.ref
+		if (copied !== undefined) refs.add(copied)
+		for (const item of Object.values(lock.items)) if (Object.hasOwn(item.files, target)) refs.add(item.ref)
+		const bases: Array<{ ref: string; text: string }> = []
+		for (const oldRef of refs) {
+			const path = (await registryAt(oldRef)).flatMap((one) => one.files).find((one) => one.target === asInstalled)?.path
+			if (path !== undefined) bases.push({ ref: oldRef, text: await read.file(oldRef, path) })
+		}
+		return bases
 	}
 
 	const lines: Array<string> = []
@@ -261,41 +290,42 @@ const update = async (
 		const oldTargets = new Set(Object.keys(lock.items[item.name]?.files ?? {}))
 		for (const file of item.files) {
 			const target = local(file.target)
+			const oursPath = join(cwd, target)
+			if (!inside(cwd, resolve(oursPath))) fail(`${file.target} is outside this app. ${ref}'s registry.json doesn't name files to install here.`)
 			oldTargets.delete(target)
 			const theirs = await read.file(ref, file.path)
-			const oursPath = join(cwd, target)
 			const ours = existsSync(oursPath) ? readFileSync(oursPath, "utf8") : undefined
-			if (ours !== undefined && ours === theirs) continue
-			const base = await baseOf(target, file.target)
+			if (ours !== undefined && same(ours, theirs)) continue
 			if (ours === undefined) {
-				if (!dryRun) writeFileSync(oursPath, theirs)
+				if (!dryRun) write(oursPath, theirs)
 				touched.push(target)
 				lines.push(`installed   ${target}`)
 				continue
 			}
-			if (base !== undefined && ours === base) {
-				if (!dryRun) writeFileSync(oursPath, theirs)
+			// a file last written with markers by an update: merging it again would nest them
+			if (/^<<<<<<< yours\r?$/mu.test(ours)) fail(`${target} still carries the markers an update left in it. Fix them, then run record.`)
+			const bases = await basesOf(target, file.target)
+			// not edited since it was installed from one of them: that is where it came from
+			if (bases.some((one) => same(one.text, ours))) {
+				if (!dryRun) write(oursPath, theirs)
 				touched.push(target)
 				lines.push(`updated     ${target}`)
 				continue
 			}
-			if (base !== undefined && theirs === base) {
+			if (bases.some((one) => same(one.text, theirs))) {
 				touched.push(target)
 				lines.push(`kept        ${target}  (your edit, upstream unchanged)`)
 				continue
 			}
-			if (base === undefined) {
-				lines.push(`untracked   ${target}  (no commit recorded for it: left as it is. ` +
+			if (bases.length === 0) {
+				const copied = lock.adopted?.[target]?.ref
+				lines.push(`untracked   ${target}  (${copied === undefined ? "no commit is recorded for it" : `recorded as copied from ${copied}, which has no such file`}: left as it is. ` +
 					`If it came from ${REPOSITORY}, run: node scripts/uicontext-lock.ts adopt <its commit> ${target})`)
 				continue
 			}
-			if (dryRun) {
-				lines.push(`merged      ${target}`)
-				touched.push(target)
-				continue
-			}
-			const merged = mergeFile(oursPath, base, theirs, installedRef(target) ?? "", ref)
-			writeFileSync(oursPath, merged.text)
+			// edited here and changed upstream: merged against each commit it may have come from, and
+			// the merge that conflicts least is the one written (a dry run merges the same, and writes none)
+			const merged = bases.map((one) => mergeFile(ours, one.text, theirs, one.ref, ref)).reduce((best, one) => (one.conflicts < best.conflicts ? one : best))
 			touched.push(target)
 			if (merged.conflicts > 0) {
 				conflicts += 1
@@ -303,6 +333,7 @@ const update = async (
 			} else {
 				lines.push(`merged      ${target}`)
 			}
+			if (!dryRun) write(oursPath, merged.text)
 		}
 		for (const gone of oldTargets) lines.push(`gone        ${gone}  (not in ${item.name} at ${ref}: left as it is)`)
 	}
@@ -312,7 +343,9 @@ const update = async (
 	}
 	for (const line of lines.sort((a, b) => a.localeCompare(b))) console.log(line)
 	if (dryRun) {
+		// a dry run ends as the update would: a conflict is said, and failed, before anything is written
 		console.log("Dry run: nothing written.")
+		if (conflicts > 0) process.exit(1)
 		return
 	}
 	if (conflicts > 0) {
@@ -371,9 +404,11 @@ const cwd = process.cwd()
 
 if (command === "record") {
 	const [ref, ...names] = args
+	if (names.length === 0) fail(usage)
 	await record(cwd, ref ?? fail(usage), names, registry, source)
 } else if (command === "update") {
 	const [ref, ...names] = args
+	if (names.length === 0) fail(usage)
 	await update(cwd, ref ?? fail(usage), names, registry, source, dryRun)
 } else if (command === "adopt") {
 	const [ref, ...paths] = args

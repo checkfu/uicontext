@@ -40,16 +40,15 @@ describe("unused report", () => {
 		})
 	})
 
-	it("counts a named import, a namespace, a re-export and the app's own code as uses", () => {
+	it("counts a named import, a namespace, a re-export under another name, a type import and the app's own code as uses", () => {
 		const root = app({
 			[`${kit}/A.ts`]: "export const one = 1\nexport const two = 2\nexport type Words = string\n",
 			[`${kit}/B.ts`]: "export * as A from \"./A.ts\"\n",
-			[`${kit}/C.ts`]: "export { one } from \"./A.ts\"\n",
+			[`${kit}/C.ts`]: "export { one as once } from \"./A.ts\"\n",
 			[`${kit}/D.ts`]: "import type { Words } from \"./A.ts\"\nexport const d = (): Words => \"\"\n",
-			"app.ts": "import { two } from \"./ui/uicontext/components/A.ts\"\nimport { d } from \"./ui/uicontext/components/D.ts\"\nvoid two\nvoid d\n",
+			"app.ts": "import { two } from \"./ui/uicontext/components/A.ts\"\nimport * as B from \"./ui/uicontext/components/B.ts\"\nimport { once } from \"./ui/uicontext/components/C.ts\"\nimport { d } from \"./ui/uicontext/components/D.ts\"\nvoid two\nvoid B\nvoid once\nvoid d\n",
 		})
-		// A is whole-imported by B, so all of its exports count as used; C is a re-export nothing reaches further
-		expect(unusedIn(root).files).toEqual([join(kit, "B.ts"), join(kit, "C.ts")])
-		expect(unusedIn(root).exports).toEqual([])
+		// each of A's three exports is reached by its own way: nothing is left to report
+		expect(unusedIn(root)).toEqual({ files: [], exports: [] })
 	})
 })

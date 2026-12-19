@@ -7,7 +7,7 @@
 //   bun scripts/strict-budget.ts --update   write the counts as the budgets
 import { parse } from "@babel/parser"
 import { traverseFast, type Node, type TSAsExpression, type TSTypeAssertion } from "@babel/types"
-import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 
 const isCast = (node: Node): node is TSAsExpression | TSTypeAssertion => node.type === "TSAsExpression" || node.type === "TSTypeAssertion"
@@ -28,8 +28,9 @@ const families: ReadonlyArray<Family> = [
 	{ id: "as-unknown-as", nodes: asUnknownAs },
 	// Schema.Number takes NaN and Infinity; Schema.Finite is what a number means here
 	{ id: "schema-number", text: /\bSchema\.Number\b/gu },
-	// a parameter or a value typed `object`, where the shape it reads is a type of its own
-	{ id: "object-type", text: /:\s*object\b/gu },
+	// a parameter or a value typed `object`, where the shape it reads is a type of its own: an
+	// annotation, an assertion, or a type argument
+	{ id: "object-type", text: /(?:[:<,]\s*|\bas\s+)object\b/gu },
 	{ id: "disable-comment", text: /\b(?:eslint|oxlint|biome)-disable/gu },
 ]
 
@@ -54,7 +55,7 @@ export const countFamilies = (dir: string): ReadonlyArray<Count> => {
 		const source = readFileSync(path, "utf8")
 		const found = new Map<string, number>()
 		for (const { id, text } of families) if (text !== undefined) found.set(id, (source.match(text) ?? []).length)
-		const ast = parse(source, { sourceType: "module", plugins: ["typescript"], createImportExpressions: true })
+		const ast = parse(source, { sourceType: "module", plugins: ["typescript", "jsx"], createImportExpressions: true })
 		traverseFast(ast.program, (node) => {
 			for (const { id, nodes } of families) if (nodes?.(node) === true) found.set(id, (found.get(id) ?? 0) + 1)
 		})
@@ -70,6 +71,15 @@ const budgetPath = new URL("./strict-budget.json", import.meta.url)
 const main = () => {
 	const counts = countFamilies(new URL("../src", import.meta.url).pathname)
 	if (process.argv.includes("--update")) {
+		// the numbers only go down: a count over its budget is code to change, not a budget to raise
+		const before = JSON.parse(existsSync(budgetPath) ? readFileSync(budgetPath, "utf8") : "{}") as Record<string, number>
+		const raised = counts.filter(({ id, total }) => before[id] !== undefined && total > before[id])
+		if (raised.length > 0) {
+			for (const { id, total } of raised) {
+				console.error(`${id}: ${total}, over its budget of ${before[id]}. Change the code; to raise a budget, edit scripts/strict-budget.json by hand and say why in its commit.`)
+			}
+			process.exit(1)
+		}
 		writeFileSync(budgetPath, `${JSON.stringify(Object.fromEntries(counts.map(({ id, total }) => [id, total])), null, "\t")}\n`)
 		for (const { id, total } of counts) console.log(`${id}: ${total}`)
 		return

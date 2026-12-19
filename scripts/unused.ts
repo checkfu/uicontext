@@ -65,7 +65,10 @@ export const read = (path: string): File => {
 			imports.push({ from: node.source.value, names: [], whole: true })
 		} else if (node.type === "ExportNamedDeclaration") {
 			if (node.source !== null && node.source !== undefined) {
-				imports.push({ from: node.source.value, names: node.specifiers.map((specifier) => nameOf(specifier.exported)), whole: false })
+				// `export * as A from "./x.ts"` brings the whole module; `export { one as once } from "./A.ts"`:
+				// what A must export is `one`
+				const namespace = node.specifiers.some((specifier) => specifier.type === "ExportNamespaceSpecifier")
+				imports.push({ from: node.source.value, names: namespace ? [] : node.specifiers.flatMap((specifier) => (specifier.type === "ExportSpecifier" ? [nameOf(specifier.local)] : [])), whole: namespace })
 			} else for (const specifier of node.specifiers) exported.add(nameOf(specifier.exported))
 			if (node.declaration !== null && node.declaration !== undefined) for (const name of declaredNames(node.declaration)) exported.add(name)
 		} else if (node.type === "ExportDefaultDeclaration") {

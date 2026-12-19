@@ -22,12 +22,15 @@ Commit the lock with the files.
 ## Bringing in a newer commit
 
     node scripts/uicontext-lock.ts status
+    node scripts/uicontext-lock.ts update <sha> app-shell --dry-run
     node scripts/uicontext-lock.ts update <sha> app-shell
 
 `status` lists the files edited since they were installed. `update` replaces a file you have not
 edited, merges your edits with upstream's, and leaves conflict markers where both changed the same
-lines: fix those, then `record` the new commit. Last, bring in the new commit's tests and run them,
-as "Testing what you changed" below shows.
+lines: fix those, then `record` the new commit. `--dry-run` says what an update would do, conflicts
+included, and writes nothing. The scripts run with Node 22.18 or later, or Bun, and need git on the
+path; they read a commit's files from GitHub, or from a checkout with `--source <dir>`. Last, bring
+in the new commit's tests and run them, as "Testing what you changed" below shows.
 
 ## Changing what is here
 

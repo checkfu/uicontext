@@ -31,15 +31,25 @@ describe("strict budget", () => {
 
 	it("counts Schema.Number, an object type and a disable comment in the text, not in words that merely look like them", () => {
 		const root = folder({
-			"b.ts": "const n = Schema.Number\nconst o = (from: object) => 1\n// eslint-disable-next-line no-restricted-syntax\nconst said = \"not Schema.Numberish: objectivity\"\n",
+			"b.ts": [
+				"const n = Schema.Number",
+				"const o = (from: object) => 1",
+				"const p = from as object",
+				"const q = new WeakMap<object, string>()",
+				"// eslint-disable-next-line no-restricted-syntax",
+				"const said = \"not Schema.Numberish: objectivity\"",
+				"const saidToo = { object: 1 }",
+				"",
+			].join("\n"),
 		})
 		expect(total(root, "schema-number")).toBe(1)
-		expect(total(root, "object-type")).toBe(1)
+		// an annotation, an assertion and a type argument; a property named `object` is none
+		expect(total(root, "object-type")).toBe(3)
 		expect(total(root, "disable-comment")).toBe(1)
 	})
 
 	it("reads TypeScript and JSX files in nested folders, and no declaration file", () => {
-		const root = folder({ "nested/c.tsx": "const p = q!\n", "d.d.ts": "declare const e: any\n", "e.txt": "any any any" })
+		const root = folder({ "nested/c.tsx": "const p = q!\nconst view = <div>{p}</div>\n", "d.d.ts": "declare const e: any\n", "e.txt": "any any any" })
 		expect(total(root, "non-null-assertion")).toBe(1)
 		expect(total(root, "any")).toBe(0)
 	})

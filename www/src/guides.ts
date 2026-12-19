@@ -406,7 +406,7 @@ export const installation: Guide = {
 				{ code: "save-exact=true", label: ".npmrc", lang: "text" },
 			] },
 			{ title: "Add the setup and the shell", blocks: [
-				{ words: "The setup brings the Vite config with StyleX, a base stylesheet and TypeScript settings. Inter is the face the type is tuned for." },
+				{ words: "The setup brings the Vite config with StyleX, a base stylesheet, TypeScript settings and a Vitest config. Inter is the face the type is tuned for." },
 				{ command: "npx shadcn@latest add https://uicontext.com/r/app-setup.json https://uicontext.com/r/app-bootstrap.json https://uicontext.com/r/app-frame.json", label: "Copy the setup command" },
 				{ command: "npm install @fontsource-variable/inter", label: "Copy the font command" },
 				{ words: "Point `tsconfig.json` at the shared settings:" },
@@ -428,7 +428,7 @@ export const installation: Guide = {
 			] },
 		] }] },
 		{ id: "existing-app", title: "Add to an existing app", blocks: [
-			{ words: "Install the setup without `--overwrite`. The CLI skips files you already have, so merge them by hand: add the StyleX plugin below to your Vite config, keeping `useCSSLayers` and the empty `targets`; copy the `@layer priority1` reset from `src/base.css`, extend `tsconfig.uicontext.json`, and import `./ui/uicontext/app-setup/webmcp.ts` first in your entry." },
+			{ words: "Install the setup without `--overwrite`. The CLI skips files you already have, so merge them by hand: add the StyleX plugin below to your Vite config, keeping `useCSSLayers` and the empty `targets`; copy the `@layer priority1` reset from `src/base.css`, extend `tsconfig.uicontext.json`, import `./ui/uicontext/app-setup/webmcp.ts` first in your entry, and merge the setup's `vitest.config.ts` into yours with `mergeConfig`, keeping your own `include`." },
 			{ command: "npx shadcn@latest add https://uicontext.com/r/app-setup.json", label: "Copy the setup command for an existing app" },
 			{ code: viteMerge, label: "the Vite plugin" },
 		] },

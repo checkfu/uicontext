@@ -13,9 +13,12 @@ export async function run({ page }) {
 	await page.waitForFunction(() => document.querySelector("output").dataset.request.length > 0)
 	const first = await request()
 	assert.match(first, /^[a-f0-9]{32}\.0$/u)
-	assert(await draftMatches("Review the changes.", true))
+	// the box empties at once the message is sent, and stays open for the next one
+	assert(await draftMatches("", false))
 	await resolve("Refuse")
 	await page.getByRole("alert").waitFor()
+	// the refused words come back in the empty box, to be edited and sent again
+	await page.waitForFunction(() => document.querySelector("textarea").value === "Review the changes.")
 	assert(await draftMatches("Review the changes.", false))
 
 	await draft.fill("Review the final changes.")
@@ -25,5 +28,5 @@ export async function run({ page }) {
 	await resolve("Accept")
 	await page.waitForFunction(() => document.querySelector("textarea").value === "")
 	assert(await draftMatches("", false))
-	return { journeys: [{ name: "installed Composer retains a refusal and accepts a correlated retry", passed: true }] }
+	return { journeys: [{ name: "installed Composer empties at once, gives a refused draft back and accepts a correlated retry", passed: true }] }
 }
