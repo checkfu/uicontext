@@ -1,6 +1,6 @@
-import { Mount } from "effect/ui"
+import { Component, Mount, type Renderer } from "effect/ui"
 import type { Html } from "effect/ui/html"
-import { Effect, Stream } from "effect"
+import { Effect, Schema, Stream } from "effect"
 import type { Menu as KitMenu } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import type { Glyph } from "./domain/Glyph.ts"
@@ -34,6 +34,18 @@ import { color, corner, density, elevation, font, leading, space, stroke, weight
 //
 //   const value = digitPick(items, ":none", model.query, query)
 //   value === undefined ? $.evolve({ query }) : pick(value)
+//
+// The button that opened the menu gets focus back when the menu closes, however a caller draws its
+// buttons: a caller that draws one menu for several buttons makes only the open one the Menu's trigger
+// and draws it plain again as the menu closes, so the Menu alone finds no trigger to return to.
+//
+// The Menu moves focus into the search itself once it is open. An update that opens the menu by a key
+// can focus the search in its own commit instead, so the letters typed next reach it (PageKeys'
+// `focusOpened`): give `ref` and run it from that update.
+//
+//   const Search = Html.ref("Page.pickerSearch", "input")
+//   ...ChoicePicker(h, menu, { label: "Status", ref: Search, ... })
+//   OpenedStatus: ($) => $.evolve({ open: "status" }).run(focusOpened(Search))
 
 export { type ChoicePickerItem, choiceDigits, digitPick, NEW_CHOICE, newChoiceItem } from "./ChoicePicker.core.ts"
 
@@ -53,6 +65,8 @@ export interface ChoicePickerOptions {
 	readonly multi?: boolean | undefined
 	/** shown when the search matches nothing: "No matches" */
 	readonly empty: string
+	/** a ref on the search field, for the update that opens the menu to focus it (`HtmlCommand.focus`) */
+	readonly ref?: Renderer.Ref<HTMLInputElement> | undefined
 }
 
 const styles = stylex.create({
@@ -157,6 +171,38 @@ const EnterAddsChoice = /* @__PURE__ */ Mount.makeStream("ChoicePicker.EnterAdds
 	),
 )
 
+/** Puts the Menu's `finalFocus` mark on the menu's active trigger, and on no other element. */
+const markOpener = (list: HTMLElement, open: boolean) => {
+	if (!open) return
+	const popup = list.closest<HTMLElement>("[data-menu-popup]")
+	if (popup === null || popup.id === "") return
+	const doc = popup.ownerDocument
+	const id = CSS.escape(popup.id)
+	const trigger = doc.querySelector<HTMLElement>(`[data-menu-trigger="${id}"][data-menu-active]`)
+	if (trigger === null) return
+	for (const other of doc.querySelectorAll(`[data-final-focus="${id}"]`)) {
+		if (other !== trigger) other.removeAttribute("data-final-focus")
+	}
+	trigger.setAttribute("data-final-focus", popup.id)
+}
+
+/**
+ * The button that opened the menu gets focus back when the menu closes. A caller that draws one menu
+ * for several buttons makes only the open one the Menu's trigger, so the render that closes the menu
+ * draws that button plain and the Menu finds no trigger to return to: focus falls to the page. The
+ * Menu returns focus to its `finalFocus` mark before its trigger, so as the menu opens the mark goes
+ * on the trigger, and it stays on that button through the closing render.
+ */
+const OpenerTakesFocusBack = /* @__PURE__ */ Mount.make(
+	"ChoicePicker.OpenerTakesFocusBack",
+	{ args: { open: Schema.Boolean } },
+	(node: HTMLElement, { open }, changes) =>
+		Effect.sync(() => markOpener(node, open)).pipe(
+			Effect.andThen(Stream.runForEach(changes, ({ open }) => Effect.sync(() => markOpener(node, open)))),
+			Effect.as(Component.noop),
+		),
+)
+
 /** The popup's look, for the Menu's `popup` part. */
 export const choicePickerStyle = { popup: styles.popup } as const
 
@@ -167,7 +213,7 @@ export const ChoicePicker = <M>(h: Html.H<M>, menu: KitMenuParts<M>, options: Ch
 	const digit = (value: string) => h.span.attrs({ "aria-hidden": "true", ...sx(styles.digit) }).children(digits.get(value) ?? "")
 	return [
 		h.div.attrs(sx(styles.search)).onMount(EnterAddsChoice({})).children(
-			menu.input(h.input).attrs({
+			(options.ref === undefined ? menu.input(h.input) : menu.input(h.input).ref(options.ref)).attrs({
 				placeholder: options.placeholder,
 				"aria-label": options.placeholder,
 				autocomplete: "off",
@@ -176,7 +222,7 @@ export const ChoicePicker = <M>(h: Html.H<M>, menu: KitMenuParts<M>, options: Ch
 			}),
 			options.shortcut !== undefined && Kbd(h, options.shortcut, { size: "sm" }),
 		),
-		menu.list(h.div).attrs(sx(styles.list)).children(
+		menu.list(h.div).attrs(sx(styles.list)).onMount(OpenerTakesFocusBack({ open: menu.open })).children(
 			...options.items.map((item) =>
 				item.create !== undefined
 					? menu
