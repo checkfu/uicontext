@@ -36,7 +36,7 @@ export const RefundApproval = Html.component({
 					digest: "refund:4471:12900",
 					actor: { id: "scout", name: "Scout", kind: "agent" },
 					choices: [
-						// with the card focused, Escape denies and ⌘↵ refunds
+						// with the card focused, ⌘↵ refunds; no key denies
 						{ id: "deny", label: "Deny", dismiss: true },
 						{ id: "allow", label: "Refund", primary: true },
 					],

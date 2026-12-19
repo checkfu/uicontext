@@ -19,7 +19,7 @@ export const ApprovalChoice = /* @__PURE__ */ Schema.Struct({
 	tone: Schema.optional(Tone),
 	/** the main choice is solid, and ⌘↵ picks it; others are outline or ghost */
 	primary: Schema.optional(Schema.Boolean),
-	/** the choice Escape picks ("Deny", "Not now"); the first secondary choice when none says so */
+	/** the choice that turns the request down ("Deny", "Not now"), drawn outlined; the first secondary choice when none says so. No key picks it */
 	dismiss: Schema.optional(Schema.Boolean),
 })
 export type ApprovalChoice = typeof ApprovalChoice.Type
@@ -36,6 +36,6 @@ export type ApprovalState = typeof ApprovalState.Type
 
 /** The choice ⌘↵ picks: the one marked primary. */
 export const primaryChoice = (choices: ReadonlyArray<ApprovalChoice>) => choices.find((c) => c.primary === true)
-/** The choice Escape picks: the one marked `dismiss`, or the first that isn't primary. */
+/** The choice that turns the request down: the one marked `dismiss`, or the first that isn't primary. */
 export const dismissChoice = (choices: ReadonlyArray<ApprovalChoice>) =>
 	choices.find((c) => c.dismiss === true) ?? choices.find((c) => c.primary !== true)

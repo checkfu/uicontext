@@ -38,9 +38,9 @@ export const ApprovalProps = /* @__PURE__ */ Schema.Struct({
 	expires: Schema.optional(Schema.String),
 	/** whether the request is pending, answered (with the choice and who made it), expired or retired */
 	state: ApprovalState,
-	/** one of several cards: its keycaps show only while it has focus, where the keys work */
+	/** one of several cards: its keycap shows only while it has focus, where the key works, and keeps its room before that so the buttons hold still */
 	listed: Schema.optional(Schema.Boolean),
-	/** ⌘ on a Mac, Ctrl elsewhere, for the keycaps; true by default */
+	/** ⌘ on a Mac, Ctrl elsewhere, for the keycap; true by default */
 	mac: Schema.optional(Schema.Boolean),
 	/** formats the answer's ISO time; the reader's own when left out */
 	locale: Schema.optional(Schema.String),
@@ -61,7 +61,8 @@ export type ApprovalModel = typeof ApprovalModel.Type
 
 export const ApprovalMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedChoice: { choice: Schema.String },
-	PressedShortcut: { key: Schema.Literals(["escape", "mod+enter"]) },
+	/** ⌘↵ (Ctrl+↵) inside the card: the main choice. No key picks the dismissing one: Escape is what everyone presses to close something */
+	PressedModEnter: {},
 })
 export type ApprovalMessage = typeof ApprovalMessage.Type
 
@@ -114,9 +115,9 @@ export const ApprovalLogic = ApprovalDefinition.logic({
 				answerable($.props) && $.props.choices.some((c) => c.id === choice)
 					? $.evolve({ chosen: choice }).emit(ApprovalEvents.RequestedPick({ choice }))
 					: $.model,
-			PressedShortcut: ({ key }) => {
+			PressedModEnter: () => {
 				if (!answerable($.props)) return $.model
-				const choice = key === "escape" ? dismissChoice($.props.choices) : primaryChoice($.props.choices)
+				const choice = primaryChoice($.props.choices)
 				return choice === undefined ? $.model : $.evolve({ chosen: choice.id }).emit(ApprovalEvents.RequestedPick({ choice: choice.id }))
 			},
 		}),

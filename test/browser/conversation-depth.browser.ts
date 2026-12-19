@@ -8,7 +8,7 @@ import type { Actor } from "../../src/domain/Actor.ts"
 import { Approval, ApprovalState } from "../../src/Approval.ts"
 import { Composer } from "../../src/Composer.ts"
 import { ThreadPane } from "../../src/ThreadPane.ts"
-import { find, mount, until } from "./harness.ts"
+import { find, frames, mount, spokenName, until } from "./harness.ts"
 
 // The conversation pieces in a real browser: the mention typeahead, Send turning into Stop while the
 // agent runs, the thread pane taking focus and giving it back, and an approval answered from the keyboard.
@@ -193,15 +193,22 @@ const ApprovalHost = Html.component({
 })
 
 describe("Approval", () => {
-	it("denies with Escape while the card has focus", async () => {
+	it("answers nothing on Escape while the card has focus, and keeps asking", async () => {
 		const mounted = mount(ApprovalHost, {}, { width: 600, height: 400 })
 		dispose = mounted.dispose
 		const card = await find<HTMLElement>(mounted.root, 'section[aria-label="Approval: Move 3 issues to Payments"]')
-		expect(card.getAttribute("aria-keyshortcuts")).toBe("Escape Meta+Enter")
+		// ⌘↵ is the card's one key, on itself and on the main button: no key turns it down
+		expect(card.getAttribute("aria-keyshortcuts")).toBe("Meta+Enter")
+		expect([...card.querySelectorAll("button[aria-keyshortcuts]")].map(spokenName)).toEqual(["Approve"])
 		card.focus()
 		await userEvent.keyboard("{Escape}")
-		await until(() => mounted.root.querySelector("output")?.textContent === "deny", "Escape picks the dismissing choice")
-		expect(mounted.root.querySelector('button[aria-keyshortcuts]')).toBeNull()
+		await frames()
+		// nothing was answered, and every answer is still offered
+		expect(mounted.root.querySelector("output")?.textContent).toBe("")
+		expect([...card.querySelectorAll("button")].map(spokenName)).toEqual(["Always allow", "Deny", "Approve"])
+		await userEvent.keyboard("{Control>}{Enter}{/Control}")
+		await until(() => mounted.root.querySelector("output")?.textContent === "approve", "Ctrl+Enter picks the main choice")
+		await until(() => card.querySelector("button") === null, "answered, the card drops its buttons")
 	})
 
 	it("approves with ⌘↵ or Ctrl+↵ from a focused button, and ignores Enter alone", async () => {
