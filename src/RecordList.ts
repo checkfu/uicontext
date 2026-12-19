@@ -1,8 +1,8 @@
 import { Component, UiSchema } from "effect/ui"
-import { Html, HtmlCommand } from "effect/ui/html"
+import { Html, HtmlCommand, HtmlSubscription } from "effect/ui/html"
 import { Menu, VirtualList, VirtualListScrollTo } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
 import {
@@ -66,10 +66,12 @@ import {
 	RefusalToasts,
 	refusalToasts,
 	shortcutTargets,
+	someoneElses,
 	untoasted,
 	usableShortcuts,
 } from "./RecordKeys.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
+import { focusOpened, pageKeys } from "./PageKeys.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { Spoken } from "./Spoken.ts"
 import { only } from "./Emit.ts"
@@ -88,14 +90,21 @@ export { RecordListColumn, RecordListEvents, RecordListProps } from "./RecordLis
 // RecordList: grouped, sorted rows with inline property chips and multi-select, for triage. Rows are a
 // WAI-ARIA treegrid with one Tab stop and the record views' shared keymap:
 //
-//   j / ArrowDown, k / ArrowUp   next and previous row (Shift extends the selection)
+//   j / ArrowDown, k / ArrowUp   next and previous row, stepping over a group's heading (Shift extends the selection)
 //   ArrowLeft / ArrowRight       between a row's cells; on a group header, or a parent's title, fold and unfold
 //   x                            select or unselect the row (Shift+x selects the range)
 //   Space                        peek at the row in a card (a side sheet with peek: "sheet"); on a checkbox cell, toggle it
 //   Enter                        open the row; on a property chip, edit it (F2 too)
 //   s, p, a ... (`shortcuts`)    open that field's picker on the row; a pick applies to the selection
-//   Mod+A, Escape                select every row, clear the selection
+//   Mod+A, Escape                select every row, clear the selection (Escape from anywhere on the page, too)
 //   Alt+ArrowUp / ArrowDown      move the row, when the list is reorderable
+//
+// The page's main list (`pageKeys`) also hears j, k, ↓, ↑ and x pressed outside it, wherever the
+// page keys' rule lets a single key through (not in a field, no menu or dialog open): the reader
+// comes into the list at its current row, or the first row past a group's heading, and x selects
+// that row. While a selection or a peek card is open it hears Escape there too. With the pointer
+// on a row and focus on nothing outside the list, Enter and the field keys act on that row. Space
+// and Enter pressed on a focused link or button stay that control's.
 //
 // Only the rows near the visible part are rendered (the kit's VirtualList), so a list of ten
 // thousand rows costs what forty do. The trailing cells are chips: a click, or Enter on one, opens
@@ -108,6 +117,10 @@ export { RecordListColumn, RecordListEvents, RecordListProps } from "./RecordLis
 // posts a Toast through the nearest ToastProvider, when there is one.
 
 const Focus = /* @__PURE__ */ Schema.Struct({ item: Schema.String, key: Schema.String })
+
+/** what holds the keyboard, for the row under the pointer: the page itself, the list, or something else */
+const FocusOn = /* @__PURE__ */ Schema.Literals(["nothing", "list", "elsewhere"])
+type FocusOn = typeof FocusOn.Type
 
 export const RecordListModel = /* @__PURE__ */ Schema.Struct({
 	/** request prefix reserved for this instance */
@@ -132,6 +145,17 @@ export const RecordListModel = /* @__PURE__ */ Schema.Struct({
 	placed: Schema.Array(Schema.Struct({ item: Schema.String, before: Schema.NullOr(Schema.String), group: Schema.String })),
 	/** the record the Peek sheet shows */
 	peek: Schema.NullOr(Schema.String),
+	/**
+	 * the row the pointer is on, or none: with `pageKeys`, x, Enter and the field keys act on it until
+	 * j or k moves focus
+	 */
+	pointed: Schema.NullOr(Schema.String).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
+	/**
+	 * what holds the keyboard: nothing (the page itself), the list, or something else, such as a
+	 * toolbar button. The row under the pointer takes keys only when it isn't something else: Enter
+	 * on a focused button presses the button, not the row
+	 */
+	focusOn: FocusOn.pipe(Schema.withDecodingDefaultKey(Effect.succeed("nothing" as const))),
 	/** the right-click menu: open, and on which row's area */
 	rowMenu: ContextMenuState,
 	/** how many records the list held when it last asked for more; -1 before it asks */
@@ -143,6 +167,8 @@ export const RecordListMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	FocusedCell: { item: Schema.String, key: Schema.String },
 	ClickedCell: { item: Schema.String, key: Schema.String },
 	PressedKey: { key: Schema.String, shift: Schema.Boolean, alt: Schema.Boolean, mod: Schema.Boolean },
+	/** a list key pressed outside the list, on a page whose main list it is (`pageKeys`) */
+	PressedPageKey: { key: Schema.String },
 	ClickedSelect: { item: Schema.String, shift: Schema.Boolean },
 	RequestedSelection: { items: Schema.Array(Schema.String) },
 	ClickedClearSelection: {},
@@ -168,8 +194,12 @@ export const RecordListMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** "Clear filters" under a list the filter thins out */
 	ClickedClearFilters: {},
 	ClickedPeek: { item: Schema.String },
-	/** the pointer came onto a row while the peek card is open: it shows that row */
+	/** the pointer came onto a row: an open peek card shows it, and with `pageKeys` the keys act on it */
 	HoveredRow: { item: Schema.String },
+	/** the pointer left the rows: none is under it */
+	LeftList: {},
+	/** focus moved: onto an element (the window hears it first), into the list, or off everything */
+	MovedFocus: { to: FocusOn },
 	ClosedPeek: {},
 	SteppedPeek: { by: Schema.Literals([1, -1]) },
 	OpenedPeekRecord: {},
@@ -205,6 +235,17 @@ const effectiveFocus = (layout: Layout, focus: RecordListModel["focus"]): Record
 	return first === undefined
 		? null
 		: { item: first._tag === "Group" ? groupKey(first.group.value) : first.item.id, key: TITLE }
+}
+
+/**
+ * The first row from `index` on, stepping `by`, or undefined past the end. j and k step over a
+ * group's heading (Tab or a click reaches it); a collapsed group's rows aren't entries to land on.
+ */
+const rowFrom = (layout: Layout, index: number, by: 1 | -1): number | undefined => {
+	for (let at = index; at >= 0 && at < layout.entries.length; at += by) {
+		if (layout.entries[at]?._tag === "Row") return at
+	}
+	return undefined
 }
 
 const propertyOf = (props: RecordListProps, key: string) => props.fields.find((p) => p.key === key)
@@ -270,6 +311,8 @@ const pickerItems = (property: Property, value: Value, bulk: number, noLabel: st
 
 const Cell = /* @__PURE__ */ Html.ref("RecordList.cell", "div")
 const Editor = /* @__PURE__ */ Html.ref("RecordList.editor", "input")
+/** The search of a menu editor: a field's key (S for status) focuses it as it opens (`focusOpened`). */
+const EditorSearch = /* @__PURE__ */ Html.ref("RecordList.editorSearch", "input")
 /** A date cell's calendar, loaded with the first one opened, so a list doesn't wait for it. */
 const DatePicker = /* @__PURE__ */ Component.lazy("DatePicker", () => import("./DatePicker.ts").then((module) => module.DatePicker))
 const cellRef = (item: string, key: string) => Cell.at(`${item}\u0001${key}`)
@@ -974,6 +1017,8 @@ export const RecordList = /* @__PURE__ */ Html.component({
 		scroll: null,
 		dragging: null,
 		peek: null,
+		pointed: null,
+		focusOn: "nothing" as const,
 		rowMenu: contextMenuClosed,
 	}),
 }).make({
@@ -995,14 +1040,32 @@ export const RecordList = /* @__PURE__ */ Html.component({
 		dragging: null,
 		placed: [],
 		peek: null,
+		pointed: null,
+		focusOn: "nothing",
 		rowMenu: contextMenuClosed,
 	}),
-	subscriptions: ($) => [
-		ListAgent($),
-		RefusalToasts(untoasted($.model.pending, $.props.records, $.props.outcomes, $.model.toasted), (requests) =>
-			RecordListMessage.RefusedEdits({ requests }),
-		),
-	],
+	subscriptions: ($) => {
+		// a selection is cleared, or a peek card closed, from anywhere on the page, as the rule lets a key
+		// through: not while a field, menu or dialog has the key; with neither open, no claim on Escape
+		const open = $.model.selected.length > 0 || ($.props.peek !== "sheet" && $.model.peek !== null) ? ["Escape"] : []
+		// with the pointer on a row: Enter and the field keys act on it, as on a row focused by keys. Each key
+		// once, as the kit's table wants: a field's key may be another's, and the first row wins
+		const pointed = pointedFree($.model) === null ? [] : ["Enter", ...usableShortcuts($.props.shortcuts, $.props.fields).map((sc) => sc.key.toLowerCase())]
+		return [
+			ListAgent($),
+			// pressed inside the list, its own keydown takes these and cancels them, so this never hears them
+			$.props.pageKeys === true &&
+				pageKeys([...new Set([...PAGE_KEYS, ...open, ...pointed])].map((key) => ({ key, shift: false, message: RecordListMessage.PressedPageKey({ key }) }))),
+			// where focus is, for the row under the pointer: every element's focus passes the window first
+			// (capture), losing it leaves the page itself, and a press starts over (a click on the page)
+			$.props.pageKeys === true && HtmlSubscription.onWindow("focus", () => RecordListMessage.MovedFocus({ to: "elsewhere" }), { capture: true }),
+			$.props.pageKeys === true && HtmlSubscription.onWindow("blur", () => RecordListMessage.MovedFocus({ to: "nothing" }), { capture: true }),
+			$.props.pageKeys === true && HtmlSubscription.onDocument("mousedown", () => RecordListMessage.MovedFocus({ to: "nothing" }), { capture: true }),
+			RefusalToasts(untoasted($.model.pending, $.props.records, $.props.outcomes, $.model.toasted), (requests) =>
+				RecordListMessage.RefusedEdits({ requests }),
+			),
+		]
+	},
 	update: ($, message) => {
 		const props = $.props
 		const model = $.model
@@ -1024,9 +1087,11 @@ export const RecordList = /* @__PURE__ */ Html.component({
 				for (const id of rows) {
 					const item = layout.byId.get(id)
 					if (item === undefined || lockedReason(props, item, key) !== undefined) continue
+					const before = shownValue(model, props, item, key)
 					const value = valueFor(item)
-					if (invalidValue(property, value) !== undefined || sameValue(shownValue(model, props, item, key), value)) continue
-					asks.push({ request: `${model.nonce}.${seq}`, item: id, key, value })
+					if (invalidValue(property, value) !== undefined || sameValue(before, value)) continue
+					// the person changes what the cell showed as they edited: a backend refuses a write that no longer matches it
+					asks.push({ request: `${model.nonce}.${seq}`, item: id, key, value, before })
 					seq += 1
 				}
 			}
@@ -1062,13 +1127,16 @@ export const RecordList = /* @__PURE__ */ Html.component({
 					const next = shownValue(model, props, item, key) !== true
 					return commitMany(key, rows, () => next, false)
 				}
-				case "menu":
-					return $.evolve({
+				case "menu": {
+					// opened by its key, the search has focus in this same turn: the letters typed next find a choice
+					const opened = $.evolve({
 						focus: shortcut ? effectiveFocus(layout, model.focus) : { item: itemId, key },
 						editing: { item: itemId, key },
 						targets,
 						query: "",
 					})
+					return shortcut ? opened.run(focusOpened(EditorSearch)) : opened
+				}
 				case "input":
 					// an input lives in its cell: a field the row doesn't show can't be typed into here
 					if (!layout.cells.includes(key)) return $.model
@@ -1093,18 +1161,22 @@ export const RecordList = /* @__PURE__ */ Html.component({
 			return sameValue(next, model.selected) ? step : step.emit(RecordListEvents.Selected({ items: next }))
 		}
 
+		/** the row in the selection, or out of it */
+		const flipped = (itemId: string) =>
+			model.selected.includes(itemId)
+				? changeSelection(
+						model.selected.filter((id) => id !== itemId),
+						itemId,
+					)
+				: changeSelection([...model.selected, itemId], itemId)
+
 		const toggleOne = (itemId: string, shift: boolean) => {
 			if (props.selectable === false || !layout.byId.has(itemId)) return $.model
 			if (shift && model.anchor !== null) {
 				const span = range(layout, model.anchor, itemId)
 				return changeSelection([...model.selected, ...span], model.anchor)
 			}
-			return model.selected.includes(itemId)
-				? changeSelection(
-						model.selected.filter((id) => id !== itemId),
-						itemId,
-					)
-				: changeSelection([...model.selected, itemId], itemId)
+			return flipped(itemId)
 		}
 
 		const scrollTo = (index: number) => ({
@@ -1225,6 +1297,22 @@ export const RecordList = /* @__PURE__ */ Html.component({
 			return commitMany(key, rows, () => next, true)
 		}
 
+		/**
+		 * What the key does on the row under the pointer: x selects it, Enter opens it, a field's key opens
+		 * its picker. Undefined when no row is under the pointer, or the key is another's (one that moves, or
+		 * a heading's own): the caller goes on as it would. `inList`: the list's own keydown heard the key, so
+		 * it was pressed with focus inside the list, whatever the last focus event said.
+		 */
+		const onPointed = (key: string, inList = false) => {
+			const free = inList ? model.pointed : pointedFree(model)
+			const pointed = free !== null && layout.byId.has(free) ? free : null
+			if (pointed === null) return undefined
+			if (key === "x") return props.selectable === false ? undefined : toggleOne(pointed, false)
+			if (key === "Enter") return $.emit(RecordListEvents.RequestedOpen({ item: pointed }))
+			const field = shortcuts.find((sc) => sc.key.toLowerCase() === key.toLowerCase())?.field
+			return field === undefined ? undefined : edit(pointed, field, shortcutTargets(pointed, visibleSelection(model, layout)), true)
+		}
+
 		return RecordListMessage.match(message, {
 			FocusedCell: ({ item, key }) => {
 				if (model.focus?.item === item && model.focus.key === key) return $.model
@@ -1236,11 +1324,37 @@ export const RecordList = /* @__PURE__ */ Html.component({
 					: $.evolve({ focus: { item, key } })
 			},
 			ClickedCell: ({ item, key }) => (key === TITLE ? $.evolve({ focus: { item, key } }) : edit(item, key)),
+			// the reader comes into the list at its current row, or the first row after a heading (a heading
+			// alone when no group is open); x also selects it, as there
+			PressedPageKey: ({ key }) => {
+				// the peek card goes first, then the selection, as inside the list
+				if (key === "Escape") {
+					if (card && model.peek !== null) return $.evolve({ peek: null })
+					return model.selected.length > 0 ? changeSelection([], null) : $.model
+				}
+				// the row under the pointer is what x, Enter and the field keys act on, until j or k moves focus
+				const fromPointed = onPointed(key)
+				if (fromPointed !== undefined) return fromPointed
+				const focus = effectiveFocus(layout, model.focus)
+				const current = focus === null ? undefined : layout.at.get(focus.item)
+				if (focus === null || current === undefined) return $.model
+				const index = rowFrom(layout, current, 1) ?? rowFrom(layout, current, -1) ?? current
+				const entry = layout.entries[index]
+				const at = index === current || entry?._tag !== "Row" ? focus : { item: entry.item.id, key: TITLE }
+				const selects = key === "x" && entry?._tag === "Row" && props.selectable !== false
+				return (selects ? flipped(at.item) : $.evolve({}))
+					.evolve({ focus: at, scroll: scrollTo(index), seq: model.seq + 1 })
+					.run(focusCell(at.item, at.key))
+			},
 			PressedKey: ({ key, shift, alt, mod }) => {
 				const focus = effectiveFocus(layout, model.focus)
-				if (focus === null) return $.model
-				const index = layout.at.get(focus.item)!
-				const entry = layout.entries[index]!
+				const index = focus === null ? -1 : (layout.at.get(focus.item) ?? -1)
+				const entry = layout.entries[index]
+				// focus left on a heading, or on none, by a menu that closed onto it: the keys still
+				// act on the row under the pointer, as they do before any focus
+				const fromPointed = entry?._tag !== "Row" ? onPointed(key, true) : undefined
+				if (fromPointed !== undefined) return fromPointed
+				if (focus === null || entry === undefined) return $.model
 				const col = Math.max(0, layout.cells.indexOf(focus.key))
 				const onGroup = entry._tag === "Group"
 				// Shift+x selects the range from the anchor, as Shift+click does
@@ -1251,7 +1365,8 @@ export const RecordList = /* @__PURE__ */ Html.component({
 				if (intent !== null) {
 					switch (intent._tag) {
 						case "Move":
-							return moveTo(index + intent.by, focus.key, intent.extend)
+							// j and k land on rows: from one group's last row to the next group's first
+							return moveTo(rowFrom(layout, index + intent.by, intent.by) ?? index, focus.key, intent.extend)
 						case "Select":
 							return onGroup ? $.model : toggleOne(entry.item.id, false)
 						case "Peek": {
@@ -1413,7 +1528,14 @@ export const RecordList = /* @__PURE__ */ Html.component({
 			ClickedCreate: ({ group }) => $.emit(createIn(layout, group)),
 			ClickedClearFilters: () => $.emit(RecordListEvents.RequestedView({ view: unfiltered(props) })),
 			ClickedPeek: ({ item }) => peekAt(item),
-			HoveredRow: ({ item }) => (card && model.peek !== null && model.peek !== item && layout.byId.has(item) ? $.evolve({ peek: item }) : $.model),
+			// the pointer came onto a row: an open peek card shows it, and the keys act on it (`pointed`)
+			HoveredRow: ({ item }) => {
+				const follow = card && model.peek !== null && model.peek !== item && layout.byId.has(item)
+				if (!follow && model.pointed === item) return $.model
+				return $.evolve({ ...(follow ? { peek: item } : {}), pointed: item })
+			},
+			LeftList: () => (model.pointed === null ? $.model : $.evolve({ pointed: null })),
+			MovedFocus: ({ to }) => (model.focusOn === to ? $.model : $.evolve({ focusOn: to })),
 			ClosedPeek: closePeek,
 			SteppedPeek: ({ by }) => {
 				if (model.peek === null) return $.model
@@ -1500,8 +1622,9 @@ export const RecordList = /* @__PURE__ */ Html.component({
 			...collectionKeys(shortcuts),
 			...(props.actions ?? []).flatMap((a) => (a.key === undefined ? [] : [a.key.toLowerCase(), a.key.toUpperCase()])),
 		])
+		// a letter held with Ctrl or ⌘ that isn't the list's own (Mod+A) is left to the page and the browser: Mod+K
 		const listKeys = ({ key, shift, alt, ctrl, meta, editable }: { readonly key: string; readonly shift: boolean; readonly alt: boolean; readonly ctrl: boolean; readonly meta: boolean; readonly editable: boolean }) =>
-			!editable && handled.has(key) ? RecordListMessage.PressedKey({ key, shift, alt, mod: ctrl || meta }) : undefined
+			!editable && handled.has(key) && !someoneElses({ key, ctrl, meta }, MOD_LETTERS) ? RecordListMessage.PressedKey({ key, shift, alt, mod: ctrl || meta }) : undefined
 		const editingProperty = model.editing === null ? undefined : propertyOf(props, model.editing.key)
 		const editingItem = model.editing === null ? undefined : layout.byId.get(model.editing.item)
 		const menuOpen = editingProperty !== undefined && editingItem !== undefined && editorOf(editingProperty) === "menu"
@@ -1781,6 +1904,8 @@ export const RecordList = /* @__PURE__ */ Html.component({
 					}
 
 					const across = crossGroups(props, layout)
+					// where the mouse is heard: with `pageKeys` the row under it takes keys, and an open peek card follows it
+					const pointedOn = props.pageKeys === true || (props.peek !== "sheet" && model.peek !== null)
 					// the id column is as wide as the longest id (a little over a digit a letter), so titles line up
 					const longestId = props.records.reduce((n, r) => Math.max(n, r.prefix?.length ?? 0), 0)
 					const idWidth = longestId === 0 ? undefined : `${(longestId * 1.1).toFixed(1)}ch`
@@ -1904,8 +2029,8 @@ export const RecordList = /* @__PURE__ */ Html.component({
 						// a row opens the menu without becoming a Tab stop: its cells are
 						// a row that opens the menu takes the list's keys too, or the menu's would swallow them
 						const menuRow = area === undefined ? attrs : (area(attrs.attr("tabindex", "-1"), `${rowMenuPrefix}${item.id}`, rowStyle) as typeof attrs).on("keydown", listKeys, { preventDefault: true })
-						// while the peek card is open, it shows the row the mouse comes onto
-						const row = props.peek !== "sheet" && model.peek !== null
+						// the row the mouse comes onto: the keys act on it (`pointed`), and an open peek card shows it
+						const row = pointedOn
 							? menuRow.on("pointerenter", ({ pointerType }) => (pointerType === "mouse" ? RecordListMessage.HoveredRow({ item: item.id }) : undefined))
 							: menuRow
 						const at = Math.min(props.idAfter ?? 1, starts.length)
@@ -1970,6 +2095,8 @@ export const RecordList = /* @__PURE__ */ Html.component({
 								virtualList
 									.viewport(h.div)
 									.attrs(sx(styles.viewport))
+									// after the window heard the element's focus: it is in the list
+									.on("focusin", () => (props.pageKeys === true ? RecordListMessage.MovedFocus({ to: "list" }) : undefined))
 									.children(
 										virtualList
 											.table(h.div)
@@ -1981,6 +2108,8 @@ export const RecordList = /* @__PURE__ */ Html.component({
 												...sx(styles.grid),
 											})
 											.on("keydown", listKeys, { preventDefault: true })
+											// the mouse off the rows: none is under it
+											.on("pointerleave", () => (pointedOn ? RecordListMessage.LeftList() : undefined))
 											.children(
 												virtualList
 													.list(h.div)
@@ -2005,6 +2134,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 													.attrs(sx(motionStyles.popup, choicePickerStyle.popup))
 													.children(
 														...ChoicePicker(h, menu, {
+															ref: EditorSearch,
 															label: editingProperty?.label ?? t(h, "recordList.filter"),
 															placeholder:
 																editingProperty === undefined ? "" : (bulk > 1 ? t(h, "recordList.labelForFormatcount", { label: editingProperty.label, formatCount: (props.noun === undefined ? countLabel(h, bulk, "record") : `${bulk} ${props.noun.other}`) }) : t(h, "recordList.changeLabel", { label: editingProperty.label.toLowerCase() })),
@@ -2036,6 +2166,20 @@ export const RecordList = /* @__PURE__ */ Html.component({
 		)
 	},
 })
+
+/** The letters this list answers with Ctrl or ⌘ held: Mod+A selects all. Every other is not its. */
+const MOD_LETTERS: ReadonlyArray<string> = ["a"]
+
+/** the list keys a page's main list hears from outside it: those that bring the reader in */
+const PAGE_KEYS = ["j", "k", "ArrowDown", "ArrowUp", "x"] as const
+
+/**
+ * The row under the pointer, when it may take the page's keys: none while focus is on something
+ * outside the list (a button, a link), whose own keys those are. The one rule for both the keys
+ * bound and the press handled.
+ */
+const pointedFree = (model: { readonly pointed: string | null; readonly focusOn: FocusOn }): string | null =>
+	model.focusOn === "elsewhere" ? null : model.pointed
 
 /** The list's own keys; the shared keymap's (j, k, x, Space, shortcuts) are added per render. */
 const HANDLED = new Set([

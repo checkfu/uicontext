@@ -10,9 +10,11 @@ export const piece: Piece = {
 		{ keys: ["s"], does: "Snooze it, or wake a snoozed one" },
 		{ keys: ["z"], does: "Undo" },
 		{ keys: ["arrowdown", "arrowup"], does: "In the snooze choices, move between them" },
+		{ keys: ["j", "k", "arrowdown", "arrowup"], does: "With `pageKeys`, from anywhere on the page: come into the list at its current item" },
 	],
 	accessibility: [
 		"The rows are links in a list with one Tab stop.",
+		"With `pageKeys` the list hears j, k and the arrows from anywhere on the page where the page keys’ rule lets a single key through: not in a field, not with a menu or dialog open.",
 		"Each row says whether it's unread or needs you.",
 		"A row that waits on you carries its answers as buttons. Agents must name the row they answer.",
 	],

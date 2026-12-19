@@ -25,6 +25,7 @@ import {
 	type InboxModel,
 	type InboxProps,
 	InboxView,
+	focusedRow,
 	inboxRows,
 	shownRows,
 	displayEntries,
@@ -48,6 +49,7 @@ export {
 	SnoozeChoice,
 } from "./Inbox.core.ts"
 import { labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
+import { pageKeys } from "./PageKeys.ts"
 import { inboxLabels } from "./locale/en/inbox.ts"
 
 const { t } = labels(inboxLabels)
@@ -65,13 +67,17 @@ const { t } = labels(inboxLabels)
 // `ClickedItemAction`, consequential by default, naming the row it applies to.
 //
 // Which rows show and what each key asks for is ./Inbox.core.ts, shared with the terminal and native;
-// this file draws it in the browser and moves focus.
+// this file draws it in the browser and moves focus. As the page's main list (`pageKeys`), it also
+// hears j, k and the arrows from anywhere on the page, through the page keys' one rule (not in a
+// field, no menu or dialog open), and brings focus to its current row.
 
 /** The browser's own messages: the snooze popover, its arrow keys, and focus results. */
 const InboxBrowserMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ToggledSnooze: { item: Schema.String, open: Schema.Boolean },
 	PressedChoiceKey: { item: Schema.String, index: Schema.Number },
 	CompletedFocus: { found: Schema.Boolean },
+	/** a move key pressed outside the list, on a page whose main list it is (`pageKeys`) */
+	PressedPageKey: { key: Schema.String },
 })
 
 /** Every message the browser's inbox takes: the core's and its own. */
@@ -80,6 +86,7 @@ export const InboxMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ToggledSnooze: { item: Schema.String, open: Schema.Boolean },
 	PressedChoiceKey: { item: Schema.String, index: Schema.Number },
 	CompletedFocus: { found: Schema.Boolean },
+	PressedPageKey: { key: Schema.String },
 })
 export type InboxMessage = typeof InboxMessage.Type
 
@@ -305,6 +312,13 @@ const styles = stylex.create({
 			[stylex.when.ancestor(":focus-within")]: 0,
 			"@media (pointer: coarse)": 1,
 		},
+		// faded out, it is not there to press either: the tools in its place are
+		pointerEvents: {
+			default: "auto",
+			[stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": "none" },
+			[stylex.when.ancestor(":focus-within")]: "none",
+			"@media (pointer: coarse)": "auto",
+		},
 	},
 	timeLong: { display: { default: null, [narrow]: "none" } },
 	timeShort: { display: { default: "none", [narrow]: "inline" } },
@@ -314,6 +328,9 @@ const styles = stylex.create({
 		position: { default: "absolute", "@media (pointer: coarse)": "static" },
 		insetInlineEnd: 0,
 		top: "50%",
+		// above the time they cover: the time fades out by opacity, which makes it a layer of its own,
+		// and it comes later in the row, so without this it lies over the tools and takes their clicks
+		zIndex: 1,
 		display: "flex",
 		gap: space.xxs,
 		// floating over the row on hover; on a touch screen plain buttons in the row
@@ -412,7 +429,12 @@ const handOn = (model: InboxModel) =>
 // focus: to the row moved to, to the neighbour of a row that left (or the empty state), or into the
 // snooze choices.
 export const Inbox = /* @__PURE__ */ Html.component(InboxLogic, { message: InboxBrowserMessage }).make({
-	subscriptions: ($) => [InboxAgent($)],
+	subscriptions: ($) => [
+		InboxAgent($),
+		// pressed inside the list, its own keydown takes these and cancels them, so this never hears them
+		$.props.pageKeys === true &&
+			pageKeys(PAGE_KEYS.map((key) => ({ key, message: InboxMessage.PressedPageKey({ key }) }))),
+	],
 	update: {
 		PressedKey: ($, { key }) => {
 			const { props, model } = $
@@ -449,6 +471,13 @@ export const Inbox = /* @__PURE__ */ Html.component(InboxLogic, { message: Inbox
 					: $.model,
 		PressedChoiceKey: ($, { item, index }) => $.run(HtmlCommand.focus(Choice.at(`${item}:${index}`), silent)),
 		CompletedFocus: ($) => $.model,
+		// the reader comes into the list at its current row, as if they had tabbed to it
+		PressedPageKey: ($) => {
+			const at = focusedRow(shownRows($.props, $.model), $.model.focus)
+			return at === null
+				? $.model
+				: $.evolve({ focus: at }).run(HtmlCommand.focus(Row.at(at), ({ found }) => InboxMessage.CompletedFocus({ found })))
+		},
 	},
 	view: (h, model) => {
 		const props = h.props
@@ -707,6 +736,9 @@ export const Inbox = /* @__PURE__ */ Html.component(InboxLogic, { message: Inbox
 		)
 	},
 })
+
+/** the list keys a page's main inbox hears from outside it: those that bring the reader in */
+const PAGE_KEYS = ["j", "k", "ArrowDown", "ArrowUp"] as const
 
 const KEYS = new Set(["ArrowDown", "ArrowUp", "Home", "End", "j", "k", "e", "u", "s", "z"])
 

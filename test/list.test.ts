@@ -54,9 +54,9 @@ describe("List logic", () => {
 		expect(s.model.editing).toEqual({ item: "i1", key: "status" })
 		s.send(RecordListMessage.PickedEditorOption({ value: "doing" }))
 		const request = s.model.pending[0]!.request
-		s.emitted(RecordListEvents.RequestedEdit({ request, item: "i1", key: "status", value: "doing" }))
+		s.emitted(RecordListEvents.RequestedEdit({ request, item: "i1", key: "status", value: "doing", before: "todo" }))
 		expect(s.model.editing).toBeNull()
-		expect(s.model.pending).toEqual([{ request, item: "i1", key: "status", value: "doing" }])
+		expect(s.model.pending).toEqual([{ request, item: "i1", key: "status", value: "doing", before: "todo" }])
 		// closing the editor gives focus back to the cell
 		s.expectExact(HtmlCommand.Focus).resolve(HtmlCommand.Focus, { found: true })
 	})
@@ -123,7 +123,7 @@ describe("List logic", () => {
 		expect(s.model.draft).toBe("2")
 		s.send(RecordListMessage.UpdatedDraft({ text: " 5 " })).send(RecordListMessage.SubmittedDraft())
 		const request = s.model.pending[0]!.request
-		s.emitted(RecordListEvents.RequestedEdit({ request, item: "i2", key: "estimate", value: 5 }))
+		s.emitted(RecordListEvents.RequestedEdit({ request, item: "i2", key: "estimate", value: 5, before: 2 }))
 		s.resolve(HtmlCommand.Focus, { found: true })
 	})
 
@@ -209,7 +209,7 @@ describe("List triage keys", () => {
 		s.send(key(" "))
 		expect(s.model.peek).toBeNull()
 		const request = s.model.pending[0]!.request
-		s.emitted(RecordListEvents.RequestedEdit({ request, item: "i1", key: "flag", value: true }))
+		s.emitted(RecordListEvents.RequestedEdit({ request, item: "i1", key: "flag", value: true, before: null }))
 	})
 
 	it("opens a field's picker with its shortcut and applies the pick to every selected row, one request each", () => {
@@ -222,12 +222,14 @@ describe("List triage keys", () => {
 		s.send(key("s"))
 		expect(s.model.editing).toEqual({ item: "i1", key: "status" })
 		expect(s.model.targets).toEqual(["i1", "i3"])
+		// the shortcut gave the picker's search focus as it opened
+		s.resolve(HtmlCommand.Focus, { found: true })
 		s.send(RecordListMessage.PickedEditorOption({ value: "done" }))
 		const [first, second] = s.model.pending
 		expect(first!.request).not.toBe(second!.request)
 		s.emitted(
-			RecordListEvents.RequestedEdit({ request: first!.request, item: "i1", key: "status", value: "done" }),
-			RecordListEvents.RequestedEdit({ request: second!.request, item: "i3", key: "status", value: "done" }),
+			RecordListEvents.RequestedEdit({ request: first!.request, item: "i1", key: "status", value: "done", before: "todo" }),
+			RecordListEvents.RequestedEdit({ request: second!.request, item: "i3", key: "status", value: "done", before: "todo" }),
 		)
 		expect(s.model.editing).toBeNull()
 		expect(s.model.targets).toEqual([])
@@ -241,9 +243,10 @@ describe("List triage keys", () => {
 		s.send(RecordListMessage.FocusedCell({ item: "i2", key: "title" }))
 		s.send(key("s"))
 		expect(s.model.targets).toEqual([])
+		s.resolve(HtmlCommand.Focus, { found: true })
 		s.send(RecordListMessage.PickedEditorOption({ value: "todo" }))
 		const request = s.model.pending[0]!.request
-		s.emitted(RecordListEvents.RequestedEdit({ request, item: "i2", key: "status", value: "todo" }))
+		s.emitted(RecordListEvents.RequestedEdit({ request, item: "i2", key: "status", value: "todo", before: "doing" }))
 		s.resolve(HtmlCommand.Focus, { found: true })
 	})
 
@@ -282,7 +285,7 @@ describe("List triage keys", () => {
 		const s = Story.start(RecordList, props())
 		s.send(RecordListMessage.CommittedEdit({ item: "i1", key: "status", value: "done" }))
 		const request = s.model.pending[0]!.request
-		s.emitted(RecordListEvents.RequestedEdit({ request, item: "i1", key: "status", value: "done" }))
+		s.emitted(RecordListEvents.RequestedEdit({ request, item: "i1", key: "status", value: "done", before: "todo" }))
 		s.props((p) => ({ ...p, outcomes: [{ _tag: "Refused", request, reason: "Done needs an estimate." }] }))
 		expect(s.current.subscriptions().some((k) => k.includes("refusal-toasts"))).toBe(true)
 		s.send(RecordListMessage.RefusedEdits({ requests: [request] }))

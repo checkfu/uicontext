@@ -43,6 +43,14 @@ export const RecordListProps = /* @__PURE__ */ Schema.Struct({
 	columns: Schema.optional(Schema.Array(RecordListColumn)),
 	/** single keys that open a field's picker on the focused or selected rows: `{ key: "s", field: "status" }` */
 	shortcuts: Schema.optional(Schema.Array(FieldShortcut)),
+	/**
+	 * the page's main list: j, k, the arrows and x pressed outside it, wherever the page keys' rule lets a
+	 * single key through (not in a field, no menu or dialog open), bring focus into it at its current
+	 * row (x also selects the row); with the pointer on a row, Enter and the field keys act on it too,
+	 * and Escape closes the peek card or clears the selection. For the browser only: a phone has no
+	 * page keys
+	 */
+	pageKeys: Schema.optional(Schema.Boolean),
 	/** shows a checkbox per row and the action bar; true by default */
 	selectable: Schema.optional(Schema.Boolean),
 	/** what the action bar offers for the selected rows */

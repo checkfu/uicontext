@@ -7,7 +7,6 @@ import { QueryView } from "../../../../QueryView.ts"
 import { sx } from "../../../../Sx.ts"
 import { space } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
-import { FocusInside } from "../../../shared/focus.ts"
 import { commandOf, navigationCommands } from "../../commands.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { Notifications } from "../../components/Notifications.ts"
@@ -20,25 +19,21 @@ import { ListViews } from "../../queries/ListViews.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
-import { pageKeys } from "../../../../PageKeys.ts"
 import { ChangeNotifications } from "../../writes.ts"
 
 // `/inbox`: what happened on the issues you're part of. Each row says who did what to which issue,
 // with the issue's status; j/k move, Enter opens (and marks it read), u toggles read, e clears it
 // and s snoozes it until a time you pick. The list and what it does are `Notifications`, shared
-// with the phone; the page adds its bar, loading and the command menu.
+// with the phone; the page adds its bar, loading and the command menu. The list is the page's main
+// one: j, k and the arrows reach it from anywhere on the page, wherever the page keys' rule lets a
+// single key through.
 
 export const InboxPageMessage = UiSchema.TaggedEnum({
 	RequestedCommand: { id: Schema.String },
-	/** j or k with focus outside the list: move into it */
-	PressedMoveKey: {},
 	ClickedRetry: {},
 })
 
-const InboxPageModel = Schema.Struct({
-	/** counts move keys pressed outside the list, each of which brings focus to its current row */
-	focusAsked: Schema.Number,
-})
+const InboxPageModel = Schema.Struct({})
 
 const narrow = "@container (max-width: 639px)"
 
@@ -60,13 +55,8 @@ export const InboxPageNoDeps = Html.component({
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ focusAsked: 0 }),
-	subscriptions: () => [pageKeys([
-		{ key: "j", message: InboxPageMessage.PressedMoveKey() },
-		{ key: "k", message: InboxPageMessage.PressedMoveKey() },
-	])],
+	init: () => ({}),
 	update: {
-		PressedMoveKey: ($) => $.evolve({ focusAsked: (n) => n + 1 }),
 		ClickedRetry: ($) => $.run(ReloadIssues.make()),
 		RequestedCommand: ($, { id }) => {
 			const command = commandOf(id)
@@ -78,13 +68,13 @@ export const InboxPageNoDeps = Html.component({
 			}
 		},
 	},
-	view: (h, model) => {
+	view: (h) => {
 		const { now } = h.props
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const list = (loading: boolean) => Notifications(h, { key: "notifications", props: { now, loading } })
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Inbox" }] }),
-			h.div.attrs(sx(styles.body)).onMount(FocusInside({ asked: model.focusAsked, target: '[tabindex="0"]' })).children(QueryView(h, h.queries.inbox, {
+			h.div.attrs(sx(styles.body)).children(QueryView(h, h.queries.inbox, {
 				label: "Loading inbox",
 				fill: true,
 				loading: () => list(true),

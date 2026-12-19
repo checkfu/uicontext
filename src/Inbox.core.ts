@@ -65,6 +65,12 @@ export const InboxProps = /* @__PURE__ */ Schema.Struct({
 	label: Schema.String,
 	/** the id agents see this inbox by; `inbox:<label>` when left out */
 	agentId: Schema.optional(Schema.String),
+	/**
+	 * the page's main list: j, k and the arrows pressed outside it, wherever the page keys' rule lets
+	 * a single key through (not in a field, no menu or dialog open), bring focus into it at its
+	 * current row. For the browser only: a phone has no page keys
+	 */
+	pageKeys: Schema.optional(Schema.Boolean),
 	/** what's waiting, newest first: approvals, questions, reviews and mentions */
 	items: Schema.Array(InboxItem),
 	/** the open item, highlighted */
