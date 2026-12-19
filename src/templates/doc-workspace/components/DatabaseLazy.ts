@@ -63,9 +63,34 @@ const QUESTION = 62
 const HELP = 23
 const QUESTION_GAP = 28
 
-// rough widths of a 14px medium sans's letters (em), to tell which card titles take two lines
+/** The width a card's title has to wrap in, in a page's board column: the card's room, less the peek button's where the title is its first row. */
+const TITLE_WIDTH = 178
+
+// rough widths of a 14px medium sans's letters (em): how a title's lines are counted where no page can
+// measure, as on a server
 const wide: Readonly<Record<string, number>> = { f: 0.34, i: 0.25, j: 0.25, l: 0.25, m: 0.87, r: 0.37, t: 0.35, w: 0.78, " ": 0.28, "-": 0.4 }
-const textWidth = (text: string) => [...text].reduce((sum, c) => sum + (wide[c] ?? (c >= "a" && c <= "z" ? 0.56 : 0.68)) * 14, 0)
+const estimatedWidth = (text: string) => [...text].reduce((sum, c) => sum + (wide[c] ?? (c >= "a" && c <= "z" ? 0.56 : 0.68)) * 14, 0)
+
+/** The kit's sans as text (`family.sans` in the tokens, a variable there): a canvas takes a font as text. `test/templates/doc-workspace.test.ts` holds it to the theme's. */
+export const SANS = "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif"
+
+let measured: ((text: string) => number) | undefined
+
+/**
+ * The width of `text` in a card's title font, the kit's sans at 14px medium. Where there is a page,
+ * its canvas measures with the fonts the page has, so a machine without the kit's font (a CI runner)
+ * counts the lines it will draw; where there is none, the letters' widths are estimated.
+ */
+const textWidth = (text: string): number => {
+	if (measured === undefined) {
+		if (typeof document === "undefined") return estimatedWidth(text)
+		const context = document.createElement("canvas").getContext("2d")
+		if (context === null) return estimatedWidth(text)
+		context.font = `500 14px ${SANS}`
+		measured = (words) => context.measureText(words).width
+	}
+	return measured(text)
+}
 /** Lines a card's title takes in a narrow board column (two at most). */
 const titleLines = (title: string) => {
 	let lines = 1
@@ -73,7 +98,7 @@ const titleLines = (title: string) => {
 	for (const word of title.split(" ")) {
 		const width = textWidth(word)
 		const next = line === 0 ? width : line + textWidth(" ") + width
-		if (next > 172 && line > 0) {
+		if (next > TITLE_WIDTH && line > 0) {
 			lines += 1
 			line = width
 		} else line = next

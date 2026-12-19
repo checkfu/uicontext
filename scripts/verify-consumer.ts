@@ -265,9 +265,10 @@ async function shippedTests(pkg: string, items: ReadonlyArray<string>, setupStep
 		assert(readFileSync(join(pkg, "test/uicontext/prose.test.ts"), "utf8").includes('from "../../src/ui/uicontext/components/Prose.ts"'), "the test imports the installed Prose.ts")
 		setupSteps.push("the kit's tests of prose brought in from the checkout's commit")
 
-		// as CI has it: the locale the kit's tests are written for
-		const ran = command(pkg, "npx", ["vitest", "run", "test/uicontext"], { LANG: "en_US.UTF-8", LC_ALL: "en_US.UTF-8" })
-		assert(ran.status === 0, `vitest in the app:\n${ran.output}`)
+		// as CI has it: the locale the kit's tests are written for. The app's own binary, not npx: what
+		// is checked is vitest's exit, not npm's
+		const ran = command(pkg, join(pkg, "node_modules", ".bin", "vitest"), ["run", "test/uicontext"], { LANG: "en_US.UTF-8", LC_ALL: "en_US.UTF-8" })
+		assert(ran.status === 0, `vitest in the app exited ${ran.status}:\n${ran.output}`)
 		assert(/Test Files\s+\d+ passed \(\d+\)/u.test(ran.output), ran.output)
 		setupSteps.push("the shipped tests pass in the app")
 	} finally {

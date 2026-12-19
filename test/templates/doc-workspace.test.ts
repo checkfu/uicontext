@@ -15,7 +15,8 @@ import { databaseHref, DocWorkspaceRoute, formHref, notificationsHref, settingsH
 import { Docs, DocsFixture } from "../../src/templates/doc-workspace/services/Docs.ts"
 import { SampleLatency, sampleTimeAt } from "../../src/templates/shared/sample.ts"
 import { DatabasePage } from "../../src/templates/doc-workspace/pages/databases/DatabasePage.ts"
-import { DatabaseLoading } from "../../src/templates/doc-workspace/components/DatabaseLazy.ts"
+import { DatabaseLoading, SANS } from "../../src/templates/doc-workspace/components/DatabaseLazy.ts"
+import { defaultTheme } from "../../src/themeValues.ts"
 import { collectionsSeed } from "../../src/templates/doc-workspace/services/seed.ts"
 import type { Html } from "effect/ui/html"
 import { DocWorkspaceApp } from "../../src/templates/doc-workspace/App.ts"
@@ -997,6 +998,11 @@ describe("a chat's own address", () => {
 })
 
 describe("a database's own screen", () => {
+	it("measures a board's titles in the theme's own sans", () => {
+		// the stack is copied as text for a canvas: it must not drift from the theme
+		expect(SANS).toBe(defaultTheme.family.sans)
+	})
+
 	it("holds the view's place while its code loads, so Automations doesn't jump", async () => {
 		// how long the view's import takes is the machine's to say, so the slot is drawn on its own: the
 		// block's frame, title and tabs, and rows as tall as the view will be
