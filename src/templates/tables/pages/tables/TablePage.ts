@@ -83,13 +83,13 @@ const ReloadTable = Command.make("tables/ReloadTable", { args: { table: TableNam
 	Effect.as(Effect.all([ListRecords.invalidate({ table }), ListFields.invalidate({ table }), ListViews.invalidate({ table })]), Component.noop))
 
 export class UpdateRecord extends Command.Service<UpdateRecord>()("tables/UpdateRecord", {
-	args: { table: TableName, request: Schema.String, id: Schema.String, key: Schema.String, value: Value },
+	args: { table: TableName, request: Schema.String, id: Schema.String, key: Schema.String, value: Value, before: Schema.optional(Value) },
 	success: TablePageMessage,
 	mode: "queue",
 	invalidates: () => [RecordsTag],
 }) {
-	static readonly layer = this.toLayer(Base.useSync((base) => ({ table, request, id, key, value }) =>
-		base.update(table, { id, key, value }).pipe(Effect.match({
+	static readonly layer = this.toLayer(Base.useSync((base) => ({ table, request, id, key, value, before }) =>
+		base.update(table, { id, key, value, ...(before === undefined ? {} : { before }) }).pipe(Effect.match({
 			onSuccess: () => TablePageMessage.SucceededUpdateRecord({ request }),
 			onFailure: (error) => TablePageMessage.FailedUpdateRecord({ request, reason: error._tag === "RecordRefused" ? error.reason : "This record no longer exists." }),
 		}))))
@@ -206,9 +206,9 @@ export const TablePageNoDeps = Html.component({
 				.run(DeleteField.make({ table: $.props.table, key }).pipe(Command.map(() => TablePageMessage.SucceededSaveField({ request })), Command.afterRefetch("3 seconds"))),
 		SucceededSaveField: ($, { request }) => $.evolve({ fieldOutcome: accepted(request) }),
 		ClosedFieldEditor: ($) => $.evolve({ editingField: null }),
-		RequestedEdit: ($, { request, item, key, value }) =>
+		RequestedEdit: ($, { request, item, key, value, before }) =>
 			$.evolve({ outcomes: (o) => settle(o, pending(request)) })
-				.run(UpdateRecord.make({ table: $.props.table, request, id: item, key, value }).pipe(Command.afterRefetch("3 seconds"))),
+				.run(UpdateRecord.make({ table: $.props.table, request, id: item, key, value, before }).pipe(Command.afterRefetch("3 seconds"))),
 		SucceededUpdateRecord: ($, { request }) => $.evolve({ outcomes: (o) => settle(o, accepted(request)) }),
 		FailedUpdateRecord: ($, { request, reason }) => $.evolve({ outcomes: (o) => settle(o, refused(request, reason)) }),
 		RequestedAction: ($, { action, items }) =>

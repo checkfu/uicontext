@@ -478,8 +478,12 @@ export const NewChoice = {
  * Calendar does. A host's one set of handlers still fits every layout.
  */
 export const RecordViewEvents = {
-	/** a value the person changed; answer through `outcomes` with the same `request` */
-	RequestedEdit: { request: Schema.String, item: Schema.String, key: Schema.String, value: Value },
+	/**
+	 * a value the person changed; answer through `outcomes` with the same `request`. `before`: what the
+	 * cell showed when the change began, where the view knows (a Data Grid does), so a backend can
+	 * refuse a write that no longer matches; see `Edit` in RecordQuery
+	 */
+	RequestedEdit: { request: Schema.String, item: Schema.String, key: Schema.String, value: Value, before: Schema.optional(Value) },
 	/** open the record's page: `$.run(Router.push(AppRoute, AppRoute.Deal({ params: { id: item } })))` */
 	RequestedOpen: { item: Schema.String },
 	/** a new record, in the group it was added from ("" for the empty group) */

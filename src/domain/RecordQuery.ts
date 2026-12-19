@@ -7,8 +7,20 @@ import { type Condition, type Filter, type FilterOperator, isComputedKind, type 
 // values of typed properties. The browser's Property and Filter re-export these, and native views
 // use them directly.
 
-/** A change the person asked for, shown until it settles. */
-export const Edit = /* @__PURE__ */ Schema.Struct({ request: Schema.String, item: Schema.String, key: Schema.String, value: Value })
+/**
+ * A change the person asked for, shown until it settles. `before` is what the cell showed when the
+ * person began the change: when its editor opened, or, for a change with no editor (a toggle, a
+ * paste, an undo), as it was made. A host that guards a write by what was there sends this, not the
+ * record's value when it saves: a list re-read while an editor is open has someone else's newer
+ * words by then, and a guard on those would pass over them.
+ */
+export const Edit = /* @__PURE__ */ Schema.Struct({
+	request: Schema.String,
+	item: Schema.String,
+	key: Schema.String,
+	value: Value,
+	before: Schema.optional(Value),
+})
 export type Edit = typeof Edit.Type
 
 /** A button above the list for the selected items: "Archive", "Mark done". */

@@ -3,6 +3,7 @@ import type { Actor } from "../../../domain/Actor.ts"
 import { type Item, type Property, type SavedView, type Value } from "../../../domain/Record.ts"
 import { ProposedChange } from "../../../domain/Proposal.ts"
 import { ConversationMessage } from "../../../Conversation.core.ts"
+import { readValue, sameValue } from "../../../domain/RecordQuery.ts"
 import { read, roundTrip, type SampleTime, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import {
 	applyEdit, asValue, compute, crmAssistant, crmMe, type Data, fieldsWithLinks, linkCompanies, linksOf, noun, RecordNotFound, RecordRefused,
@@ -37,7 +38,12 @@ export class Base extends Context.Service<Base, {
 	readonly records: (table: TableName) => Effect.Effect<ReadonlyArray<Item>, Unreachable>
 	readonly record: (table: TableName, id: string) => Effect.Effect<RecordDetail, RecordNotFound>
 	readonly create: (table: TableName, record: { readonly title: string; readonly values: Readonly<Record<string, unknown>> }) => Effect.Effect<Item>
-	readonly update: (table: TableName, edit: { readonly id: string; readonly key: string; readonly value: Value }) => Effect.Effect<Item, RecordRefused | RecordNotFound>
+	/**
+	 * changes one field. `before`, when the caller sends it, is what its cell showed as the person began
+	 * the change: a record that holds something else by now is refused, as a backend many people write
+	 * to at once would refuse it
+	 */
+	readonly update: (table: TableName, edit: { readonly id: string; readonly key: string; readonly value: Value; readonly before?: Value }) => Effect.Effect<Item, RecordRefused | RecordNotFound>
 	readonly remove: (table: TableName, ids: ReadonlyArray<string>) => Effect.Effect<void>
 	/** a table's fields, with each relation's choices read from the records it links to */
 	readonly fields: (table: TableName) => Effect.Effect<ReadonlyArray<Property>, Unreachable>
@@ -97,8 +103,11 @@ export class Base extends Context.Service<Base, {
 				const all = yield* Ref.updateAndGet(data, (d) => compute(linkCompanies({ ...d, [table]: [record, ...d[table]] } as Data)))
 				return all[table].find((r) => r.id === record.id) ?? record
 			})),
-			update: (table, { id, key, value }) => roundTrip(Effect.gen(function* () {
-				yield* find(table, id)
+			update: (table, { id, key, value, before }) => roundTrip(Effect.gen(function* () {
+				const record = yield* find(table, id)
+				if (before !== undefined && !sameValue(before, readValue(record, key))) {
+					return yield* new RecordRefused({ reason: "Someone changed this field just now. It shows theirs: write yours again to replace it." })
+				}
 				const all = yield* Ref.get(data)
 				const reason = refusal(all, table, id, key, value)
 				if (reason !== null) return yield* new RecordRefused({ reason })

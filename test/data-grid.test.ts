@@ -65,10 +65,10 @@ describe("Table logic", () => {
 		expect(s.model.editing).toBeNull()
 		s.send(DataGridMessage.PressedCell({ item: "p1", key: "status" }))
 		s.send(DataGridMessage.ClickedCell({ item: "p1", key: "status" }))
-		expect(s.model.editing).toEqual({ item: "p1", key: "status" })
+		expect(s.model.editing).toEqual({ item: "p1", key: "status", seen: "todo", byKey: false })
 		s.send(DataGridMessage.PickedEditorOption({ value: "done" }))
 		const request = s.model.pending[0]!.request
-		s.emitted(DataGridEvents.RequestedEdit({ request, item: "p1", key: "status", value: "done" }))
+		s.emitted(DataGridEvents.RequestedEdit({ request, item: "p1", key: "status", value: "done", before: "todo" }))
 		expect(s.model.editing).toBeNull()
 		s.expectExact(HtmlCommand.Focus).resolve(HtmlCommand.Focus, { found: true })
 	})
@@ -78,12 +78,12 @@ describe("Table logic", () => {
 		s.send(DataGridMessage.FocusedCell({ item: "p2", key: "budget" }))
 		s.send(key("-"))
 		s.resolve(HtmlCommand.Focus, { found: true })
-		expect(s.model.editing).toEqual({ item: "p2", key: "budget" })
+		expect(s.model.editing).toEqual({ item: "p2", key: "budget", seen: 200, byKey: true })
 		expect(s.model.draft).toBe("-")
 		s.send(DataGridMessage.UpdatedDraft({ text: "-50" }))
 		s.send(DataGridMessage.PressedEditorKey({ key: "Tab", shift: false }))
 		const request = s.model.pending[0]!.request
-		s.emitted(DataGridEvents.RequestedEdit({ request, item: "p2", key: "budget", value: -50 }))
+		s.emitted(DataGridEvents.RequestedEdit({ request, item: "p2", key: "budget", value: -50, before: 200 }))
 		expect(s.model.focus).toEqual({ item: "p2", key: "days" })
 		expect(s.model.editing).toBeNull()
 	})
@@ -96,12 +96,12 @@ describe("Table logic", () => {
 		expect(s.model.draft).toBe("Project 3")
 		s.send(DataGridMessage.UpdatedDraft({ text: "Renamed" })).send(DataGridMessage.SubmittedDraft())
 		const first = s.model.pending[0]!.request
-		s.emitted(DataGridEvents.RequestedEdit({ request: first, item: "p3", key: "title", value: "Renamed" }))
+		s.emitted(DataGridEvents.RequestedEdit({ request: first, item: "p3", key: "title", value: "Renamed", before: "Project 3" }))
 		s.resolve(HtmlCommand.Focus, { found: true })
 		s.send(DataGridMessage.FocusedCell({ item: "p3", key: "budget" }))
 		s.send(key("Delete"))
 		const second = s.model.pending.at(-1)!.request
-		s.emitted(DataGridEvents.RequestedEdit({ request: second, item: "p3", key: "budget", value: null }))
+		s.emitted(DataGridEvents.RequestedEdit({ request: second, item: "p3", key: "budget", value: null, before: 300 }))
 	})
 
 	it("won't edit a computed column or a read-only table", () => {
@@ -365,7 +365,7 @@ describe("Table with every field kind", () => {
 	it("picks a rating from its stars, or sets it with a digit", () => {
 		const s = Story.start(DataGrid, crm())
 		act(s, DataGridMessage.FocusedCell({ item: "a1", key: "rating" }), key("Enter"))
-		expect(s.model.editing).toEqual({ item: "a1", key: "rating" })
+		expect(s.model.editing).toEqual({ item: "a1", key: "rating", seen: 2, byKey: true })
 		expect(act(s, DataGridMessage.PickedEditorOption({ value: "4" }))).toEqual([["a1", "rating", 4]])
 		expect(s.model.editing).toBeNull()
 		expect(act(s, DataGridMessage.FocusedCell({ item: "a2", key: "rating" }), key("5"))).toEqual([["a2", "rating", 5]])
@@ -374,12 +374,12 @@ describe("Table with every field kind", () => {
 	it("links several records from the relation's searchable menu, which stays open", () => {
 		const s = Story.start(DataGrid, crm())
 		act(s, DataGridMessage.FocusedCell({ item: "a1", key: "contact" }), key("O", { shift: true }))
-		expect(s.model.editing).toEqual({ item: "a1", key: "contact" })
+		expect(s.model.editing).toEqual({ item: "a1", key: "contact", seen: ["c1"], byKey: true })
 		expect(s.model.query).toBe("O")
 		expect(act(s, DataGridMessage.PickedEditorOption({ value: "c2", checked: true }))).toEqual([
 			["a1", "contact", ["c1", "c2"]],
 		])
-		expect(s.model.editing).toEqual({ item: "a1", key: "contact" })
+		expect(s.model.editing).toEqual({ item: "a1", key: "contact", seen: ["c1"], byKey: true })
 		expect(act(s, DataGridMessage.PickedEditorOption({ value: "c1", checked: false }))).toEqual([
 			["a1", "contact", ["c2"]],
 		])
@@ -914,7 +914,7 @@ describe("Table ranges, fill, undo and columns", () => {
 		s.send(key("4"))
 		focusDone(s)
 		s.send(DataGridMessage.UpdatedDraft({ text: "lots" })).send(DataGridMessage.SubmittedDraft())
-		expect(s.model.editing).toEqual({ item: "p1", key: "budget" })
+		expect(s.model.editing).toEqual({ item: "p1", key: "budget", seen: 100, byKey: true })
 		expect(s.model.said).toBe("Budget takes a number.")
 		s.send(DataGridMessage.UpdatedDraft({ text: "450" })).send(DataGridMessage.SubmittedDraft())
 		ack(s)
