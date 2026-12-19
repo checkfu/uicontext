@@ -51,9 +51,10 @@ const CHROME = 108
 // What a board, a calendar and a form draw in a page, in pixels, from the kit's sizes: the toolbar
 // above them and the room around, a board column's header, a card and its wrapped title line, a
 // calendar's week row, a form question with its label (and its help line).
-const BOARD = 115
-const CARD = 73
-const CARD_LINE = 19
+ const BOARD = 115
+// a card's title is the page's text size (14px, a 21px line), the same as a list row's
+const CARD = 74.5
+const CARD_LINE = 21
 const CARD_GAP = 6
 const CALENDAR = 140
 const WEEK = 121
@@ -62,9 +63,9 @@ const QUESTION = 62
 const HELP = 23
 const QUESTION_GAP = 28
 
-// rough widths of a 13px medium sans's letters (em), to tell which card titles take two lines
+// rough widths of a 14px medium sans's letters (em), to tell which card titles take two lines
 const wide: Readonly<Record<string, number>> = { f: 0.34, i: 0.25, j: 0.25, l: 0.25, m: 0.87, r: 0.37, t: 0.35, w: 0.78, " ": 0.28, "-": 0.4 }
-const textWidth = (text: string) => [...text].reduce((sum, c) => sum + (wide[c] ?? (c >= "a" && c <= "z" ? 0.56 : 0.68)) * 13, 0)
+const textWidth = (text: string) => [...text].reduce((sum, c) => sum + (wide[c] ?? (c >= "a" && c <= "z" ? 0.56 : 0.68)) * 14, 0)
 /** Lines a card's title takes in a narrow board column (two at most). */
 const titleLines = (title: string) => {
 	let lines = 1
