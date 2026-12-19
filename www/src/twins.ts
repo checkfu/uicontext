@@ -133,8 +133,9 @@ const qualityTwin = () => {
 			`- [${check.name}](${sourceHref(check.path)})${check.count === undefined ? "" : ` (${check.count})`}: ${words(check.text)}`).join("\n")].join("\n\n")),
 		"## Every piece",
 		"Sizes are minified and gzipped.",
+		// an item whose docs are a guide (the label packs, the setup) is named by that guide
 		table(["Piece", "Kind", "JS", "CSS", "Tests", "Checked by"], rows.map((piece) => [
-			mdLink(piece.title, piece.href), kindLabel[piece.kind],
+			mdLink(piece.title, itemGuides[piece.slug] ?? piece.href), kindLabel[piece.kind],
 			piece.size === null ? "—" : kb(piece.size.jsGzip), piece.size === null ? "—" : kb(piece.size.cssGzip),
 			String(piece.tests), cell(checkedBy(piece)),
 		])),
