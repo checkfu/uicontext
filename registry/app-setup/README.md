@@ -13,6 +13,12 @@ that passed every check:
     curl -s https://uicontext.com/r/commit.txt
     node scripts/uicontext-lock.ts record <sha> app-setup app-bootstrap app-shell
 
+A release is a tag. `https://uicontext.com/r/version.txt` names the one the site serves; when the
+commit you installed is that tag's, record it by name, and the lock and `status` say `v0.0.1`:
+
+    curl -s https://uicontext.com/r/version.txt
+    node scripts/uicontext-lock.ts record v0.0.1 app-setup app-bootstrap app-shell
+
 A file copied by hand is given the commit it came from:
 
     node scripts/uicontext-lock.ts adopt <sha> src/ui/uicontext/components/Composer.ts
