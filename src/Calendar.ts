@@ -380,7 +380,6 @@ const styles = stylex.create({
 		width: "100%",
 		boxSizing: "border-box",
 		height: 22,
-		// eslint-disable-next-line no-restricted-syntax -- the line is the chip's height, so the text sits centered
 		lineHeight: "22px",
 		paddingInline: { default: space.sm, [NARROW]: space.xs },
 		paddingBlock: 0,

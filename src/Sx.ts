@@ -36,7 +36,6 @@ export const sx = (...styles: ReadonlyArray<Style>): SxAttrs => {
  *   h.span.attrs(sx(visuallyHidden)).children(t(h, "table.selectRow"))
  */
 export const visuallyHidden = stylex.create({
-	// eslint-disable-next-line no-restricted-syntax -- the one style that hides text this way
 	text: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 }).text
 

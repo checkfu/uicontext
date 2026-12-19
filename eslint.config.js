@@ -97,10 +97,42 @@ const LOOP_SPEED = {
 	message: "Run a loop at motion.spin, motion.pulse, motion.blink or motion.sweep (or a calc() multiple), so the theme sets its pace.",
 }
 
-// A line height is the theme's for what the text is (leading.solid, title, label, body, prose).
-const LEADING = {
-	selector: "CallExpression[callee.object.name='stylex'][callee.property.name='create'] Property[key.name='lineHeight'] Literal:matches([raw=/^(?!0$)(\\d*\\.)?\\d+$/], [value=/^\\d*\\.?\\d+px$/])",
-	message: "Set lineHeight from leading.* (solid, title, label, body, prose), so the theme sets it.",
+// The length a literal fixes in px: a number, or "12px".
+const pxOf = (v) => {
+	if (v.type === "Literal" && typeof v.value === "number") return v.value
+	if (v.type === "Literal" && typeof v.value === "string") {
+		const m = /^(\d+(?:\.\d+)?)px$/u.exec(v.value)
+		return m === null ? undefined : Number(m[1])
+	}
+	return undefined
+}
+
+// A line height is the theme's for what the text is (leading.solid, title, label, body, prose; on
+// Native lineOf(t, role, size)). One line is not type but centering: a line as tall as its own
+// element's height or min-height in the same style (a badge, a count, a grid cell) only stands the text
+// in the middle of a box that size.
+const leadingRole = {
+	meta: { type: "problem", schema: [{ type: "object", properties: { native: { type: "boolean" } }, additionalProperties: false }] },
+	create(context) {
+		// Native styles are plain objects inside themed((t) => ...), where a line height is a number
+		const native = context.options[0]?.native === true
+		// the line's own length: "12px" on the web, where a bare number is a multiple of the text's size
+		const linePx = (v) => (native || typeof v.value === "string" ? pxOf(v) : undefined)
+		return {
+			[native ? "Property[key.name='lineHeight']" : "CallExpression[callee.object.name='stylex'][callee.property.name='create'] Property[key.name='lineHeight']"](node) {
+				const value = node.value
+				if (value.type !== "Literal") return
+				// a number other than 0, and on the web "12px"
+				const literal = /^(\d*\.)?\d+$/u.test(value.raw) && value.raw !== "0"
+				if (!(literal || (!native && typeof value.value === "string" && /^\d*\.?\d+px$/u.test(value.value)))) return
+				const line = linePx(value)
+				// the style the line sits in: the object its own property is a member of
+				const style = node.parent
+				if (line !== undefined && style.type === "ObjectExpression" && style.properties.some((p) => p.type === "Property" && /^(height|blockSize|minHeight|minBlockSize)$/u.test(p.key.name ?? "") && pxOf(p.value) === line)) return
+				context.report({ node: value, message: native ? "Set lineHeight with lineOf(t, role, size) (solid, title, label, body, prose), so the theme sets it." : "Set lineHeight from leading.* (solid, title, label, body, prose), so the theme sets it." })
+			},
+		}
+	},
 }
 
 // Letter-spacing comes from the theme's tracking roles, like line heights.
@@ -115,22 +147,24 @@ const NATIVE_TRACKING = {
 	message: "Set letterSpacing with trackOf(t, role, size) (display, title, label, caps), so the theme sets it.",
 }
 
-// Native line heights in points from the theme: lineOf(t, role, size).
-const NATIVE_LEADING = {
-	selector: "Property[key.name='lineHeight'] > Literal[raw=/^(\\d*\\.)?\\d+$/]:not([raw='0'])",
-	message: "Set lineHeight with lineOf(t, role, size) (solid, title, label, body, prose), so the theme sets it.",
-}
-
 // A pressed icon, link or text button dims to the theme's state.pressed on a phone.
 const NATIVE_PRESSED = {
 	selector: ":matches(Property[key.name=/[Pp]ress|[Hh]eld/] > ObjectExpression, CallExpression[callee.name='pressFeedback'] > ObjectExpression) > Property[key.name='opacity'] > Literal",
 	message: "Dim a pressed element with t.state.pressed, so the theme sets it.",
 }
 
-// Text hidden for screen readers comes from one style, visuallyHidden in src/Sx.ts.
-const HIDDEN = {
-	selector: "CallExpression[callee.object.name='stylex'][callee.property.name='create'] Property[key.name='clipPath'] > Literal[value='inset(50%)']",
-	message: "Use visuallyHidden from src/Sx.ts to hide text from sight but not from screen readers.",
+// Text hidden for screen readers comes from one style, visuallyHidden in src/Sx.ts: that style is the
+// one place that may hide text this way.
+const hiddenText = {
+	meta: { type: "problem", schema: [] },
+	create(context) {
+		if (context.filename.endsWith("src/Sx.ts")) return {}
+		return {
+			"CallExpression[callee.object.name='stylex'][callee.property.name='create'] Property[key.name='clipPath'] > Literal[value='inset(50%)']"(node) {
+				context.report({ node, message: "Use visuallyHidden from src/Sx.ts to hide text from sight but not from screen readers." })
+			},
+		}
+	},
 }
 
 // The status colors turn light in dark mode, so white text on them fails contrast there. Text on a
@@ -320,8 +354,13 @@ const HOLD = {
 	message: "Use holdDelay from src/native/Theme.ts, so every hold waits the same.",
 }
 
+// Components that name sides by reading direction hold in right-to-left languages. A `left` or `right`
+// of exactly 50% is not a side but the middle, which sits the same distance from either edge: named by
+// reading direction, it would put the element's other edge there in right-to-left text and move what
+// it centers. Where a physical side is meant (a chart's x axis, canvas coordinates), disable the rule
+// on that line and say why.
 const READING_SIDES = [{
-	selector: "CallExpression[callee.object.name='stylex'][callee.property.name=/^(create|positionTry)$/] Property:not(CallExpression > ObjectExpression > Property)[key.name=/^(left|right|(margin|padding|scrollMargin|scrollPadding)(Left|Right)|border(Left|Right)(Width|Style|Color)?|border(Top|Bottom)(Left|Right)Radius)$/]",
+	selector: "CallExpression[callee.object.name='stylex'][callee.property.name=/^(create|positionTry)$/] Property:not(CallExpression > ObjectExpression > Property)[key.name=/^(left|right|(margin|padding|scrollMargin|scrollPadding)(Left|Right)|border(Left|Right)(Width|Style|Color)?|border(Top|Bottom)(Left|Right)Radius)$/]:not([key.name=/^(left|right)$/][value.value='50%'])",
 	message: "Name the side by reading direction so the style holds in right-to-left text: insetInlineStart/End, marginInlineStart/End, paddingInlineStart/End, borderInlineStart/End*, borderStartStartRadius and kin.",
 }, {
 	selector: "CallExpression[callee.object.name='stylex'][callee.property.name='create'] Property[key.name=/^(textAlign|float|clear)$/] :matches(Literal[value=/^(left|right)$/])",
@@ -879,23 +918,29 @@ export default [
 	},
 	{
 		files: ["src/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN, ON_FILL, FOCUS_WIDTH, FOCUS_GAP, FOCUS_HALO, ...DISABLED, DRAGGED, LOOP_SPEED, LEADING, TRACKING] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, ON_FILL, FOCUS_WIDTH, FOCUS_GAP, FOCUS_HALO, ...DISABLED, DRAGGED, LOOP_SPEED, TRACKING] },
+	},
+	// a line height is the theme's, on the web and on Native, except a line that centers text in a box its own height
+	{
+		files: ["src/**/*.ts", "www/src/**/*.ts"],
+		plugins: { leading: { rules: { role: leadingRole } } },
+		rules: { "leading/role": "error" },
 	},
 	{
 		// the site and its examples set type from the same roles
 		files: ["www/src/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, FOCUS_WIDTH, LEADING, TRACKING] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, FOCUS_WIDTH, TRACKING] },
 	},
 	{
 		files: ["src/templates/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, DOCUMENT_QUERY, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN, ON_FILL, FOCUS_WIDTH, FOCUS_GAP, FOCUS_HALO, ...DISABLED, DRAGGED, LOOP_SPEED, LEADING, TRACKING] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, DOCUMENT_QUERY, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, ON_FILL, FOCUS_WIDTH, FOCUS_GAP, FOCUS_HALO, ...DISABLED, DRAGGED, LOOP_SPEED, TRACKING] },
 	},
 	{
 		files: ["src/**/*.ts"],
 		// the tokens and themes define the roles
 		ignores: ["src/tokens.stylex.ts", "src/themes.stylex.ts", "src/themeValues.ts", "src/tokenValues.ts"],
-		plugins: { roles: { rules: { shape: shapeRoles, "one-spinner": oneSpinner } } },
-		rules: { "roles/shape": "error", "roles/one-spinner": "error" },
+		plugins: { roles: { rules: { shape: shapeRoles, "one-spinner": oneSpinner, hidden: hiddenText } } },
+		rules: { "roles/shape": "error", "roles/one-spinner": "error", "roles/hidden": "error" },
 	},
 	{
 		// the kit's pieces; a template's own domain types name things its own way
@@ -957,13 +1002,13 @@ export default [
 		files: ["src/native/**/*.ts", "src/templates/*/native/**/*.ts"],
 		// the generated tokens write the type roles' line heights
 		ignores: ["src/native/tokens.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES, NATIVE_WEIGHT, INLINE_STATE, NATIVE_TRACKING, NATIVE_LEADING, NATIVE_PRESSED, DRAGGED] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES, NATIVE_WEIGHT, INLINE_STATE, NATIVE_TRACKING, NATIVE_PRESSED, DRAGGED], "leading/role": ["error", { native: true }] },
 	},
 	// the kit's own pieces hold for one time
 	{
 		files: ["src/native/**/*.ts"],
 		ignores: ["src/native/tokens.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES, NATIVE_WEIGHT, INLINE_STATE, HOLD, ...DISABLED, NATIVE_TRACKING, NATIVE_LEADING, NATIVE_PRESSED, DRAGGED] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES, NATIVE_WEIGHT, INLINE_STATE, HOLD, ...DISABLED, NATIVE_TRACKING, NATIVE_PRESSED, DRAGGED], "leading/role": ["error", { native: true }] },
 	},
 	{
 		files: ["src/**/*.ts"],

@@ -165,7 +165,7 @@ const styles = stylex.create({
 		fontVariantLigatures: "none",
 		fontSize: font.xs,
 		fontVariantNumeric: "tabular-nums",
-		// eslint-disable-next-line no-restricted-syntax -- the gutter's numbers line up with the code's lines
+		// eslint-disable-next-line leading/role -- the code's line (font.sm at leading.prose, 20.8px), so the gutter's smaller numbers line up with the code
 		lineHeight: "20.8px",
 	},
 	sign: { position: "relative", textAlign: "center", userSelect: "none", verticalAlign: "top", color: color.faint },

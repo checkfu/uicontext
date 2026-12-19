@@ -85,7 +85,6 @@ const styles = stylex.create({
 	bubble: {
 		position: "absolute",
 		insetBlockEnd: "calc(100% + 8px)",
-		// eslint-disable-next-line no-restricted-syntax -- centered over the thumb, the same either way
 		left: "50%",
 		paddingBlock: space.xxs,
 		paddingInline: space.sm,

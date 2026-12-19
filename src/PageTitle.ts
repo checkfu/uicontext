@@ -290,7 +290,6 @@ const styles = stylex.create({
 	moveHint: {
 		position: "absolute",
 		top: "50%",
-		// eslint-disable-next-line no-restricted-syntax -- centered, the same in either direction
 		left: "50%",
 		translate: "-50% -50%",
 		paddingBlock: space.xs,

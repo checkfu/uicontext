@@ -65,7 +65,6 @@ const styles = stylex.create({
 	notice: {
 		position: "fixed",
 		insetBlockEnd: space.xl,
-		// eslint-disable-next-line no-restricted-syntax -- centered, the same in either direction
 		left: "50%",
 		transform: "translateX(-50%)",
 		zIndex: 10,

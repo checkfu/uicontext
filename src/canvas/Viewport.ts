@@ -489,8 +489,7 @@ const styles = stylex.create({
 	guideX: { pointerEvents: "stroke", cursor: "ew-resize" },
 	guideY: { pointerEvents: "stroke", cursor: "ns-resize" },
 	ruler: { position: "absolute", overflow: "hidden", backgroundColor: color.panel, color: color.muted, userSelect: "none", touchAction: "none" },
-	// eslint-disable-next-line no-restricted-syntax -- canvas coordinates run left to right in every direction
-	rulerTop: { top: 0, left: 0, right: 0, height: 20, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, cursor: "ns-resize" },
+	rulerTop: { top: 0, insetInline: 0, height: 20, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, cursor: "ns-resize" },
 	// eslint-disable-next-line no-restricted-syntax -- canvas coordinates run left to right in every direction
 	rulerLeft: { top: 0, left: 0, bottom: 0, width: 20, borderRightWidth: 1, borderRightStyle: "solid", borderRightColor: color.line, cursor: "ew-resize" },
 	// eslint-disable-next-line no-restricted-syntax -- canvas coordinates run left to right in every direction

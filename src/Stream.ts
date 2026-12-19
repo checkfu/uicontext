@@ -47,7 +47,6 @@ const styles = stylex.create({
 	thinking: {
 		display: "inline-block",
 		minHeight: 24,
-		// eslint-disable-next-line no-restricted-syntax -- the line is the row's height, so the dots sit centered
 		lineHeight: "24px",
 		fontSize: font.base,
 		fontWeight: weight.medium,

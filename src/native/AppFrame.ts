@@ -264,7 +264,7 @@ const styles = themed((t) => ({
 		textAlign: "center",
 		// fixed shape: the platform's bar title size, as the system draws it
 		fontSize: 17,
-		// eslint-disable-next-line no-restricted-syntax -- the platform's bar title, as the system draws it
+		// eslint-disable-next-line leading/role -- the platform's bar title, as the system draws it
 		lineHeight: 22,
 		fontWeight: t.weight.semibold,
 		// eslint-disable-next-line no-restricted-syntax -- the platform's bar title, as the system draws it
@@ -273,7 +273,7 @@ const styles = themed((t) => ({
 	},
 	large: {
 		fontSize: 34,
-		// eslint-disable-next-line no-restricted-syntax -- the platform's bar title, as the system draws it
+		// eslint-disable-next-line leading/role -- the platform's bar title, as the system draws it
 		lineHeight: 41,
 		fontWeight: t.weight.bold,
 		// eslint-disable-next-line no-restricted-syntax -- the platform's bar title, as the system draws it
