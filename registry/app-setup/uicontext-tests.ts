@@ -391,14 +391,13 @@ export const add = async (options: Options): Promise<Report> => {
 }
 
 /**
- * Whether npm here is 10 or older, which stops with "Cannot read properties of null (reading
- * 'edgesOut')" when a package with peers (Vitest) is installed beside the Effect override every kit
- * app carries. `--legacy-peer-deps` is the way round, and changes nothing where every peer is
- * installed already, as in a kit app.
+ * The major version of npm here, or undefined without npm. 10 and older can't install Vitest 5 at
+ * all: it stops with "Cannot read properties of null (reading 'edgesOut')", in any app.
  */
-const legacyPeers = (): boolean => {
+const npmMajor = (): number | undefined => {
 	const run = spawnSync("npm", ["--version"], { encoding: "utf8" })
-	return run.status === 0 && Number(/^(\d+)/u.exec(run.stdout.trim())?.[1]) <= 10
+	const major = /^(\d+)/u.exec(run.stdout.trim())?.[1]
+	return run.status === 0 && major !== undefined ? Number(major) : undefined
 }
 
 /** The report as the script prints it: one line per commit, then one per file. */
@@ -432,7 +431,11 @@ const main = async (args: ReadonlyArray<string>) => {
 	for (const line of linesOf(report)) console.log(line)
 	if (Object.keys(report.versions).length > 0) {
 		// npm's own form; with another package manager, the same packages
-		console.log(`\nInstall what a skipped test needs, then run this again:\n  npm install -D ${legacyPeers() ? "--legacy-peer-deps " : ""}${Object.entries(report.versions).map(([name, version]) => `${name}@${version}`).join(" ")}`)
+		console.log(`\nInstall what a skipped test needs, then run this again:\n  npm install -D ${Object.entries(report.versions).map(([name, version]) => `${name}@${version}`).join(" ")}`)
+		const major = npmMajor()
+		if (major !== undefined && major <= 10) {
+			console.log(`npm ${major} can't install Vitest 5: it stops with "Cannot read properties of null (reading 'edgesOut')". Update it first, then run the line:\n  npm install -g npm@11`)
+		}
 	}
 	const runnable = report.written.length + report.unchanged.length + report.kept.length
 	if (runnable > 0) console.log(`\nRun them:\n  npx vitest run ${TESTS}`)

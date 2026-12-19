@@ -266,9 +266,12 @@ async function shippedTests(pkg: string, items: ReadonlyArray<string>, setupStep
 		const second = shipped()
 		assert(second.status === 0, `add after citations:\n${second.output}`)
 		const installLine = /^  npm install -D (.+)$/mu.exec(second.output)?.[1]
-		// on npm 10 the line carries --legacy-peer-deps, the way round its crash beside the Effect override
-		assert(installLine !== undefined && /^(?:--legacy-peer-deps )?vitest@5\.1\.1$/u.test(installLine), `add after citations:\n${second.output}`)
-		run(pkg, "npm", ["install", "--no-audit", "--no-fund", "-D", ...String(installLine).split(" ")])
+		assert(installLine === "vitest@5.1.1", `add after citations:\n${second.output}`)
+		const major = Number(/^(\d+)/u.exec(command(pkg, "npm", ["--version"]).output.trim())?.[1])
+		const packages = ["--no-audit", "--no-fund", "-D", ...String(installLine).split(" ")]
+		// a runner's npm may be 10, which can't install Vitest 5 (the script says to update it): here npm 11 runs through npx
+		if (major <= 10) run(pkg, "npx", ["-y", "npm@11", "install", ...packages])
+		else run(pkg, "npm", ["install", ...packages])
 		setupSteps.push("the tests script names the packages its tests need, at the kit's versions")
 
 		const third = shipped()
