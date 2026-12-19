@@ -7,6 +7,7 @@ import { mayChange, standingOfRole } from "../../../domain/ChangePolicy.ts"
 import { type Condition, type Item, markView, type SavedView, type Value, type ViewMark } from "../../../domain/Record.ts"
 import type { ActivityEntry, ActivityValue } from "../../../domain/Activity.ts"
 import { type Block, fromMarkdown, plainText, toMarkdown } from "../../../Blocks.ts"
+import { sameValue } from "../../../domain/RecordQuery.ts"
 import { type SearchHit, snippetAround } from "../domain/Search.ts"
 import { type Comment, type CommentThread, toggleReaction } from "../../../domain/Comment.ts"
 import { normalizeUrl, type RecordLink, titleOf } from "../../../RecordLinks.core.ts"
@@ -144,9 +145,10 @@ export const IssuesFixture: Context.Reference<"sample" | "huge"> = Context.Refer
 })
 
 // Every read and write the issue tracker makes goes through this service. Queries and Commands
-// capture it; no page or component names it. To use your backend, implement `Issues` (over HTTP, a
-// sync engine, a database client) and point `IssuesLive` at your Layer. The backend knows who is
-// signed in, so writes don't say who made them; the sample service writes as `meActor`.
+// capture it; pages and components reach it only through `Issues.useSync` in their own Commands.
+// To use your backend, implement `Issues` (over HTTP, a sync engine, a database client) and point
+// `IssuesLive` at your Layer. The backend knows who is signed in, so writes don't say who made
+// them; the sample service writes as `meActor`.
 
 export class Issues extends Context.Service<Issues, {
 	readonly list: Effect.Effect<ReadonlyArray<Item>, Unreachable>
@@ -467,8 +469,12 @@ export class Issues extends Context.Service<Issues, {
 					return at < 0 ? [...rest, issue] : [...rest.slice(0, at), issue, ...rest.slice(at)]
 				})
 			})),
-			update: ({ id, key, value }) => roundTrip(Effect.gen(function* () {
+			update: ({ id, key, value, before: seen }) => roundTrip(Effect.gen(function* () {
 				const issue = yield* find(id)
+				// the person changes what they saw: a field changed since then is refused, and shows theirs
+				if (seen !== undefined && !sameValue(seen, key === "title" ? issue.title : (issue.values[key] ?? null))) {
+					return yield* new IssueRefused({ reason: "Someone changed this field just now. It shows theirs: write yours again to replace it." })
+				}
 				const flow = yield* states
 				if (key === "status" && stateOf(flow, value) === undefined) return yield* new IssueRefused({ reason: "That status isn’t in the workflow anymore." })
 				if (key === "status" && categoryOf(flow, value) === "completed" && issue.values["estimate"] == null) {
@@ -1070,6 +1076,9 @@ export class Issues extends Context.Service<Issues, {
 		return service
 	}))
 }
+
+/** Every read and write a page makes, as one type: what a backend implements, and `Issues.of` takes. */
+export type IssuesService = Issues["Service"]
 
 const choices: Readonly<Record<string, ReadonlyArray<{ readonly value: string; readonly label: string; readonly glyph?: ActivityValue["glyph"] }>>> = {
 	priority: priorityOptions, labels: labelOptions, assignee: personOptions,

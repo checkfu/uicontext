@@ -23,7 +23,7 @@ export const contracts = {
 		file: "entry.ts",
 		guidance: [
 			"Key the composer to the conversation and start with outcome set to null. Sent carries the draft and a request ID; send it through your app command.",
-			"Return Accepted with that ID once your app accepts or queues the message. For a refusal, return Refused with a reason that says what to do next. The draft and files stay for a retry.",
+			"Return Accepted with that ID once your app accepts or queues the message. For a refusal, return Refused with a reason that says what to do next: the words and files go back in the box, or are offered above it with Put it back when new words were typed meanwhile.",
 			"If the connection drops before you hear back, the message may have saved anyway. Keep the draft and check for it. To retry, reuse the original command ID and payload.",
 		],
 	},

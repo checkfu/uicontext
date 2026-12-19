@@ -24,6 +24,7 @@ import { api } from "./generated/api.ts"
 import { mcpPackagePublished, mcpUrl } from "./agentsGuide.ts"
 import { type Guide, type GuideBlock, guides } from "./guides.ts"
 import { installCommandFor } from "./Install.ts"
+import { ownBackend } from "./ownBackend.ts"
 import { pieceOf } from "./pieces/all.ts"
 import { absolute, itemGuidePages, pageAt, repository, siteDescription, siteName, twinPath, twinPaths } from "./pages.ts"
 import { cssVariables, styleXUsage, tokensJson } from "./theme-editor/exports.ts"
@@ -304,6 +305,7 @@ const templateTwin = (slug: string) => {
 	const { title, description, dir, entry, screens, backend, remove } = template
 	const pieces = piecesOf(dir)
 	const theme = templateThemes[slug]
+	const own = ownBackend[slug]
 	return doc(
 		header(title, description, path),
 		`An app template: a complete app with sample data and agent tools.${theme === undefined ? "" : ` It starts in the ${mdLink(themeValues[theme].label, `/themes/${theme}`)} theme.`} Preview it at ${absolute(`${path}/preview`)}.`,
@@ -318,6 +320,12 @@ const templateTwin = (slug: string) => {
 			`Pages never call a backend. They read through the queries in ${code("queries/")} and write through Commands. Both go through the ${code(backend.service)} service. Implement it in ${code(backend.file)}, then change one line:`,
 			fence(`export const ${backend.service}Live = ${backend.service}.sample\n// becomes your Layer, such as\nexport const ${backend.service}Live = Layer.effect(${backend.service}, makeHttp${backend.service})`),
 			`To turn on sign-in, add ${code("auth: true")} in ${code("main.ts")} once your backend serves the session routes.`],
+		own === undefined ? null : ["## Your own backend",
+			own.intro,
+			own.depends.map((part) => `- **${part.name}** (${code(part.file)}): ${part.says}`).join("\n"),
+			own.example.says,
+			fence(own.example.code),
+			own.example.after].join("\n\n"),
 		["## What to delete", remove.map((line) => `- ${line}`).join("\n"),
 			`TypeScript flags any link left behind. The sample data is in ${code(backend.sample)}; the agent tools are in ${code("agent.ts")}.`],
 		pieces.length === 0 ? null : ["## Pieces", "The components its files import. Each installs with the template.",

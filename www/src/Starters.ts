@@ -15,6 +15,7 @@ import { insetFree, prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 import { catalog, detail, heading, source as code, standalone, template as t } from "./blockStyles.ts"
 import { type Style, sx } from "../../src/Sx.ts"
 import { withClass } from "./prose.ts"
+import { ownBackend } from "./ownBackend.ts"
 import { waitAttrs } from "./stage.ts"
 import { templateThemes } from "../../tokens/source.ts"
 import { appName } from "./landing/apps.ts"
@@ -51,6 +52,10 @@ const Demo = <M>(h: Html.H<M>, slug: StarterSlug, key: string, fixture?: Fixture
 /** The app's box in a theme, named for the scripts that wait on it. */
 const viewportAttrs = (theme: PreviewTheme, ...styles: ReadonlyArray<Style>) =>
 	withClass(sx(...previewThemes[theme], insetFree, t.viewport, ...styles), "starter-viewport")
+
+/** Running text with `code` spans, as a template's page sets them. */
+const Text = <M>(h: Html.H<M>, words: string, style: Style = t.text): View.Content<M> =>
+	h.p.attrs(sx(style)).children(words.split(/(`[^`]+`)/u).map((part) => (part.startsWith("`") && part.endsWith("`") ? h.code.attrs(sx(t.code)).children(part.slice(1, -1)) : part)))
 
 const Message = UiSchema.TaggedEnum({ ChangedMode: { mode: BlockMode }, SelectedFile: { file: Schema.String },
 	Resized: { compact: Schema.Boolean }, PickedData: { data: PreviewData } })
@@ -119,6 +124,7 @@ export const StarterDetail = Html.component({
 		const { slug } = h.props
 		const theme = templateTheme(slug)
 		const { title, description, dir, entry, screens, backend, remove, preview } = starterOf(slug)
+		const own = ownBackend[slug]
 		const fixtures = preview?.fixtures ?? []
 		const fixture = data === "sample" || !fixtures.includes(data) ? undefined : data
 		const tool = (name: string, icon: "desktop" | "mobile", message: typeof Message.Type, pressed: boolean) =>
@@ -185,6 +191,18 @@ export const StarterDetail = Html.component({
 					h.ul.attrs(sx(t.remove)).children(remove.map((item) => h.li.key(item).children(item))),
 					h.p.attrs(sx(t.text)).children("TypeScript flags any link left behind. The sample data is in ", fileLink(backend.sample), "; the agent tools are in ", fileLink("agent.ts"), "."),
 				),
+			),
+			own !== undefined && h.section.attrs({ ...sx(t.section), "aria-labelledby": "template-own-backend" }).children(
+				h.h2.attrs({ id: "template-own-backend", ...sx(t.title) }).children("Your own backend"),
+				Text(h, own.intro),
+				h.ul.attrs({ role: "list", ...sx(t.screens) }).children(own.depends.map((part) => h.li.key(part.name).attrs(sx(t.screen)).children(
+					h.h3.attrs(sx(t.screenTitle)).children(part.name),
+					h.code.attrs(sx(t.screenPath)).children(part.file),
+					Text(h, part.says, t.screenText),
+				))),
+				Text(h, own.example.says),
+				h.pre.attrs(sx(code.code, t.snippet)).children(h.code.attrs(sx(t.code)).children(own.example.code)),
+				Text(h, own.example.after),
 			),
 		)
 	},
