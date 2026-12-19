@@ -20,6 +20,8 @@ import { type Style, sx } from "../Sx.ts"
 import { color, font, family } from "../tokens.stylex.ts"
 import { AuthGate } from "./AuthGate.ts"
 import { ConnectionNotice, ConnectionStatus, connectionStatus } from "./Connection.ts"
+import { BackOr, FollowLink } from "./FollowLink.ts"
+import { hashTargets } from "./HashTarget.ts"
 import { LocaleProvider, type LocaleProviderProps, localeSource } from "../Locale.ts"
 import { Toaster } from "../Toast.ts"
 
@@ -27,6 +29,8 @@ import { Toaster } from "../Toast.ts"
 // route shows. It holds the current route, applies the theme, says when the browser is offline, and
 // (with `agent`) mounts the confirmation dialog for agent steps. With `auth`, sign-in comes first.
 // A Toaster sits around everything, so any page can `$.send(ToastProvider, showToast(…))`.
+// Any page can follow a link (`FollowLink`) or go back (`BackOr`): the entry provides both next to
+// the Router. A link to a `#hash` lands on its element once that element renders.
 //
 //   // src/app.ts
 //   export const app = createApp({
@@ -218,6 +222,8 @@ export const createApp = <
 		subscriptions: ({ model }) => [
 			Router.subscription(routes, model.route, (route) => AppMessage.ChangedRoute({ route })),
 			connectionStatus((status) => AppMessage.ChangedConnection({ status })),
+			// a link to a #hash lands on its element once that renders, not only if it is there already
+			hashTargets(),
 		],
 		head: () => [Head.titleTemplate(options.title ?? ((title) => title)), HtmlHead.lang(options.lang ?? options.locale?.locale ?? "en")],
 		view: (h, model) => {
@@ -250,12 +256,15 @@ export const createApp = <
 	const session = Layer.mergeAll(Me.layer, SignOut.layer).pipe(
 		Layer.provideMerge(authPathsLayer(auth === false ? {} : (auth.paths ?? {}))),
 	)
-	const App = Root.pipe(Component.provide(session)) as unknown as typeof Root
+	const App = Root.pipe(Component.provide(session))
 
-	/** The browser entry as a Layer: the router, fetch and (with `agent`) the page's agent tools. */
+	/** The browser entry as a Layer: the router, the link Commands, fetch and (with `agent`) the page's agent tools. */
 	const layer = (root: Element) => {
 		const mounted = BrowserHost.mount(App, Router.props(routes), root) as Layer.Layer<never, never, any>
-		const platform = mounted.pipe(Layer.provide([BrowserRouter.layer({ routes }), FetchHttpClient.layer]))
+		const platform = mounted.pipe(
+			Layer.provide([FollowLink.layer, BackOr.layer]),
+			Layer.provide([BrowserRouter.layer({ routes }), FetchHttpClient.layer]),
+		)
 		if (agent === undefined) return platform as Layer.Layer<never>
 		return platform.pipe(
 			Layer.provide(agentPageLayer(agent.tasks === undefined ? { allow: agent.allow } : { allow: agent.allow, tasks: agent.tasks })),
