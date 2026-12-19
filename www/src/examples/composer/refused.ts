@@ -23,7 +23,7 @@ export const RefusedComposer = Html.component({
 }).make({
 	init: () => ({ outcome: null }),
 	update: {
-		// the app refuses: the draft stays, with the reason under it
+		// the app refuses: the words go back in the box, with the reason under it
 		SentToArchived: ($, { request }) =>
 			request === undefined
 				? $.model
@@ -48,6 +48,6 @@ export const RefusedComposer = Html.component({
 
 export const example = {
 	title: "Refused and unavailable",
-	description: "Send something in the first field: the app refuses and the draft stays. The second can't send at all, and says why.",
+	description: "Send something in the first field: the box empties at once, and when the app refuses the words come back with why. The second can't send at all, and says why.",
 	order: 1,
 }

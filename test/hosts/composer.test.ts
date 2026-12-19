@@ -6,7 +6,9 @@ import { Effect, Schema } from "effect"
 import { UiSchema } from "effect/ui"
 import { describe, expect, it } from "vitest"
 import type { Actor } from "../../src/domain/Actor.ts"
+import { Outcome, refused } from "../../src/domain/Outcome.ts"
 import { addQuote, canSubmit, ComposerEvents, MAX_QUOTES, withQuotes, ComposerLogic, ComposerMessage, type ComposerModel, ComposerProps, fileUpload, waitingFiles } from "../../src/Composer.core.ts"
+import { Button } from "../../src/native/Button.ts"
 import { Composer as NativeComposer } from "../../src/native/Composer.ts"
 import { Composer } from "../../src/tui/Composer.ts"
 import { role, run } from "./native.ts"
@@ -118,6 +120,20 @@ describe("composer in the terminal", () => {
 				yield* play.expect(Locator.text("↵ send")).toExist()
 			}),
 		))
+
+	it("keeps no draft under a `draftKey`: a terminal has no store, and nothing fails", () =>
+		run(
+			Effect.gen(function* () {
+				const props = { ...composer, autoFocus: true, draftKey: "ada@acme.com:channel:c1" }
+				const play = yield* OpenTuiPlay.make(Composer, props)
+				yield* play.type("unsent")
+				yield* play.pressKey("return")
+				yield* play.expect(Locator.tag("input")).toHaveValue("")
+				// drawn again under the key: nothing was kept for it to start with
+				const again = yield* OpenTuiPlay.make(Composer, props)
+				yield* again.expect(Locator.tag("input")).toHaveValue("")
+			}),
+		))
 })
 
 const messages: ReadonlyArray<ConversationLine> = [
@@ -151,6 +167,33 @@ const Host = Native.component({ name: "Host", props: ComposerProps, model: Schem
 	init: () => ({ heard: [] }),
 	update: { Heard: ($, { event }) => $.evolve({ heard: (all) => [...all, event] }) },
 	view: (h) => NativeComposer(h, { props: h.props, onEmit: (event) => Heard.Heard({ event }) }),
+})
+
+// a parent that answers the composer's sends as an app does, when the test presses Refuse or Accept
+const Answer = UiSchema.TaggedEnum({ Sent: { request: Schema.String }, Answered: { refused: Schema.NullOr(Schema.String) } })
+const Answering = Native.component({
+	name: "Answering",
+	props: ComposerProps,
+	model: Schema.Struct({ request: Schema.NullOr(Schema.String), outcome: Schema.NullOr(Outcome), sends: Schema.Number }),
+	message: Answer,
+}).make({
+	init: () => ({ request: null, outcome: null, sends: 0 }),
+	update: {
+		Sent: ($, { request }) => $.evolve({ request, sends: $.model.sends + 1, outcome: { _tag: "Pending", request } }),
+		Answered: ($, { refused: reason }) => $.model.request === null
+			? $.model
+			: $.evolve({ outcome: reason === null ? { _tag: "Accepted", request: $.model.request } : refused($.model.request, reason) }),
+	},
+	view: (h, model) => h.view.children(
+		NativeComposer(h, {
+			props: { ...h.props, outcome: model.outcome },
+			onEmit: (event) => event._tag === "RequestedSend" && event.request !== undefined ? Answer.Sent({ request: event.request }) : undefined,
+		}),
+		h.view.style({ flexDirection: "row", gap: 8 }).children(
+			Button(h, { label: "Refuse send", size: "sm", onPress: Answer.Answered({ refused: "The channel is archived." }) }),
+			Button(h, { label: "Accept send", size: "sm", onPress: Answer.Answered({ refused: null }) }),
+		),
+	),
 })
 
 describe("composer on native", () => {
@@ -271,6 +314,96 @@ describe("composer on native", () => {
 				const play = yield* Play.make(Host, { ...composer, disabledReason: "You've used this week's limit" })
 				yield* play.expect(Locator.text("You've used this week's limit")).toExist()
 				expect(play.root.get(field).props?.editable).toBe(false)
+			}),
+		))
+
+	it("empties at once where sends are answered, and a refusal puts the words back with why", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Answering, { ...composer, outcome: null })
+				yield* play.fire(field, "input", { value: "first words" })
+				yield* play.fire(role("button", { name: "Send" }), "press", press)
+				expect(shown(play)).toBe("")
+				// the field stays open: the next words go in while the first are on their way
+				expect(play.root.get(field).props?.editable).toBe(true)
+				yield* play.fire(role("button", { name: "Refuse send" }), "press", press)
+				expect(shown(play)).toBe("first words")
+				yield* play.expect(Locator.text("The channel is archived.")).toExist()
+			}),
+		))
+
+	it("refused with new words written, offers the first to be put back before them", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Answering, { ...composer, outcome: null })
+				yield* play.fire(field, "input", { value: "first words" })
+				yield* play.fire(role("button", { name: "Send" }), "press", press)
+				yield* play.fire(field, "input", { value: "next" })
+				yield* play.fire(role("button", { name: "Refuse send" }), "press", press)
+				// the new words stay; the refused ones are offered beside them
+				expect(shown(play)).toBe("next")
+				yield* play.expect(Locator.text("first words")).toExist()
+				yield* play.fire(role("button", { name: "Put it back" }), "press", press)
+				expect(shown(play)).toBe("first words\nnext")
+				yield* play.expect(Locator.text("first words")).toBeAbsent()
+			}),
+		))
+
+	it("queues a message sent while one is on its way, and sends each once, in order", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Answering, { ...composer, outcome: null })
+				const sends = () => play.root.model()?.sends
+				const send = role("button", { name: "Send" })
+				const accept = role("button", { name: "Accept send" })
+				const waiting = Locator.text("Waiting to send")
+				yield* play.fire(field, "input", { value: "one" })
+				yield* play.fire(send, "press", press)
+				yield* play.fire(field, "input", { value: "two" })
+				yield* play.fire(send, "press", press)
+				// the box is empty; the second waits behind the first, shown with its words
+				expect(shown(play)).toBe("")
+				expect(sends()).toBe(1)
+				yield* play.expect(Locator.text("two")).toExist()
+				yield* play.expect(waiting).toExist()
+				yield* play.fire(accept, "press", press)
+				expect(sends()).toBe(2)
+				yield* play.expect(waiting).toBeAbsent()
+				yield* play.fire(accept, "press", press)
+				// nothing is sent twice
+				expect(sends()).toBe(2)
+			}),
+		))
+
+	it("takes the first mode as in force when the modes arrive after it did", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Host, composer)
+				play.root.setProps({ ...composer, modes: [{ id: "agent", label: "Agent" }, { id: "ask", label: "Ask" }] })
+				yield* play.expect(role("button", { name: "Agent" })).toExist()
+				expect(selected(play, "Agent")).toBe(true)
+				expect(selected(play, "Ask")).toBe(false)
+				yield* play.fire(field, "input", { value: "ship it" })
+				yield* play.fire(role("button", { name: "Send" }), "press", press)
+				expect(play.root.model()?.heard).toContainEqual(ComposerEvents.RequestedSend({ text: "ship it", mode: "agent", queued: false, mentions: [] }))
+			}),
+		))
+
+	it("keeps no draft under a `draftKey`: a phone has no store, and nothing fails", () =>
+		run(
+			Effect.gen(function* () {
+				const props = { ...composer, draftKey: "ada@acme.com:channel:c1" }
+				const play = yield* Play.make(Host, props)
+				yield* play.fire(field, "input", { value: "unsent" })
+				yield* play.fire(role("button", { name: "Send" }), "press", press)
+				expect(shown(play)).toBe("")
+				expect(play.root.model()?.heard).toContainEqual(ComposerEvents.RequestedSend({ text: "unsent", mode: null, queued: false, mentions: [] }))
+				// a new key reads nothing, and one drawn again under the key starts empty
+				play.root.setProps({ ...props, draftKey: "ada@acme.com:channel:c2" })
+				yield* play.expect(field).toExist()
+				expect(shown(play)).toBe("")
+				const again = yield* Play.make(Host, props)
+				expect(shown(again)).toBe("")
 			}),
 		))
 })

@@ -781,6 +781,8 @@ export const ja: Translation = {
 	"composer.peopleAndAgents": "メンバーとエージェント",
 	"composer.queue": "キューに追加",
 	"composer.queuing": "キューに追加中…",
+	"composer.putItBack": "入力欄に戻す",
+	"composer.waitingToSend": "送信待ち",
 	"composer.quote": "引用",
 	"composer.quoteKeys": "メッセージに引用 ({keys})",
 	"composer.quotes": "このメッセージの引用",

@@ -9,7 +9,9 @@ export const piece: Piece = {
 	],
 	accessibility: [
 		"Enter sends and Shift+Enter adds a line. The send button says why it's disabled when you can't send.",
-		"A refused message keeps its draft, so the person can fix it and send again.",
+		"Where the app answers sends, the box empties the moment a message is sent and stays open for the next; a refused message puts its words back in an empty box, or offers Put it back once you wrote more.",
+		"After Send, and after a file is picked, the caret is back in the box.",
+		"With `draftKey`, what you typed comes back after a reload, into an empty box: the browser keeps it in the tab’s session storage under that key, and lets it go once the message is sent.",
 	],
 	worstCase: "worst-case.ts",
 }

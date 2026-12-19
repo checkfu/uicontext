@@ -1,11 +1,12 @@
 import { OpenTui, OpenTuiSubscription } from "@effect/ui-opentui"
-import { ComposerLogic, ComposerMessage, isSending, showsStop, type Typeahead, typeahead } from "../Composer.core.ts"
+import { ComposerLogic, ComposerMessage, isSending, refusalIn, showsStop, type Typeahead, typeahead } from "../Composer.core.ts"
 import { hints, tone } from "./tone.ts"
 
 // The composer in a terminal: the same draft, suggestions and sending as the browser's, on one line.
 // Enter sends; "@", "#", ":" and "/" offer people, channels, emoji and commands above the field,
 // picked with ↑↓ and Enter or Tab, or dismissed with Esc. Esc in an empty field stops a running
-// agent, and ↑ in an empty field asks to edit the last message. Files attach in the browser only.
+// agent, and ↑ in an empty field asks to edit the last message. Files attach in the browser only,
+// and a `draftKey` keeps no draft here: a terminal brings no `KeptDrafts` store.
 //
 // `autoFocus` says whether the field has the keyboard. The app moves it, so a list beside the
 // composer can keep its own single-key shortcuts while the field isn't focused.
@@ -56,7 +57,7 @@ export const Composer = OpenTui.component(ComposerLogic).make({
 		const props = h.props
 		const blocked = (props.disabledReason ?? null) !== null
 		const sending = isSending(model)
-		const refusal = model.submission?.refusal ?? null
+		const refusal = refusalIn(model)
 		const ahead = typeahead(model, props)
 		const items = ahead === null ? [] : suggestions(ahead)
 		const active = Math.min(model.mention ?? 0, Math.max(0, items.length - 1))

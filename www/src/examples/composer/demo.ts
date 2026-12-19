@@ -41,7 +41,7 @@ export const AskAgent = Html.component({
 	// Scout is still working on the last request, so the send button starts as Stop
 	init: () => ({ sent: [], outcome: null, running: true }),
 	update: {
-		// The app accepts the message: the composer clears its draft once `outcome` names the request
+		// The app takes the message: `outcome` names its request, and the composer lets go of the words it kept to put back
 		SentMessage: ($, { text, files, request }) =>
 			$.evolve({
 				// a real app stamps the time where it stores the message; the example counts minutes

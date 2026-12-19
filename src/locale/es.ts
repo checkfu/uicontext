@@ -781,6 +781,8 @@ export const es: Translation = {
 	"composer.peopleAndAgents": "Personas y agentes",
 	"composer.queue": "Poner en cola",
 	"composer.queuing": "Poniendo en cola…",
+	"composer.putItBack": "Volver a poner",
+	"composer.waitingToSend": "Esperando para enviar",
 	"composer.quote": "Cita",
 	"composer.quoteKeys": "Citar en tu mensaje ({keys})",
 	"composer.quotes": "Citado en este mensaje",

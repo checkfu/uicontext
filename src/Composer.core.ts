@@ -1,8 +1,9 @@
-import { Component, Subscription, UiSchema } from "effect/ui"
-import { Schema, Stream } from "effect"
+import { Command, Component, Subscription, UiSchema } from "effect/ui"
+import { Effect, Schema, Stream } from "effect"
 import { Actor } from "./domain/Actor.ts"
 import { Outcome, refusalOf } from "./domain/Outcome.ts"
 import { emojiMatches, emojiQuery, insertEmoji } from "./Emoji.core.ts"
+import { KeepKeptDraft, ReadKeptDraft } from "./KeptDraft.ts"
 import { insertMention, mentionMatches, mentionQuery, mentionsIn, pathMatches, pathsIn } from "./Mention.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { localeSource } from "./locale/key.ts"
@@ -12,7 +13,8 @@ import { themeSource } from "./theme/key.ts"
 // and its outcome, Stop, and scheduling. It runs on any host. The browser draws it as a form with
 // attachments (./Composer.ts), the terminal as a field (../tui/Composer.ts) and a phone as a growing
 // field with a Send button (../native/Composer.ts); each maps its own keys
-// onto these messages and adds what only it can do, such as focus, the selection and files.
+// onto these messages and adds what only it can do, such as focus, the selection and files. With
+// `draftKey` it keeps the draft itself, where the host brings a `KeptDrafts` store (./KeptDraft.ts).
 
 /** A file the person attached: plain facts about it, and a preview URL for an image. */
 export const ComposerFile = /* @__PURE__ */ Schema.Struct({
@@ -61,6 +63,10 @@ export const ComposerMessageFields = {
 	UpdatedDraft: { text: Schema.String, caret: Schema.optional(Schema.NullOr(Schema.Number)), end: Schema.optional(Schema.NullOr(Schema.Number)) },
 	/** the app's `initialDraft` changed before anything was typed: a draft saved elsewhere arrived */
 	ChangedInitialDraft: { text: Schema.String },
+	/** the draft kept under `draftKey`, read back: "" for none, or where nothing keeps drafts */
+	RestoredDraft: { key: Schema.String, text: Schema.String },
+	/** `draftKey` changed (the person became known): the draft kept under the new key is read */
+	ChangedDraftKey: {},
 	/** the app asked for the caret back in the field (`focusRequest`) */
 	ReceivedFocusRequest: { request: Schema.String },
 	/** the app handed messages back (`returned`) */
@@ -71,6 +77,10 @@ export const ComposerMessageFields = {
 	ClickedFormatting: {},
 	ClickedFormat: { format: Schema.String },
 	PressedFormatKey: { format: Schema.String, start: Schema.NullOr(Schema.Number), end: Schema.NullOr(Schema.Number) },
+	/** Put it back, beside the words of a refused send: they go back in the box, before what was written since */
+	ClickedPutBack: {},
+	/** the browser went offline or came back (heard with `keepsSending`) */
+	ChangedConnection: { online: Schema.Boolean },
 	PickedScheduleMenu: { value: Schema.String },
 	PickedShortcutMenu: { value: Schema.String },
 	SettledSubmission: { outcome: Outcome },
@@ -98,24 +108,32 @@ export const ComposerMessageFields = {
 export const ComposerMessage = /* @__PURE__ */ UiSchema.TaggedEnum(ComposerMessageFields)
 export type ComposerMessage = typeof ComposerMessage.Type
 
+/** What `RequestedSend` says of a message, as the person sent it; `queued` and `request` are said as it goes. */
+const SentFields = {
+	text: Schema.String,
+	mode: Schema.NullOr(Schema.String),
+	/** who the message mentions by "@Name", from `mentionables` */
+	mentions: Schema.optional(Schema.Array(Actor)),
+	/** the files the message names by "@path", from `paths` */
+	paths: Schema.optional(Schema.Array(Schema.String)),
+	/** the attached files, by the ids `Attached.added` gave their `File`s */
+	files: Schema.optional(Schema.Array(ComposerFile)),
+	/** the slash command the message starts with, from `commands`: "summarize" */
+	command: Schema.optional(Schema.String),
+	/** in a thread with `broadcast`: send the reply to the channel too */
+	broadcast: Schema.optional(Schema.Boolean),
+}
+
 /** What the composer asks of the app. */
 export const ComposerEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
-	/** the person sent what they wrote, with the chosen mode; `queued` while the agent is busy */
+	/**
+	 * the person sent what they wrote, with the chosen mode; `queued` while the agent is busy. With
+	 * `outcome`, `request` names the send, and one message goes at a time
+	 */
 	RequestedSend: {
-		text: Schema.String,
-		mode: Schema.NullOr(Schema.String),
+		...SentFields,
 		queued: Schema.Boolean,
 		request: Schema.optional(Schema.String),
-		/** who the message mentions by "@Name", from `mentionables` */
-		mentions: Schema.optional(Schema.Array(Actor)),
-		/** the files the message names by "@path", from `paths` */
-		paths: Schema.optional(Schema.Array(Schema.String)),
-		/** the attached files, by the ids `Attached.added` gave their `File`s */
-		files: Schema.optional(Schema.Array(ComposerFile)),
-		/** the slash command the message starts with, from `commands`: "summarize" */
-		command: Schema.optional(Schema.String),
-		/** in a thread with `broadcast`: send the reply to the channel too */
-		broadcast: Schema.optional(Schema.Boolean),
 	},
 	/**
 	 * The attachments changed: picked, pasted, dropped or removed. `files` is the list now, and
@@ -163,6 +181,32 @@ export type ComposerShortcut = typeof ComposerShortcut.Type
 export const ComposerFormat = /* @__PURE__ */ Schema.Literals(["bold", "italic", "strike", "code", "link", "bullets", "numbers", "quote"])
 export type ComposerFormat = typeof ComposerFormat.Type
 
+/** A message sent from a box whose sends the app answers: its words and files as they were written, to put back, and what was said of it, as it was sent. */
+const Outgoing = /* @__PURE__ */ Schema.Struct({
+	words: Schema.String,
+	files: Schema.Array(ComposerFile),
+	sent: Schema.Struct(SentFields),
+})
+type Outgoing = typeof Outgoing.Type
+
+/**
+ * A send the app answers (`outcome`), one state at a time. `Idle`: nothing. `Sending`: one on its way,
+ * its words and files out of the box at once (kept, to put back), with those sent after it `queued`
+ * behind it, each to go once the one before is taken. `Waiting`: the same, written while the browser is
+ * offline with `keepsSending`: nothing went yet, and the first goes by itself once the browser is back.
+ * `PutBack`: refused, its words back in the box that was still empty, with why. `Offered`: refused
+ * once other words were written, its words offered, with why, to put back before them.
+ */
+const Send = /* @__PURE__ */ Schema.Union([
+	Schema.TaggedStruct("Idle", {}),
+	Schema.TaggedStruct("Sending", { request: Schema.String, message: Outgoing, queued: Schema.Array(Outgoing) }),
+	Schema.TaggedStruct("Waiting", { message: Outgoing, queued: Schema.Array(Outgoing) }),
+	Schema.TaggedStruct("PutBack", { why: Schema.String }),
+	Schema.TaggedStruct("Offered", { words: Schema.String, files: Schema.Array(ComposerFile), why: Schema.String }),
+])
+type Send = typeof Send.Type
+const IDLE: Send = { _tag: "Idle" }
+
 export const ComposerModel = /* @__PURE__ */ Schema.Struct({
 	draft: Schema.String,
 	/** the `initialDraft` the field holds; while the draft is still this, a newer one replaces it */
@@ -186,15 +230,17 @@ export const ComposerModel = /* @__PURE__ */ Schema.Struct({
 	broadcast: Schema.optional(Schema.Boolean),
 	/** the `history` message the field holds, counted back from the newest; null when it holds none */
 	recall: Schema.optional(Schema.NullOr(Schema.Number)),
+	/** false while the browser is offline (heard only with `keepsSending`); unknown until then */
+	online: Schema.optional(Schema.Boolean),
 	submission: Schema.optional(Schema.Struct({
 		nonce: Schema.String,
 		sequence: Schema.Number,
-		request: Schema.NullOr(Schema.String),
-		refusal: Schema.NullOr(Schema.String),
-		accepted: Schema.NullOr(Schema.String),
+		/** what stands with the send the app answers; a page kept by an earlier build has none: nothing is on its way */
+		send: Send.pipe(Schema.withDecodingDefaultKey(Effect.succeed(IDLE))),
 	})),
 })
 export type ComposerModel = typeof ComposerModel.Type
+export type ComposerSubmission = NonNullable<ComposerModel["submission"]>
 
 const FORMAT_MARKS: Partial<Record<ComposerFormat, string>> = { bold: "**", italic: "_", strike: "~~", code: "`" }
 const LINE_MARKS: Partial<Record<ComposerFormat, (i: number) => string>> = { bullets: () => "- ", numbers: (i) => `${i + 1}. `, quote: () => "> " }
@@ -240,12 +286,21 @@ export const applyFormat = (draft: string, start: number, end: number, format: C
 		: { text, start: lineStart, end: lineEnd + moved }
 }
 
-const initializeSubmission = () => ({ nonce: makeRequestNonce(), sequence: 0, request: null, refusal: null, accepted: null })
-export const isSending = (model: ComposerModel) => model.submission?.request != null
+const initializeSubmission = (): ComposerSubmission => ({ nonce: makeRequestNonce(), sequence: 0, send: IDLE })
+/** A message is on its way, or waiting for the browser to come back: a send queues behind it, and Stop doesn't take Send's place. */
+export const isSending = (model: ComposerModel) => model.submission?.send._tag === "Sending" || model.submission?.send._tag === "Waiting"
+/** Why the latest send was refused, while it says so: its words are back in the box, or offered to be. */
+export const refusalIn = (model: ComposerModel): string | null => {
+	const send = model.submission?.send
+	return send?._tag === "PutBack" || send?._tag === "Offered" ? send.why : null
+}
+/** The mode in force: the one picked, while it is still offered; else the first offered. Modes may come after the composer does. */
+export const modeOf = (model: Pick<ComposerModel, "mode">, props: Pick<ComposerProps, "modes">): string | null =>
+	props.modes?.some((m) => m.id === model.mode) === true ? model.mode : (props.modes?.[0]?.id ?? null)
 /** Something to send: words, or files on their own. */
 export const hasContent = (model: ComposerModel) => model.draft.trim() !== "" || model.files.length > 0
 export const canSubmit = (model: ComposerModel, props: ComposerProps) =>
-	(props.disabledReason ?? null) === null && !isSending(model) && (hasContent(model) || (props.quotes ?? []).length > 0) && waitingFiles(model, props).length === 0
+	(props.disabledReason ?? null) === null && (hasContent(model) || (props.quotes ?? []).length > 0) && waitingFiles(model, props).length === 0
 
 // Quotes: words the person picked from the conversation go ahead of what they write, each line behind
 // a "> ", so the agent reads what they mean by "this".
@@ -440,7 +495,7 @@ export const ComposerProps = /* @__PURE__ */ Schema.Struct({
 	running: Schema.optional(Schema.Boolean),
 	/** why the person can't send right now ("You've used this week's limit"), or null */
 	disabledReason: Schema.optional(Schema.NullOr(Schema.String)),
-	/** modes or models to pick from ("Agent", "Ask"); the first is the default */
+	/** modes or models to pick from ("Agent", "Ask"); the first is the default, whenever they arrive, until one is picked */
 	modes: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, label: Schema.String }))),
 	/** let the person attach files */
 	attachments: Schema.optional(Schema.Boolean),
@@ -471,6 +526,14 @@ export const ComposerProps = /* @__PURE__ */ Schema.Struct({
 	emoji: Schema.optional(Schema.Boolean),
 	/** the text the field starts with: the draft the app kept from `RequestedDraft`. A later one fills the field until something is typed. */
 	initialDraft: Schema.optional(Schema.String),
+	/**
+	 * where the composer keeps its own draft, under this key: what's typed comes back after a reload,
+	 * into an empty field, and is let go of once sent. Name the place and the person
+	 * ("ada@acme.com:channel:c1"), so no draft shows in another place or to another person. The
+	 * browser keeps it in the tab's session storage (`KeptDrafts`); a host that provides no store keeps
+	 * nothing. `initialDraft`, when it has words, comes first.
+	 */
+	draftKey: Schema.optional(Schema.String),
 	/** a new value puts the caret in the field: after an edit that Up opened closes, say */
 	focusRequest: Schema.optional(Schema.String),
 	/** messages handed back, like the queue a Stop dropped: each new `id` puts its text ahead of what's typed */
@@ -500,8 +563,15 @@ export const ComposerProps = /* @__PURE__ */ Schema.Struct({
 	/** what the send button says, as words in place of the arrow: "Save" where the composer edits a text */
 	submitLabel: Schema.optional(Schema.String),
 	/**
-	 * The app's answer to the latest send (`Sent.request`). Pass null on the first mount to keep the
-	 * draft until the app accepts it; a refusal keeps the draft and shows the reason.
+	 * with `outcome`: a send made while the browser is offline waits, and goes by itself, once, when
+	 * the browser is back. Without it, a send goes out whatever the connection is
+	 */
+	keepsSending: Schema.optional(Schema.Boolean),
+	/**
+	 * The app's answer to the latest send (`RequestedSend.request`). With it, the box empties the
+	 * moment a message is sent and takes the next words at once; one message is on its way at a time,
+	 * and a send made meanwhile waits behind it. Pass null on the first mount. A refusal puts the
+	 * words back in an empty box, or offers to (with "Put it back") once other words were written.
 	 */
 	outcome: Schema.optional(Schema.NullOr(Outcome)),
 })
@@ -519,33 +589,106 @@ const ComposerDefinition = /* @__PURE__ */ Component.define({
 	reads: { locale: localeSource, theme: themeSource },
 	/** `tools`: controls beside the attach button, such as a model picker, a mic or a context meter */
 	slots: ["tools"],
-	restore: (model, props) => ({
-		...model,
-		// object URLs don't outlive the page
-		files: model.files.map((file) => ({ ...file, preview: null })),
-		dropping: false,
-		submission: props.outcome === undefined ? undefined : initializeSubmission(),
-	}),
+	restore: (model, props) => {
+		const { submission } = model
+		const send = submission?.send
+		const answered = props.outcome !== undefined
+		// Back doesn't bring back a send on its way: nothing here would answer it, and the app heard it
+		// already. What waited behind it was never sent, and goes back in the box, before what was written
+		// since; so does all of it once the app no longer answers sends
+		const unsent = !answered && send?._tag === "Waiting" ? [send.message, ...send.queued] : send?._tag === "Sending" ? send.queued : []
+		const back = joined(unsent)
+		return {
+			...model,
+			draft: [back.words, model.draft].filter((words) => words !== "").join("\n\n"),
+			// object URLs don't outlive the page
+			files: [...back.files, ...model.files].map((file) => ({ ...file, preview: null })),
+			dropping: false,
+			submission: !answered
+				? undefined
+				: submission === undefined
+					? initializeSubmission()
+					: send?._tag === "Sending" ? { ...submission, send: IDLE } : submission,
+		}
+	},
 })
 
-/** Whether `format` applies now: a known format, with nothing sending and nothing blocking. */
+/** Whether `format` applies now: a known format, with nothing blocking. */
 export const formatApplies = (model: ComposerModel, props: ComposerProps, format: string) =>
-	ComposerFormat.literals.some((f) => f === format) && !isSending(model) && (props.disabledReason ?? null) === null
+	ComposerFormat.literals.some((f) => f === format) && (props.disabledReason ?? null) === null
 
 /** Markdown for `format` around `start`–`end`, with the same words selected after. */
 const formatted = (format: string, start: number, end: number) => ComposerDefinition.update(($) => {
 	const known = ComposerFormat.literals.find((f) => f === format)
 	if (known === undefined || !formatApplies($.model, $.props, format)) return $.model
 	const next = applyFormat($.model.draft, start, end, known)
-	return $.evolve({ draft: next.text, caret: next.start, end: next.end, mention: null })
-		.emit(ComposerEvents.RequestedDraft({ text: next.text }))
+	return drafted($.evolve({ draft: next.text, caret: next.start, end: next.end, mention: null }), $.props, next.text)
 })
 
-/** Nothing typed since the field opened: the draft is still the one the app gave it. */
+/** Nothing typed since the field opened: the draft is still the one the app gave it, and no message is on its way. */
 const untouched = (model: ComposerModel) => model.draft === (model.seeded ?? "") && model.files.length === 0 && !isSending(model)
 
+/** The draft kept under `key`, as `RestoredDraft`: "" for none. Nothing is read without a key. */
+const restored = (key: string | undefined): ReadonlyArray<Command.Command<ComposerMessage>> =>
+	key === undefined
+		? []
+		: [ReadKeptDraft.make({ key }).pipe(Command.map((text) => ComposerMessage.RestoredDraft({ key, text: text ?? "" })))]
+/** Keeping `text` under `key`: the latest words replace the ones still waiting. Nothing is kept without a key. */
+const keeping = (key: string | undefined, text: string): ReadonlyArray<Command.Command<Component.Noop>> => key === undefined ? [] : [KeepKeptDraft.make({ key, text })]
+/**
+ * `step`, with the field now holding `text`: the app hears of it (`RequestedDraft`), and a composer
+ * with a `draftKey` keeps it there once the words rest; no words lets the draft go at once.
+ */
+const drafted = <L>(step: Component.Step<ComposerModel, ComposerMessage, typeof ComposerEvents.Type, never, L>, props: ComposerProps, text: string) =>
+	step.emit(ComposerEvents.RequestedDraft({ text })).run(...keeping(props.draftKey, text))
+
 /** A message ends with what's in the field emptied: words, files and the broadcast choice. */
-const emptied = { draft: "", caret: null, files: [], broadcast: false, recall: null }
+const emptied = { draft: "", caret: null, end: null, files: [], broadcast: false, recall: null }
+
+/** The box's words and files as a message to send, and what `RequestedSend` says of it, fixed as it was sent. */
+const outgoingOf = (model: ComposerModel, props: ComposerProps): Outgoing => {
+	const { draft, files } = model
+	// who and what the message names, and its command, come from what the person typed, not what they quoted
+	const typed = draft.trim()
+	const mentions = props.mentionables === undefined ? undefined : [...mentionsIn(typed, props.mentionables)]
+	const paths = props.paths === undefined ? undefined : [...pathsIn(typed, props.paths)]
+	const command = commandIn(typed, props.commands ?? [])
+	return {
+		words: draft,
+		files,
+		sent: {
+			text: withQuotes(props.quotes ?? [], typed),
+			mode: modeOf(model, props),
+			...(mentions === undefined ? {} : { mentions }),
+			...(paths === undefined ? {} : { paths }),
+			...(files.length === 0 ? {} : { files }),
+			...(command === undefined ? {} : { command }),
+			...(props.broadcast === undefined ? {} : { broadcast: model.broadcast === true }),
+		},
+	}
+}
+
+/** What the app hears as `message` goes: whether the agent is busy is said then, not when it was written. */
+const sentOf = (message: Outgoing, busy: boolean) => ({ ...message.sent, queued: busy })
+
+/** Messages put back together, in order: their words joined by blank lines, their files in turn. */
+const joined = (messages: ReadonlyArray<Pick<Outgoing, "words" | "files">>) => ({
+	words: messages.map((message) => message.words.trim()).filter((words) => words !== "").join("\n\n"),
+	files: messages.flatMap((message) => message.files),
+})
+
+/** `message` on its way under the next request, `queued` behind it, and what the app hears of it now. */
+const dispatched = (submission: ComposerSubmission, message: Outgoing, queued: ReadonlyArray<Outgoing>, busy: boolean) => {
+	const request = `${submission.nonce}.${submission.sequence}`
+	return {
+		sequence: submission.sequence + 1,
+		send: { _tag: "Sending", request, message, queued } as Send,
+		heard: ComposerEvents.RequestedSend({ ...sentOf(message, busy), request }),
+	}
+}
+
+/** Written with the browser offline (`keepsSending`): the message waits here, those after it behind it, until the browser is back. */
+const waiting = (message: Outgoing, queued: ReadonlyArray<Outgoing>): Send => ({ _tag: "Waiting", message, queued })
 
 /** The message `at` steps back from the newest in `history`. */
 export const recalled = (history: ReadonlyArray<string>, at: number): string | undefined => history[history.length - 1 - at]
@@ -558,25 +701,36 @@ export const recalling = (model: Pick<ComposerModel, "recall" | "draft">, histor
 export const stepRecall = (at: number | null, direction: "up" | "down", total: number): number | null =>
 	total === 0 ? null : direction === "up" ? (at === null ? 0 : Math.min(total - 1, at + 1)) : at === null || at === 0 ? null : at - 1
 
+/** The words of a message on its way or waiting, as its line shows them: its words, or its files' names when it was files alone. */
+export const shownWords = (message: Pick<Outgoing, "words" | "files">): string =>
+	message.words.trim() === "" ? message.files.map((file) => file.name).join(", ") : message.words.trim()
+
 /**
  * The composer with no view. Hosts finish it with their own (`Html.component(ComposerLogic)`,
  * `OpenTui.component(ComposerLogic)`, `Native.component(ComposerLogic)`), and a `Story` tests every rule here with no host at all.
  * Keys arrive by name ("ArrowDown", "Enter", "Escape"), whatever the host calls them.
  */
 export const ComposerLogic = ComposerDefinition.logic({
-	init: ($) => ({
-		draft: $.props.initialDraft ?? "",
-		seeded: $.props.initialDraft ?? "",
-		caret: null,
-		mode: $.props.modes?.[0]?.id ?? null,
-		files: [],
-		mention: 0,
-		submission: $.props.outcome === undefined ? undefined : initializeSubmission(),
-	}),
+	// the words the app gives come first; else the draft kept under `draftKey` fills the field, once read
+	init: ($) => {
+		const model = {
+			draft: $.props.initialDraft ?? "",
+			seeded: $.props.initialDraft ?? "",
+			caret: null,
+			mode: $.props.modes?.[0]?.id ?? null,
+			files: [],
+			mention: 0,
+			submission: $.props.outcome === undefined ? undefined : initializeSubmission(),
+		}
+		return ($.props.initialDraft ?? "") !== "" ? model : $.set(model).run(...restored($.props.draftKey))
+	},
+	// a new key (the person became known) reads the draft kept under it
+	onPropsChange: (props, previous) => props.draftKey !== previous.draftKey && props.draftKey !== undefined ? ComposerMessage.ChangedDraftKey() : undefined,
 	subscriptions: ($) => {
 		const outcome = $.props.outcome
 		const initial = $.props.initialDraft
 		const returned = $.props.returned
+		const send = $.model.submission?.send
 		return [
 			// a draft that arrives after the field opened (saved on the way out, fetched again) fills it,
 			// unless the person already typed
@@ -586,7 +740,7 @@ export const ComposerLogic = ComposerDefinition.logic({
 				Subscription.make("composer-returned", returned.id, () => Stream.make(ComposerMessage.ReceivedReturned(returned))),
 			$.props.focusRequest !== undefined &&
 				Subscription.make("composer-focus-request", $.props.focusRequest, (request) => Stream.make(ComposerMessage.ReceivedFocusRequest({ request }))),
-			outcome != null && outcome._tag !== "Pending" && outcome.request === $.model.submission?.request &&
+			outcome != null && outcome._tag !== "Pending" && send?._tag === "Sending" && outcome.request === send.request &&
 				Subscription.make("composer-submission", outcome.request, () =>
 					Stream.make(ComposerMessage.SettledSubmission({ outcome })),
 				),
@@ -598,11 +752,16 @@ export const ComposerLogic = ComposerDefinition.logic({
 		ReceivedReturned: ($, { id, text }) => {
 			if (id === $.model.returned) return $.model
 			const draft = $.model.draft.trim() === "" ? text : `${text}\n\n${$.model.draft}`
-			return $.evolve({ draft, returned: id, caret: null, end: null }).emit(ComposerEvents.RequestedDraft({ text: draft }))
+			return drafted($.evolve({ draft, returned: id, caret: null, end: null }), $.props, draft)
 		},
 		ChangedInitialDraft: ($, { text }) => (untouched($.model) ? $.evolve({ draft: text, seeded: text, caret: null, end: null }) : $.model),
+		// a kept draft fills only a field nothing was typed in yet, and only while its key is the one in hand
+		RestoredDraft: ($, { key, text }) => text === "" || key !== $.props.draftKey || $.model.draft !== "" ? $.model : $.evolve({ draft: text, caret: null, end: null }),
+		// the key changed: the draft kept under the new one is read, into an empty field
+		ChangedDraftKey: ($) => ($.props.draftKey === undefined || $.model.draft !== "" ? $.model : $.run(...restored($.props.draftKey))),
+		// while a message is on its way the box is open: what's typed is the next one
 		UpdatedDraft: ($, { text, caret, end }) =>
-			isSending($.model) ? $.model : $.evolve({ draft: text, caret: caret ?? null, end: end ?? caret ?? null, mention: 0 }).emit(ComposerEvents.RequestedDraft({ text })),
+			drafted($.evolve({ draft: text, caret: caret ?? null, end: end ?? caret ?? null, mention: 0 }), $.props, text),
 		ClickedFormatting: ($) => $.evolve({ formatting: $.model.formatting !== true }),
 		ClickedFormat: ($, { format }) =>
 			$.combine(formatted(format, $.model.caret ?? $.model.draft.length, $.model.end ?? $.model.caret ?? $.model.draft.length)),
@@ -612,45 +771,45 @@ export const ComposerLogic = ComposerDefinition.logic({
 			if ($.props.schedule === undefined || !canSubmit($.model, $.props)) return $.model
 			const text = $.model.draft.trim()
 			const mentions = $.props.mentionables === undefined ? undefined : [...mentionsIn(text, $.props.mentionables)]
-			return $.evolve({ ...emptied, end: null })
-				.emit(ComposerEvents.RequestedSchedule({ preset: value, text, ...(mentions === undefined ? {} : { mentions }) }))
-				.emit(ComposerEvents.RequestedDraft({ text: "" }))
+			return drafted(
+				$.evolve(emptied).emit(ComposerEvents.RequestedSchedule({ preset: value, text, ...(mentions === undefined ? {} : { mentions }) })),
+				$.props,
+				"",
+			)
 		},
 		PickedShortcutMenu: ($, { value }) =>
 			($.props.shortcuts ?? []).some((s) => s.id === value) ? $.emit(ComposerEvents.RequestedPickShortcut({ id: value })) : $.model,
 		PressedRecallKey: ($, { direction }) => {
 			const history = $.props.history ?? []
 			const holding = recalling($.model, history)
-			if (isSending($.model) || (!holding && !(direction === "up" && $.model.draft === ""))) return $.model
+			if (!holding && !(direction === "up" && $.model.draft === "")) return $.model
 			const at = stepRecall(holding ? $.model.recall ?? null : null, direction, history.length)
 			const draft = at === null ? "" : recalled(history, at) ?? ""
-			return $.evolve({ draft, recall: at, caret: draft.length, end: draft.length, mention: null }).emit(ComposerEvents.RequestedDraft({ text: draft }))
+			return drafted($.evolve({ draft, recall: at, caret: draft.length, end: draft.length, mention: null }), $.props, draft)
 		},
 		PickedRecall: ($, { at }) => {
 			const draft = recalled($.props.history ?? [], at)
-			if (draft === undefined || isSending($.model)) return $.model
-			return $.evolve({ draft, recall: at, caret: draft.length, end: draft.length, mention: null }).emit(ComposerEvents.RequestedDraft({ text: draft }))
+			if (draft === undefined) return $.model
+			return drafted($.evolve({ draft, recall: at, caret: draft.length, end: draft.length, mention: null }), $.props, draft)
 		},
-		PressedEditLastKey: ($) => $.model.draft === "" && !isSending($.model) ? $.emit(ComposerEvents.RequestedEditLast()) : $.model,
+		PressedEditLastKey: ($) => ($.model.draft === "" ? $.emit(ComposerEvents.RequestedEditLast()) : $.model),
 		ToggledBroadcast: ($, { checked }) => $.evolve({ broadcast: checked }),
 		PickedPath: ($, { path }) => {
-			if (isSending($.model) || !($.props.paths ?? []).includes(path)) return $.model
+			if (!($.props.paths ?? []).includes(path)) return $.model
 			const next = insertMention($.model.draft, $.model.caret, pathActor(path))
-			return $.evolve({ draft: next.text, caret: next.caret, mention: 0 }).emit(ComposerEvents.RequestedDraft({ text: next.text }))
+			return drafted($.evolve({ draft: next.text, caret: next.caret, mention: 0 }), $.props, next.text)
 		},
 		PickedChannel: ($, { name }) => {
-			if (isSending($.model)) return $.model
 			const next = insertChannel($.model.draft, $.model.caret, name)
-			return $.evolve({ draft: next.text, caret: next.caret, mention: 0 }).emit(ComposerEvents.RequestedDraft({ text: next.text }))
+			return drafted($.evolve({ draft: next.text, caret: next.caret, mention: 0 }), $.props, next.text)
 		},
 		PickedEmoji: ($, { emoji }) => {
-			if (isSending($.model)) return $.model
 			const next = insertEmoji($.model.draft, $.model.caret, emoji)
-			return $.evolve({ draft: next.text, caret: next.caret, mention: 0 }).emit(ComposerEvents.RequestedDraft({ text: next.text }))
+			return drafted($.evolve({ draft: next.text, caret: next.caret, mention: 0 }), $.props, next.text)
 		},
 		MovedCaret: ($, { caret, end }) =>
 			$.model.caret === caret && ($.model.end ?? caret) === (end ?? caret) ? $.model : $.evolve({ caret, end: end ?? caret }),
-		ChangedMode: ($, { mode }) => isSending($.model) ? $.model : $.evolve({ mode }),
+		ChangedMode: ($, { mode }) => $.evolve({ mode }),
 		PressedMentionKey: ($, { key }) => {
 			const choices = typeahead($.model, $.props)
 			if (choices === null) return $.model
@@ -661,19 +820,19 @@ export const ComposerLogic = ComposerDefinition.logic({
 			}
 			if (key === "Escape") return $.evolve({ mention: null })
 			const next = pickChoice($.model, choices, index)
-			return $.evolve({ draft: next.text, caret: next.caret, mention: 0 }).emit(ComposerEvents.RequestedDraft({ text: next.text }))
+			return drafted($.evolve({ draft: next.text, caret: next.caret, mention: 0 }), $.props, next.text)
 		},
 		PickedCommand: ($, { name }) => {
 			const command = ($.props.commands ?? []).find((c) => c.name === name)
-			if (command === undefined || isSending($.model)) return $.model
+			if (command === undefined) return $.model
 			const next = insertCommand($.model.draft, $.model.caret, command)
 			return $.evolve({ draft: next.text, caret: next.caret, mention: 0 })
 		},
 		PressedStopKey: ($) => (showsStop($.model, $.props) ? $.emit(ComposerEvents.RequestedStop()) : $.model),
-		PressedConfirmKey: ($) => (hasContent($.model) || isSending($.model) ? $.model : $.emit(ComposerEvents.RequestedConfirm())),
+		PressedConfirmKey: ($) => (hasContent($.model) ? $.model : $.emit(ComposerEvents.RequestedConfirm())),
 		PickedMention: ($, { actor }) => {
 			const who = ($.props.mentionables ?? []).find((a) => a.id === actor)
-			if (who === undefined || isSending($.model)) return $.model
+			if (who === undefined) return $.model
 			const next = insertMention($.model.draft, $.model.caret, who)
 			return $.evolve({ draft: next.text, caret: next.caret, mention: 0 })
 		},
@@ -682,43 +841,79 @@ export const ComposerLogic = ComposerDefinition.logic({
 			return file !== undefined && fileUpload(file, $.props)._tag === "Failed" ? $.emit(ComposerEvents.RequestedRetryUpload({ id })) : $.model
 		},
 		ClickedRemoveQuote: ($, { index }) => (index < ($.props.quotes ?? []).length ? $.emit(ComposerEvents.RequestedRemoveQuote({ index })) : $.model),
-		ClickedStop: ($) => $.props.running === true ? $.emit(ComposerEvents.RequestedStop()) : $.model,
+		ClickedStop: ($) => ($.props.running === true ? $.emit(ComposerEvents.RequestedStop()) : $.model),
 		// The field is controlled and messages arrive in order, so every key typed before Enter or Send
 		// is in the draft by now, however slowly the device delivers them
 		SubmittedDraft: ($) => {
 			if (!canSubmit($.model, $.props)) return $.model
-			const { draft, mode, submission, files } = $.model
-			// who and what the message names, and its command, come from what the person typed, not what they quoted
-			const typed = draft.trim()
-			const text = withQuotes($.props.quotes ?? [], typed)
-			const mentions = $.props.mentionables === undefined ? undefined : [...mentionsIn(typed, $.props.mentionables)]
-			const paths = $.props.paths === undefined ? undefined : [...pathsIn(typed, $.props.paths)]
-			const command = commandIn(typed, $.props.commands ?? [])
-			const sent = {
-				text,
-				mode,
-				queued: $.props.busy === true,
-				...(mentions === undefined ? {} : { mentions }),
-				...(paths === undefined ? {} : { paths }),
-				...(files.length === 0 ? {} : { files }),
-				...(command === undefined ? {} : { command }),
-				...($.props.broadcast === undefined ? {} : { broadcast: $.model.broadcast === true }),
-			}
+			const { submission } = $.model
+			const message = outgoingOf($.model, $.props)
 			if (submission === undefined) {
-				return $.evolve(emptied).emit(ComposerEvents.RequestedSend(sent)).emit(ComposerEvents.RequestedDraft({ text: "" }))
+				return drafted($.evolve(emptied).emit(ComposerEvents.RequestedSend(sentOf(message, $.props.busy === true))), $.props, "")
 			}
-			const request = `${submission.nonce}.${submission.sequence}`
-			return $.evolve({
-				submission: { ...submission, sequence: submission.sequence + 1, request, refusal: null },
-			}).emit(ComposerEvents.RequestedSend({ ...sent, request }))
+			const send = submission.send
+			// one message on its way at a time: this one waits behind it, in order
+			if (send._tag === "Sending" || send._tag === "Waiting") {
+				return drafted($.evolve({ ...emptied, submission: { ...submission, send: { ...send, queued: [...send.queued, message] } } }), $.props, "")
+			}
+			// written with the browser offline (`keepsSending`): it waits, and goes by itself once the browser is back
+			const go = $.props.keepsSending === true && $.model.online === false ? undefined : dispatched(submission, message, [], $.props.busy === true)
+			// the box empties at once and takes the next words; the words sent stay with the send, to put back
+			const next = $.evolve({
+				...emptied,
+				submission: { ...submission, sequence: go?.sequence ?? submission.sequence, send: go?.send ?? waiting(message, []) },
+			})
+			return drafted(go === undefined ? next : next.emit(go.heard), $.props, "")
 		},
 		SettledSubmission: ($, { outcome }) => {
 			const { submission } = $.model
-			if (outcome._tag === "Pending" || submission?.request !== outcome.request) return $.model
-			const settled = { ...submission, request: null, refusal: refusalOf(outcome) }
-			return outcome._tag === "Accepted"
-				? $.evolve({ ...emptied, submission: { ...settled, accepted: outcome.request } }).emit(ComposerEvents.RequestedDraft({ text: "" }))
-				: $.evolve({ submission: settled })
+			const send = submission?.send
+			if (outcome._tag === "Pending" || submission === undefined || send?._tag !== "Sending" || send.request !== outcome.request) return $.model
+			const why = refusalOf(outcome)
+			if (why === null) {
+				// taken: the first waiting behind it goes next, the rest still behind that one
+				const [first, ...rest] = send.queued
+				if (first === undefined) return $.evolve({ submission: { ...submission, send: IDLE } })
+				if ($.props.keepsSending === true && $.model.online === false) {
+					return $.evolve({ submission: { ...submission, send: waiting(first, rest) } })
+				}
+				const go = dispatched(submission, first, rest, $.props.busy === true)
+				return $.evolve({ submission: { ...submission, sequence: go.sequence, send: go.send } }).emit(go.heard)
+			}
+			// refused: it and all that waited behind it, in order; back in the box if nothing was written
+			// since, else offered beside what was
+			const back = joined([send.message, ...send.queued])
+			if (hasContent($.model)) {
+				return $.evolve({ submission: { ...submission, send: { _tag: "Offered", ...back, why } } })
+			}
+			const put = drafted(
+				$.evolve({ ...emptied, draft: back.words, files: back.files, submission: { ...submission, send: { _tag: "PutBack", why } } }),
+				$.props,
+				back.words,
+			)
+			return back.files.length === 0
+				? put
+				: put.emit(ComposerEvents.RequestedAttach({ names: back.files.map((file) => file.name), files: back.files, added: [] }))
+		},
+		// refused words offered beside newer ones go back before them, on a line of their own: neither is lost
+		ClickedPutBack: ($) => {
+			const { submission } = $.model
+			if (submission === undefined || submission.send._tag !== "Offered") return $.model
+			const { words, files } = submission.send
+			const draft = $.model.draft === "" ? words : `${words}\n${$.model.draft}`
+			const all = [...files, ...$.model.files]
+			const back = drafted($.evolve({ draft, caret: words.length, end: words.length, files: all, submission: { ...submission, send: IDLE } }), $.props, draft)
+			return files.length === 0
+				? back
+				: back.emit(ComposerEvents.RequestedAttach({ names: all.map((file) => file.name), files: all, added: [] }))
+		},
+		// the browser came back: what was written offline goes now, the first of it, the rest still behind
+		ChangedConnection: ($, { online }) => {
+			const { submission } = $.model
+			const send = submission?.send
+			if (!online || submission === undefined || send?._tag !== "Waiting") return $.evolve({ online })
+			const go = dispatched(submission, send.message, send.queued, $.props.busy === true)
+			return $.evolve({ online, submission: { ...submission, sequence: go.sequence, send: go.send } }).emit(go.heard)
 		},
 	},
 })

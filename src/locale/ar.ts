@@ -782,6 +782,8 @@ export const ar: Translation = {
 	"composer.peopleAndAgents": "الأشخاص والوكلاء",
 	"composer.queue": "إضافة إلى قائمة الانتظار",
 	"composer.queuing": "جارٍ الإضافة إلى قائمة الانتظار…",
+	"composer.putItBack": "إعادة الرسالة إلى الحقل",
+	"composer.waitingToSend": "في انتظار الإرسال",
 	"composer.quote": "اقتباس",
 	"composer.quoteKeys": "اقتبس في رسالتك ({keys})",
 	"composer.quotes": "مقتبس في هذه الرسالة",

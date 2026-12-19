@@ -3,7 +3,7 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
 import { Effect, Option, Schema } from "effect"
-import { type ComposerFile, type ComposerFormat, ComposerEvents, ComposerLogic, ComposerMessageFields, canSubmit, fileUpload, hasContent, isSending, quoteLine, recalling, showsStop, type Typeahead, typeahead } from "../Composer.core.ts"
+import { type ComposerFile, type ComposerFormat, ComposerEvents, ComposerLogic, ComposerMessageFields, canSubmit, fileUpload, hasContent, isSending, modeOf, quoteLine, recalling, shownWords, showsStop, type Typeahead, typeahead } from "../Composer.core.ts"
 import { isImage, PickedFile, PickFailure, PickFiles } from "../FilePicker.core.ts"
 import { formatBytes } from "../domain/Upload.ts"
 import { filePickerLabels } from "../locale/en/filePicker.ts"
@@ -74,6 +74,7 @@ const attachList = (files: ReadonlyArray<ComposerFile>) => ComposerEvents.Reques
 // the field, to tap. While an agent runs and nothing is written, Send is Stop. With `attachments`,
 // Attach picks photos or files through the app's picker (`filePickerLayer`) and shows them above the
 // field, each with its upload and Remove. The `tools` slot puts the caller's controls beside Attach.
+// A `draftKey` keeps no draft on a phone: no `KeptDrafts` store is brought, so nothing fails either.
 //
 //   Composer(h, { props: { label: "Message Scout", mentionables }, onEmit: { RequestedSend: ({ text }) => ... } })
 
@@ -152,6 +153,11 @@ const styles = themed((t) => ({
 	status: { ...t.type.meta, color: t.color.muted, flexShrink: 1 },
 	reason: { ...t.type.meta, color: t.color.warning, paddingHorizontal: t.space.md },
 	refusal: { ...t.type.meta, color: t.color.danger, paddingHorizontal: t.space.md },
+	// a message waiting behind the one on its way, or refused words offered back: quiet lines at the top of the box
+	offered: { paddingHorizontal: t.space.sm, gap: t.space.xxs },
+	held: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.sm, minHeight: t.density.control },
+	heldWords: { ...t.type.meta, flex: 1, color: t.color.muted },
+	heldState: { ...t.type.meta, color: t.color.faint },
 	// fixed shape: the stop glyph
 	stop: { width: 10, height: 10, borderRadius: 2, backgroundColor: t.color.accentFg },
 	files: { flexDirection: "row", flexWrap: "wrap", gap: t.space.xs, paddingHorizontal: t.space.xs },
@@ -187,10 +193,10 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 	init: () => ({ attachFailed: null, focused: false }),
 	update: {
 		PickedAttachSource: ($, { value }) =>
-			isSending($.model) || $.props.attachments !== true || (value !== "photos" && value !== "files") ? $.model
+			$.props.attachments !== true || (value !== "photos" && value !== "files") ? $.model
 				: $.evolve({ attachFailed: () => null }).run(PickAttachments.make({ from: value })),
 		AttachedPicked: ($, { files: picked }) => {
-			if (isSending($.model) || $.props.attachments !== true || picked.length === 0) return $.model
+			if ($.props.attachments !== true || picked.length === 0) return $.model
 			const start = $.model.fileSequence ?? 0
 			const added = picked.map((file, i): ComposerFile => ({ id: `file-${start + i + 1}`, name: file.name, size: file.size, type: file.type, preview: isImage(file) ? file.uri : null, uri: file.uri }))
 			const files = [...$.model.files, ...added]
@@ -201,7 +207,7 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 		FocusedField: ($) => $.evolve({ focused: () => true }),
 		BlurredField: ($) => $.evolve({ focused: () => false }),
 		PressedRemoveFile: ($, { id }) => {
-			if (isSending($.model) || !$.model.files.some((f) => f.id === id)) return $.model
+			if (!$.model.files.some((f) => f.id === id)) return $.model
 			const files = $.model.files.filter((f) => f.id !== id)
 			return $.evolve({ files: () => files }).emit(attachList(files))
 		},
@@ -211,8 +217,12 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 		const theme = themeOf(h)
 		const s = styles(theme)
 		const blocked = (props.disabledReason ?? null) !== null
+		const ongoing = model.submission?.send
 		const sending = isSending(model)
-		const refusal = model.submission?.refusal ?? null
+		// the one on its way (or waiting for the browser), with those waiting behind it; refused words offered back
+		const held = ongoing?._tag === "Sending" || ongoing?._tag === "Waiting" ? ongoing : undefined
+		const offered = ongoing?._tag === "Offered" ? ongoing : undefined
+		const refusal = ongoing?._tag === "PutBack" ? ongoing.why : null
 		const stop = showsStop(model, props)
 		const ahead = blocked ? null : typeahead(model, props)
 		const active = ahead === null ? 0 : Math.min(model.mention ?? 0, ahead.items.length - 1)
@@ -282,6 +292,21 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 					.prop("accessibilityLabel", ahead.kind === "mention" ? t(h, "composer.peopleAndAgents") : ahead.kind === "path" ? t(h, "composer.files") : HEADINGS[ahead.kind])
 					.children(h.text.style(s.heading).prop("importantForAccessibility", "no").children(HEADINGS[ahead.kind]), ...rows(ahead)),
 			h.view.key("box").style({ ...s.box, ...(blocked ? s.boxBlocked : {}), ...(resting ? s.boxResting : {}) }).children(
+			// refused once other words were written: the refused ones, to put back before them
+			offered !== undefined && h.view.key("offered").style(s.offered).children(
+				h.text.style(s.refusal).prop("role", "alert").prop("accessibilityLiveRegion", "polite").children(offered.why),
+				h.view.style(s.held).children(
+					h.text.style(s.heldWords).prop("numberOfLines", 1).children(shownWords(offered)),
+					Button(h, { label: t(h, "composer.putItBack"), size: "sm", emphasis: "ghost", onPress: ComposerMessage.ClickedPutBack() }),
+				),
+			),
+			// those sent while one is on its way wait here, in the order they will go
+			...(held === undefined ? [] : held.queued.map((queued, index) =>
+				h.view.key(`queued:${index}`).style(s.held).prop("accessibilityLabel", shownWords(queued)).children(
+					h.text.style(s.heldWords).prop("numberOfLines", 1).children(shownWords(queued)),
+					h.text.style(s.heldState).children(t(h, "composer.waitingToSend")),
+				),
+			)),
 				props.formatting === true && model.formatting === true && !blocked &&
 					h.view.style(s.formats).prop("role", "toolbar").prop("accessibilityLabel", t(h, "composer.formatting")).children(
 						...FORMATS.map(([format, glyph, label]) =>
@@ -290,7 +315,6 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 								iconOnly: true,
 								size: "sm",
 								emphasis: "ghost",
-								disabled: sending,
 								onPress: ComposerMessage.ClickedFormat({ format }),
 								icon: h.text
 									.style({ ...s.glyph, ...(format === "bold" ? s.glyphBold : format === "italic" ? s.glyphItalic : format === "strike" ? s.glyphStrike : {}) })
@@ -304,7 +328,7 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 						...(props.quotes ?? []).map((quote, i) =>
 							h.view.key(`${i}:${quote.length}`).style(s.quote).children(
 								h.text.style(s.quoteText).prop("numberOfLines", 1).children(quoteLine(quote)),
-								!sending && Button(h, { label: t(h, "composer.removeQuote", { n: String(i + 1) }), iconOnly: true, size: "sm", emphasis: "ghost", onPress: ComposerMessage.ClickedRemoveQuote({ index: i }), icon: Icon(h, "close", { size: 14, color: theme.color.muted }) }),
+								Button(h, { label: t(h, "composer.removeQuote", { n: String(i + 1) }), iconOnly: true, size: "sm", emphasis: "ghost", onPress: ComposerMessage.ClickedRemoveQuote({ index: i }), icon: Icon(h, "close", { size: 14, color: theme.color.muted }) }),
 							),
 						),
 					),
@@ -314,14 +338,14 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 							const upload = fileUpload(file, props)
 							const failed = upload._tag === "Failed"
 							const state = failed ? t(h, "composer.didntUpload") : upload._tag === "Uploading" ? `${Math.round(upload.fraction * 100)}%` : formatBytes(file.size, localeRead(h)?.locale)
-							const remove = !sending && Button(h, { label: t(h, "composer.removeName", { name: file.name }), iconOnly: true, size: "sm", emphasis: "ghost", onPress: ComposerMessage.PressedRemoveFile({ id: file.id }), icon: Icon(h, "close", { size: 14, color: theme.color.muted }) })
-							const retry = failed && !sending && Button(h, { label: t(h, "composer.retryName", { name: file.name }), iconOnly: true, size: "sm", emphasis: "ghost", onPress: ComposerMessage.ClickedRetryFile({ id: file.id }), icon: h.text.style(s.glyph).prop("importantForAccessibility", "no").children("↻") })
+							const remove = Button(h, { label: t(h, "composer.removeName", { name: file.name }), iconOnly: true, size: "sm", emphasis: "ghost", onPress: ComposerMessage.PressedRemoveFile({ id: file.id }), icon: Icon(h, "close", { size: 14, color: theme.color.muted }) })
+							const retry = failed && Button(h, { label: t(h, "composer.retryName", { name: file.name }), iconOnly: true, size: "sm", emphasis: "ghost", onPress: ComposerMessage.ClickedRetryFile({ id: file.id }), icon: h.text.style(s.glyph).prop("importantForAccessibility", "no").children("↻") })
 							// a photo is its picture: a small tile with its state under it, Remove in the corner
 							if (file.preview !== null) {
 								return h.view.key(file.id).style(s.photoItem).prop("accessibilityLabel", `${file.name}, ${state}`).children(
 									Image(h, { source: { uri: file.preview }, resizeMode: "cover" }).style({ ...s.photo, ...(failed ? s.photoFailed : {}) }).prop("importantForAccessibility", "no"),
 									upload._tag !== "Done" && h.text.style({ ...s.fileState, ...(failed ? s.fileStateFailed : {}) }).prop("numberOfLines", 1).children(state),
-									!sending && Pressable(h, { onPress: ComposerMessage.PressedRemoveFile({ id: file.id }), props: { ...pressFeedback(s.markPressed) } })
+									Pressable(h, { onPress: ComposerMessage.PressedRemoveFile({ id: file.id }), props: { ...pressFeedback(s.markPressed) } })
 										.style(s.photoRemove)
 										.prop("role", "button")
 										.prop("accessibilityLabel", t(h, "composer.removeName", { name: file.name }))
@@ -348,7 +372,7 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 						.value(model.draft)
 						.placeholder(placeholder)
 						.prop("multiline", true)
-						.prop("editable", !blocked && !sending)
+						.prop("editable", !blocked)
 						.prop("autoFocus", props.autoFocus === true)
 						.prop("placeholderTextColor", theme.color.faint)
 						.prop("selectionColor", theme.color.accent)
@@ -389,7 +413,6 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 								icon: "attach",
 								emphasis: "ghost",
 								size: "sm",
-								disabled: sending,
 								entries: [
 									{ _tag: "Item", value: "photos", label: t(h, "composer.photos") },
 									{ _tag: "Item", value: "files", label: t(h, "composer.filesSource") },
@@ -401,12 +424,12 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 					modes.length > 1 && !blocked &&
 						h.view.style(s.modes).prop("role", "tablist").prop("accessibilityLabel", t(h, "composer.mode")).children(
 							...modes.map((m) => {
-								const on = model.mode === m.id
-								return Pressable(h, { ...(sending ? {} : { onPress: ComposerMessage.ChangedMode({ mode: m.id }) }), props: { disabled: sending, ...pressFeedback(s.pressed) } })
+								const on = modeOf(model, props) === m.id
+								return Pressable(h, { onPress: ComposerMessage.ChangedMode({ mode: m.id }), props: pressFeedback(s.pressed) })
 									.key(m.id)
 									.style({ ...s.mode, ...(on ? s.modeOn : {}) })
 									.prop("role", tabRole(themeOf(h).os))
-									.prop("accessibilityState", a11yState({ selected: on, disabled: sending }))
+									.prop("accessibilityState", a11yState({ selected: on }))
 									.children(h.text.style({ ...s.modeText, ...(on ? s.modeTextOn : {}) }).children(m.label))
 							}),
 						),
@@ -431,7 +454,6 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 								icon: "clock",
 								emphasis: "ghost",
 								size: "sm",
-								disabled: sending,
 								entries: (props.history ?? []).slice(-RECALL_LISTED).reverse().map((text, at): MenuEntry => ({ _tag: "Item", value: String(at), label: oneLine(text) })),
 							},
 							onEmit: only({ RequestedPick: ({ value }) => ComposerMessage.PickedRecall({ at: Number(value) }) }),
@@ -445,7 +467,6 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 								icon: "⚡︎",
 								emphasis: "ghost",
 								size: "sm",
-								disabled: sending,
 								entries: (props.shortcuts ?? []).map((sc): MenuEntry => ({ _tag: "Item", value: sc.id, label: sc.label, ...(sc.description === undefined ? {} : { description: sc.description }) })),
 							},
 							onEmit: only({ RequestedPick: ({ value }) => ComposerMessage.PickedShortcutMenu({ value }) }),
@@ -454,13 +475,12 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 						Checkbox(h, {
 							key: "broadcast",
 							checked: model.broadcast === true,
-							disabled: sending,
 							label: props.broadcast,
 							onToggle: (checked) => ComposerMessage.ToggledBroadcast({ checked }),
 						}),
 					),
 					h.view.style(s.spacer),
-					sending && h.text.style(s.status).prop("accessibilityLiveRegion", "polite").children(queue ? t(h, "composer.queuing") : t(h, "composer.sending")),
+					sending && h.text.style(s.status).prop("accessibilityLiveRegion", "polite").children(ongoing?._tag === "Waiting" ? t(h, "composer.waitingToSend") : queue ? t(h, "composer.queuing") : t(h, "composer.sending")),
 					(props.schedule ?? []).length > 0 && !blocked && !stop &&
 						Menu(h, {
 							key: "schedule",
@@ -470,7 +490,7 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 								icon: "chevron",
 								emphasis: "ghost",
 								size: "sm",
-								disabled: sending || !hasContent(model),
+								disabled: !hasContent(model),
 								entries: [
 									...(props.schedule ?? []).map((preset): MenuEntry => ({ _tag: "Item", value: preset.id, label: preset.label })),
 									{ _tag: "Separator" },
