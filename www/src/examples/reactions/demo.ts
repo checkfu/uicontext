@@ -47,4 +47,7 @@ export const ShipReactions = Html.component({
 		),
 })
 
-export const example = { title: "Chips and picker" }
+export const example = {
+	title: "Chips and picker",
+	description: "The picker searches by name (\"party\", \"tada\") and browses by category. Reactions you've already used are marked, and picking one again takes it back.",
+}
