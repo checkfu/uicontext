@@ -763,7 +763,8 @@ const styles = stylex.create({
 		WebkitBoxOrient: "vertical",
 		WebkitLineClamp: 2,
 		overflow: "hidden",
-		fontSize: font.sm,
+		// a record's title is one size on every surface that draws it: the list's row, the inbox's row, the table's cell
+		fontSize: font.base,
 		fontWeight: weight.medium,
 		lineHeight: leading.body,
 		color: "inherit",
@@ -777,7 +778,8 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.xs,
 		maxWidth: "100%",
-		height: 20,
+		// the list's chip, at the list's height and text size
+		height: `calc(${density.control} - 8px)`,
 		boxSizing: "border-box",
 		paddingInline: { default: space.sm, ":has(> [data-tone])": 0 },
 		borderRadius: corner.pill,
@@ -785,7 +787,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: { default: color.line, ":has(> [data-tone])": "transparent" },
 		color: color.muted,
-		fontSize: font.xs,
+		fontSize: font.sm,
 		fontWeight: weight.medium,
 		fontVariantNumeric: "tabular-nums",
 		overflow: "hidden",

@@ -247,7 +247,7 @@ const fitLines = () => {
 		}
 	})
 	// write: hide what doesn't fit
-	for (const { items, more, label, fits, room, gap, widths, moreWidth } of measured) {
+	for (const { node, items, more, label, fits, room, gap, widths, moreWidth } of measured) {
 		const all = widths.reduce((sum, w) => sum + w, 0) + gap * Math.max(0, items.length - 1)
 		let shown = items.length
 		if (!fits && all > room + 1) {
@@ -259,8 +259,9 @@ const fitLines = () => {
 				shown++
 			}
 			if (shown === items.length) shown--
-			// the first chip stays, narrowed to an ellipsis, so a row never reads only "+N"
-			if (shown === 0 && items[0] !== undefined) {
+			// the first chip stays, narrowed to an ellipsis, so a grid's cell never reads only "+N";
+			// a list's row (`wholeChips`) says "+N" alone, since there a project and dates wait for the room
+			if (shown === 0 && items[0] !== undefined && !node.hasAttribute("data-chips-whole")) {
 				shown = 1
 				squeeze(items[0], true)
 			}
@@ -304,6 +305,9 @@ export const FitChips = /* @__PURE__ */ Mount.makeStream("Property.FitChips", {}
 				schedule()
 				const resize = new ResizeObserver(schedule)
 				if (node.parentElement !== null) resize.observe(node.parentElement)
+				// a folded line is as small as what it shows, so its cell never says when there is room again: the row it stands in does
+				const row = node.hasAttribute("data-chips-whole") ? node.closest("[role='row']") : null
+				if (row !== null) resize.observe(row)
 				// the chips themselves changing; the "+N" text is a grandchild, so writing it doesn't come back here
 				const mutation = new MutationObserver(schedule)
 				mutation.observe(node, { childList: true })
@@ -339,6 +343,8 @@ export const ValueView = <M>(
 		readonly iconOnly?: boolean | undefined
 		/** @deprecated Use `iconOnly`. */
 		readonly compact?: boolean | undefined
+		/** chips with no room all fold into "+N", the first one included, where other cells wait for the room (a list's row) */
+		readonly wholeChips?: boolean | undefined
 		/** the locale numbers and dates are formatted in; the browser's by default */
 		readonly locale?: string | undefined
 		/** an empty value shows its words ("No assignee"), as a property panel does */
@@ -403,7 +409,10 @@ export const ValueView = <M>(
 		}
 		case "multiSelect":
 			// one line of whole chips: the ones that fit, then "+N" with the rest in its tooltip
-			return h.span.attrs(sx(styles.chips)).onMount(FitChips()).children(
+			return h.span
+				.attrs({ "data-chips-whole": options.wholeChips === true ? "" : undefined, ...sx(styles.chips) })
+				.onMount(FitChips())
+				.children(
 				...(value as ReadonlyArray<string>).map((v) => {
 					const option = optionOf(property, v)
 					const label = option?.label ?? v

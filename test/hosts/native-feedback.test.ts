@@ -130,7 +130,7 @@ parity<Accepts<FieldValueOptions, Parameters<typeof WebValueView<never>>[1]>>(tr
 type GlyphArgs<F extends (...args: never) => unknown> = { readonly glyph: Parameters<F>[1]; readonly size: Parameters<F>[2] }
 parity<Accepts<GlyphArgs<typeof GlyphView<never>>, GlyphArgs<typeof WebGlyphView<never>>>>(true)
 // the browser's Markdown takes its views and StyleX; a phone draws its own, and a reply's size and caret
-parity<Accepts<ProseProps, Omit<WebProseOptions<never>, "views" | "plain" | "style"> & { readonly text: string }>>(true)
+parity<Accepts<ProseProps, Omit<WebProseOptions<never>, "views" | "style"> & { readonly text: string }>>(true)
 
 // ---- A screen that draws one piece -----------------------------------------------------------------
 

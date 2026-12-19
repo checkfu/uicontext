@@ -25,7 +25,7 @@ import { languagePresets } from "./theme-editor/languages.ts"
 import { encodeSpec } from "./theme-editor/spec.ts"
 import { previewThemes } from "./Themes.ts"
 
-// The design languages on the site: a gallery of the eight, and one page per language with its full
+// The design languages on the site: a gallery of the ten, and one page per language with its full
 // spec sheet, its signature piece working, and its tokens to copy.
 
 export const ThemeSlug = Schema.Literals(themeNames as unknown as readonly [ThemeName, ...Array<ThemeName>])
@@ -151,7 +151,7 @@ const Card = <M>(h: Html.H<M>, name: ThemeName) => {
 	)
 }
 
-/** The nine design languages, each card drawn in its own language. */
+/** The ten design languages, each card drawn in its own language. */
 export const ThemesGallery = Html.component({ name: "ThemesGallery", model: Schema.Struct({}), message: Schema.Never }).make({
 	init: () => ({}),
 	update: ($) => $.model,
@@ -160,7 +160,7 @@ export const ThemesGallery = Html.component({ name: "ThemesGallery", model: Sche
 			h.div.attrs(sx(styles.intro)).children(
 				h.h1.attrs(sx(prose.title, styles.title)).children("Themes"),
 				h.p.attrs(sx(prose.lede)).children(
-					"Nine design languages, each with its own type, shape and motion. Every component follows the one you pick.",
+					"Ten design languages, each with its own type, shape and motion. Every component follows the one you pick.",
 				),
 				h.div.attrs(sx(styles.links)).children(h.a.attrs({ href: editorHref, ...sx(styles.link) }).children("Make your own in the editor")),
 				// the tokens and themes, and the spec sheet that shows one: what used to be their component pages

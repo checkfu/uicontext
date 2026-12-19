@@ -6,7 +6,7 @@ import { Schema } from "effect"
 // with `appearanceAttrs` (../Appearance.ts), a phone with `appearanceTheme` (../native/Appearance.ts).
 
 /** The kit's design languages: "default" is the token set's own. */
-export const AppearanceTheme = /* @__PURE__ */ Schema.Literals(["default", "midnight", "ink", "slate", "paper", "parchment", "carbon", "glass", "sunburst", "roomy"])
+export const AppearanceTheme = /* @__PURE__ */ Schema.Literals(["default", "midnight", "ink", "slate", "paper", "parchment", "carbon", "glass", "sunburst", "roomy", "dense"])
 export type AppearanceTheme = typeof AppearanceTheme.Type
 
 export const AppearanceScheme = /* @__PURE__ */ Schema.Literals(["system", "light", "dark"])
@@ -51,6 +51,7 @@ export const resolveAppearance = (workspace: WorkspaceAppearance, personal: Pers
 export const appearanceThemes: ReadonlyArray<{ readonly value: AppearanceTheme; readonly label: string; readonly description: string }> = [
 	{ value: "default", label: "Default", description: "Plain and neutral." },
 	{ value: "roomy", label: "Roomy", description: "More air, rounder." },
+	{ value: "dense", label: "Dense", description: "Less air, more rows." },
 	{ value: "paper", label: "Paper", description: "Warm, for reading and writing." },
 	{ value: "slate", label: "Slate", description: "Cool, for dense lists." },
 	{ value: "parchment", label: "Parchment", description: "Soft, with a serif." },

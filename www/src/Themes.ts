@@ -18,5 +18,6 @@ export const previewThemes: Readonly<Record<PreviewTheme, ReadonlyArray<Style>>>
 	glass: themeStyles.glass,
 	sunburst: themeStyles.sunburst,
 	roomy: themeStyles.roomy,
+	dense: themeStyles.dense,
 }
 

@@ -494,7 +494,7 @@ type ThemeEntry = {
 } & { readonly [K in keyof RoleGroups]?: K extends "typography" ? Typography : Partial<RoleGroups[K]> }
 
 /**
- * The themes the registry ships: nine design languages. A theme overrides whole token values (StyleX
+ * The themes the registry ships: ten design languages. A theme overrides whole token values (StyleX
  * themes replace a group's values, they don't merge) and says which scheme it starts in, what to call
  * it, and the piece of UI that shows its personality best.
  */
@@ -987,6 +987,32 @@ export const themes = {
 		icon: { size: "18px", stroke: "1.5px" },
 		motion: { ...motion("cubic-bezier(0.22, 1, 0.36, 1)", 140, 200, 280, 480), hover: "200ms", enter: "200ms", exit: "140ms", peek: "520ms", spring: "spring(420 34)", springSoft: "spring(800 56)" },
 		space: { px: "1px", xxs: "3px", xs: "5px", sm: "8px", md: "10px", lg: "15px", xl: "20px", xxl: "30px" },
+	},
+	/** the default language with less air: a smaller type scale, and rows and controls to match */
+	dense: {
+		label: "Dense",
+		summary: "The default language with less air. Page text at 13 and meta at 12, titles that stop at 18, shorter rows and controls to match. For boards, lists and tables that hold a lot.",
+		signature: "status-row",
+		scheme: "system",
+		// the token set's own colors: a record changes size here, not look
+		color: semantic.color,
+		// the ladder brought down where text is read, not where it is already the smallest: the UI's text
+		// and the page's meet at 13, tight counts and meta at 12, and reading text keeps its size
+		font: { xxs: "10px", xs: "12px", meta: "12px", sm: "13px", base: "13px", prose: "15px", lg: "15px", xl: "16px", xxl: "18px" },
+		typography: {
+			display: typeRole("sans", 26, 700, 30, -0.6),
+			pageTitle: typeRole("sans", 18, 600, 24, -0.3),
+			section: typeRole("sans", 14, 600, 20),
+			cardTitle: typeRole("sans", 14, 600, 18),
+			body: typeRole("sans", 13, 450, 18),
+			control: typeRole("sans", 13, 500, 18),
+			meta: typeRole("sans", 12, 450, 16),
+			figure: typeRole("sans", 24, 600, 28, -0.4),
+			code: typeRole("mono", 12, 450, 16),
+		},
+		leading: { solid: "1", title: "1.25", label: "1.3", body: "1.45", prose: "1.55" },
+		// a chip keeps its 24px, the smallest target a pointer can hit, instead of a step under the control
+		density: { ...density(32, 26, 232, 40, 1120, 656), chip: "24px" },
 	},
 } as const satisfies Record<string, ThemeEntry>
 

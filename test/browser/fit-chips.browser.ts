@@ -84,4 +84,20 @@ describe("FitChips", () => {
 		expect(shown[0]!.getBoundingClientRect().right).toBeLessThanOrEqual(edge + 0.5)
 		expect(line.querySelector("[data-chip-more]")!.textContent).toBe(`+${value.length - 1}`)
 	})
+
+	it("folds every chip into \"+N\" alone where a list's row asks for the room (`wholeChips`)", async () => {
+		const Whole = Html.component({ name: "Whole", props: Schema.Struct({}), model: Schema.Struct({}), message: Schema.Never }).make({
+			init: () => ({}),
+			update: ({ model }) => model,
+			view: (h) => h.div.attrs({ role: "row", style: "width: 40px" }).children(ValueView(h, { property: tags, value, wholeChips: true })),
+		})
+		const mounted = mount(Whole, {})
+		dispose = mounted.dispose
+		// 40px holds neither a chip beside "+N" nor "+N" alone at its widest, so the line folds to "+N"
+		await until(() => mounted.root.querySelectorAll("[data-chip]:not([hidden])").length === 0, "every chip folds")
+		const line = mounted.root.querySelector<HTMLElement>("[data-chip-more]")
+		expect(line?.hidden).toBe(false)
+		expect(line?.textContent).toBe(`+${value.length}`)
+		expect(line?.getAttribute("aria-label")).toBe(`and ${value.length} more: ${tags.options?.map((option) => option.label).join(", ")}`)
+	})
 })

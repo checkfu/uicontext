@@ -55,6 +55,9 @@ export interface FieldValueOptions {
 	readonly iconOnly?: boolean | undefined
 	/** @deprecated Use `iconOnly`. */
 	readonly compact?: boolean | undefined
+	/** a chip's words never break over lines (a phone's chips never do: each keeps to one line and
+	 * truncates); named so the web's option passes through unchanged */
+	readonly wholeChips?: boolean | undefined
 }
 
 /** A choice as a pill tinted with its tone, with its glyph or a dot. */

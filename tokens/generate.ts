@@ -238,7 +238,7 @@ writeFileSync(
 	join(root, "src/themeValues.ts"),
 	header +
 		`
-// Every design language as plain values: the default and the nine themes, each role group whole.
+// Every design language as plain values: the default and the ten themes, each role group whole.
 // Styles use the StyleX variables; this is for code that shows or measures a theme, such as the
 // theme spec sheet, which prints each value, plots the curve and computes contrast.
 
@@ -328,17 +328,13 @@ const themeFile =
 import { ${themedGroups.join(", ")} } from "./tokens.stylex.ts"
 import { tint } from "./tints.stylex.ts"
 import { chart, series } from "./charts/chart.stylex.ts"
+import { scheme } from "./scheme.ts"
 
 // Themes: put a theme and a scheme on any element, and everything inside follows. Themes nest
 // (a dark sidebar in a light app): the nearest one wins. Each language exports one theme per group
 // it sets, and the list of all of them: \`sx(...midnight, midnightScheme)\`.
 
-/** Which of light and dark to show. "system" follows the person's setting. */
-export const scheme = stylex.create({
-	system: { colorScheme: "light dark" },
-	light: { colorScheme: "light" },
-	dark: { colorScheme: "dark" },
-})
+export { scheme }
 
 ` +
 	themeNames
@@ -376,6 +372,21 @@ export const scheme = stylex.create({
 	"\n"
 
 writeFileSync(join(root, "src/themes.stylex.ts"), themeFile)
+
+// The scheme classes are a file of their own: a piece that only follows the person's setting (Call,
+// Theme Spec, a template's entry) then takes three styles, not every theme
+const schemeFile =
+	header +
+	`import * as stylex from "@stylexjs/stylex"
+
+/** Which of light and dark to show. "system" follows the person's setting. */
+export const scheme = stylex.create({
+	system: { colorScheme: "light dark" },
+	light: { colorScheme: "light" },
+	dark: { colorScheme: "dark" },
+})
+`
+writeFileSync(join(root, "src/scheme.ts"), schemeFile)
 
 // ---- DTCG JSON ----------------------------------------------------------------------------------------
 

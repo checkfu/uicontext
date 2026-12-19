@@ -3,17 +3,13 @@ import * as stylex from "@stylexjs/stylex"
 import { color, font, signal, family, typography, weight, leading, tracking, stroke, corner, elevation, state, density, icon, motion, space } from "./tokens.stylex.ts"
 import { tint } from "./tints.stylex.ts"
 import { chart, series } from "./charts/chart.stylex.ts"
+import { scheme } from "./scheme.ts"
 
 // Themes: put a theme and a scheme on any element, and everything inside follows. Themes nest
 // (a dark sidebar in a light app): the nearest one wins. Each language exports one theme per group
 // it sets, and the list of all of them: `sx(...midnight, midnightScheme)`.
 
-/** Which of light and dark to show. "system" follows the person's setting. */
-export const scheme = stylex.create({
-	system: { colorScheme: "light dark" },
-	light: { colorScheme: "light" },
-	dark: { colorScheme: "dark" },
-})
+export { scheme }
 
 // Midnight: starts dark
 export const midnightColor = stylex.createTheme(color, {
@@ -2229,6 +2225,251 @@ export const roomySeries = stylex.createTheme(series, { color: color.accent })
 export const roomyScheme = scheme.system
 /** Every group Roomy sets. */
 export const roomy = [roomyColor, roomyFont, roomySpace, roomySignal, roomyFamily, roomyTypography, roomyWeight, roomyLeading, roomyTracking, roomyStroke, roomyCorner, roomyElevation, roomyState, roomyDensity, roomyIcon, roomyMotion, roomyTint, roomyChart, roomySeries] as const
+
+// Dense: starts in the system scheme
+export const denseColor = stylex.createTheme(color, {
+	app: "light-dark(#fafafa, #09090b)",
+	panel: "light-dark(#ffffff, #111113)",
+	sidebar: "light-dark(#f4f4f5, #0c0c0e)",
+	raised: "light-dark(#f7f7f8, #18181b)",
+	overlay: "light-dark(#ffffff, #18181b)",
+	hover: "light-dark(#f4f4f5, #1f1f23)",
+	selected: "light-dark(#efeff1, #27272a)",
+	pressed: "light-dark(#e9e9ec, #2c2c30)",
+	line: "light-dark(#ececef, #232327)",
+	lineStrong: "light-dark(#e2e2e6, #303036)",
+	controlLine: "light-dark(#86868d, #7c7c85)",
+	fg: "light-dark(#18181b, #fafafa)",
+	muted: "light-dark(#5c5c66, #a1a1aa)",
+	faint: "light-dark(#66666f, #9a9aa3)",
+	accent: "light-dark(#7a2248, #dd90ae)",
+	accentFg: "light-dark(#ffffff, #2a0b18)",
+	accentDeep: "light-dark(#5e1a37, #c97f9c)",
+	focusRing: "light-dark(#7a2248, #dd90ae)",
+	danger: "light-dark(#a32824, #fa9696)",
+	warning: "light-dark(#91420a, #fb9a4a)",
+	caution: "light-dark(#785204, #facc15)",
+	info: "light-dark(#1c4acd, #7eb6fb)",
+	success: "light-dark(#116534, #4ade80)",
+	done: "light-dark(#4f46e5, #a5b4fc)",
+	neutral: "light-dark(#66666f, #a1a1aa)",
+	agent: "light-dark(#643ac5, #c4b5fd)",
+	brand: "light-dark(#7a2248, #dd90ae)",
+	brandFg: "light-dark(#ffffff, #2a0b18)",
+	scrim: "light-dark(#00000066, #00000066)",
+	onMedia: "light-dark(#ffffff, #ffffff)",
+	onMediaMuted: "light-dark(#ffffffcc, #ffffffcc)",
+	mediaStage: "light-dark(#000000, #000000)",
+	mediaScrim: "light-dark(#00000099, #00000099)",
+	mediaScrimStrong: "light-dark(#000000cc, #000000cc)",
+	mediaWash: "light-dark(#ffffff33, #ffffff33)",
+})
+export const denseFont = stylex.createTheme(font, {
+	sans: family.sans,
+	mono: family.mono,
+	xxs: "10px",
+	xs: "12px",
+	meta: "12px",
+	sm: "13px",
+	base: "13px",
+	prose: "15px",
+	lg: "15px",
+	xl: "16px",
+	xxl: "18px",
+})
+export const denseSignal = stylex.createTheme(signal, {
+	accent: "light-dark(#7a2248, #dd90ae)",
+	onAccent: "light-dark(#ffffff, #2a0b18)",
+	success: "light-dark(#116534, #4ade80)",
+	warning: "light-dark(#91420a, #fb9a4a)",
+	danger: "light-dark(#a32824, #fa9696)",
+	info: "light-dark(#1c4acd, #7eb6fb)",
+})
+export const denseFamily = stylex.createTheme(family, {
+	sans: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
+	mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", \"JetBrains Mono Fallback\", ui-monospace, SFMono-Regular, Menlo, monospace",
+	serif: "\"Newsreader\", \"Newsreader Fallback\", ui-serif, Georgia, Cambria, serif",
+})
+export const denseTypography = stylex.createTheme(typography, {
+	displayFamily: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
+	displaySize: "26px",
+	displayWeight: "700",
+	displayLineHeight: "30px",
+	displayTracking: "-0.6px",
+	pageTitleFamily: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
+	pageTitleSize: "18px",
+	pageTitleWeight: "600",
+	pageTitleLineHeight: "24px",
+	pageTitleTracking: "-0.3px",
+	sectionFamily: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
+	sectionSize: "14px",
+	sectionWeight: "600",
+	sectionLineHeight: "20px",
+	sectionTracking: "0px",
+	cardTitleFamily: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
+	cardTitleSize: "14px",
+	cardTitleWeight: "600",
+	cardTitleLineHeight: "18px",
+	cardTitleTracking: "0px",
+	bodyFamily: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
+	bodySize: "13px",
+	bodyWeight: "450",
+	bodyLineHeight: "18px",
+	bodyTracking: "0px",
+	controlFamily: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
+	controlSize: "13px",
+	controlWeight: "500",
+	controlLineHeight: "18px",
+	controlTracking: "0px",
+	metaFamily: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
+	metaSize: "12px",
+	metaWeight: "450",
+	metaLineHeight: "16px",
+	metaTracking: "0px",
+	figureFamily: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
+	figureSize: "24px",
+	figureWeight: "600",
+	figureLineHeight: "28px",
+	figureTracking: "-0.4px",
+	codeFamily: "\"JetBrains Mono Variable\", \"JetBrains Mono\", \"JetBrains Mono Fallback\", ui-monospace, SFMono-Regular, Menlo, monospace",
+	codeSize: "12px",
+	codeWeight: "450",
+	codeLineHeight: "16px",
+	codeTracking: "0px",
+})
+export const denseWeight = stylex.createTheme(weight, {
+	regular: "450",
+	medium: "500",
+	semibold: "600",
+	bold: "700",
+})
+export const denseLeading = stylex.createTheme(leading, {
+	solid: "1",
+	title: "1.25",
+	label: "1.3",
+	body: "1.45",
+	prose: "1.55",
+})
+export const denseTracking = stylex.createTheme(tracking, {
+	display: "-0.02em",
+	title: "-0.01em",
+	label: "0.02em",
+	caps: "0.04em",
+})
+export const denseStroke = stylex.createTheme(stroke, {
+	hairline: "1px",
+	control: "1px",
+	focus: "2px",
+	focusGap: "2px",
+})
+export const denseCorner = stylex.createTheme(corner, {
+	tag: "6px",
+	control: "8px",
+	card: "12px",
+	popover: "12px",
+	modal: "12px",
+	pill: "9999px",
+})
+export const denseElevation = stylex.createTheme(elevation, {
+	control: "0 1px 2px light-dark(rgb(24 24 27 / 0.05), rgb(0 0 0 / 0.5))",
+	card: "0 1px 2px light-dark(rgb(24 24 27 / 0.05), rgb(0 0 0 / 0.5))",
+	raised: "0 0 0 1px light-dark(rgb(24 24 27 / 0.04), rgb(255 255 255 / 0.06)), 0 1px 2px light-dark(rgb(24 24 27 / 0.04), rgb(0 0 0 / 0.4)), 0 4px 12px -2px light-dark(rgb(24 24 27 / 0.06), rgb(0 0 0 / 0.5))",
+	menu: "0 0 0 1px light-dark(rgb(24 24 27 / 0.06), rgb(255 255 255 / 0.08)), 0 1px 1px light-dark(rgb(24 24 27 / 0.04), rgb(0 0 0 / 0.125)), 0 2px 5px light-dark(rgb(24 24 27 / 0.06), rgb(0 0 0 / 0.125)), 0 3px 8px light-dark(rgb(24 24 27 / 0.08), rgb(0 0 0 / 0.125))",
+	modal: "0 0 0 1px light-dark(rgb(24 24 27 / 0.06), rgb(255 255 255 / 0.08)), 0 1px 1px light-dark(rgb(24 24 27 / 0.04), rgb(0 0 0 / 0.125)), 0 3px 12px light-dark(rgb(24 24 27 / 0.06), rgb(0 0 0 / 0.125)), 0 4px 40px light-dark(rgb(24 24 27 / 0.1), rgb(0 0 0 / 0.1))",
+	blur: "0px",
+	opacity: "1",
+})
+export const denseState = stylex.createTheme(state, {
+	disabled: "0.5",
+	pressed: "0.6",
+	dragged: "0.4",
+})
+export const denseDensity = stylex.createTheme(density, {
+	chip: "24px",
+	control: { default: "26px", "@media (pointer: coarse)": "max(26px, 44px)" },
+	field: { default: "30px", "@media (pointer: coarse)": "max(30px, 44px)" },
+	menuRow: { default: "30px", "@media (pointer: coarse)": "max(30px, 44px)" },
+	navRow: { default: "26px", "@media (pointer: coarse)": "max(26px, 44px)" },
+	row: { default: "32px", "@media (pointer: coarse)": "max(32px, 44px)" },
+	listRow: "40px",
+	header: "40px",
+	sidebar: "232px",
+	peek: "416px",
+	content: "1120px",
+	prose: "656px",
+})
+export const denseIcon = stylex.createTheme(icon, {
+	size: "16px",
+	stroke: "1.5px",
+})
+export const denseMotion = stylex.createTheme(motion, {
+	fast: "100ms",
+	hover: "150ms",
+	base: "150ms",
+	slow: "250ms",
+	enter: "150ms",
+	exit: "100ms",
+	menu: "150ms",
+	modal: "250ms",
+	peek: "400ms",
+	toast: "360ms",
+	toastLife: "6000ms",
+	drawer: "400ms",
+	move: { default: "200ms", "@media (prefers-reduced-motion: reduce)": "0ms" },
+	ease: "cubic-bezier(0.2, 0, 0, 1)",
+	easeOut: "cubic-bezier(0.23, 1, 0.32, 1)",
+	easeInOut: "cubic-bezier(0.77, 0, 0.175, 1)",
+	easeDrawer: "cubic-bezier(0.32, 0.72, 0, 1)",
+	spring: "linear(0, 0.047, 0.16, 0.305, 0.459, 0.604, 0.731, 0.835, 0.916, 0.975, 1.015, 1.039, 1.051, 1.054, 1.051, 1.045, 1.037, 1.029, 1.021, 1.014, 1.009, 1.004, 1.001, 0.999, 0.998, 0.997, 0.997, 0.997, 0.998, 0.998, 0.998, 0.999, 1)",
+	springSoft: "linear(0, 0.035, 0.117, 0.22, 0.327, 0.431, 0.525, 0.608, 0.68, 0.74, 0.791, 0.832, 0.866, 0.894, 0.916, 0.934, 0.948, 0.959, 0.968, 0.975, 0.981, 0.985, 0.988, 0.991, 0.993, 0.995, 0.996, 0.997, 0.998, 0.998, 0.999, 0.999, 1)",
+	spin: "800ms",
+	pulse: "1600ms",
+	blink: "1000ms",
+	sweep: "1600ms",
+	press: { default: "0.97", "@media (prefers-reduced-motion: reduce)": "1" },
+	pop: { default: "0.96", "@media (prefers-reduced-motion: reduce)": "1" },
+	shift: { default: "4px", "@media (prefers-reduced-motion: reduce)": "0px" },
+})
+export const denseTint = stylex.createTheme(tint, {
+	fgWash: `color-mix(in srgb, ${color.fg} 8%, transparent)`,
+	fgSoft: `color-mix(in srgb, ${color.fg} 14%, transparent)`,
+	fgStrong: `color-mix(in srgb, ${color.fg} 22%, transparent)`,
+	fgEdge: `color-mix(in srgb, ${color.fg} 40%, transparent)`,
+	accentWash: `color-mix(in srgb, ${color.accent} 8%, transparent)`,
+	accentSoft: `color-mix(in srgb, ${color.accent} 14%, transparent)`,
+	accentStrong: `color-mix(in srgb, ${color.accent} 22%, transparent)`,
+	accentEdge: `color-mix(in srgb, ${color.accent} 40%, transparent)`,
+	focusRingSoft: `color-mix(in srgb, ${color.focusRing} 14%, transparent)`,
+	focusRingStrong: `color-mix(in srgb, ${color.focusRing} 22%, transparent)`,
+	focusRingEdge: `color-mix(in srgb, ${color.focusRing} 40%, transparent)`,
+	dangerWash: `color-mix(in srgb, ${color.danger} 8%, transparent)`,
+	dangerSoft: `color-mix(in srgb, ${color.danger} 14%, transparent)`,
+	dangerStrong: `color-mix(in srgb, ${color.danger} 22%, transparent)`,
+	dangerEdge: `color-mix(in srgb, ${color.danger} 40%, transparent)`,
+	warningWash: `color-mix(in srgb, ${color.warning} 8%, transparent)`,
+	warningSoft: `color-mix(in srgb, ${color.warning} 14%, transparent)`,
+	warningStrong: `color-mix(in srgb, ${color.warning} 22%, transparent)`,
+	warningEdge: `color-mix(in srgb, ${color.warning} 40%, transparent)`,
+	cautionWash: `color-mix(in srgb, ${color.caution} 8%, transparent)`,
+	cautionSoft: `color-mix(in srgb, ${color.caution} 14%, transparent)`,
+	cautionStrong: `color-mix(in srgb, ${color.caution} 22%, transparent)`,
+	cautionEdge: `color-mix(in srgb, ${color.caution} 40%, transparent)`,
+	infoWash: `color-mix(in srgb, ${color.info} 8%, transparent)`,
+	infoSoft: `color-mix(in srgb, ${color.info} 14%, transparent)`,
+	infoStrong: `color-mix(in srgb, ${color.info} 22%, transparent)`,
+	infoEdge: `color-mix(in srgb, ${color.info} 40%, transparent)`,
+	successWash: `color-mix(in srgb, ${color.success} 8%, transparent)`,
+	successSoft: `color-mix(in srgb, ${color.success} 14%, transparent)`,
+	successStrong: `color-mix(in srgb, ${color.success} 22%, transparent)`,
+	successEdge: `color-mix(in srgb, ${color.success} 40%, transparent)`,
+	agentSoft: `color-mix(in srgb, ${color.agent} 14%, transparent)`,
+	agentStrong: `color-mix(in srgb, ${color.agent} 22%, transparent)`,
+})
+export const denseChart = stylex.createTheme(chart, { s1: color.accent })
+export const denseSeries = stylex.createTheme(series, { color: color.accent })
+export const denseScheme = scheme.system
+/** Every group Dense sets. */
+export const dense = [denseColor, denseFont, denseSignal, denseFamily, denseTypography, denseWeight, denseLeading, denseTracking, denseStroke, denseCorner, denseElevation, denseState, denseDensity, denseIcon, denseMotion, denseTint, denseChart, denseSeries] as const
 
 // The first themes' names, now languages of their own.
 export const trackerColor = midnightColor

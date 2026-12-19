@@ -2,9 +2,9 @@ import { Story } from "effect/ui/testing"
 import { Effect, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import { amountOf, ThemeSignature } from "../src/ThemeSignature.ts"
-import { type Pair, roles, roleValues, templateThemes, themeAliases, themeNames, themes, typeRoles } from "../tokens/source.ts"
+import { type Pair, roles, roleValues, semantic, templateThemes, themeAliases, themeNames, themes, typeRoles } from "../tokens/source.ts"
 
-// The eight design languages: every theme fills every role, its ink reads, and its motion stays quick.
+// The ten design languages: every theme fills every role, its ink reads, and its motion stays quick.
 
 const channel = (v: number) => {
 	const s = v / 255
@@ -21,8 +21,8 @@ const ratio = (a: string, b: string) => {
 const ms = (value: string) => Number.parseFloat(value) * (value.endsWith("ms") ? 1 : 1000)
 
 describe("design languages", () => {
-	it("ship nine themes, and the first themes' names still resolve", () => {
-		expect(themeNames).toEqual(["midnight", "ink", "slate", "paper", "parchment", "carbon", "glass", "sunburst", "roomy"])
+	it("ship ten themes, and the first themes' names still resolve", () => {
+		expect(themeNames).toEqual(["midnight", "ink", "slate", "paper", "parchment", "carbon", "glass", "sunburst", "roomy", "dense"])
 		for (const target of Object.values(themeAliases)) expect(themeNames).toContain(target)
 		for (const target of Object.values(templateThemes)) expect(themeNames).toContain(target)
 	})
@@ -84,6 +84,36 @@ describe("design languages", () => {
 			})
 		})
 	}
+})
+
+describe("the dense language", () => {
+	const own = themes.dense
+	const values = roleValues("dense")
+	const scale = { ...semantic.font, ...own.font }
+	const sizes = Object.values(scale).map(Number.parseFloat)
+
+	it("is the default a step smaller where a record reads, and no smaller where text is already the smallest", () => {
+		// the page's text comes down a step and meets the UI's own, so a title reads one size on every surface
+		expect(scale.base).toBe("13px")
+		expect(scale.base).toBe(scale.sm)
+		// the smallest text stays put, and reading text keeps its size
+		expect(Number.parseFloat(scale.xs)).toBeGreaterThanOrEqual(Number.parseFloat(semantic.font.xs))
+		expect(scale.prose).toBe(semantic.font.prose)
+		// the ladder still climbs from its smallest to its largest
+		expect(sizes).toEqual(sizes.toSorted((a, b) => a - b))
+	})
+
+	it("shortens rows and controls to match, and keeps a chip a target", () => {
+		for (const key of ["control", "field", "menuRow", "navRow", "row", "listRow", "header"] as const) {
+			expect(Number.parseFloat(values.density[key]), key).toBeLessThan(Number.parseFloat(roles.density[key]))
+		}
+		expect(values.density.chip).toBe(roles.density.chip)
+	})
+
+	it("changes a record's size, not its look", () => {
+		expect(own.color).toBe(semantic.color)
+		expect(own.scheme).toBe("system")
+	})
 })
 
 const scoped = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) => Effect.runPromise(Effect.scoped(effect))
