@@ -50,7 +50,7 @@ describe("plan review on native", () => {
 	it("approves with a press, and sends a note asking for changes", () =>
 		run(Effect.gen(function* () {
 			const play = yield* Play.make(NativePlanReview, props)
-			yield* play.expect(Locator.text("2. Retry a timed-out upload three times")).toBeAbsent()
+			yield* play.expect(Locator.text("2. Retry a timed-out upload three times", { exact: false })).toBeAbsent()
 			yield* play.fire(role("button", { name: "Ask for changes" }), "press", { x: 0, y: 0 })
 			yield* play.fire(Locator.testId("plan-note"), "input", { value: "Read the limit from config" })
 			yield* play.fire(role("button", { name: "Send" }), "press", { x: 0, y: 0 })

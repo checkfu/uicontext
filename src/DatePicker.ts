@@ -32,7 +32,7 @@ import {
 	formatDate,
 	IsoDate,
 	isoOf,
-	isUnavailable,
+	unavailableAround,
 	monthNames,
 	parseDate,
 	partsOf,
@@ -514,6 +514,7 @@ export const DatePicker = /* @__PURE__ */ Html.component({
 								value: p.value === null ? null : toCalendarDay(p.value),
 								month: toCalendarDay(month),
 								today: toCalendarDay(p.today),
+								unavailable: unavailableAround(month, p.months ?? 1, p.unavailable).map(toCalendarDay),
 								...(min === null ? {} : { min: toCalendarDay(min) }),
 								...(max === null ? {} : { max: toCalendarDay(max) }),
 								firstDayOfWeek: (p.firstDayOfWeek ?? firstDayOfWeek(p.locale)) as 0 | 1 | 2 | 3 | 4 | 5 | 6,
@@ -542,7 +543,7 @@ export const DatePicker = /* @__PURE__ */ Html.component({
 															const iso = fromCalendarDay(date)
 															const weekend = p.weekends === true && [0, 6].includes(new Date(`${iso}T00:00:00Z`).getUTCDay())
 															return shown.cell({ element: h.td.attrs(sx(pickerStyles.cell, weekend && styles.weekend)), date }).children(
-																shown.day({ element: h.button.attrs(sx(pickerStyles.day, todayMark)), date, unavailable: isUnavailable(iso, p.unavailable) }).children(String(DateTime.getPartUtc(date, "day"))),
+																shown.day({ element: h.button.attrs(sx(pickerStyles.day, todayMark)), date }).children(String(DateTime.getPartUtc(date, "day"))),
 															)
 														}),
 													),

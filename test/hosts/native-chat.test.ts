@@ -231,7 +231,7 @@ describe("comments on native", () => {
 				})
 				yield* play.expect(Locator.text("Ship")).toExist()
 				yield* play.expect(Locator.text("@Scout")).toExist()
-				yield* play.expect(Locator.text("**Ship** it, @Scout")).toBeAbsent()
+				yield* play.expect(Locator.text("**Ship** it, @Scout", { exact: false })).toBeAbsent()
 				yield* play.expect(Locator.text("one")).toExist()
 			}),
 		))
@@ -442,7 +442,7 @@ describe("channel on native", () => {
 				const play = yield* Play.make(Channel, channel)
 				yield* play.expect(Locator.text("This is the start of #triage.")).toExist()
 				yield* play.expect(Locator.text("Today")).toExist()
-				yield* play.expect(Locator.text("Yesterday")).toExist()
+				yield* play.expect(Locator.text("Yesterday", { exact: false })).toExist()
 				yield* play.expect(Locator.text("New")).toExist()
 				yield* play.expect(Locator.text("Seen by Alan Turing")).toExist()
 				yield* play.expect(Locator.text("Alan Turing is typing…")).toExist()

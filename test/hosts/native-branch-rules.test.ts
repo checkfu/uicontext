@@ -46,6 +46,6 @@ describe("branch rules on native", () => {
 			yield* play.expect(Locator.text("release/*")).toExist()
 			yield* play.fire(role("button", { name: "Remove the rule for main?" }), "press", press)
 			yield* play.fire(Locator.testId("branch-rule-confirm-main"), "press", press)
-			yield* play.expect(Locator.text("main")).toBeAbsent()
+			yield* play.expect(Locator.text("main", { exact: false })).toBeAbsent()
 		})))
 })

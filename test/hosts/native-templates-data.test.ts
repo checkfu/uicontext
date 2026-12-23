@@ -150,7 +150,7 @@ describe("design tool on a phone", () => {
 				yield* play.fire(Locator.testId("trigger-label"), "input", { value: "Merged changes" })
 				yield* play.fire(Locator.testId("trigger-add"), "press", press)
 				yield* play.expect(Locator.text("Secret for Merged changes")).toExist()
-				yield* play.expect(Locator.text("Merged changes")).toExist()
+				yield* play.expect(Locator.text("Merged changes", { exact: false })).toExist()
 				yield* play.fire(Locator.testId("trigger-secret-done"), "press", press)
 				yield* play.expect(Locator.testId("trigger-secret")).toBeAbsent()
 				yield* play.fire(role("button", { name: /Settings/u }), "press", press)
@@ -970,7 +970,7 @@ describe("whiteboard on a phone", () => {
 				yield* play.fire(canvas, "panEnd", touch(at, 0))
 
 				yield* play.fire(role("button", { name: "Inspect" }), "press", press)
-				yield* play.expect(Locator.text("Sticky")).toExist()
+				yield* play.expect(Locator.text("Sticky", { exact: false })).toExist()
 				yield* play.expect(Locator.text(sticky.text!)).toExist()
 				yield* play.fire(role("button", { name: "Close" }), "press", press)
 
@@ -1103,7 +1103,7 @@ describe("automation builder on a phone", () => {
 			Effect.gen(function* () {
 				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
 				yield* (yield* Router.Router).navigate("/approvals")
-				yield* play.expect(Locator.text("Morrow Labs, 60 seats")).toExist()
+				yield* play.expect(Locator.text("Morrow Labs, 60 seats", { exact: false })).toExist()
 				// the Amount field's own line, apart from the request's title that also names it
 				const lines = play.root.all(Locator.tag("text")).map((n) => Locator.textOf(n))
 				expect(lines).toContain("$7,200")
@@ -1353,7 +1353,7 @@ describe("folder access on a phone", () => {
 				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
 				yield* (yield* Router.Router).navigate("/?folder=sales")
 				yield* play.fire(Locator.testId("folder-sharing"), "press", press)
-				yield* play.expect(Locator.text("Everyone can edit")).toExist()
+				yield* play.expect(Locator.text("Everyone can edit", { exact: false })).toExist()
 			}),
 			{ routes: WorkflowRoute },
 		))

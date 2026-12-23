@@ -51,12 +51,12 @@ describe("shift planner", () => {
 		const filled = Locator.and(HtmlLocator.role("gridcell"), Locator.not(Locator.attr("aria-label")))
 		s.keydown(filled, "Delete")
 			.emitted(ShiftPlannerEvents.RequestedChange({ value: [] }))
-			.expect(Locator.text("09:00")).toExist()
+			.expect(Locator.text("09:00", { exact: false })).toExist()
 	})
 
 	it("asks to change a shift's start and keeps the old time", () => {
 		const s = HtmlScene.start(ShiftPlanner, props)
-		s.click(Locator.text("09:00"))
+		s.click(Locator.text("09:00", { exact: false }))
 			.resolve(HtmlCommand.Focus, { found: true })
 			.change(HtmlLocator.label("Starts"), "10:00")
 			.emitted(ShiftPlannerEvents.RequestedChange({ value: [{ ...props.value[0]!, start: "10:00" }] }))

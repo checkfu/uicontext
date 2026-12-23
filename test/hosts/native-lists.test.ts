@@ -477,7 +477,7 @@ describe("native lists and records", () => {
 			Effect.gen(function* () {
 				const play = yield* Play.make(DetailScreen, { titleEditable: true, compact: true })
 				yield* play.expect(role("button", { name: "Status: Todo" })).toExist()
-				yield* play.expect(Locator.text("Status")).toBeAbsent()
+				yield* play.expect(Locator.text("Status", { exact: false })).toBeAbsent()
 				yield* play.fire(role("button", { name: "Copy link" }), "press", press)
 				yield* play.expect(Locator.testId("heard").pipe(Locator.and(Locator.text("copy-link")))).toExist()
 			}),
@@ -675,7 +675,7 @@ describe("native lists and records", () => {
 				const play = yield* Play.make(RecordList, { ...listProps, records, fields: [...fields, summary], columns: [{ key: "summary" }] })
 				yield* play.expect(Locator.text("✦ Writing…")).toExist()
 				yield* play.expect(Locator.text("✦ No credits left")).toExist()
-				yield* play.expect(Locator.text("old")).toBeAbsent()
+				yield* play.expect(Locator.text("old", { exact: false })).toBeAbsent()
 			}),
 		))
 

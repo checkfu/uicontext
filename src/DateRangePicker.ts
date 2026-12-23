@@ -20,7 +20,7 @@ import {
 	firstDayOfWeek,
 	formatRange,
 	IsoDate,
-	isUnavailable,
+	unavailableAround,
 	orderRange,
 	presetOf,
 	previousPeriod,
@@ -394,6 +394,7 @@ export const DateRangePicker = /* @__PURE__ */ Html.component({
 									month: toCalendarDay(month),
 									months: 2,
 									today: toCalendarDay(p.today),
+									unavailable: unavailableAround(month, 2, p.unavailable).map(toCalendarDay),
 									...(min === null ? {} : { min: toCalendarDay(min) }),
 									...(max === null ? {} : { max: toCalendarDay(max) }),
 									firstDayOfWeek: (p.firstDayOfWeek ?? firstDayOfWeek(p.locale)) as 0 | 1 | 2 | 3 | 4 | 5 | 6,
@@ -423,13 +424,11 @@ export const DateRangePicker = /* @__PURE__ */ Html.component({
 														...shown.weeks.map((week) =>
 															h.tr.key(DateTime.formatIsoDateUtc(week[0]!)).children(
 																...week.map((date) => {
-																	const iso = fromCalendarDay(date)
 																	const outside = DateTime.getPartUtc(date, "month") !== DateTime.getPartUtc(shown.month, "month")
 																	return shown.cell({ element: h.td.attrs(sx(pickerStyles.cell)), date }).children(
 																		shown.day({
 																			element: h.button.attrs(sx(pickerStyles.day, todayMark, pickerStyles.rangeDay, outside && calendar.months.length > 1 && pickerStyles.copy)),
 																			date,
-																			unavailable: isUnavailable(iso, p.unavailable),
 																		}).children(String(DateTime.getPartUtc(date, "day"))),
 																	)
 																}),

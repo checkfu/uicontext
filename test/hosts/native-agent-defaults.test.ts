@@ -54,7 +54,7 @@ describe("default agent on native", () => {
 			yield* play.expect(radio("Extra high")).toExist()
 			yield* play.fire(radio("Ember Pro"), "press", press)
 			yield* play.expect(radio("Extra high")).toBeAbsent()
-			yield* play.expect(Locator.text("Effort")).toBeAbsent()
+			yield* play.expect(Locator.text("Effort", { exact: false })).toBeAbsent()
 		}).pipe(Effect.scoped, Effect.provide(layers), (effect) => effect as Effect.Effect<void, unknown>, Effect.runPromise))
 
 	it("picks the next message's model and effort from the composer, kept to what the model takes", () =>

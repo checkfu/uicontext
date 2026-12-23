@@ -50,7 +50,7 @@ describe("dashboard: frame", () => {
 	it("shows the account picked in the sidebar in the side panel", () =>
 		run(Effect.gen(function* () {
 			const root = yield* TestHost.mount(DashboardTemplate, {})
-			for (let i = 0; i < 20 && root.all(Locator.text("Bluefin Analytics")).length === 0; i++) yield* TestHost.settle
+			for (let i = 0; i < 20 && root.all(Locator.text("Bluefin Analytics", { exact: false })).length === 0; i++) yield* TestHost.settle
 			const row = root.all(Locator.tag("button")).find((b) => Locator.textOf(b).includes("Bluefin AnalyticsEnterprise"))
 			expect(row).toBeDefined()
 			Locator.fire(row!, "click", {})

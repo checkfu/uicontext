@@ -34,8 +34,8 @@ describe("Effect pins", () => {
 	})
 
 	it("move the Effect UI host packages with effect", () => {
-		const manifest = JSON.parse(readFileSync("package.json", "utf8")) as { dependencies: Record<string, string> }
-		for (const name of hostPackages) expect(manifest.dependencies[name], name).toBe(manifest.dependencies["effect"])
+		const manifest = JSON.parse(readFileSync("package.json", "utf8")) as { dependencies: Record<string, string>; devDependencies: Record<string, string> }
+		for (const name of hostPackages) expect(manifest.dependencies[name] ?? manifest.devDependencies[name], name).toBe(manifest.dependencies["effect"])
 	})
 
 	it("rewrite effect and host pins together", () => {

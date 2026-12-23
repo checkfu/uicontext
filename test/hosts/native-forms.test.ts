@@ -345,7 +345,7 @@ describe("native checkboxes, codes and numbers", () => {
 				yield* play.expect(holding("code", "accessibilityHint", "We sent it to your phone")).toExist()
 				yield* play.fire(input, "input", { value: "12a" })
 				yield* play.expect(Locator.text("code 12 open;")).toExist()
-				yield* play.expect(Locator.text("2")).toExist()
+				yield* play.expect(Locator.text("2", { exact: false })).toExist()
 				yield* play.fire(input, "input", { value: "123 4567" })
 				yield* play.expect(Locator.text("code 123456 entered;")).toExist()
 			}),
@@ -673,7 +673,7 @@ describe("native date and time pickers", () => {
 			Effect.gen(function* () {
 				const play = yield* Play.make(DateChip, {})
 				yield* play.expect(Locator.text("2026-12-10")).toExist()
-				yield* play.expect(Locator.text("Target date")).toBeAbsent()
+				yield* play.expect(Locator.text("Target date", { exact: false })).toBeAbsent()
 				yield* play.fire(role("button", { name: "Target, Dec 10, 2026" }), "press", tap)
 				yield* play.fire(role("button", { name: "Friday, December 18, 2026" }), "press", tap)
 				expect(play.root.model()?.target).toBe("2026-12-18")

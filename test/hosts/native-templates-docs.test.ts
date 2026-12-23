@@ -53,14 +53,14 @@ describe("work on a phone", () => {
 				yield* play.expect(role("heading", { name: "Email the 3 vendors about their invoices" })).toExist()
 				yield* play.fire(role("button", { name: "Send" }).pipe(Locator.inside(ask)), "press", press)
 				yield* play.expect(role("button", { name: "Send" }).pipe(Locator.inside(ask))).toBeAbsent()
-				yield* play.expect(Locator.text("Send · Callum Reid").pipe(Locator.inside(ask))).toExist()
+				yield* play.expect(Locator.text("Send · Callum Reid", { exact: false }).pipe(Locator.inside(ask))).toExist()
 
 				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
 				yield* play.fire(role("button", { name: /^Scheduled/u }), "press", press)
 				const triage = Locator.testId("scheduled-morning-triage")
 				yield* play.expect(role("heading", { name: "Morning inbox triage" })).toExist()
 				yield* play.fire(role("switch", { name: "Run Morning inbox triage on schedule" }), "change", { checked: false })
-				yield* play.expect(Locator.text("· Paused").pipe(Locator.inside(triage))).toExist()
+				yield* play.expect(Locator.text("· Paused", { exact: false }).pipe(Locator.inside(triage))).toExist()
 			}),
 			{ routes: WorkRoute },
 		))
@@ -194,10 +194,10 @@ describe("bot console on a phone", () => {
 			Effect.gen(function* () {
 				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
 				yield* (yield* Router.Router).navigate("/activity")
-				yield* play.expect(Locator.text("Asked to refund an order")).toExist()
+				yield* play.expect(Locator.text("Asked to refund an order", { exact: false })).toExist()
 				yield* play.fire(role("button", { name: "Filter" }), "press", press)
 				yield* play.fire(role("radio", { name: /^Refused/u }), "press", press)
-				yield* play.expect(Locator.text("Asked to refund an order")).toBeAbsent()
+				yield* play.expect(Locator.text("Asked to refund an order", { exact: false })).toBeAbsent()
 				yield* play.expect(Locator.text("Tried to post to Instagram")).toExist()
 			}),
 			{ routes: BotsRoute },
@@ -336,7 +336,7 @@ describe("bot console on a phone", () => {
 				yield* play.expect(Locator.text("Anyone at the company can find Sol and ask for a seat.")).toExist()
 				yield* (yield* Router.Router).navigate("/bots/mae/team")
 				yield* play.expect(Locator.text("1 thing taught by others waits for a manager")).toExist()
-				yield* play.expect(Locator.text("Ana Ruiz")).toExist()
+				yield* play.expect(Locator.text("Ana Ruiz", { exact: false })).toExist()
 			}),
 			{ routes: BotsRoute },
 		))
@@ -351,7 +351,7 @@ describe("bot console on a phone", () => {
 				yield* play.expect(role("heading", { name: "Reply to Dana Whitfield" })).toExist()
 				yield* play.fire(role("button", { name: "Refund & send" }).pipe(Locator.inside(card)), "press", press)
 				yield* play.expect(role("button", { name: "Refund & send" }).pipe(Locator.inside(card))).toBeAbsent()
-				yield* play.expect(Locator.text("Refund & send · Bea Navarro").pipe(Locator.inside(card))).toExist()
+				yield* play.expect(Locator.text("Refund & send · Bea Navarro", { exact: false }).pipe(Locator.inside(card))).toExist()
 
 				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
 				yield* play.expect(role("heading", { name: "Needs input · 3" })).toExist()
@@ -391,11 +391,11 @@ describe("bot console on a phone", () => {
 			Effect.gen(function* () {
 				yield* (yield* Router.Router).navigate("/bots/mae/secrets")
 				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
-				yield* play.expect(Locator.text("Shared by Tomás Lind.")).toExist()
+				yield* play.expect(Locator.text("Shared by Tomás Lind.", { exact: false })).toExist()
 				yield* play.fire(Locator.testId("share-helpdesk"), "change", { checked: false })
-				yield* play.expect(Locator.text("Shared by Tomás Lind.")).toBeAbsent()
+				yield* play.expect(Locator.text("Shared by Tomás Lind.", { exact: false })).toBeAbsent()
 				yield* play.fire(Locator.testId("share-mail"), "change", { checked: true })
-				yield* play.expect(Locator.text("uses bea@northfield.example. Shared by Bea Navarro.")).toExist()
+				yield* play.expect(Locator.text("uses bea@northfield.example. Shared by Bea Navarro.", { exact: false })).toExist()
 			}),
 			{ routes: BotsRoute },
 		))
@@ -424,13 +424,13 @@ describe("bot console on a phone", () => {
 				const reason = Locator.text("Only Tomás Lind and managers can change Tally.")
 				yield* router.navigate("/bots/tally/secrets")
 				yield* play.expect(reason).toExist()
-				yield* play.expect(Locator.text("Add a secret or change a value on the web.")).toBeAbsent()
+				yield* play.expect(Locator.text("Add a secret or change a value on the web.", { exact: false })).toBeAbsent()
 				yield* router.navigate("/bots/tally/channels")
 				yield* play.expect(reason).toExist()
 				yield* play.expect(role("button", { name: "Add to Northfield" })).toBeAbsent()
 				yield* router.navigate("/bots/tally/skills")
 				yield* play.expect(reason).toExist()
-				yield* play.expect(Locator.text("Add Tally to Northfield so people can mention it and bring it into channels.")).toBeAbsent()
+				yield* play.expect(Locator.text("Add Tally to Northfield so people can mention it and bring it into channels.", { exact: false })).toBeAbsent()
 				yield* router.navigate("/bots/tally/team")
 				yield* play.expect(Locator.text("Only Tomás Lind can change this.")).toExist()
 			}),
@@ -455,7 +455,7 @@ describe("bot console on a phone", () => {
 				yield* (yield* Router.Router).navigate("/bots/sol/channels")
 				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
 				yield* play.fire(role("button", { name: "Add to Northfield" }), "press", press)
-				yield* play.expect(Locator.text("in no channels yet")).toExist()
+				yield* play.expect(Locator.text("in no channels yet", { exact: false })).toExist()
 				yield* play.fire(Locator.testId("channel-orders"), "change", { checked: true })
 				yield* play.expect(Locator.text("In #orders. Answers when mentioned.")).toExist()
 			}),
@@ -467,9 +467,9 @@ describe("bot console on a phone", () => {
 			Effect.gen(function* () {
 				yield* (yield* Router.Router).navigate("/usage")
 				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
-				yield* play.expect(Locator.text("requests used a model with no known price")).toExist()
+				yield* play.expect(Locator.text("requests used a model with no known price", { exact: false })).toExist()
 				yield* play.expect(role("heading", { name: "By person" })).toExist()
-				yield* play.expect(Locator.text("there were more")).toBeAbsent()
+				yield* play.expect(Locator.text("there were more", { exact: false })).toBeAbsent()
 				yield* play.fire(role("radio", { name: "Last 30 days" }), "press", press)
 				yield* play.expect(Locator.text("These totals count the newest 300 sessions; there were more.")).toExist()
 			}),
@@ -484,7 +484,7 @@ describe("bot console on a phone", () => {
 				yield* play.fire(Locator.tag("input").pipe(Locator.inside(Locator.testId("search"))), "input", { value: "guji from:@otto" })
 				yield* Effect.sleep("300 millis")
 				yield* play.expect(Locator.text("Replies")).toExist()
-				yield* play.expect(Locator.text("Your messages")).toBeAbsent()
+				yield* play.expect(Locator.text("Your messages", { exact: false })).toBeAbsent()
 				yield* play.fire(role("link", { name: /^Otto, /u }), "press", press)
 				expect((yield* Router.Router).location().url).toMatch(/^\/(?:bots|groups)\//u)
 			}),
@@ -496,7 +496,7 @@ describe("bot console on a phone", () => {
 			Effect.gen(function* () {
 				yield* (yield* Router.Router).navigate("/bots/otto/settings")
 				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
-				yield* play.expect(Locator.text("Next check-in ")).toExist()
+				yield* play.expect(Locator.text("Next check-in ", { exact: false })).toExist()
 				yield* play.fire(role("radio", { name: "Off" }), "press", press)
 				yield* play.expect(Locator.text("Otto writes only when it has something for you.")).toExist()
 				yield* play.fire(Locator.testId("setting-pin"), "change", { checked: true })
@@ -529,7 +529,7 @@ describe("bot console on a phone", () => {
 				yield* play.fire(Locator.testId("new-bot-sentence"), "input", { value: "Every Monday at 9, check competitor prices and post a summary in #pricing" })
 				yield* play.fire(Locator.testId("new-bot-draft"), "press", press)
 				yield* play.fire(Locator.testId("new-bot-create"), "press", press)
-				yield* play.expect(Locator.text("Made ")).toExist()
+				yield* play.expect(Locator.text("Made ", { exact: false })).toExist()
 			}),
 			{ routes: BotsRoute },
 		))
@@ -624,7 +624,7 @@ describe("agent studio on a phone", () => {
 				yield* play.expect(Locator.text("Works on")).toExist()
 				yield* play.fire(Locator.testId("new-workspace-task"), "input", { value: "Shorten the onboarding copy" })
 				yield* play.fire(Locator.testId("new-workspace-start"), "press", press)
-				yield* play.expect(Locator.text("rohan/onboarding-copy")).toExist()
+				yield* play.expect(Locator.text("rohan/onboarding-copy", { exact: false })).toExist()
 			}),
 			{ routes: StudioRoute },
 		))
@@ -679,7 +679,7 @@ describe("agent studio on a phone", () => {
 				yield* play.expect(role("heading", { name: "Workspaces" })).toExist()
 				yield* play.fire(Locator.testId("workspace-audit-export"), "press", press)
 				yield* play.expect(role("heading", { name: "Export the audit log as CSV" })).toExist()
-				yield* play.expect(Locator.text("Run a database migration")).toExist()
+				yield* play.expect(Locator.text("Run a database migration", { exact: false })).toExist()
 				yield* play.expect(Locator.text("Agent wants to")).toExist()
 				// a message sent before answering is refused, and goes back in the field rather than vanishing
 				yield* play.fire(Locator.testId("composer-field"), "input", { value: "Add a test for an empty log" })
@@ -890,7 +890,7 @@ describe("agent studio on a phone", () => {
 				yield* play.fire(Locator.testId("run"), "press", press)
 				yield* play.expect(Locator.text("dev: Serving on port 5173")).toExist()
 				yield* play.fire(Locator.testId("run-preview"), "press", press)
-				yield* play.expect(Locator.text("http://localhost:5173/")).toExist()
+				yield* play.expect(Locator.text("http://localhost:5173/", { exact: false })).toExist()
 				yield* play.fire(Locator.testId("run-stop"), "press", press)
 				yield* play.expect(Locator.testId("run-preview")).toBeAbsent()
 			}),
@@ -947,13 +947,13 @@ describe("doc workspace on a phone", () => {
 				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
 				yield* play.fire(Locator.testId("settings-tabs-apps"), "press", press)
 				yield* play.expect(Locator.testId("connector-crm")).toBeAbsent()
-				yield* play.expect(Locator.text("Ana Ruiz’s, shared with the workspace")).toExist()
+				yield* play.expect(Locator.text("Ana Ruiz’s, shared with the workspace", { exact: false })).toExist()
 				yield* play.fire(Locator.testId("connect-chat"), "press", press)
 				const chat = Locator.testId("connector-chat")
-				yield* play.expect(Locator.text("Yours, only you use it").pipe(Locator.inside(chat))).toExist()
+				yield* play.expect(Locator.text("Yours, only you use it", { exact: false }).pipe(Locator.inside(chat))).toExist()
 				yield* play.expect(role("button", { name: "Disconnect" }).pipe(Locator.inside(chat))).toExist()
 				yield* play.fire(role("button", { name: "Share with the workspace" }).pipe(Locator.inside(chat)), "press", press)
-				yield* play.expect(Locator.text("Yours, shared with the workspace")).toHaveCount(2)
+				yield* play.expect(Locator.text("Yours, shared with the workspace", { exact: false })).toHaveCount(2)
 			}),
 			{ routes: DocWorkspaceRoute },
 		))
@@ -995,7 +995,7 @@ describe("doc workspace on a phone", () => {
 				yield* play.expect(Locator.text("Incident tidy-up")).toExist()
 				yield* play.fire(Locator.testId("agent-agent-digest"), "press", press)
 				yield* play.expect(role("heading", { name: "Weekly digest" })).toExist()
-				yield* play.expect(Locator.text("Weekly notes")).toExist()
+				yield* play.expect(Locator.text("Weekly notes", { exact: false })).toExist()
 				yield* play.fire(Locator.testId("agent-run"), "press", press)
 				yield* play.expect(role("button", { name: "Allow" })).toExist()
 				yield* play.fire(role("button", { name: "Allow" }), "press", press)
@@ -1066,7 +1066,7 @@ describe("doc workspace on a phone", () => {
 				yield* play.fire(role("menuitem", { name: /Paid time off$/u }), "press", press)
 				yield* play.expect(role("button", { name: "Remove Paid time off" })).toExist()
 				yield* play.fire(role("button", { name: "How many days of paid time off do we get?" }), "press", press)
-				yield* play.expect(Locator.text("with Paid time off")).toExist()
+				yield* play.expect(Locator.text("with Paid time off", { exact: false })).toExist()
 			}),
 			{ routes: DocWorkspaceRoute },
 		))
@@ -1124,7 +1124,7 @@ describe("doc workspace on a phone", () => {
 				yield* play.fire(role("radio", { name: "Last 90 days" }), "press", press)
 				yield* play.expect(role("button", { name: "Sources · 1" })).toExist()
 				yield* play.fire(role("button", { name: "How many days of paid time off do we get?" }), "press", press)
-				yield* play.expect(Locator.text(" · last 90 days")).toExist()
+				yield* play.expect(Locator.text(" · last 90 days", { exact: false })).toExist()
 			}),
 			{ routes: DocWorkspaceRoute },
 		))
@@ -1170,7 +1170,7 @@ describe("doc workspace on a phone", () => {
 				yield* play.fire(role("link", { name: /Handbook/u }), "press", press)
 				yield* play.expect(role("heading", { name: "Handbook" })).toExist()
 				yield* play.expect(Locator.text("Time off")).toExist()
-				yield* play.expect(Locator.text("This page is empty")).toBeAbsent()
+				yield* play.expect(Locator.text("This page is empty", { exact: false })).toBeAbsent()
 			}),
 			{ routes: DocWorkspaceRoute },
 		))
@@ -1206,8 +1206,8 @@ describe("doc workspace on a phone", () => {
 				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
 				yield* (yield* Router.Router).navigate("/ask")
 				yield* play.fire(role("button", { name: "How do I roll back a deploy?" }), "press", press)
-				yield* play.expect(Locator.text("Rolling back takes about 3 minutes")).toExist()
-				yield* play.expect(Locator.text("previous` [1]")).toBeAbsent()
+				yield* play.expect(Locator.text("Rolling back takes about 3 minutes", { exact: false })).toExist()
+				yield* play.expect(Locator.text("previous` [1]", { exact: false })).toBeAbsent()
 				// its source quotes the command as code too, in the list and in the [1] that opens it
 				const source = role("link", { name: /^Source 1: /u })
 				const sources = play.root.all(source)
@@ -1335,7 +1335,7 @@ describe("doc workspace on a phone", () => {
 				yield* play.fire(role("button", { name: "Share" }), "press", press)
 				yield* play.expect(Locator.text("Product teamspace")).toExist()
 				// a symbol in the font came out a speck on Android
-				yield* play.expect(Locator.text("◎")).toBeAbsent()
+				yield* play.expect(Locator.text("◎", { exact: false })).toBeAbsent()
 			}),
 			{ routes: DocWorkspaceRoute },
 		))
@@ -1585,14 +1585,14 @@ describe("doc workspace on a phone", () => {
 				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
 				const screen = Locator.testId("database-screen-tasks")
 				yield* play.fire(role("button", { name: "All tasks" }).pipe(Locator.inside(screen)), "press", press)
-				yield* play.expect(Locator.text("Status Done, owner Theo Lambert, start Dec 3").pipe(Locator.inside(screen))).toExist()
+				yield* play.expect(Locator.text("Status Done, owner Theo Lambert, start Dec 3", { exact: false }).pipe(Locator.inside(screen))).toExist()
 				yield* play.fire(Locator.testId("ai-properties"), "press", press)
 				const fresh = role("switch", { name: "Summary · AI summary" })
 				yield* play.expect(fresh).toExist()
 				yield* play.fire(fresh, "change", { checked: false })
 				yield* play.expect(Locator.text("Paused: changed rows say they’re out of date.")).toExist()
 				yield* play.fire(Locator.testId("ai-run-summary"), "press", press)
-				yield* play.expect(Locator.text("Status Done, owner Theo Lambert, start Dec 3").pipe(Locator.inside(screen))).toExist()
+				yield* play.expect(Locator.text("Status Done, owner Theo Lambert, start Dec 3", { exact: false }).pipe(Locator.inside(screen))).toExist()
 			}),
 			{ routes: DocWorkspaceRoute },
 		))
@@ -1630,11 +1630,11 @@ describe("doc workspace on a phone", () => {
 				yield* play.fire(Locator.testId("ai-name"), "input", { value: "French title" })
 				yield* play.fire(Locator.testId("ai-save"), "press", press)
 				yield* play.expect(role("switch", { name: "French title · AI translation · French" })).toExist()
-				yield* play.expect(Locator.text("Reads ")).toBeAbsent()
+				yield* play.expect(Locator.text("Reads ", { exact: false })).toBeAbsent()
 				yield* play.fire(role("button", { name: "Edit French title" }), "press", press)
 				yield* play.fire(role("checkbox", { name: "Status" }), "press", press)
 				yield* play.fire(Locator.testId("ai-save"), "press", press)
-				yield* play.expect(Locator.text("Reads Title, Owner, Start, Due, Blocked by, and Parent task.")).toExist()
+				yield* play.expect(Locator.text("Reads Title, Owner, Start, Due, Blocked by, and Parent task.", { exact: false })).toExist()
 				yield* play.fire(role("button", { name: "Edit French title" }), "press", press)
 				yield* play.expect(role("checkbox", { name: "Status", checked: false })).toExist()
 				yield* play.expect(role("checkbox", { name: "Owner", checked: true })).toExist()
@@ -1660,7 +1660,7 @@ describe("doc workspace on a phone", () => {
 				yield* play.fire(role("radio", { name: "Bug fix" }), "press", press)
 				yield* play.fire(Locator.testId("row-generate"), "press", press)
 				yield* play.expect(Locator.text("Added “Fix: Search is slow”.")).toExist()
-				yield* play.expect(Locator.text("Fix: Search is slow").pipe(Locator.inside(screen))).toExist()
+				yield* play.expect(Locator.text("Fix: Search is slow", { exact: false }).pipe(Locator.inside(screen))).toExist()
 			}),
 			{ routes: DocWorkspaceRoute },
 		))

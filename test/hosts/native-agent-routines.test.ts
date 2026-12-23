@@ -23,7 +23,7 @@ describe("routines on native", () => {
 			const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
 			yield* play.expect(Locator.text("Weekdays at 09:00 UTC · fieldwork/web")).toExist()
 			yield* play.fire(Locator.testId("routine-row-routine-checks"), "press", press)
-			yield* play.expect(Locator.text("Checks fail")).toExist()
+			yield* play.expect(Locator.text("Checks fail", { exact: false })).toExist()
 			yield* play.fire(Locator.testId("routine-run"), "press", press)
 			yield* play.expect(Locator.text("Finished · Run now")).toExist()
 		})))

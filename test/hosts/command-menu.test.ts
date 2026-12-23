@@ -46,7 +46,7 @@ describe("command menu in the terminal", () => {
 				yield* play.expect(Locator.text("New issue")).toExist()
 				yield* play.expect(Locator.text("Only admins")).toExist()
 				yield* play.type("status")
-				yield* play.expect(Locator.text("Go to inbox")).toBeAbsent()
+				yield* play.expect(Locator.text("Go to inbox", { exact: false })).toBeAbsent()
 				// the highlight skips the disabled row and lands on the page
 				yield* play.pressKey("return")
 				yield* play.expect(Locator.text("Todo")).toExist()
@@ -105,7 +105,7 @@ describe("command menu on native", () => {
 				play.root.send(CommandMenuMessage.PressedOpenShortcut())
 				yield* play.expect(Locator.text("New issue")).toExist()
 				yield* play.fire(Locator.testId("command-query"), "input", { value: "status" })
-				yield* play.expect(Locator.text("Go to inbox")).toBeAbsent()
+				yield* play.expect(Locator.text("Go to inbox", { exact: false })).toBeAbsent()
 				// Return runs the highlighted match: Change status opens its page
 				yield* play.fire(Locator.testId("command-query"), "submit", { value: "status" })
 				yield* play.expect(Locator.text("Todo")).toExist()

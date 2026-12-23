@@ -35,8 +35,8 @@ describe("terminal on native", () => {
 	it("shows commands and their output without escapes, and a failed exit", () =>
 		run(Effect.gen(function* () {
 			const play = yield* Play.make(Screen, { empty: false })
-			yield* play.expect(Locator.text("bun test")).toExist()
-			yield* play.expect(Locator.text("delivers once")).toExist()
+			yield* play.expect(Locator.text("bun test", { exact: false })).toExist()
+			yield* play.expect(Locator.text("delivers once", { exact: false })).toExist()
 			yield* play.expect(Locator.text("Exited with 1")).toExist()
 			yield* play.expect(Locator.text("20 earlier lines")).toExist()
 		})))
@@ -45,8 +45,8 @@ describe("terminal on native", () => {
 		run(Effect.gen(function* () {
 			const play = yield* Play.make(Screen, { empty: false, huge: true })
 			yield* play.expect(Locator.text("case 99999")).toExist()
-			yield* play.expect(Locator.text("case 0")).toBeAbsent()
-			yield* play.expect(Locator.text("case 99000")).toBeAbsent()
+			yield* play.expect(Locator.text("case 0", { exact: false })).toBeAbsent()
+			yield* play.expect(Locator.text("case 99000", { exact: false })).toBeAbsent()
 		})))
 
 	it("says nothing has run yet", () =>
