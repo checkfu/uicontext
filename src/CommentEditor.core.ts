@@ -43,7 +43,7 @@ export type CommentEditorModel = typeof CommentEditorModel.Type
 
 export const CommentEditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	EditedBlocks: { blocks: Schema.Array(Block) },
-	GotText: {},
+	ReceivedText: {},
 	PressedPost: {},
 })
 export type CommentEditorMessage = typeof CommentEditorMessage.Type
@@ -104,8 +104,8 @@ export const CommentEditorLogic = /* @__PURE__ */ CommentEditorDefinition.logic(
 				return text === $.model.text ? next : next.emit(CommentEditorEvents.ChangedText({ text }))
 			},
 			// the app's text isn't what was typed here: it posted (and emptied the box) or put a refused comment back
-			GotText: () => ($.props.text === $.model.text ? $.model : $.evolve(fresh($.props, $.model.seq + 1))),
+			ReceivedText: () => ($.props.text === $.model.text ? $.model : $.evolve(fresh($.props, $.model.seq + 1))),
 			PressedPost: () => $.emit(CommentEditorEvents.RequestedPost()),
 		}),
-	onPropsChange: (props, previous) => (props.text !== previous.text ? CommentEditorMessage.GotText() : undefined),
+	onPropsChange: (props, previous) => (props.text !== previous.text ? CommentEditorMessage.ReceivedText() : undefined),
 })

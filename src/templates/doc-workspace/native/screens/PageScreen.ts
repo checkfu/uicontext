@@ -96,7 +96,7 @@ const PageMessage = UiSchema.TaggedEnum({
 	PressedComments: {},
 	PressedMore: {},
 	PressedExport: {},
-	GotMarkdown: { title: Schema.String, markdown: Schema.String },
+	ReadMarkdown: { title: Schema.String, markdown: Schema.String },
 	PressedShare: {},
 	RequestedShareRole: { id: Schema.String, role: Schema.String },
 	RequestedShareRemove: { id: Schema.String },
@@ -127,7 +127,7 @@ const PageMessage = UiSchema.TaggedEnum({
 	ChangedLink: { link: Schema.String },
 	PressedAddLink: {},
 	ClosedLink: {},
-	GotLink: { block: Schema.String, embed: Embed },
+	ReadLink: { block: Schema.String, embed: Embed },
 	RefusedLink: { reason: Schema.String },
 	AskedWriter: { prompt: Schema.String, preset: Schema.NullOr(Schema.String) },
 	WroteAnswer: { run: Schema.Number, answer: Schema.String },
@@ -349,13 +349,13 @@ export const PageScreen = Native.component({
 			const asked = $.model.linking
 			if (asked === null || asked.link.trim() === "") return $.model
 			return $.run(PreviewLink.make({ link: asked.link }).pipe(Command.match({
-				onSuccess: (embed) => PageMessage.GotLink({ block: asked.block, embed }),
+				onSuccess: (embed) => PageMessage.ReadLink({ block: asked.block, embed }),
 				onFailure: (e) => PageMessage.RefusedLink({ reason: e.reason }),
 			})))
 		},
 		ClosedLink: ($) => $.evolve({ linking: null }),
 		RefusedLink: ($, { reason }) => ($.model.linking === null ? $.model : $.evolve({ linking: { ...$.model.linking, problem: reason } })),
-		GotLink: ($, { block, embed }) => {
+		ReadLink: ($, { block, embed }) => {
 			const page = AsyncResult.getOrElse($.queries.detail, () => null)?.page
 			if (page === undefined) return $.evolve({ linking: null })
 			let n = 0
@@ -409,10 +409,10 @@ export const PageScreen = Native.component({
 		PressedMore: ($) => $.evolve({ sheet: "more" }),
 		// the page as Markdown, its databases as tables, to the phone's share sheet
 		PressedExport: ($) => $.evolve({ sheet: null }).run(PageMarkdown.make({ page: $.props.id }).pipe(Command.match({
-			onSuccess: ({ title, markdown }) => PageMessage.GotMarkdown({ title, markdown }),
+			onSuccess: ({ title, markdown }) => PageMessage.ReadMarkdown({ title, markdown }),
 			onFailure: () => PageMessage.FoundConflict({ conflict: "missing" }),
 		}))),
-		GotMarkdown: ($, { title, markdown }) => $.run(ShareSheet.make({ message: markdown, title, subject: title }).pipe(Command.asNoop)),
+		ReadMarkdown: ($, { title, markdown }) => $.run(ShareSheet.make({ message: markdown, title, subject: title }).pipe(Command.asNoop)),
 		PressedShare: ($) => $.evolve({ sheet: "share" }),
 		RequestedShareRole: ($, { id, role }) => $.run(ChangeSharing.make({ page: $.props.id, role: { id, role } })),
 		RequestedShareRemove: ($, { id }) => $.run(ChangeSharing.make({ page: $.props.id, remove: id })),

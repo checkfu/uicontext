@@ -176,7 +176,7 @@ export const PagePageMessage = UiSchema.TaggedEnum({
 	EditedLink: { link: Schema.String },
 	SubmittedLink: {},
 	ClosedLink: {},
-	GotLink: { block: Schema.String, embed: Embed },
+	ReadLink: { block: Schema.String, embed: Embed },
 	RefusedLink: { reason: Schema.String },
 	RequestedPublish: { published: Schema.Boolean, indexing: Schema.Boolean },
 	// a page the person can't open
@@ -872,13 +872,13 @@ export const PagePageNoDeps = Html.component({
 			const asked = $.model.linking
 			if (asked === null || asked.link.trim() === "") return $.model
 			return $.run(PreviewLink.make({ link: asked.link }).pipe(Command.match({
-				onSuccess: (embed) => PagePageMessage.GotLink({ block: asked.block, embed }),
+				onSuccess: (embed) => PagePageMessage.ReadLink({ block: asked.block, embed }),
 				onFailure: (e) => PagePageMessage.RefusedLink({ reason: e.reason }),
 			})))
 		},
 		ClosedLink: ($) => $.evolve({ linking: null }),
 		RefusedLink: ($, { reason }) => ($.model.linking === null ? $.model : $.evolve({ linking: { ...$.model.linking, problem: reason } })),
-		GotLink: ($, { block, embed }) => {
+		ReadLink: ($, { block, embed }) => {
 			const saved = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.page.blocks : null
 			if (saved === null) return $.evolve({ linking: null })
 			// ids from the card's, so the update stays pure

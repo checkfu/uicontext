@@ -34,7 +34,7 @@ const SettingsMessage = UiSchema.TaggedEnum({
 	Refused: { request: Schema.String, reason: Schema.String },
 	PickedModel: { model: Schema.String },
 	RequestedToken: { label: Schema.String },
-	GotToken: { label: Schema.String, token: Schema.Redacted(Schema.String) },
+	CreatedToken: { label: Schema.String, token: Schema.Redacted(Schema.String) },
 	RequestedRevokeToken: { id: Schema.String },
 	ForgotToken: {},
 	PickedMode: { mode: Schema.String },
@@ -105,10 +105,10 @@ export const SettingsScreen = Native.component({
 			return ai == null || !isMode(mode) ? $.model : $.evolve({ outcome: pending("mode") }).run(savedAi("mode", { ...ai, mode }))
 		},
 		RequestedToken: ($, { label }) => $.evolve({ outcome: pending("create") }).run(CreateToken.make({ label }).pipe(Command.match({
-			onSuccess: (token) => SettingsMessage.GotToken({ label, token }),
+			onSuccess: (token) => SettingsMessage.CreatedToken({ label, token }),
 			onFailure: ({ reason }) => SettingsMessage.Refused({ request: "create", reason }),
 		}))),
-		GotToken: ($, { label, token }) => $.evolve({ outcome: accepted("create"), created: { name: label, value: token } }),
+		CreatedToken: ($, { label, token }) => $.evolve({ outcome: accepted("create"), created: { name: label, value: token } }),
 		RequestedRevokeToken: ($, { id }) => $.run(RevokeToken.make({ id })),
 		ForgotToken: ($) => $.evolve({ created: null, outcome: null }),
 		EditedPersonal: ($, { text }) => $.evolve({ personal: text }),
