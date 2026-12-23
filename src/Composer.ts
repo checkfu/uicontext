@@ -18,6 +18,7 @@ import { type Received, ReceiveFiles } from "./upload/Receive.ts"
 import { iconStroke } from "./IconStroke.ts"
 import {
 	canSubmit,
+	attached,
 	ComposerEvents,
 	type ComposerFormat,
 	ComposerLogic,
@@ -527,11 +528,7 @@ const addFiles = (
 	const all = [...$.model.files, ...added.map(({ file: _, ...meta }) => meta)]
 	return {
 		fields: { files: all, fileSequence: start + added.length, dropping: false },
-		event: ComposerEvents.RequestedAttach({
-			names: all.map((f) => f.name),
-			files: all,
-			added: added.map(({ id, file }) => ({ id, file })),
-		}),
+		event: attached($.model, all, added.map(({ id, file }) => ({ id, file }))),
 	}
 }
 
@@ -667,7 +664,7 @@ export const Composer = /* @__PURE__ */ Html.component(ComposerLogic, { message:
 			if (index < 0 || index >= $.model.files.length) return $.model
 			const files = $.model.files.filter((_, i) => i !== index)
 			return $.evolve({ files })
-				.emit(ComposerEvents.RequestedAttach({ names: files.map((f) => f.name), files, added: [] }))
+				.emit(attached($.model, files))
 				.run(focusDraft())
 		},
 	},

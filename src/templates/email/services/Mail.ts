@@ -130,7 +130,7 @@ export class Mail extends Context.Service<Mail, {
 			}
 		}
 
-		const remember = (before: ReadonlyArray<Thread>, change: ThreadChange, blocked: ReadonlyArray<string>) => Effect.gen(function* () {
+		const remember = Effect.fnUntraced(function* (before: ReadonlyArray<Thread>, change: ThreadChange, blocked: ReadonlyArray<string>) {
 			const id = yield* freshId("c")
 			// a short memory, as a server would keep: the last 50 changes can be undone
 			yield* Ref.update(journal, (j) => new Map([...[...j.entries()].slice(-49), [id, { before, blocked }]]))

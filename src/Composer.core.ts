@@ -137,12 +137,15 @@ export const ComposerEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	},
 	/**
 	 * The attachments changed: picked, pasted, dropped or removed. `files` is the list now, and
-	 * `added` hands over the new `File`s, to upload or keep until `Sent` names them.
+	 * `added` hands over the new `File`s, to upload or keep until `Sent` names them. `retained` names,
+	 * by id, files that left the list with a message that hasn't gone yet: let go of a file only when
+	 * neither has it.
 	 */
 	RequestedAttach: {
 		names: Schema.Array(Schema.String),
 		files: Schema.optional(Schema.Array(ComposerFile)),
 		added: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, file: BrowserFile }))),
+		retained: Schema.optional(Schema.Array(Schema.String)),
 	},
 	/** with `uploads`: try a file that didn't upload again, by its id */
 	RequestedRetryUpload: { id: Schema.String },
@@ -677,6 +680,18 @@ const joined = (messages: ReadonlyArray<Pick<Outgoing, "words" | "files">>) => (
 	files: messages.flatMap((message) => message.files),
 })
 
+/** The files a message on its way, held back or offered again still needs, though the box no longer shows them. */
+const retained = (send: Send | undefined): ReadonlyArray<string> =>
+	(send?._tag === "Sending" || send?._tag === "Waiting" ? [send.message, ...send.queued].flatMap((message) => message.files)
+	: send?._tag === "Offered" ? send.files
+	: []).map((file) => file.id)
+
+/** What the app hears when the attachments are `files` now. */
+export const attached = (model: Pick<ComposerModel, "submission">, files: ReadonlyArray<ComposerFile>, added: ReadonlyArray<{ readonly id: string; readonly file: File }> = []) => {
+	const needed = retained(model.submission?.send)
+	return ComposerEvents.RequestedAttach({ names: files.map((file) => file.name), files, added, ...(needed.length === 0 ? {} : { retained: needed }) })
+}
+
 /** `message` on its way under the next request, `queued` behind it, and what the app hears of it now. */
 const dispatched = (submission: ComposerSubmission, message: Outgoing, queued: ReadonlyArray<Outgoing>, busy: boolean) => {
 	const request = `${submission.nonce}.${submission.sequence}`
@@ -897,7 +912,7 @@ export const ComposerLogic = ComposerDefinition.logic({
 			)
 			return back.files.length === 0
 				? put
-				: put.emit(ComposerEvents.RequestedAttach({ names: back.files.map((file) => file.name), files: back.files, added: [] }))
+				: put.emit(attached({}, back.files))
 		},
 		// refused words offered beside newer ones go back before them, on a line of their own: neither is lost
 		ClickedPutBack: ($) => {
@@ -909,7 +924,7 @@ export const ComposerLogic = ComposerDefinition.logic({
 			const back = drafted($.evolve({ draft, caret: words.length, end: words.length, files: all, submission: { ...submission, send: IDLE } }), $.props, draft)
 			return files.length === 0
 				? back
-				: back.emit(ComposerEvents.RequestedAttach({ names: all.map((file) => file.name), files: all, added: [] }))
+				: back.emit(attached({}, all))
 		},
 		// the browser came back: what was written offline goes now, the first of it, the rest still behind
 		ChangedConnection: ($, { online }) => {

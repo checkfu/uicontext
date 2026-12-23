@@ -3,7 +3,7 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
 import { Effect, Option, Schema } from "effect"
-import { type ComposerFile, type ComposerFormat, ComposerEvents, ComposerLogic, ComposerMessageFields, canSubmit, fileUpload, hasContent, isSending, modeOf, quoteLine, recalling, shownWords, showsStop, type Typeahead, typeahead } from "../Composer.core.ts"
+import { attached, type ComposerFile, type ComposerFormat, ComposerEvents, ComposerLogic, ComposerMessageFields, canSubmit, fileUpload, hasContent, isSending, modeOf, quoteLine, recalling, shownWords, showsStop, type Typeahead, typeahead } from "../Composer.core.ts"
 import { isImage, PickedFile, PickFailure, PickFiles } from "../FilePicker.core.ts"
 import { formatBytes } from "../domain/Upload.ts"
 import { filePickerLabels } from "../locale/en/filePicker.ts"
@@ -65,8 +65,6 @@ const PickAttachments = /* @__PURE__ */ Command.make("uicontext/ComposerPickAtta
 			})),
 		})),
 	))
-
-const attachList = (files: ReadonlyArray<ComposerFile>) => ComposerEvents.RequestedAttach({ names: files.map((f) => f.name), files, added: [] })
 
 // The composer on a phone: the same draft, suggestions, formatting and sending as the browser's
 // (../Composer.core.ts). The field grows with what's written; Return starts a new line and the
@@ -200,7 +198,7 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 			const start = $.model.fileSequence ?? 0
 			const added = picked.map((file, i): ComposerFile => ({ id: `file-${start + i + 1}`, name: file.name, size: file.size, type: file.type, preview: isImage(file) ? file.uri : null, uri: file.uri }))
 			const files = [...$.model.files, ...added]
-			return $.evolve({ files: () => files, fileSequence: () => start + added.length }).emit(attachList(files))
+			return $.evolve({ files: () => files, fileSequence: () => start + added.length }).emit(attached($.model, files))
 		},
 		FailedAttach: ($, failed) => $.evolve({ attachFailed: () => (failed.file === undefined ? { reason: failed.reason } : { reason: failed.reason, file: failed.file }) }),
 		PressedDismissAttach: ($) => $.evolve({ attachFailed: () => null }),
@@ -209,7 +207,7 @@ export const Composer = Native.component(ComposerLogic, { message: ComposerPhone
 		PressedRemoveFile: ($, { id }) => {
 			if (!$.model.files.some((f) => f.id === id)) return $.model
 			const files = $.model.files.filter((f) => f.id !== id)
-			return $.evolve({ files: () => files }).emit(attachList(files))
+			return $.evolve({ files: () => files }).emit(attached($.model, files))
 		},
 	},
 	view: (h, model) => {

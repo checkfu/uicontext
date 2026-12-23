@@ -95,7 +95,7 @@ export const InboxProps = /* @__PURE__ */ Schema.Struct({
 	/** what an empty inbox says: "You're all caught up" */
 	empty: Schema.optional(Schema.String),
 	/**
-	 * the last change the person can take back, said in a bar under the list with Undo (and z):
+	 * the last change the person can take back, said in a bar under the list with Undo (and z; Mod+Z too with `pageKeys`):
 	 * `{ id, text: "Marked done: ENG-12" }`. The app clears it after a while or on the next change.
 	 */
 	undo: Schema.optional(Schema.NullOr(Schema.Struct({ id: Schema.String, text: Schema.String }))),

@@ -344,7 +344,7 @@ export class Workflows extends Context.Service<Workflows, {
 		const calls = yield* Ref.make<ReadonlyArray<ClientCall>>(seedClientCalls)
 		const activity = yield* Ref.make<ReadonlyArray<AuditEntry>>(seedClientActivity)
 		const logged = yield* Ref.make(0)
-		const record = (entry: Omit<AuditEntry, "id" | "at" | "actor" | "result"> & { readonly at?: string; readonly actor?: Actor; readonly result?: AuditEntry["result"] }) => Effect.gen(function* () {
+		const record = Effect.fnUntraced(function* (entry: Omit<AuditEntry, "id" | "at" | "actor" | "result"> & { readonly at?: string; readonly actor?: Actor; readonly result?: AuditEntry["result"] }) {
 			const n = yield* Ref.getAndUpdate(logged, (x) => x + 1)
 			// writes that don't say when happen a minute apart after the sample's now
 			const at = entry.at ?? new Date(Date.parse(sampleNow) + (n + 1) * 60_000).toISOString()
@@ -359,7 +359,7 @@ export class Workflows extends Context.Service<Workflows, {
 		})
 		const setWorkflow = (id: string, f: (w: Workflow) => Workflow) => Ref.update(workflows, (all) => all.map((w) => (w.id === id ? f(w) : w)))
 		/** A version with steps on others' accounts asks each owner for their yes, unless they gave it already. */
-		const askYes = (workflow: Workflow, steps: ReadonlyArray<Step>, at: string) => Effect.gen(function* () {
+		const askYes = Effect.fnUntraced(function* (workflow: Workflow, steps: ReadonlyArray<Step>, at: string) {
 			const grantee = (yield* Ref.get(people)).members.find((m) => m.name === workflow.owner)?.id ?? builder.id
 			const accounts = yield* Ref.get(connections)
 			const given = yield* Ref.get(standings)
@@ -373,7 +373,7 @@ export class Workflows extends Context.Service<Workflows, {
 			}
 		})
 		/** Publishing or testing is your yes for the steps on your own accounts, for the workflow owner's runs. */
-		const giveYes = (workflow: Workflow, steps: ReadonlyArray<Step>, at: string) => Effect.gen(function* () {
+		const giveYes = Effect.fnUntraced(function* (workflow: Workflow, steps: ReadonlyArray<Step>, at: string) {
 			const grantee = (yield* Ref.get(people)).members.find((m) => m.name === workflow.owner)?.id ?? builder.id
 			const accounts = yield* Ref.get(connections)
 			yield* Ref.update(standings, (all) => yesesFrom({ standings: all, workflow: workflow.id, steps, connections: accounts, grantee, by: builder.id, at }))
@@ -391,7 +391,7 @@ export class Workflows extends Context.Service<Workflows, {
 		 * it (../../../domain/RunPolicy.ts): it says what went wrong in the thread and proposes a fix. A
 		 * change to a step's field is also a proposed change, so the editor's panel can apply it.
 		 */
-		const look = (id: string, run: RunSummary, steps: ReadonlyArray<Step>) => Effect.gen(function* () {
+		const look = Effect.fnUntraced(function* (id: string, run: RunSummary, steps: ReadonlyArray<Step>) {
 			const reason = run.reason ?? ""
 			const cause = (yield* Ref.get(causes))[run.id]
 			const policy = (yield* Ref.get(workflows)).find((w) => w.id === id)?.policy
@@ -758,7 +758,7 @@ export class Workflows extends Context.Service<Workflows, {
 			id: `workflow-${n}`, title: title.trim() || "Untitled workflow", description: "", status: "draft", live: null, changed: true, alerts: true, policy: { ...defaultPolicy, watch: false }, paused: null, addressVersion: 1,
 			folder, owner: builder.name, steps,
 		})
-		const add = (workflow: Workflow) => Effect.gen(function* () {
+		const add = Effect.fnUntraced(function* (workflow: Workflow) {
 			yield* Ref.update(workflows, (all) => [...all, workflow])
 			yield* Ref.update(runs, (all) => ({ ...all, [workflow.id]: [] }))
 			yield* Ref.update(talk, (all) => ({ ...all, [workflow.id]: { messages: [], changes: [], fixes: [] } }))
@@ -772,7 +772,7 @@ export class Workflows extends Context.Service<Workflows, {
 				fixes: all[id]!.fixes.map((f): RunFix => (f.remedy._tag === "Change" && f.remedy.change === change ? { ...f, status: fixStatus } : f)),
 			} }))
 		}
-		const saveSteps = (id: string, steps: ReadonlyArray<Step>) => Effect.gen(function* () {
+		const saveSteps = Effect.fnUntraced(function* (id: string, steps: ReadonlyArray<Step>) {
 			const workflow = yield* find(id)
 			const live = yield* liveSteps(id, workflow.live)
 			yield* setWorkflow(id, (w) => ({ ...w, steps, changed: changedFrom(steps, live) }))

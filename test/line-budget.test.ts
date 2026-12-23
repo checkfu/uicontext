@@ -12,9 +12,9 @@ const linesOf = (text: string) => (text === "" ? 0 : text.split("\n").length - (
 /** Each file and its budget: the lines it had when the number was set. */
 const budget: ReadonlyArray<readonly [path: string, lines: number]> = [
 	["src/EditorMount.ts", 3245],
-	["src/DataGrid.ts", 2269],
-	["src/Blocks.ts", 2742],
-	["src/RecordList.ts", 2200],
+	["src/DataGrid.ts", 2254],
+	["src/Blocks.ts", 2714],
+	["src/RecordList.ts", 2198],
 ]
 
 describe("line budget", () => {

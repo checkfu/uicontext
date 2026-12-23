@@ -351,3 +351,19 @@ export const nearEnd = (last: number, atEnd: boolean, length: number) => atEnd |
  */
 export const asksMore = (props: { readonly more?: boolean | undefined; readonly records: ReadonlyArray<unknown> }, askedAt: number) =>
 	props.more === true && props.records.length !== askedAt
+
+/** The cell with focus, by its row (or group) and field; null before there is one. */
+type CellFocus = { readonly item: string; readonly key: string } | null
+
+/** Focus on an entry: a group's heading has one cell, a row the one at `key`. */
+export const entryFocus = (entry: Entry | undefined, key: string): CellFocus =>
+	entry === undefined ? null : entry._tag === "Group" ? { item: groupKey(entry.group.value), key: TITLE } : { item: entry.item.id, key }
+
+export const effectiveFocus = (layout: Layout, focus: CellFocus): CellFocus => {
+	const index = focus === null ? undefined : layout.at.get(focus.item)
+	if (focus !== null && index !== undefined) {
+		const key = layout.entries[index]?._tag === "Row" && layout.cells.includes(focus.key) ? focus.key : TITLE
+		return key === focus.key ? focus : { item: focus.item, key }
+	}
+	return entryFocus(layout.entries[0], TITLE)
+}

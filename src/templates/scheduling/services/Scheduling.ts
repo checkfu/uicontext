@@ -60,13 +60,13 @@ export class Scheduling extends Context.Service<Scheduling, {
 			return event === undefined ? Effect.fail(new SchedulingNotFound({ kind: "event", id: occurrence })) : Effect.succeed(event)
 		})
 		/** the occurrence an id names, if its event can be changed here */
-		const findOne = (occurrence: string) => Effect.gen(function* () {
+		const findOne = Effect.fnUntraced(function* (occurrence: string) {
 			yield* editable(yield* findEvent(occurrence))
 			const o = findOccurrence((yield* get).events, occurrence)
 			return o === undefined ? yield* new SchedulingNotFound({ kind: "event", id: occurrence }) : o
 		})
 		/** applies a change to the events and keeps what it replaced under a fresh key, for an Undo */
-		const commit = (change: (events: ReadonlyArray<ScheduleEvent>) => ReadonlyArray<ScheduleEvent>) => Effect.gen(function* () {
+		const commit = Effect.fnUntraced(function* (change: (events: ReadonlyArray<ScheduleEvent>) => ReadonlyArray<ScheduleEvent>) {
 			const before = (yield* get).events
 			const after = change(before)
 			const was = new Map(before.map((e) => [e.id, e]))

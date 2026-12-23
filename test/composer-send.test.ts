@@ -6,7 +6,7 @@ import { Locator, Story, TestHost } from "effect/ui/testing"
 import { describe, expect, it } from "vitest"
 import { Outcome, refused } from "../src/domain/Outcome.ts"
 import { only } from "../src/Emit.ts"
-import { canSubmit, ComposerEvents, ComposerLogic, ComposerMessage, ComposerModel } from "../src/Composer.core.ts"
+import { attached, canSubmit, ComposerEvents, ComposerLogic, ComposerMessage, ComposerModel } from "../src/Composer.core.ts"
 import { Composer } from "../src/Composer.ts"
 
 // Where the app answers each send (`outcome`), the box empties the moment a message is sent and
@@ -53,6 +53,19 @@ describe("a send the app answers", () => {
 			s.send(taken(request))
 			expect(s.model.draft).toBe("next")
 			expect(s.current.emitted).toEqual([])
+		}))))
+
+	it("says which files a message on its way still needs when the attachments change", () =>
+		Effect.runPromise(Effect.scoped(Effect.gen(function* () {
+			const file = { id: "f1", name: "plan.pdf", size: 1, type: "application/pdf", preview: null }
+			const s = yield* Story.make(ComposerLogic, channel)
+			s.given((model) => ({ ...model, draft: words, files: [file] }))
+			s.send(send())
+			const request = requestOf(s.model)
+			s.emitted(ComposerEvents.RequestedSend({ text: words, mode: null, files: [file], queued: false, request }), drafted(""))
+			expect(attached(s.model, [])).toEqual(ComposerEvents.RequestedAttach({ names: [], files: [], added: [], retained: ["f1"] }))
+			s.send(taken(request))
+			expect(attached(s.model, [])).toEqual(ComposerEvents.RequestedAttach({ names: [], files: [], added: [] }))
 		}))))
 
 	it("refused with the box still empty, puts its words back with why", () =>

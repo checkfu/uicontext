@@ -15,7 +15,7 @@ import {
 } from "./domain/Record.ts"
 import { GlyphView } from "./Glyph.ts"
 import { groupValue, sortedDropValues } from "./domain/RecordQuery.ts"
-import { asksMore, createIn, type Entry, foldKey, groupKey, iconOnly, type Layout, layoutOf, type Moves, nearEnd, placingKeys, type RecordListColumn, RecordListEvents, RecordListProps, unfiltered } from "./RecordList.core.ts"
+import { asksMore, createIn, effectiveFocus, type Entry, entryFocus, foldKey, groupKey, iconOnly, type Layout, layoutOf, type Moves, nearEnd, placingKeys, type RecordListColumn, RecordListEvents, RecordListProps, unfiltered } from "./RecordList.core.ts"
 import { slot } from "./Slot.ts"
 import { EmptyState } from "./EmptyState.ts"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
@@ -227,19 +227,6 @@ const NONE = ":none"
 /** The action a single key runs, if one claims it. */
 const actionFor = (actions: ReadonlyArray<ItemAction> | undefined, key: string) =>
 	key.length === 1 ? actions?.find((a) => a.key !== undefined && a.key.toLowerCase() === key.toLowerCase()) : undefined
-
-/** Focus on an entry: a group's heading has one cell, a row the one at `key`. */
-const entryFocus = (entry: Entry | undefined, key: string): RecordListModel["focus"] =>
-	entry === undefined ? null : entry._tag === "Group" ? { item: groupKey(entry.group.value), key: TITLE } : { item: entry.item.id, key }
-
-const effectiveFocus = (layout: Layout, focus: RecordListModel["focus"]): RecordListModel["focus"] => {
-	const index = focus === null ? undefined : layout.at.get(focus.item)
-	if (focus !== null && index !== undefined) {
-		const key = layout.entries[index]?._tag === "Row" && layout.cells.includes(focus.key) ? focus.key : TITLE
-		return key === focus.key ? focus : { item: focus.item, key }
-	}
-	return entryFocus(layout.entries[0], TITLE)
-}
 
 /**
  * The first row from `index` on, stepping `by`, or undefined past the end. j and k step over a

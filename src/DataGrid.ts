@@ -76,6 +76,7 @@ import {
 	layoutOf,
 	effectiveFocus,
 	idOf,
+	rangeOf,
 	titlePropertyOf,
 	titleWidth,
 	rowKey,
@@ -84,6 +85,7 @@ import {
 	type Column,
 	type Entry,
 	type Layout,
+	type Range,
 } from "./grid/Layout.ts"
 import { NONE, cellMenu } from "./grid/CellMenu.ts"
 import { DataGridMessage } from "./grid/Message.ts"
@@ -356,29 +358,6 @@ const liveShortcuts = (props: DataGridProps) =>
 				const field = props.fields.find((f) => f.key === s.field)
 				return field !== undefined && fieldLocked(field) === undefined
 			})
-
-/** A cell range: its rows in body order and its columns, or null when focus isn't on a body cell. */
-interface Range {
-	readonly rows: ReadonlyArray<Item>
-	readonly keys: ReadonlyArray<string>
-	/** one cell: no range to speak of */
-	readonly single: boolean
-}
-
-const rangeOf = (model: DataGridModel, layout: Layout): Range | null => {
-	const focus = model.focus
-	if (focus === null) return null
-	const at = layout.row.get(focus.item)
-	const col = layout.cells.indexOf(focus.key)
-	if (at === undefined || col < 0) return null
-	const anchor = model.range
-	const from = anchor === null ? undefined : layout.row.get(anchor.item)
-	const fromCol = anchor === null ? -1 : layout.cells.indexOf(anchor.key)
-	if (from === undefined || fromCol < 0) return { rows: [layout.visible[at]!], keys: [focus.key], single: true }
-	const rows = layout.visible.slice(Math.min(at, from), Math.max(at, from) + 1)
-	const keys = layout.cells.slice(Math.min(col, fromCol), Math.max(col, fromCol) + 1)
-	return { rows, keys, single: rows.length === 1 && keys.length === 1 }
-}
 
 /** Whether the device's pointer is a finger, measured once on the client. */
 /**
