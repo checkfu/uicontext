@@ -1049,7 +1049,7 @@ export class Issues extends Context.Service<Issues, {
 					...(v.view.filter.groups === undefined ? {} : { groups: v.view.filter.groups.map((g) => ({ ...g, conditions: g.conditions.map(swap) })) }),
 				} } })))
 			})),
-			convertToProject: (id) => Effect.gen(function* () {
+			convertToProject: Effect.fnUntraced(function* (id) {
 				const issue = yield* find(id)
 				const values = issueValues(issue)
 				const at = yield* now

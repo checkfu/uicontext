@@ -16,6 +16,7 @@ import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
 import { a11yState } from "../../../../native/AccessibilityState.ts"
 import { Button } from "../../../../native/Button.ts"
 import { CanvasViewport, zoomBarInsets } from "../../../../native/canvas/Viewport.ts"
+import { lostWords } from "../../../../native/canvas/LostWords.ts"
 import { Toolbar } from "../../../../native/canvas/Toolbar.ts"
 import { Comments } from "../../../../native/Comments.ts"
 import { DescriptionList } from "../../../../native/DescriptionList.ts"
@@ -142,6 +143,7 @@ export const BoardScreen = Native.component({
 			return out === null ? $.model : $.run(Share.make({ url: svgFileUrl(out.svg), subject: `${board.name}.svg` }).pipe(Command.asNoop))
 		},
 		Answered: ($, { event, base }) => {
+			if (event._tag === "LostDraft") return $.run(lostWords(event.text))
 			const before = stateOf($.model, base)
 			const after = answerCanvas(before, event, `m-${$.model.asks}`)
 			// a pick in the menu arrives as what its shortcut asks for, and closes it

@@ -24,6 +24,7 @@ import { designTools } from "../../../../canvas/tools.ts"
 import { CanvasTool, CanvasViewportEvents } from "../../../../canvas/Viewport.core.ts"
 import { Button } from "../../../../native/Button.ts"
 import { CanvasViewport, zoomBarInsets } from "../../../../native/canvas/Viewport.ts"
+import { lostWords } from "../../../../native/canvas/LostWords.ts"
 import { LayerTree } from "../../../../native/canvas/LayerTree.ts"
 import { Properties } from "../../../../native/canvas/Properties.ts"
 import { Toolbar } from "../../../../native/canvas/Toolbar.ts"
@@ -341,6 +342,7 @@ export const CanvasScreen = Native.component({
 	update: {
 		PressedRetry: ($) => $.run(ReloadFile.make()),
 		Answered: ($, { event, base }) => {
+			if (event._tag === "LostDraft") return $.run(lostWords(event.text))
 			const before = stateOf($.model, base)
 			const file = AsyncResult.getOrElse($.queries.file, () => undefined)
 			// copy, cut and paste keep the layers here; the edit they make is an edit like any other

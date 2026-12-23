@@ -285,7 +285,7 @@ export class OpenDailyNote extends Command.Service<OpenDailyNote>()("doc-workspa
 	success: Schema.String,
 	invalidates: () => [TreeTag],
 }) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ section }) => Effect.gen(function* () {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => Effect.fnUntraced(function* ({ section }) {
 		const date = new Date(yield* sampleClock)
 		const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 		const title = formatTime(date, { locale: "en" }, { weekday: "long", month: "long", day: "numeric" })

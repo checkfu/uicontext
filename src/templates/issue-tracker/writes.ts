@@ -82,7 +82,7 @@ export class TriageIssue extends Command.Service<TriageIssue>()("issue-tracker/T
 	mode: "queue",
 	invalidates: () => [IssuesTag],
 }) {
-	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id, decision, note }) => Effect.gen(function* () {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => Effect.fnUntraced(function* ({ id, decision, note }) {
 		const issue = yield* issues.triage(id, decision)
 		if (note !== undefined && note.trim() !== "") yield* issues.comment({ issue: id, thread: null, body: note.trim() })
 		return issue
@@ -375,7 +375,7 @@ export class ArchiveIssues extends Command.Service<ArchiveIssues>()("issue-track
 	args: { ids: Schema.Array(Schema.String) },
 	invalidates: () => [IssuesTag],
 }) {
-	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ ids }) => Effect.gen(function* () {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => Effect.fnUntraced(function* ({ ids }) {
 		const at = new Date(yield* Clock.currentTimeMillis).toISOString()
 		yield* Effect.forEach(ids, (id) => Effect.ignore(issues.update({ id, key: "archivedAt", value: at })), { discard: true })
 	})))
@@ -417,7 +417,7 @@ export class CopyIssue extends Command.Service<CopyIssue>()("issue-tracker/CopyI
 	error: Schema.Union([IssueRefused, IssueNotFound, Unreachable]),
 	invalidates: () => [IssuesTag],
 }) {
-	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id }) => Effect.gen(function* () {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => Effect.fnUntraced(function* ({ id }) {
 		const { issue, description } = yield* issues.get(id)
 		const kept = ["team", "priority", "assignee", "estimate", "labels", "cycle", "project", "milestone", "parent", "due", "start"]
 		return yield* issues.create({ title: `${issue.title} (copy)`, values: Object.fromEntries(kept.map((key) => [key, issue.values[key] ?? null])), description: toMarkdown(description) })
@@ -438,7 +438,7 @@ export class DeleteIssues extends Command.Service<DeleteIssues>()("issue-tracker
 	args: { ids: Schema.Array(Schema.String) },
 	invalidates: () => [IssuesTag],
 }) {
-	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ ids }) => Effect.gen(function* () {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => Effect.fnUntraced(function* ({ ids }) {
 		const at = new Date(yield* Clock.currentTimeMillis).toISOString()
 		yield* Effect.forEach(ids, (id) => Effect.ignore(issues.update({ id, key: "deletedAt", value: at })), { discard: true })
 	})))
@@ -455,7 +455,7 @@ export class AddLabelTo extends Command.Service<AddLabelTo>()("issue-tracker/Add
 	mode: "queue",
 	invalidates: () => [WorkspaceTag, IssuesTag],
 }) {
-	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ name, items }) => Effect.gen(function* () {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => Effect.fnUntraced(function* ({ name, items }) {
 		const before = yield* Effect.orDie(issues.workspace)
 		const tone = labelTones[before.labels.labels.length % labelTones.length]!
 		yield* issues.changeLabels({ _tag: "Add", name, tone, group: null })

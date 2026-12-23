@@ -374,8 +374,7 @@ export class Bots extends Context.Service<Bots, {
 		/** What a sample turn costs: a little for the words, more for each step it took. */
 		const turnCost = (text: string, plan: ReadonlyArray<string> | undefined) => 0.004 + text.length * 0.00002 + (plan?.length ?? 0) * 0.006
 				/** A reply that shows the bot working through `doing`, then says `text`. */
-		const work = (bot: string, reply: string, doing: ReadonlyArray<string>) => Effect.forEach(doing, (step) =>
-			Effect.gen(function* () {
+		const work = (bot: string, reply: string, doing: ReadonlyArray<string>) => Effect.forEach(doing, Effect.fnUntraced(function* (step) {
 				// a job of several steps is set out first, as a plan the person can read while it goes
 				yield* patchEntry(bot, reply, (e) => (e._tag === "Reply" ? { ...e, doing: step, ...(doing.length > 1 ? { plan: doing } : {}) } : e))
 				yield* patchBot(bot, (b) => ({ ...b, state: "working", activity: step }))
