@@ -214,14 +214,15 @@ const steps: ReadonlyArray<readonly [TimeUnit, number]> = [
 
 /**
  * Calendar ticks across [min, max]: whole hours, days, Mondays, month starts or years, at most about
- * `count` of them, and the unit their labels read in.
+ * `count` of them, and the unit their labels read in. None is finer than `finest`, the unit the points
+ * are spaced by: a tick between two points a day apart suggests a reading there.
  */
-export const timeTicks = (min: number, max: number, count: number): { readonly unit: TimeUnit; readonly values: ReadonlyArray<number> } => {
+export const timeTicks = (min: number, max: number, count: number, finest: TimeUnit = "hour"): { readonly unit: TimeUnit; readonly values: ReadonlyArray<number> } => {
 	if (!(max > min)) return { unit: "day", values: Number.isFinite(min) ? [min] : [] }
 	const span = max - min
 	const target = Math.max(1, count)
 	const spanOf = (unit: TimeUnit) => unitSpans.find(([u]) => u === unit)?.[1] ?? day
-	const [unit, every] = steps.find(([unit, every]) => span / (spanOf(unit) * every) <= target) ?? (["year", Math.ceil(span / (365 * day) / target)] as const)
+	const [unit, every] = steps.find(([unit, every]) => spanOf(unit) >= spanOf(finest) && span / (spanOf(unit) * every) <= target) ?? (["year", Math.ceil(span / (365 * day) / target)] as const)
 	const values: Array<number> = []
 	let t = startOf(min, unit, every)
 	for (let guard = 0; t <= max && guard < 500; guard++) {

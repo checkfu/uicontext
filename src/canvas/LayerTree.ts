@@ -15,6 +15,7 @@ import {
 } from "./LayerTree.core.ts"
 import { labels } from "../Locale.ts"
 import { layerTreeLabels } from "../locale/en/layerTree.ts"
+import { tabStopOf } from "../TabStop.ts"
 
 const { t } = labels(layerTreeLabels)
 
@@ -313,7 +314,9 @@ export const LayerTree = /* @__PURE__ */ Html.component(LayerTreeLogic).make({
 		return VirtualList(h, {
 			key: "layers",
 			props: target === null ? sized : { ...sized, scrollTo: { target: { _tag: "Key", key: target }, align: "nearest" } },
-			view: (list) => list.viewport(h.div).attrs(sx(styles.root)).onMount(TrackDrag()).children(search, list.list(h.div).attrs({ role: "tree", "aria-label": p.label, "aria-multiselectable": "true" })
+			view: (list) => {
+				const stopAt = tabStopOf(list.items, keys.findIndex((id) => id === tabStop))
+				return list.viewport(h.div).attrs(sx(styles.root)).onMount(TrackDrag()).children(search, list.list(h.div).attrs({ role: "tree", "aria-label": p.label, "aria-multiselectable": "true" })
 			.children(list.items.map((at) => {
 				const row = rows[at]!
 				const s = row.shape
@@ -334,7 +337,7 @@ export const LayerTree = /* @__PURE__ */ Html.component(LayerTreeLogic).make({
 					"aria-level": String(row.depth + 1),
 					"aria-selected": isSel ? "true" : "false",
 					"aria-expanded": row.hasChildren ? (row.open ? "true" : "false") : undefined,
-					tabindex: s.id === tabStop ? "0" : "-1",
+					tabindex: at === stopAt ? "0" : "-1",
 					"data-layer": s.id,
 					"data-container": isContainer(s) ? "true" : "false",
 					...sx(styles.row, stylex.defaultMarker(), dyn.indent(`${indent}px`), isSel && styles.selected, inSel && styles.inSelected, over && drag?.place === "inside" && styles.dropInside, faded && styles.faded, isComponent && styles.component),
@@ -365,7 +368,8 @@ export const LayerTree = /* @__PURE__ */ Html.component(LayerTreeLogic).make({
 								.on("click", LayerTreeMessage.ClickedHide({ id: s.id })).children(Glyph(h, s.hidden === true ? eyeOff : eye)),
 						],
 					)
-			}))),
+			})))
+			},
 		})
 	},
 })

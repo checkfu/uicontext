@@ -20434,6 +20434,11 @@
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
+          "path": "src/TabStop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TabStop.ts"
+        },
+        {
           "path": "src/Truncated.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Truncated.ts"
@@ -20639,6 +20644,11 @@
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/TabStop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TabStop.ts"
         },
         {
           "path": "src/TreeTable.ts",
@@ -21387,6 +21397,11 @@
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
+          "path": "src/TabStop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TabStop.ts"
+        },
+        {
           "path": "src/Truncated.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Truncated.ts"
@@ -21658,6 +21673,11 @@
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/TabStop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TabStop.ts"
         },
         {
           "path": "src/agent/Agent.ts",
@@ -22553,6 +22573,11 @@
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/TabStop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TabStop.ts"
         },
         {
           "path": "src/Timeline.core.ts",
@@ -45009,6 +45034,11 @@
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
+          "path": "src/TabStop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TabStop.ts"
+        },
+        {
           "path": "src/agent/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
@@ -52223,6 +52253,11 @@
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/TabStop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TabStop.ts"
         },
         {
           "path": "src/TabStrip.ts",

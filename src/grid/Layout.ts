@@ -156,13 +156,12 @@ export const layoutOf = (props: DataGridProps, collapsed: ReadonlyArray<string>)
 	return layout
 }
 
+/** What focus calls an entry: a group by its key, a row by its record; with none, focus is on the header. */
+export const idOf = (entry: Entry | undefined) => (entry === undefined ? HEADER : entry._tag === "Group" ? groupKey(entry.group.value) : entry.item.id)
+
 export const effectiveFocus = (layout: Layout, focus: DataGridModel["focus"]): NonNullable<DataGridModel["focus"]> => {
 	if (focus !== null && (focus.item === HEADER || layout.at.has(focus.item))) {
 		return layout.cells.includes(focus.key) ? focus : { item: focus.item, key: TITLE }
 	}
-	const first = layout.entries[0]
-	return {
-		item: first === undefined ? HEADER : first._tag === "Group" ? groupKey(first.group.value) : first.item.id,
-		key: TITLE,
-	}
+	return { item: idOf(layout.entries[0]), key: TITLE }
 }

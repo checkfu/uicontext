@@ -97,6 +97,13 @@ describe("time", () => {
 		expect(weeks.values.every((t) => new Date(t).getUTCDay() === 1 || new Date(t).getUTCDate() === 1)).toBe(true)
 	})
 
+	it("ticks no finer than the points are spaced", () => {
+		const from = Date.UTC(2026, 11, 18)
+		expect(timeTicks(from, from + day, 10, "day")).toEqual({ unit: "day", values: [from, from + day] })
+		expect(timeTicks(from, from + day, 10, "hour").unit).toBe("hour")
+		expect(["hour", "day"]).not.toContain(timeTicks(from, from + 28 * day, 10, "week").unit)
+	})
+
 	it("names the unit from the spacing", () => {
 		expect(unitFor(300_000)).toBe("hour")
 		expect(unitFor(day)).toBe("day")

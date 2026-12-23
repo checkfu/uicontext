@@ -91,3 +91,13 @@ describe("reminders in plain words", () => {
 		expect(readReminder("call Sam yesterday", now)).toBeNull()
 	})
 })
+
+describe("the dates the @ menu suggests", () => {
+	it("offers each day once, on a Sunday, when tomorrow is also next week's Monday", () => {
+		const sunday = new Date(2026, 11, 20, 10, 0)
+		for (const query of ["", "t", "ne"]) {
+			const ids = dateMentions(query, sunday, { reminders: true }).map((each) => `${each.kind}:${each.id}`)
+			expect(ids).toEqual([...new Set(ids)])
+		}
+	})
+})

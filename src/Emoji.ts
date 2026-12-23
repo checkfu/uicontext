@@ -25,6 +25,7 @@ export {
 	type EmojiEntry,
 	emojiMatches,
 	emojiName,
+	closedEmoji,
 	emojiOf,
 	emojiQuery,
 	emojiShown,

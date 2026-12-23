@@ -313,7 +313,7 @@ const computeLayout = (props: ChartProps, width: number, hidden: ReadonlyArray<s
 	if (horizontal) {
 		for (let i = 0; i < n; i++) xTicks.push({ at: band.center(i), label: fit(keyLabel(i), left - 12), anchor: "end" })
 	} else if (time && !banded && timeScale !== undefined) {
-		const t = timeTicks(xs[0] ?? 0, xs[n - 1] ?? 0, Math.max(2, Math.floor((plotRight - left) / 84)))
+		const t = timeTicks(xs[0] ?? 0, xs[n - 1] ?? 0, Math.max(2, Math.floor((plotRight - left) / 84)), unit)
 		for (const value of t.values) {
 			const at = timeScale(value)
 			xTicks.push({ at, label: formatTick(value, t.unit, locale), anchor: "middle" })

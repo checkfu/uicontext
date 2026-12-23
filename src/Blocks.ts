@@ -1099,6 +1099,30 @@ export const safeHref = (href: string): string | undefined => {
 	return /^[^\s/]+\.[^\s/]+/u.test(trimmed) ? `https://${trimmed}` : undefined
 }
 
+// An address keeps a ")" that closes a "(" inside it ("…/Venus_(planet)"), as Markdown reads it.
+const ADDRESS = String.raw`(?:[^()\s]|\([^()\s]*\))+`
+/** `[words](address)` in Markdown, at the start of what is left to read. */
+const INLINE_LINK = new RegExp(String.raw`^\[((?:\\.|[^\]\\])*)\]\((${ADDRESS})\)`, "u")
+/** A line that is a picture alone: `![words](address)`. */
+const PICTURE = new RegExp(String.raw`^!\[([^\]]*)\]\((${ADDRESS})\)$`, "u")
+/** `[words](address)` just typed, its bracket closed at the caret. */
+const TYPED_LINK = new RegExp(String.raw`\[([^[\]]+)\]\((${ADDRESS})\)$`, "u")
+/** An address on its own: in `<…>`, or bare up to a space or a mark that wraps it. */
+const AUTOLINK = /^<(https?:\/\/[^\s<>]+)>/iu
+const BARE_ADDRESS = /^(?:https?:\/\/|www\.)[^\s<>*~`]+/iu
+/** A bare address just typed, and the space after it. */
+const TYPED_ADDRESS = /(?:^|\s)((?:https?:\/\/|www\.)\S+) $/iu
+
+/** A bare address without what the sentence put after it: a full stop, or a ")" it didn't open. */
+const bareAddress = (found: string): string => {
+	let address = found
+	while (/[.,;:!?'"\])]$/u.test(address)) {
+		if (address.endsWith(")") && address.split(")").length <= address.split("(").length) break
+		address = address.slice(0, -1)
+	}
+	return address
+}
+
 /** Links a range, or unlinks it with `undefined`. */
 export const setLink = (blocks: ReadonlyArray<Block>, range: Range, href: string | undefined): ReadonlyArray<Block> => {
 	const safe = href === undefined ? undefined : safeHref(href)
@@ -1321,7 +1345,8 @@ const inlineMarkers: ReadonlyArray<readonly [string, Mark]> = [
 /**
  * After a closing `*`, `_`, `` ` `` or `~` is typed: `**bold**`, `*italic*`, `` `code` ``, `~~strike~~`
  * become marked text, without the markers. Only within plain text (not across a mention). And
- * `[words](address)` becomes the words, linked, once its bracket closes.
+ * `[words](address)` becomes the words, linked, once its bracket closes; a bare address is linked by
+ * the space after it.
  */
 export const inlineShortcut = (blocks: ReadonlyArray<Block>, caret: Point, makeId: MakeId = newBlockId): Edit | null => {
 	const index = indexOf(blocks, caret.block)
@@ -1330,7 +1355,7 @@ export const inlineShortcut = (blocks: ReadonlyArray<Block>, caret: Point, makeI
 	const before = offsetText(block.content).slice(0, caret.offset)
 	// `[words](address)` becomes the words, linked, once its bracket closes: only an address a page may
 	// follow, and not `![…](…)`, which is a picture
-	const link = before.endsWith(")") ? /\[([^[\]]+)\]\(([^()\s]+)\)$/u.exec(before) : null
+	const link = before.endsWith(")") ? TYPED_LINK.exec(before) : null
 	if (link !== null) {
 		const [whole, words = "", address = ""] = link
 		const open = before.length - whole.length
@@ -1339,6 +1364,17 @@ export const inlineShortcut = (blocks: ReadonlyArray<Block>, caret: Point, makeI
 			const linked = slice(block.content, open + 1, open + 1 + words.length).map((inline) => ({ ...inline, href }))
 			const content = [...slice(block.content, 0, open), ...linked, ...slice(block.content, caret.offset)]
 			return { blocks: replaceAt(blocks, index, 1, withContent(block, content)), caret: { block: block.id, offset: open + words.length } }
+		}
+	}
+	const [, typed] = TYPED_ADDRESS.exec(before) ?? []
+	if (typed !== undefined) {
+		const address = bareAddress(typed)
+		const href = safeHref(address)
+		const open = before.length - 1 - typed.length
+		const words = slice(block.content, open, open + address.length)
+		if (href !== undefined && words.every((inline) => inline.href === undefined && inline.mention === undefined && inline.marks?.includes("code") !== true)) {
+			const content = [...slice(block.content, 0, open), ...words.map((inline) => ({ ...inline, href })), ...slice(block.content, open + address.length)]
+			return { blocks: replaceAt(blocks, index, 1, withContent(block, content)), caret }
 		}
 	}
 	// `$x^2$` becomes an equation in the line; a price like "$5-$6" has no letters or LaTeX in it and stays
@@ -1437,8 +1473,17 @@ export const toMarkdown = (blocks: ReadonlyArray<Block>): string => {
 	const numbers = numbering(blocks)
 	const lines: Array<string> = []
 	let previous: Block | undefined
+	// the width of the marker above, at each level: a list item starts under the words of the one it's in
+	const markers: Array<number> = []
 	for (const block of blocks) {
 		const pad = "  ".repeat(indentOf(block))
+		let listPad = pad
+		if (isListLike(block.type)) {
+			const level = indentOf(block)
+			listPad = " ".repeat(Array.from({ length: level }, (_, at) => markers[at] ?? 2).reduce((sum, width) => sum + width, 0))
+			markers.length = Math.min(markers.length, level)
+			markers[level] = block.type === "numbered" ? `${numbers.get(block.id) ?? 1}. `.length : 2
+		} else markers.length = 0
 		const text = inlineMarkdown(block.content)
 		const tight = previous !== undefined && isListLike(previous.type) && isListLike(block.type)
 		if (previous !== undefined) lines.push(tight ? "\n" : "\n\n")
@@ -1454,13 +1499,13 @@ export const toMarkdown = (blocks: ReadonlyArray<Block>): string => {
 				break
 			case "bulleted":
 			case "toggle":
-				lines.push(`${pad}- ${text}`)
+				lines.push(`${listPad}- ${text}`)
 				break
 			case "numbered":
-				lines.push(`${pad}${numbers.get(block.id) ?? 1}. ${text}`)
+				lines.push(`${listPad}${numbers.get(block.id) ?? 1}. ${text}`)
 				break
 			case "todo":
-				lines.push(`${pad}- [${block.checked === true ? "x" : " "}] ${text}`)
+				lines.push(`${listPad}- [${block.checked === true ? "x" : " "}] ${text}`)
 				break
 			case "quote":
 				lines.push(`> ${text.replaceAll("\\\n", "\n> ")}`)
@@ -1598,7 +1643,10 @@ export const toHtml = (blocks: ReadonlyArray<Block>): string => {
 	return out.join("")
 }
 
-/** Reads `**bold**`, `_italic_`, `` `code` ``, `~~strike~~` and `[text](url)`. Anything else is text. */
+/**
+ * Reads `**bold**`, `_italic_`, `` `code` ``, `~~strike~~`, `[text](url)` and a web address on its own.
+ * Anything else is text.
+ */
 export const parseInline = (source: string, marks: ReadonlyArray<Mark> = []): ReadonlyArray<Inline> => {
 	const out: Array<Inline> = []
 	let text = ""
@@ -1631,13 +1679,24 @@ export const parseInline = (source: string, marks: ReadonlyArray<Mark> = []): Re
 			i += opening.length + closing.index + closing[0].length
 			continue
 		}
-		const link = /^\[((?:\\.|[^\]\\])*)\]\(([^)\s]+)\)/u.exec(rest)
+		const link = INLINE_LINK.exec(rest)
 		if (link !== null) {
 			flush()
 			const href = safeHref(link[2]!)
 			const inner = parseInline(link[1]!, marks)
 			out.push(...(href === undefined ? inner : inner.map((x) => ({ ...x, href }))))
 			i += link[0].length
+			continue
+		}
+		const autolink = ch === "<" ? AUTOLINK.exec(rest) : null
+		// a bare address starts a word; inside one it's only letters
+		const bare = /[hw]/iu.test(ch) && !/[\p{L}\p{N}]/u.test(source[i - 1] ?? "") ? BARE_ADDRESS.exec(rest) : null
+		const address = autolink?.[1] ?? (bare === null ? "" : bareAddress(bare[0]))
+		const href = safeHref(address)
+		if (href !== undefined) {
+			flush()
+			out.push(marks.length > 0 ? { text: address, marks, href } : { text: address, href })
+			i += autolink?.[0].length ?? address.length
 			continue
 		}
 		const wrapped = /^(\*\*|__|~~|\*|_)(?=\S)([\s\S]*?\S)\1(?![*_~])/u.exec(rest)
@@ -1667,6 +1726,8 @@ export const fromMarkdown = (source: string, makeId: MakeId = newBlockId): Reado
 		paragraphLines = []
 	}
 	let i = 0
+	// the column each list item the line may be in starts at, outermost first
+	let above: Array<number> = []
 	while (i < lines.length) {
 		const line = lines[i]!
 		const fence = /^\s*(`{3,}|~{3,})\s*([\w+-]*)\s*$/u.exec(line)
@@ -1691,15 +1752,24 @@ export const fromMarkdown = (source: string, makeId: MakeId = newBlockId): Reado
 			i += 1
 			continue
 		}
-		const indent = Math.min(MAX_INDENT, Math.floor((/^\s*/u.exec(line)![0].replaceAll("\t", "  ").length) / 2))
+		const column = /^\s*/u.exec(line)![0].replaceAll("\t", "    ").length
 		const trimmed = line.trim()
-		const nest = indent > 0 ? { indent } : {}
 		const heading = /^(#{1,6})\s+(.*)$/u.exec(trimmed)
-		const picture = /^!\[([^\]]*)\]\(([^)\s]+)\)$/u.exec(trimmed)
+		const picture = PICTURE.exec(trimmed)
 		const pictureSrc = picture === null ? undefined : imageSrc(picture[2]!)
 		const task = /^[-*+]\s+\[([ xX])\]\s+(.*)$/u.exec(trimmed)
 		const bullet = /^[-*+]\s+(.*)$/u.exec(trimmed)
 		const numbered = /^(\d+)[.)]\s+(.*)$/u.exec(trimmed)
+		const listed = task !== null || bullet !== null || numbered !== null
+		if (!listed) above = []
+		else {
+			above = above.filter((at) => at < column)
+			// an item indented under none is that many levels of two in, as it's written
+			if (above.length === 0) for (let at = 0; at + 2 <= column; at += 2) above.push(at)
+			above.push(column)
+		}
+		const indent = Math.min(MAX_INDENT, listed ? above.length - 1 : Math.floor(column / 2))
+		const nest = indent > 0 ? { indent } : {}
 		const tableCells = (row: string) =>
 			row
 				.trim()

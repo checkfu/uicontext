@@ -85,6 +85,7 @@ import {
 	sumOf,
 	unfilteredBoard,
 } from "./Board.core.ts"
+import { tabStopOf } from "./TabStop.ts"
 
 export { BoardCardProperty, BoardEvents, boardGroupBy, BoardProps, sortedDrop } from "./Board.core.ts"
 
@@ -1413,8 +1414,7 @@ export const Board = /* @__PURE__ */ Html.component({
 				}),
 				view: (menu) => {
 					const content = (area: ContextMenuArea | undefined) => {
-					const cardView = (item: Item, column: Column) => {
-						const isFocus = item.id === focusId
+					const cardView = (item: Item, column: Column, isFocus: boolean) => {
 						const isSelected = selected.has(item.id)
 						const moving = shownEdit(model.pending, props.outcomes, item, groupBy)
 						const pendingAny = model.pending.some(
@@ -1715,8 +1715,11 @@ export const Board = /* @__PURE__ */ Html.component({
 									: VirtualList(h, {
 											key: group.value || ":none",
 											props: scrollTo === undefined ? sized : { ...sized, scrollTo },
-											view: (virtualList) =>
-												virtualList
+											view: (virtualList) => {
+												// one Tab stop on the board, in the column that has the current card
+												const current = items.findIndex((i) => i.id === focusId)
+												const tabStop = current < 0 ? -1 : tabStopOf(virtualList.items, current)
+												return virtualList
 													.viewport(h.div)
 													.attrs(sx(styles.viewport))
 													.children(
@@ -1729,10 +1732,11 @@ export const Board = /* @__PURE__ */ Html.component({
 																	return virtualList
 																		.item({ element: h.div.key(item.id), index })
 																		.attrs({ role: "listitem", ...sx(styles.slot) })
-																		.children(cardView(item, column))
+																		.children(cardView(item, column, index === tabStop))
 																}),
 															),
-													),
+													)
+											},
 										}),
 							)
 					}

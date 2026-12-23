@@ -555,7 +555,8 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 		color: canvasColor.selectionFg,
 	},
-	pinInitials: { "::before": { content: "attr(data-initials)" } },
+	// not `::before`: that one is the pin's touch area, and the initials would take its place outside the pin
+	pinInitials: { "::after": { content: "attr(data-initials)" } },
 	review: {
 		position: "absolute",
 		// eslint-disable-next-line no-restricted-syntax -- canvas coordinates run left to right in every direction

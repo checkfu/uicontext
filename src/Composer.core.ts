@@ -2,7 +2,7 @@ import { Command, Component, Subscription, UiSchema } from "effect/ui"
 import { Effect, Schema, Stream } from "effect"
 import { Actor } from "./domain/Actor.ts"
 import { Outcome, refusalOf } from "./domain/Outcome.ts"
-import { emojiMatches, emojiQuery, insertEmoji } from "./Emoji.core.ts"
+import { closedEmoji, emojiMatches, emojiQuery, insertEmoji } from "./Emoji.core.ts"
 import { KeepKeptDraft, ReadKeptDraft } from "./KeptDraft.ts"
 import { insertMention, mentionMatches, mentionQuery, mentionsIn, pathMatches, pathsIn } from "./Mention.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
@@ -522,7 +522,7 @@ export const ComposerProps = /* @__PURE__ */ Schema.Struct({
 	 * further back, Down comes forward to an empty field. A phone lists them instead. Wins over `editLast`.
 	 */
 	history: Schema.optional(Schema.Array(Schema.String)),
-	/** ":" offers emoji by name */
+	/** ":" offers emoji by name, and a known name closed by its colon (":tada:") becomes its emoji */
 	emoji: Schema.optional(Schema.Boolean),
 	/** the text the field starts with: the draft the app kept from `RequestedDraft`. A later one fills the field until something is typed. */
 	initialDraft: Schema.optional(Schema.String),
@@ -760,8 +760,12 @@ export const ComposerLogic = ComposerDefinition.logic({
 		// the key changed: the draft kept under the new one is read, into an empty field
 		ChangedDraftKey: ($) => ($.props.draftKey === undefined || $.model.draft !== "" ? $.model : $.run(...restored($.props.draftKey))),
 		// while a message is on its way the box is open: what's typed is the next one
-		UpdatedDraft: ($, { text, caret, end }) =>
-			drafted($.evolve({ draft: text, caret: caret ?? null, end: end ?? caret ?? null, mention: 0 }), $.props, text),
+		UpdatedDraft: ($, { text, caret, end }) => {
+			// ":tada:" typed whole is 🎉, as a pick from the list is
+			const closed = $.props.emoji === true && (end ?? caret) === caret ? closedEmoji(text, caret) : null
+			const next = closed ?? { text, caret: caret ?? null }
+			return drafted($.evolve({ draft: next.text, caret: next.caret, end: closed?.caret ?? end ?? next.caret, mention: 0 }), $.props, next.text)
+		},
 		ClickedFormatting: ($) => $.evolve({ formatting: $.model.formatting !== true }),
 		ClickedFormat: ($, { format }) =>
 			$.combine(formatted(format, $.model.caret ?? $.model.draft.length, $.model.end ?? $.model.caret ?? $.model.draft.length)),

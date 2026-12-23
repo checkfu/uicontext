@@ -633,6 +633,8 @@ export const Composer = /* @__PURE__ */ Html.component(ComposerLogic, { message:
 		PickedChannel: ($) => $.run(focusDraft()).run(caretBack($.model)),
 		PickedPath: ($, { path }) => (($.props.paths ?? []).includes(path) ? $.run(focusDraft()).run(caretBack($.model)) : $.model),
 		PickedEmoji: ($) => $.run(focusDraft()).run(caretBack($.model)),
+		// a ":name:" typed whole became its emoji: the field shows other words than were typed
+		UpdatedDraft: ($, { text }) => ($.model.draft === text ? $.model : $.run(caretBack($.model))),
 		// a pick by key: the field already has focus
 		PressedMentionKey: ($, { key }) =>
 			key === "ArrowDown" || key === "ArrowUp" || key === "Escape" || $.model.mention !== 0 ? $.model : $.run(caretBack($.model)),

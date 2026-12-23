@@ -362,6 +362,8 @@ export const CanvasViewportEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedGuides: { guides: Schema.Array(RulerGuide) },
 	/** keep or discard one layer an agent proposed */
 	RequestedReview: { id: Schema.String, keep: Schema.Boolean },
+	/** the shape being typed in was taken away by someone else: the words typed, which were never kept */
+	LostDraft: { text: Schema.String },
 	/** show the canvas's menu, for the layer at `target` or the page; a browser's right-click opens its own */
 	RequestedMenu: { target: Schema.NullOr(Schema.String) },
 	/**
@@ -562,7 +564,8 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 		if (m.editing === null) return none
 		const shape = index.byId.get(m.editing)
 		const next = { ...m, editing: null, draft: "", holdDraft: false }
-		if (shape === undefined) return { model: next, events: [] }
+		// someone else took the shape away: the words typed in it are the app's to offer back
+		if (shape === undefined) return { model: next, events: m.draft.trim() === "" ? [] : [CanvasViewportEvents.LostDraft({ text: m.draft })] }
 		const text = m.draft
 		if (text.trim() === "" && shape.kind === "text") return { model: next, events: [change([{ _tag: "Remove", ids: [shape.id] }]), select([])] }
 		if (text === (shape.text ?? "")) return { model: next, events: [] }

@@ -676,6 +676,8 @@ export const BoardPageNoDeps = Html.component({
 					case "MovedPointer":
 					case "LeftPointer":
 						return $.set(m)
+					case "LostDraft":
+						return say(m, `Someone removed what you were typing in. You had: “${e.text.trim()}”`)
 					case "RequestedUpload":
 						return $.set(m).run(StoreImage.make({ preview: e.preview, name: e.name }))
 					default: {
