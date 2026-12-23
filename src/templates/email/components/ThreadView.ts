@@ -71,7 +71,6 @@ export const ThreadViewMessage = UiSchema.TaggedEnum({
 	ClickedAction: { action: Schema.String },
 	ClickedReply: { mode: Schema.Literals(["reply", "replyAll", "forward"]), message: Schema.String },
 	ClickedRemoveLabel: { label: Schema.String },
-	ClickedPrint: {},
 })
 type ThreadViewMessage = typeof ThreadViewMessage.Type
 
@@ -284,10 +283,6 @@ export const ThreadViewNoDeps = Html.component({
 			return $.emit(ThreadViewEvents.RequestedReply({ mode, source: { thread: thread.id, subject: thread.subject, from: m.from, to: m.to, cc: m.cc, at: m.at, body: m.body } }))
 		},
 		ClickedRemoveLabel: ($, { label }) => $.emit(ThreadViewEvents.RequestedChange({ change: { _tag: "Label", label, on: false } })),
-		ClickedPrint: ($) => {
-			const thread = AsyncResult.getOrElse($.queries.thread, () => null)
-			return thread === null ? $.model : $.run(PrintThread.make({ html: printableThread(thread, $.props.now, localeOf($, undefined) ?? "en-US") }))
-		},
 	},
 	view: (h, model) => {
 		const props = h.props

@@ -374,9 +374,6 @@ export const copiedTitle = (id: string) => (id === "link" ? "Copied link" : id =
 export const members: ReadonlyArray<Actor> = people.map((p) => ({ id: p.id, name: p.name, kind: "person" as const }))
 export const meActor: Actor = { id: me.id, name: me.name, kind: "person" }
 
-/** An issue key's team: WEB-42 is the Web team's. */
-export const teamOfKey = (id: string) => teams.find((t) => id.toUpperCase().startsWith(`${t.key}-`))
-
 /** A state's ring, for rows outside the record views (sub-issues, triage, inbox). */
 export const statusGlyph = (states: ReadonlyArray<WorkflowState>, status: Value | undefined) =>
 	stateOf(states, status) === undefined ? undefined : stateOptions(states).find((o) => o.value === status)?.glyph

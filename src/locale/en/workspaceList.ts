@@ -32,5 +32,4 @@ export const workspaceListLabels = {
 	"workspaceList.factChange": "Change size",
 	"workspaceList.factAge": "Last active",
 	"workspaceList.factOwner": "Owner",
-	"workspaceList.all": "Workspaces",
 } as const

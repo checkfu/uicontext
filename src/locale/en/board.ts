@@ -11,7 +11,6 @@ export const boardLabels = {
 	"board.dismiss": "Dismiss",
 	"board.dropACardHere": "Drop a card here",
 	"board.filter": "Filter",
-	"board.filterLabel": "Filter {label}",
 	"board.foldColumn": "Fold column",
 	"board.hiddenColumns": "Hidden columns",
 	"board.hideColumn": "Hide column",

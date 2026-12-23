@@ -4,7 +4,6 @@ export const recordChartLabels = {
 	"recordChart.datesBy": "Dates by",
 	"recordChart.groupBy": "Group by",
 	"recordChart.hideNoValue": "Hide no value",
-	"recordChart.loading": "Loading the chart",
 	"recordChart.noRecords": "No records to chart.",
 	"recordChart.noValue": "No value",
 	"recordChart.none": "None",

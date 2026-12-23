@@ -2,15 +2,14 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { Button } from "../../../src/Button.ts"
-import { Callout } from "../../../src/Callout.ts"
-import { Table } from "../../../src/Table.ts"
-import { FormField, Input, Select } from "../../../src/FormControls.ts"
-import { StatusBadge } from "../../../src/StatusBadge.ts"
-import { PageHeader } from "../../../src/PageHeader.ts"
-import { sx } from "../../../src/Sx.ts"
-import { space } from "../../../src/tokens.stylex.ts"
-import { Section } from "../Section.ts"
+import { Button } from "../../src/Button.ts"
+import { Callout } from "../../src/Callout.ts"
+import { Table } from "../../src/Table.ts"
+import { FormField, Input, Select } from "../../src/FormControls.ts"
+import { StatusBadge } from "../../src/StatusBadge.ts"
+import { PageHeader } from "../../src/PageHeader.ts"
+import { sx } from "../../src/Sx.ts"
+import { space } from "../../src/tokens.stylex.ts"
 
 const rows = [
 	{ id: "workflow-1", name: "Daily digest", status: "Complete", duration: 18 },
@@ -28,8 +27,8 @@ const Message = UiSchema.TaggedEnum({
 	ChangedName: {},
 })
 
-export const NativeControlsSection = Html.component({
-	name: "NativeControlsSection",
+export const NativeControls = Html.component({
+	name: "NativeControls",
 	model: Schema.Struct({ name: Schema.String, status: Schema.String, error: Schema.Boolean }),
 	message: Message,
 }).make({
@@ -41,9 +40,8 @@ export const NativeControlsSection = Html.component({
 		},
 		ChangedName: ($) => $.evolve({ error: false }),
 	},
-	view: (h, model) => Section(h, {
-		title: "Native forms and tables",
-		children: [
+	view: (h, model) =>
+		h.section.attrs({ "aria-label": "Native forms and tables" }).children(
 			PageHeader(h, { title: "Run history", headingLevel: 3, description: "Find a workflow run by name or status." }),
 			h.form.attrs(sx(styles.form))
 				.on("submit", ({ fields }) => Message.SubmittedFilters({ name: fields.name ?? "", status: fields.status ?? "" }))
@@ -82,6 +80,5 @@ export const NativeControlsSection = Html.component({
 				empty: "No workflow runs match these filters.",
 			}),
 			Callout(h, {}, "Run durations are shown in seconds."),
-		],
-	}),
+		),
 })

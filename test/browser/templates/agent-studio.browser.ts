@@ -70,7 +70,7 @@ describe("agent studio template", () => {
 		await userEvent.keyboard("{Enter}")
 		await until(() => heading(root) === "Add a health check for the queue", "the new workspace opens, titled")
 		await until(() => text(root).includes("Review the diff, leave comments"), "the agent finishes")
-		expect(text(root)).toContain("Edited 2 files")
+		await until(() => text(root).includes("Edited 2 files"), "its steps fold into what they did")
 	})
 
 	it("keeps the task's field focused while it creates, so a key typed meanwhile starts nothing", async () => {

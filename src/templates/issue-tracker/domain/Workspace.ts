@@ -8,7 +8,7 @@ import { Item } from "../../../domain/Record.ts"
 import { RecordLink } from "../../../RecordLinks.core.ts"
 import { Comment, Reaction } from "../../../domain/Comment.ts"
 import { formatTime } from "../../../domain/Time.ts"
-import { categoryOf, isClosedCategory, isStartedCategory, WorkflowState } from "../../../domain/Workflow.ts"
+import { categoryOf, isClosedCategory, WorkflowState } from "../../../domain/Workflow.ts"
 import { labelChoices, LabelSet } from "../../../domain/Labels.ts"
 import { issueValues } from "./IssueValues.ts"
 import { IssueTemplate } from "./Team.ts"
@@ -457,8 +457,6 @@ type States = ReadonlyArray<WorkflowState>
 export const statusCategory = (states: States, issue: Pick<Item, "values">) => categoryOf(states, issueValues(issue).status)
 /** Completed or canceled. */
 export const isClosed = (states: States, issue: Item) => isClosedCategory(statusCategory(states, issue))
-/** Started or completed. */
-export const isStarted = (states: States, issue: Item) => isStartedCategory(statusCategory(states, issue))
 export const isDone = (states: States, issue: Item) => statusCategory(states, issue) === "completed"
 export const isCanceled = (states: States, issue: Item) => statusCategory(states, issue) === "canceled"
 /** Archived by hand: out of every list; its page, search and Unarchive remain. */
@@ -502,11 +500,8 @@ export const cycleTotals = (cycle: Cycle, issues: ReadonlyArray<Item>, states: S
 	}
 }
 
-const DAY = 86_400_000
 /** The calendar day `days` after `date` (an ISO day, or the day of an ISO time). */
 export const addDays = (date: string, days: number): string => addIsoDays(date.slice(0, 10) as IsoDate, days)
-export const daysBetween = (from: string, to: string) =>
-	Math.round((Date.parse(`${to.slice(0, 10)}T00:00:00.000Z`) - Date.parse(`${from.slice(0, 10)}T00:00:00.000Z`)) / DAY)
 const isWeekend = (date: string) => [0, 6].includes(new Date(`${date}T00:00:00.000Z`).getUTCDay())
 
 /** Weekdays from today to the cycle's end, today included. */

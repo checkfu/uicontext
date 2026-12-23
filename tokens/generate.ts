@@ -322,6 +322,15 @@ const colorFollowers = ["tint", "chart", "series"]
 const allThemeGroups = Object.fromEntries(themeNames.map((name) => [name, themeGroups(name)]))
 const themedGroups = [...new Set(Object.values(allThemeGroups).flatMap((groups) => Object.keys(groups)))]
 
+/** A theme group equal to an earlier theme's is that theme's, by another name. */
+const written = new Map<string, string>()
+const createTheme = (name: string, group: string, body: string): string => {
+	const same = written.get(`${group}${body}`)
+	if (same !== undefined) return `export const ${name} = ${same}`
+	written.set(`${group}${body}`, name)
+	return `export const ${name} = stylex.createTheme(${group}, ${body})`
+}
+
 const themeFile =
 	header +
 	`import * as stylex from "@stylexjs/stylex"
@@ -344,12 +353,12 @@ export { scheme }
 			const parts = Object.entries(groups).map(([group, entries]) =>
 				group === "font"
 					? fontVars(`export const ${name}Font = stylex.createTheme(font, `, entries).replace(/\n$/u, "").replace("createTheme(font, ({", "createTheme(font, {").replace(/\}\)$/u, "})")
-					: `export const ${name}${capital(group)} = stylex.createTheme(${group}, {\n${Object.entries(entries).map(([k, v]) => `\t${k}: ${valueSource(group, k, v)},`).join("\n")}\n})`,
+					: createTheme(`${name}${capital(group)}`, group, `{\n${Object.entries(entries).map(([k, v]) => `\t${k}: ${valueSource(group, k, v)},`).join("\n")}\n}`),
 			)
 			// a theme that sets colors sets the tints beside them, so they mix its roles, not the page's
-			if ("color" in groups) parts.push(`export const ${name}Tint = stylex.createTheme(tint, {\n${tintBody}\n})`)
+			if ("color" in groups) parts.push(createTheme(`${name}Tint`, "tint", `{\n${tintBody}\n}`))
 			// and the charts' first series, which follows the accent
-			if ("color" in groups) parts.push(`export const ${name}Chart = stylex.createTheme(chart, { s1: color.accent })`, `export const ${name}Series = stylex.createTheme(series, { color: color.accent })`)
+			if ("color" in groups) parts.push(createTheme(`${name}Chart`, "chart", "{ s1: color.accent }"), createTheme(`${name}Series`, "series", "{ color: color.accent }"))
 			return [
 				`// ${theme.label}: starts ${theme.scheme === "system" ? "in the system scheme" : theme.scheme}`,
 				...parts,
@@ -624,6 +633,16 @@ const nativeLanguage = (name: (typeof themeNames)[number] | "default") => {
 	}
 }
 
+const nativeLanguages = (["default", ...themeNames] as const).map((name) => [name, Object.entries(nativeLanguage(name)).map(([group, values]) => [group, data(values, 1)] as const)] as const)
+/** A group several languages share, written once: its source, and the name it is written under. */
+const nativeShared = new Map<string, string>()
+for (const [name, groups] of nativeLanguages) {
+	for (const [group, source] of groups) {
+		const again = nativeLanguages.filter(([, others]) => others.some((other) => other[0] === group && other[1] === source)).length > 1
+		if (again && source.includes("\n") && !nativeShared.has(source)) nativeShared.set(source, `${name}${capital(group)}`)
+	}
+}
+
 writeFileSync(
 	join(root, "src/native/tokens.ts"),
 	header +
@@ -690,8 +709,10 @@ export const reducedMotion = { move: 0, press: 1, pop: 1, shift: 0 } as const
 
 export type LanguageName = "default" | ${themeNames.map(lit).join(" | ")}
 
+${[...nativeShared].map(([source, name]) => `const ${name} = ${source.replaceAll("\n\t", "\n")} as const`).join("\n\n")}
+
 export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
-${(["default", ...themeNames] as const).map((name) => `\t${name}: ${data(nativeLanguage(name), 1)},`).join("\n")}
+${nativeLanguages.map(([name, groups]) => `\t${name}: {\n${groups.map(([group, source]) => `\t\t${group}: ${nativeShared.get(source) ?? source.replaceAll("\n", "\n\t")},`).join("\n")}\n\t},`).join("\n")}
 }
 `,
 )

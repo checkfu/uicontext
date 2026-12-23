@@ -13,7 +13,7 @@ const linesOf = (text: string) => (text === "" ? 0 : text.split("\n").length - (
 const budget: ReadonlyArray<readonly [path: string, lines: number]> = [
 	["src/EditorMount.ts", 3245],
 	["src/DataGrid.ts", 2254],
-	["src/Blocks.ts", 2724],
+	["src/Blocks.ts", 2690],
 	["src/RecordList.ts", 2198],
 ]
 

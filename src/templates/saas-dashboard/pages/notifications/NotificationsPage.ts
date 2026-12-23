@@ -148,4 +148,3 @@ export const NotificationsPageNoDeps = Html.component({
 
 export const NotificationsPage = NotificationsPageNoDeps.pipe(Component.provide(Layer.mergeAll(ListNotices.layer, MarkRead.layer).pipe(Layer.provide(DashboardLive))))
 
-export const unreadOf = (notices: ReadonlyArray<Notice>) => notices.filter((n) => !n.read).length

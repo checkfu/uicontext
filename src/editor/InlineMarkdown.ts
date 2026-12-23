@@ -114,3 +114,39 @@ export const readInline = (source: string, marks: ReadonlyArray<Mark> = []): Rea
 	flush()
 	return out
 }
+
+// ---- writing ---------------------------------------------------------------------------------------
+
+export const escapeMarkdown = (text: string) => text.replaceAll(/([\\`*_[\]~<>#|])/gu, String.raw`\$1`)
+
+export const codeFence = (text: string, minimum: number) =>
+	"`".repeat((text.match(/`+/gu) ?? []).reduce((length, run) => Math.max(length, run.length + 1), minimum))
+
+const inlineCode = (text: string) => {
+	const fence = codeFence(text, 1)
+	const padded = text.startsWith("`") || text.endsWith("`") ||
+		(text.startsWith(" ") && text.endsWith(" ") && /[^ ]/u.test(text))
+	return padded ? `${fence} ${text} ${fence}` : `${fence}${text}${fence}`
+}
+
+export const inlineMarkdown = (content: ReadonlyArray<Inline>) =>
+	content
+		.map((inline) => {
+			if (inline.mention !== undefined) {
+				const label = `@${escapeMarkdown(inline.mention.label)}`
+				return inline.mention.href === undefined ? label : `[${label}](${writtenAddress(inline.mention.href)})`
+			}
+			const marks = inline.marks ?? []
+			let text = marks.includes("code")
+				? inlineCode(inline.text)
+				: escapeMarkdown(inline.text).replaceAll("\n", "\\\n")
+			if (marks.includes("strike")) text = `~~${text}~~`
+			if (marks.includes("italic")) text = `_${text}_`
+			if (marks.includes("bold")) text = `**${text}**`
+			if (inline.href !== undefined) text = `[${text}](${writtenAddress(inline.href)})`
+			return text
+		})
+		.join("")
+
+/** A paragraph's Markdown, where a line that would read as a list item or a rule ("- x", "1. y", "---") is escaped to stay words. */
+export const asWords = (markdown: string) => markdown.replaceAll(/(^|\\\n)(\s*)(?:(\d+)(?=[.)]\s)|(?=[-+]\s|-{3,}\s*(?:\\?\n|$)))/gu, "$1$2$3\\")

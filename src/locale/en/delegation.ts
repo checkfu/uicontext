@@ -1,5 +1,4 @@
 export const delegationLabels = {
-	"delegation.agent": "Agent",
 	"delegation.delegateTo": "Delegate to {name}",
 	"delegation.delegateAgain": "Delegate again",
 	"delegation.stop": "Stop",

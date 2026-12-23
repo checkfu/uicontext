@@ -6,7 +6,6 @@ export const recordListLabels = {
 	"recordList.createInLabel": "{create} in {label}",
 	"recordList.dismiss": "Dismiss",
 	"recordList.filter": "Filter",
-	"recordList.filterLabel": "Filter {label}",
 	"recordList.labelForFormatcount": "{label} for {formatCount}…",
 	"recordList.labelSelectedRows": "{label}: selected rows",
 	"recordList.noLabel": "No {label}",

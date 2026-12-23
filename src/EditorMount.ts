@@ -729,12 +729,10 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		// then into the menu, on its first item, as opening it from the keyboard would
 		let frames = 0
 		const land = () => {
-			const item = gutter()?.querySelector<HTMLElement>('[data-menu-popup] input, [role="menu"] [role^="menuitem"]') ?? null
-			if (item === null) {
-				if (frames++ < 30) requestAnimationFrame(land)
-				return
-			}
-			if (document.activeElement === trigger) item.focus()
+			// a menu just closed is still on its way out: its items are not the ones to land on
+			const item = trigger.hasAttribute("data-popup-open") ? gutter()?.querySelector<HTMLElement>('[data-menu-popup] input, [role="menu"] [role^="menuitem"]') ?? null : null
+			if (item === null && frames++ < 30) requestAnimationFrame(land)
+			else if (document.activeElement === trigger) item?.focus()
 		}
 		requestAnimationFrame(land)
 	}
@@ -1535,8 +1533,10 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			const layer = cellMenuLayer()
 			const trigger = layer?.querySelector<HTMLElement>("button") ?? null
 			const item = layer?.querySelector<HTMLElement>('[role="menu"] [role^="menuitem"]') ?? null
-			if (item !== null) return item.focus()
-			if (trigger !== null && !trigger.hasAttribute("data-popup-open")) {
+			// a menu just closed is still on its way out: its items are not the ones to land on
+			const open = trigger?.hasAttribute("data-popup-open") === true
+			if (open && item !== null) return item.focus()
+			if (trigger !== null && !open) {
 				trigger.focus({ preventScroll: true })
 				trigger.click()
 			}

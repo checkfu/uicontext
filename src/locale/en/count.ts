@@ -81,8 +81,6 @@ export const countLabels = {
 	"count.openComment.other": "{n} open comments",
 	"count.openNote.one": "{n} open note",
 	"count.openNote.other": "{n} open notes",
-	"count.openRole.one": "{n} open role",
-	"count.openRole.other": "{n} open roles",
 	"count.other.one": "{n} other",
 	"count.other.other": "{n} others",
 	"count.override.one": "{n} override",

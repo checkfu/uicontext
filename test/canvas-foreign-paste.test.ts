@@ -3,7 +3,8 @@ import { zstdCompressSync } from "node:zlib"
 import { describe, expect, it } from "vitest"
 import { designArchive, readPaste } from "../src/canvas/Clipboard.ts"
 import { designShapes } from "../src/canvas/DesignPaste.ts"
-import { type Definition, readMessage, readSchema, type Value, writeMessage, writeSchema } from "../src/canvas/Kiwi.ts"
+import { type Definition, readMessage, readSchema, type Value } from "../src/canvas/Kiwi.ts"
+import { writeMessage, writeSchema } from "./kiwi-writer.ts"
 
 // Pastes from other apps, built the way they build them: another design app's archive (a schema and a
 // message, compressed, base64 in the HTML it copies), and another whiteboard's JSON.

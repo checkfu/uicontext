@@ -48,7 +48,6 @@ export const homeHref = () => TeamChatRoute.print(TeamChatRoute.Home())
 export const newMessageHref = () => TeamChatRoute.print(TeamChatRoute.NewMessage())
 export const channelsHref = () => TeamChatRoute.print(TeamChatRoute.Channels({ search: {} }))
 export const conversationHref = (id: string) => TeamChatRoute.print(TeamChatRoute.Conversation({ params: { id } }))
-export const filesHref = (id: string) => TeamChatRoute.print(TeamChatRoute.Files({ params: { id } }))
 export const askHref = (id: string, thread?: string | null) => TeamChatRoute.print(TeamChatRoute.Ask({ params: { id }, search: thread == null ? {} : { t: thread } }))
 export const threadHref = (id: string, thread: string) => TeamChatRoute.print(TeamChatRoute.Thread({ params: { id, thread } }))
 /** A link to one message: it opens there, in its thread when it's a reply. */
