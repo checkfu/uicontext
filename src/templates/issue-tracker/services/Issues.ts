@@ -286,7 +286,7 @@ export class Issues extends Context.Service<Issues, {
 		const summaries = yield* Ref.make<Readonly<Record<string, DiscussionSummary>>>({})
 		const files = yield* Ref.make<Readonly<Record<string, ReadonlyArray<IssueFile>>>>({})
 		const pulls = yield* Ref.make<Readonly<Record<string, ReadonlyArray<IssuePullRequest>>>>(seedPullRequests)
-		const pullOf = (issue: string, pr: string) => Effect.gen(function* () {
+		const pullOf = Effect.fnUntraced(function* (issue: string, pr: string) {
 			const found = ((yield* Ref.get(pulls))[issue] ?? []).find((p) => p.id === pr)
 			return found === undefined ? yield* new IssueRefused({ reason: "That pull request isn’t on this issue." }) : found
 		})
@@ -328,7 +328,7 @@ export class Issues extends Context.Service<Issues, {
 			return issue === undefined ? Effect.fail(new IssueNotFound({ id })) : Effect.succeed(issue)
 		})
 		const projectLogOf = (project: Project) => Effect.map(Ref.get(projectLogs), (all) => all[project.id] ?? firstProjectLog(project))
-		const logProject = (id: string, entry: Omit<ActivityEntry, "id" | "actor" | "at">) => Effect.gen(function* () {
+		const logProject = Effect.fnUntraced(function* (id: string, entry: Omit<ActivityEntry, "id" | "actor" | "at">) {
 			const project = (yield* Ref.get(workspace)).projects.find((p) => p.id === id)
 			if (project === undefined) return
 			const log = yield* projectLogOf(project)
@@ -337,14 +337,14 @@ export class Issues extends Context.Service<Issues, {
 			yield* Ref.update(projectLogs, (all) => ({ ...all, [id]: [...log, { id: entryId, actor: meActor, at, ...entry }] }))
 		})
 		/** the versions an issue has, oldest first: kept ones, else the description it started with */
-		const versionsOf = (issue: Item) => Effect.gen(function* () {
+		const versionsOf = Effect.fnUntraced(function* (issue: Item) {
 			const kept = (yield* Ref.get(versions))[issue.id]
 			if (kept !== undefined) return kept
 			const blocks = (yield* Ref.get(descriptions))[issue.id] ?? []
 			return firstVersions(issue, blocks)
 		})
 		/** a new description, the summary the issue carries in lists for a peek, and a version */
-		const describe = (id: string, blocks: ReadonlyArray<Block>) => Effect.gen(function* () {
+		const describe = Effect.fnUntraced(function* (id: string, blocks: ReadonlyArray<Block>) {
 			const issue = yield* Effect.orDie(find(id))
 			const history = yield* versionsOf(issue)
 			const at = yield* now
@@ -352,7 +352,7 @@ export class Issues extends Context.Service<Issues, {
 			yield* Ref.update(descriptions, (all) => ({ ...all, [id]: blocks }))
 			yield* Ref.update(issues, (all) => all.map((i) => (i.id === id ? withSummary(i, blocks) : i)))
 		})
-		const record = (issue: string, entry: Omit<ActivityEntry, "id" | "actor" | "at">) => Effect.gen(function* () {
+		const record = Effect.fnUntraced(function* (issue: string, entry: Omit<ActivityEntry, "id" | "actor" | "at">) {
 			const id = yield* freshId("activity")
 			const at = yield* now
 			yield* Ref.update(activity, (all) => ({ ...all, [issue]: [...(all[issue] ?? []), { id, actor: meActor, at, ...entry }] }))
@@ -362,7 +362,7 @@ export class Issues extends Context.Service<Issues, {
 		const setValues = (id: string, values: Readonly<Record<string, Value>>) =>
 			Ref.update(issues, (all) => all.map((i) => (i.id === id ? { ...i, values: { ...i.values, ...values } } : i)))
 		/** A teammate the reader mentioned answers in the thread, as a backend would push it: the reply, then a notification. */
-		const answerMention = (issue: string, thread: string, who: Actor) => Effect.gen(function* () {
+		const answerMention = Effect.fnUntraced(function* (issue: string, thread: string, who: Actor) {
 			yield* Effect.sleep(Duration.seconds(2))
 			const at = yield* now
 			const reply: Comment = { id: yield* freshId("comment"), actor: who, at, body: "On it. I'll post what I find here.", mine: false }
@@ -383,7 +383,7 @@ export class Issues extends Context.Service<Issues, {
 		}
 
 		/** A relation's other side follows it: blocking WEB-3 makes WEB-3 blocked by this issue. */
-		const relate = (id: string, key: RelationKey, before: Value, after: Value) => Effect.gen(function* () {
+		const relate = Effect.fnUntraced(function* (id: string, key: RelationKey, before: Value, after: Value) {
 			const inverse = inverseRelation[key]
 			if (inverse === null) return
 			const list = (v: Value) => (Array.isArray(v) ? v : typeof v === "string" ? [v] : [])
@@ -398,7 +398,7 @@ export class Issues extends Context.Service<Issues, {
 		})
 
 		/** Issues newly named in what someone wrote on `id` become related to it, both ways, each with a line in the activity. */
-		const relateMentioned = (id: string, before: string, after: string) => Effect.gen(function* () {
+		const relateMentioned = Effect.fnUntraced(function* (id: string, before: string, after: string) {
 			const all = yield* Ref.get(issues)
 			const issue = all.find((i) => i.id === id)
 			if (issue === undefined) return

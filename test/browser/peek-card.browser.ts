@@ -15,8 +15,9 @@ import { find, mount, until } from "./harness.ts"
 const fields: ReadonlyArray<Property> = [{ key: "status", label: "Status", kind: "select", options: [{ value: "todo", label: "Todo" }, { value: "done", label: "Done" }] }]
 const records: ReadonlyArray<Item> = [
 	{ id: "a", prefix: "OPS-1", title: "Rotate the backup keys", note: "The old keys expire on Friday.", values: { status: "todo" } },
-	{ id: "b", prefix: "OPS-2", title: "Trim the noisy alerts", values: { status: "todo" } },
+	{ id: "b", prefix: "OPS-2", title: "Trim the noisy alerts", summary: "", values: { status: "todo" } },
 	{ id: "c", prefix: "OPS-3", title: "Move logs to cold storage", summary: "Logs older than a month go to the archive.", values: { status: "todo" } },
+	{ id: "d", prefix: "OPS-4", title: "Name the runbooks", values: { status: "todo" } },
 ]
 
 const empty = UiSchema.TaggedEnum({ Noop: {} })
@@ -55,6 +56,11 @@ it("shows a list's focused row in a card that follows focus and leaves the keys 
 	await userEvent.keyboard("j")
 	await until(() => card()?.textContent?.includes("Logs older than a month go to the archive.") === true, "the card shows the summary")
 	expect(grid.textContent).not.toContain("Logs older than a month")
+	// a row that carries no summary isn't known to have none
+	await userEvent.keyboard("j")
+	await until(() => card()?.getAttribute("aria-label") === "Name the runbooks", "j moves it to the last row")
+	expect(card()!.textContent).not.toContain("No description")
+	await userEvent.keyboard("k")
 	await userEvent.keyboard("k")
 	await until(() => card()?.getAttribute("aria-label") === "Trim the noisy alerts", "k moves it back")
 	await userEvent.keyboard("{Escape}")

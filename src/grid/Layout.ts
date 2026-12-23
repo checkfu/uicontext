@@ -156,13 +156,35 @@ export const layoutOf = (props: DataGridProps, collapsed: ReadonlyArray<string>)
 	return layout
 }
 
+/** What focus calls an entry: a group by its key, a row by its record; with none, focus is on the header. */
+export const idOf = (entry: Entry | undefined) => (entry === undefined ? HEADER : entry._tag === "Group" ? groupKey(entry.group.value) : entry.item.id)
+
 export const effectiveFocus = (layout: Layout, focus: DataGridModel["focus"]): NonNullable<DataGridModel["focus"]> => {
 	if (focus !== null && (focus.item === HEADER || layout.at.has(focus.item))) {
 		return layout.cells.includes(focus.key) ? focus : { item: focus.item, key: TITLE }
 	}
-	const first = layout.entries[0]
-	return {
-		item: first === undefined ? HEADER : first._tag === "Group" ? groupKey(first.group.value) : first.item.id,
-		key: TITLE,
-	}
+	return { item: idOf(layout.entries[0]), key: TITLE }
+}
+
+/** A cell range: its rows in body order and its columns, or null when focus isn't on a body cell. */
+export interface Range {
+	readonly rows: ReadonlyArray<Item>
+	readonly keys: ReadonlyArray<string>
+	/** one cell: no range to speak of */
+	readonly single: boolean
+}
+
+export const rangeOf = (model: DataGridModel, layout: Layout): Range | null => {
+	const focus = model.focus
+	if (focus === null) return null
+	const at = layout.row.get(focus.item)
+	const col = layout.cells.indexOf(focus.key)
+	if (at === undefined || col < 0) return null
+	const anchor = model.range
+	const from = anchor === null ? undefined : layout.row.get(anchor.item)
+	const fromCol = anchor === null ? -1 : layout.cells.indexOf(anchor.key)
+	if (from === undefined || fromCol < 0) return { rows: [layout.visible[at]!], keys: [focus.key], single: true }
+	const rows = layout.visible.slice(Math.min(at, from), Math.max(at, from) + 1)
+	const keys = layout.cells.slice(Math.min(col, fromCol), Math.max(col, fromCol) + 1)
+	return { rows, keys, single: rows.length === 1 && keys.length === 1 }
 }

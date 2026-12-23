@@ -14,6 +14,7 @@ import { Typeahead, typeTo } from "./Typeahead.core.ts"
 import { color, corner, density, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { currencyOf, labels, localeOf, localeSource } from "./Locale.ts"
 import { treeTableLabels } from "./locale/en/treeTable.ts"
+import { tabStopOf } from "./TabStop.ts"
 
 const { t } = labels(treeTableLabels)
 
@@ -570,10 +571,9 @@ export const TreeTable = /* @__PURE__ */ Html.component({
 
 		const descendantTicked = (id: string) => !selected.has(id) && descendantsOf(props.rows, id).some((d) => selected.has(d))
 
-		const rowView = (entry: TreeTableEntry, tr: ReturnType<Html.H<typeof TreeTableMessage.Type>["tr"]["key"]>) => {
+		const rowView = (entry: TreeTableEntry, tr: ReturnType<Html.H<typeof TreeTableMessage.Type>["tr"]["key"]>, isStop: boolean) => {
 			const { row } = entry
 			const name = first === undefined ? "" : formatted(row.cells[first.key], first, locale, currency)
-			const isStop = row.id === stop
 			const isSelected = selected.has(row.id)
 			const click = ({ shift, ctrl, meta }: Html.PointerPayload) => TreeTableMessage.ClickedRow({ id: row.id, shift, mod: ctrl || meta })
 			return tr
@@ -639,8 +639,9 @@ export const TreeTable = /* @__PURE__ */ Html.component({
 			VirtualList(h, {
 				key: "tree-table",
 				props: model.scroll === null ? sized : { ...sized, scrollTo: model.scroll },
-				view: (list) =>
-					list.viewport(h.div).attrs(sx(styles.viewport)).children(
+				view: (list) => {
+					const tabStop = tabStopOf(list.items.filter((at) => drawn[at]?.loading === false), drawn.findIndex((d) => !d.loading && d.entry.row.id === stop))
+					return list.viewport(h.div).attrs(sx(styles.viewport)).children(
 						list
 							.table(h.table)
 							.attrs({
@@ -660,14 +661,15 @@ export const TreeTable = /* @__PURE__ */ Html.component({
 									...list.items.map((index) => {
 										const d = drawn[index]!
 										const element = list.item({ element: h.tr.key(keys[index]!), index })
-										return d.loading ? loadingView(d.entry, element) : rowView(d.entry, element)
+										return d.loading ? loadingView(d.entry, element) : rowView(d.entry, element, index === tabStop)
 									}),
 								),
 							),
 						// the caller's own empty state, when it passes `slots.empty`, replaces this one
 						entries.length === 0 && h.div.attrs(sx(slot.box)).children(h.slots.empty),
 						entries.length === 0 && h.div.attrs(sx(slot.fallback)).children(h.p.attrs(sx(styles.empty)).children(props.empty ?? t(h, "treeTable.noRows"))),
-					),
+					)
+				},
 			}),
 		)
 	},

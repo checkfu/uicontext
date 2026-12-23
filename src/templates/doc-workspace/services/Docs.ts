@@ -396,7 +396,7 @@ export class Docs extends Context.Service<Docs, {
 			}))
 		const editedOf = (s: State, page: string) => s.edited[page] ?? started
 		const versionsOf = (s: State, page: Page) => s.versions[page.id] ?? versionsSeed(page, editedOf(s, page.id))
-		const edit = (page: string, change: (page: Page) => Page) => Effect.gen(function* () {
+		const edit = Effect.fnUntraced(function* (page: string, change: (page: Page) => Page) {
 			const at = yield* now
 			const s = yield* Ref.get(state)
 			const found = yield* find(s, page)
@@ -413,7 +413,7 @@ export class Docs extends Context.Service<Docs, {
 			yield* Ref.set(state, { ...s, pages, collections, edited: { ...s.edited, [page]: at, ...Object.fromEntries(pages.filter((p, i) => p !== changed[i]).map((p) => [p.id, at])) } })
 		})
 		/** keeps a version of the page as it is now: one per person per ten minutes of editing */
-		const snapshot = (page: string, note?: string) => Effect.gen(function* () {
+		const snapshot = Effect.fnUntraced(function* (page: string, note?: string) {
 			const at = yield* now
 			const s = yield* Ref.get(state)
 			const found = s.pages.find((p) => p.id === page)
@@ -480,7 +480,7 @@ export class Docs extends Context.Service<Docs, {
 		})
 		const importable = /\.(?:md|markdown|txt|csv|tsv)$/iu
 		/** a Markdown, text or CSV file as a page: Markdown's first heading titles it; a CSV is a database of its rows */
-		const importOne = (name: string, text: string, place: { readonly section: "private" } | { readonly parent: string }) => Effect.gen(function* () {
+		const importOne = Effect.fnUntraced(function* (name: string, text: string, place: { readonly section: "private" } | { readonly parent: string }) {
 			const at = yield* now
 			const pageId = yield* id("page")
 			const base = name.replace(/\.[^.]*$/u, "").trim() || "Imported"
@@ -503,7 +503,7 @@ export class Docs extends Context.Service<Docs, {
 		const descendants = (pages: ReadonlyArray<Page>, page: string) => pages.filter((p) => ancestorsOf(pages, p.id).includes(page))
 		const editThreads = (change: (thread: CommentThread) => CommentThread) =>
 			Ref.update(state, (s) => ({ ...s, threads: s.threads.map((t) => ({ ...t, thread: change(t.thread) })) }))
-		const editMeta = (page: string, change: (page: Page) => Page) => Effect.gen(function* () {
+		const editMeta = Effect.fnUntraced(function* (page: string, change: (page: Page) => Page) {
 			const s = yield* Ref.get(state)
 			yield* find(s, page)
 			yield* Ref.set(state, { ...s, pages: s.pages.map((p) => (p.id === page ? change(p) : p)) })
@@ -528,7 +528,7 @@ export class Docs extends Context.Service<Docs, {
 		}
 
 		/** the model writes every record's cell in the AI property `key`; the cells say so meanwhile */
-		const fillAi = (to: string, key: string) => Effect.gen(function* () {
+		const fillAi = Effect.fnUntraced(function* (to: string, key: string) {
 			const collection = home(yield* Ref.get(state), to)
 			const update = (change: (c: Collection) => Collection) => Ref.update(state, (s) => {
 				const found = s.collections[collection]

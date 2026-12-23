@@ -67,6 +67,8 @@ export const DataGridMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RefusedEdits: { requests: Schema.Array(Schema.String) },
 	CompletedFocus: { found: Schema.Boolean, item: Schema.String, key: Schema.String, retry: Schema.Number },
 	CompletedWaitForPaint: { item: Schema.String, key: Schema.String, retry: Schema.Number },
+	/** the app sorts another way */
+	ChangedSort: {},
 	/** the first cell of the record `focusRecord` names is in the document, ready to take focus */
 	MountedRow: { item: Schema.String },
 })

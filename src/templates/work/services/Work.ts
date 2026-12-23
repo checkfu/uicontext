@@ -192,7 +192,7 @@ export class Work extends Context.Service<Work, {
 		})
 
 		/** Ask mode: answer from what it can read, change nothing. */
-		const answerOnly = (task: string, text: string) => Effect.gen(function* () {
+		const answerOnly = Effect.fnUntraced(function* (task: string, text: string) {
 			yield* pause(4)
 			const runId = nextId("run-")
 			yield* append(task, { _tag: "Run", id: runId, at: yield* now, seconds: 9, running: false, receipts: [
@@ -202,7 +202,7 @@ export class Work extends Context.Service<Work, {
 			yield* touch(task, { state: "done", unread: true })
 		})
 
-		const create = (text: string, options: StartOptions) => Effect.gen(function* () {
+		const create = Effect.fnUntraced(function* (text: string, options: StartOptions) {
 			if (text.trim() === "") return yield* new WorkRefused({ reason: "Say what you want done." })
 			const at = yield* now
 			const id = nextId("task-")

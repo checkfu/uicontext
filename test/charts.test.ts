@@ -97,6 +97,21 @@ describe("time", () => {
 		expect(weeks.values.every((t) => new Date(t).getUTCDay() === 1 || new Date(t).getUTCDate() === 1)).toBe(true)
 	})
 
+	it("ticks no finer than the points are spaced", () => {
+		const from = Date.UTC(2026, 11, 18)
+		expect(timeTicks(from, from + day, 10, "day")).toEqual({ unit: "day", values: [from, from + day] })
+		expect(timeTicks(from, from + day, 10, "hour").unit).toBe("hour")
+		expect(["hour", "day"]).not.toContain(timeTicks(from, from + 28 * day, 10, "week").unit)
+	})
+
+	it("ticks quarters for points a quarter apart, and never leaves an axis bare", () => {
+		const at = (month: number, date = 1) => Date.UTC(2026, month, date)
+		expect(timeTicks(at(0), at(9), 8, "quarter")).toEqual({ unit: "quarter", values: [at(0), at(3), at(6), at(9)] })
+		expect(timeTicks(at(3), at(9), 8, "quarter").values).toEqual([at(3), at(6), at(9)])
+		// four weeks apart counts as a month, and no month starts between them
+		expect(timeTicks(at(0, 2), at(0, 30), 8, "month").values.length).toBeGreaterThan(1)
+	})
+
 	it("names the unit from the spacing", () => {
 		expect(unitFor(300_000)).toBe("hour")
 		expect(unitFor(day)).toBe("day")

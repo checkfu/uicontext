@@ -325,7 +325,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			const w = all.find((x) => x.id === id)
 			return w === undefined ? Effect.fail(new WorkspaceNotFound({ id })) : Effect.succeed(w)
 		})
-		const change = (id: string, f: (w: Workspace, at: string) => Workspace) => Effect.gen(function* () {
+		const change = Effect.fnUntraced(function* (id: string, f: (w: Workspace, at: string) => Workspace) {
 			const at = yield* now
 			yield* SubscriptionRef.update(ref, (all) => all.map((w) => (w.id === id ? { ...f(w, at), updatedAt: at } : w)))
 			return yield* find(id)
@@ -520,7 +520,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		})))
 
 		/** A new turn on a message: Ask reads and answers; Code reads, edits, tests, and says what changed. */
-		const beginTurn = (id: string, text: string, mode: Mode, model: Model, chat: string = MAIN_CHAT, extras: TurnExtras = {}) => Effect.gen(function* () {
+		const beginTurn = Effect.fnUntraced(function* (id: string, text: string, mode: Mode, model: Model, chat: string = MAIN_CHAT, extras: TurnExtras = {}) {
 			const w = yield* startTurn(id, text, mode, model, extras, chat)
 			const mentions = extras.mentions ?? []
 			const attachments = extras.attachments ?? []
@@ -667,7 +667,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		/** The checks' failure as the host reports it: the turn's prompt when it reaches the agent. */
 		const failureText = (w: Workspace) => failedOf(w).map((c) => `${c.name} failed${c.description === undefined ? "." : `: ${c.description}`}`).join("\n")
 
-		const explainFailure = (id: string) => Effect.gen(function* () {
+		const explainFailure = Effect.fnUntraced(function* (id: string) {
 			const w = yield* find(id)
 			const failed = failedOf(w)
 			if (w.pullRequest === null || failed.length === 0) return
@@ -681,7 +681,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		})
 
 		/** A page comment reaches the agent once, when it's free: it revises the page and says what changed. */
-		const answerPageComment = (id: string, name: string, comment: string, body: string, version: number) => Effect.gen(function* () {
+		const answerPageComment = Effect.fnUntraced(function* (id: string, name: string, comment: string, body: string, version: number) {
 			for (let tries = 0; running(yield* find(id)) && tries < 300; tries++) yield* Effect.sleep(Duration.seconds(1))
 			const w = yield* find(id)
 			const page = (w.artifacts ?? []).find((a) => a.name === name)
@@ -704,7 +704,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		const reviewer = "Sam Ortiz"
 		const changelog = "CHANGELOG.md"
 		const comment = "Looks good. Can you add a line about this to the changelog?"
-		const answerComment = (id: string, edited = false) => Effect.gen(function* () {
+		const answerComment = Effect.fnUntraced(function* (id: string, edited = false) {
 			const w = yield* find(id)
 			if (w.pullRequest === null || w.pullRequest.state !== "open") return
 			const known = w.files.find((f) => f.path === changelog)
@@ -723,7 +723,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			]).pipe(Effect.andThen(Effect.forkIn(Effect.ignore(writeCommitMessage(id)), scope)), Effect.andThen(runChecks(id))))
 		})
 
-		const beginFix = (id: string, relay = false) => Effect.gen(function* () {
+		const beginFix = Effect.fnUntraced(function* (id: string, relay = false) {
 			const w = yield* find(id)
 			const failed = w.pullRequest?.checks.filter((c) => c.status === "failed") ?? []
 			const target = w.files.find((f) => f.path === "src/invoices/InvoicesTable.tsx") ?? changedFiles(w)[0]
@@ -749,7 +749,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		})
 
 		/** The agent writes the squash commit message from the change; one the person wrote stays theirs. */
-		const writeCommitMessage = (id: string) => Effect.gen(function* () {
+		const writeCommitMessage = Effect.fnUntraced(function* (id: string) {
 			yield* wait(1400)
 			yield* change(id, (x) => x.pullRequest === null || x.pullRequest.commitMessage?.state !== "writing" ? x
 				: { ...x, pullRequest: { ...x.pullRequest, commitMessage: { state: "written", text: squashMessageFor(x) } } })
@@ -760,7 +760,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			return rest
 		}
 
-		const mergeNow = (id: string) => Effect.gen(function* () {
+		const mergeNow = Effect.fnUntraced(function* (id: string) {
 			const merged = yield* change(id, (w, at) => w.pullRequest === null ? w : { ...w, unread: true, pullRequest: { ...w.pullRequest, state: "merged", mergedAt: at } })
 			const touched = new Set(changedFiles(merged).map((f) => f.path))
 			// the base moved: every other open branch of the repository is behind, and a branch that changed the same files conflicts
@@ -826,7 +826,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		 * A slot becomes a run: skipped while the last still works, refused in words, or a workspace the agent works in as the
 		 * owner. An event's run tells the agent what happened first, in words made here.
 		 */
-		const fire = (routine: Routine, cause: RunCause, event?: { readonly on: HostEvent; readonly number: number; readonly label?: string }) => Effect.gen(function* () {
+		const fire = Effect.fnUntraced(function* (routine: Routine, cause: RunCause, event?: { readonly on: HostEvent; readonly number: number; readonly label?: string }) {
 			const at = yield* now
 			const id = nextId("run")
 			const happened = event === undefined ? undefined : eventWords(event.on, event.number, event.label)
@@ -865,7 +865,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		 * Something happened on the code host: each routine that's on, on that repository, and listening for it runs. A
 		 * routine's own run never starts it again.
 		 */
-		const hostEvent = (repo: string, from: string, event: { readonly on: HostEvent; readonly number: number; readonly label?: string }) => Effect.gen(function* () {
+		const hostEvent = Effect.fnUntraced(function* (repo: string, from: string, event: { readonly on: HostEvent; readonly number: number; readonly label?: string }) {
 			const startedBy = (yield* SubscriptionRef.get(ref)).find((w) => w.id === from)?.routine?.id
 			const listening = (yield* SubscriptionRef.get(routinesRef)).filter((r) => r.on && r.repo === repo && r.id !== startedBy && takes(r.trigger, event.on, event.label))
 			yield* Effect.forEach(listening, (r) => fire(r, "event", event), { discard: true })

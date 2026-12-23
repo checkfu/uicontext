@@ -46,7 +46,7 @@ const SettingsPageMessage = UiSchema.TaggedEnum({
 	EditedWorkspace: { text: Schema.String },
 	ClickedSaveInstructions: {},
 	RequestedToken: { label: Schema.String },
-	GotToken: { label: Schema.String, token: Schema.Redacted(Schema.String) },
+	CreatedToken: { label: Schema.String, token: Schema.Redacted(Schema.String) },
 	RequestedRevokeToken: { id: Schema.String },
 	ForgotToken: {},
 })
@@ -120,10 +120,10 @@ export const SettingsPageNoDeps = Html.component({
 			return ai == null || !isMode(mode) ? $.model : $.evolve({ outcome: pending("mode") }).run(savedAi("mode", { ...ai, mode }))
 		},
 		RequestedToken: ($, { label }) => $.evolve({ outcome: pending("create") }).run(CreateToken.make({ label }).pipe(Command.match({
-			onSuccess: (token) => SettingsPageMessage.GotToken({ label, token }),
+			onSuccess: (token) => SettingsPageMessage.CreatedToken({ label, token }),
 			onFailure: ({ reason }) => SettingsPageMessage.Refused({ request: "create", reason }),
 		}))),
-		GotToken: ($, { label, token }) => $.evolve({ outcome: accepted("create"), created: { name: label, value: token } }),
+		CreatedToken: ($, { label, token }) => $.evolve({ outcome: accepted("create"), created: { name: label, value: token } }),
 		RequestedRevokeToken: ($, { id }) => $.run(RevokeToken.make({ id })),
 		ForgotToken: ($) => $.evolve({ created: null, outcome: null }),
 		EditedPersonal: ($, { text }) => $.evolve({ personal: text }),

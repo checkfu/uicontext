@@ -15,7 +15,7 @@ import {
 } from "./domain/Record.ts"
 import { GlyphView } from "./Glyph.ts"
 import { groupValue, sortedDropValues } from "./domain/RecordQuery.ts"
-import { asksMore, createIn, type Entry, foldKey, groupKey, iconOnly, type Layout, layoutOf, type Moves, nearEnd, placingKeys, type RecordListColumn, RecordListEvents, RecordListProps, unfiltered } from "./RecordList.core.ts"
+import { asksMore, createIn, effectiveFocus, type Entry, entryFocus, foldKey, groupKey, iconOnly, type Layout, layoutOf, type Moves, nearEnd, placingKeys, type RecordListColumn, RecordListEvents, RecordListProps, unfiltered } from "./RecordList.core.ts"
 import { slot } from "./Slot.ts"
 import { EmptyState } from "./EmptyState.ts"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
@@ -82,6 +82,7 @@ import { isPlainDay } from "./DatePicker.core.ts"
 import { anchorName } from "./Anchor.ts"
 import { deviceToday } from "./dates/DateMath.ts"
 import { formatCount, formatNumber } from "./domain/Format.ts"
+import { sameSort, tabStopOf, toTop } from "./TabStop.ts"
 
 const { t } = labels(recordListLabels)
 
@@ -215,6 +216,8 @@ export const RecordListMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	DroppedRow: { item: Schema.String, on: Schema.String, below: Schema.Boolean },
 	CompletedFocus: { found: Schema.Boolean, item: Schema.String, key: Schema.String, retry: Schema.Number },
 	CompletedWaitForPaint: { item: Schema.String, key: Schema.String, retry: Schema.Number },
+	/** the app sorts another way */
+	ChangedSort: {},
 })
 export type RecordListMessage = typeof RecordListMessage.Type
 
@@ -224,18 +227,6 @@ const NONE = ":none"
 /** The action a single key runs, if one claims it. */
 const actionFor = (actions: ReadonlyArray<ItemAction> | undefined, key: string) =>
 	key.length === 1 ? actions?.find((a) => a.key !== undefined && a.key.toLowerCase() === key.toLowerCase()) : undefined
-
-const effectiveFocus = (layout: Layout, focus: RecordListModel["focus"]): RecordListModel["focus"] => {
-	const index = focus === null ? undefined : layout.at.get(focus.item)
-	if (focus !== null && index !== undefined) {
-		const key = layout.entries[index]?._tag === "Row" && layout.cells.includes(focus.key) ? focus.key : TITLE
-		return key === focus.key ? focus : { item: focus.item, key }
-	}
-	const first = layout.entries[0]
-	return first === undefined
-		? null
-		: { item: first._tag === "Group" ? groupKey(first.group.value) : first.item.id, key: TITLE }
-}
 
 /**
  * The first row from `index` on, stepping `by`, or undefined past the end. j and k step over a
@@ -912,7 +903,8 @@ const widestValue = (records: ReadonlyArray<Item>, property: Property, locale: s
  * usual width and 200px. Digits are tabular, so a character is about `1ch`.
  */
 const numericWidth = (column: RecordListColumn, property: Property, records: ReadonlyArray<Item>, locale: string | undefined) => {
-	if (column.width !== undefined) return styles.sized(`${Math.max(28, column.width)}px`)
+	// the width asked for gives way before the columns after it run off the row
+	if (column.width !== undefined) return styles.fits(`${Math.max(28, column.width)}px`)
 	if (iconOnly(column) || !MEASURED.has(property.kind)) return null
 	const chars = widestValue(records, property, locale)
 	const least = property.kind === "number" ? 48 : 96
@@ -1044,6 +1036,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 		focusOn: "nothing",
 		rowMenu: contextMenuClosed,
 	}),
+	onPropsChange: (props, previous) => (sameSort(props.view, previous.view) ? undefined : RecordListMessage.ChangedSort()),
 	subscriptions: ($) => {
 		// a selection is cleared, or a peek card closed, from anywhere on the page, as the rule lets a key
 		// through: not while a field, menu or dialog has the key; with neither open, no claim on Escape
@@ -1603,6 +1596,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 					? $.model
 					: $.run(HtmlCommand.waitForPaint(() => RecordListMessage.CompletedWaitForPaint({ item, key, retry: retry + 1 }))),
 			CompletedWaitForPaint: ({ item, key, retry }) => $.run(focusCell(item, key, retry)),
+			ChangedSort: () => model.editing !== null ? $.model : $.evolve({ scroll: toTop(model.seq), seq: model.seq + 1 }),
 		})
 	},
 	view: (h, model) => {
@@ -1795,13 +1789,13 @@ export const RecordList = /* @__PURE__ */ Html.component({
 					Picked: ({ value, checked }) => RecordListMessage.PickedEditorOption({ value, checked }),
 				}),
 				view: (menu) => {
-					const cellView = (item: Item, column: RecordListColumn, property: Property, trailing: boolean) => {
+					const cellView = (item: Item, column: RecordListColumn, property: Property, trailing: boolean, stop: RecordListModel["focus"]) => {
 						const key = property.key
 						const compact = iconOnly(column)
 						const shown = shownEdit(model.pending, props.outcomes, item, key)
 						const value = shown._tag === "Pending" ? shown.value : (item.values[key] ?? null)
 						const locked = lockedReason(props, item, key)
-						const isFocus = focusItem?.item === item.id && focusItem.key === key
+						const isFocus = stop?.item === item.id && stop.key === key
 						const editing = model.editing?.item === item.id && model.editing.key === key
 						const state = item.cells?.[key]
 						const display = h.span
@@ -1909,11 +1903,11 @@ export const RecordList = /* @__PURE__ */ Html.component({
 					// the id column is as wide as the longest id (a little over a digit a letter), so titles line up
 					const longestId = props.records.reduce((n, r) => Math.max(n, r.prefix?.length ?? 0), 0)
 					const idWidth = longestId === 0 ? undefined : `${(longestId * 1.1).toFixed(1)}ch`
-					const rowView = (entry: Extract<Entry, { _tag: "Row" }>, element: ReturnType<typeof rowElement>, area: ContextMenuArea | undefined) => {
+					const rowView = (entry: Extract<Entry, { _tag: "Row" }>, element: ReturnType<typeof rowElement>, stop: RecordListModel["focus"], area: ContextMenuArea | undefined) => {
 						const { item } = entry
 						const isSelected = selected.has(item.id)
 						const rowRefusals = refused.filter((r) => r.item === item.id)
-						const titleFocus = focusItem?.item === item.id && focusItem.key === TITLE
+						const titleFocus = stop?.item === item.id && stop.key === TITLE
 						const starts = layout.columns.filter((c) => c.column.at === "start")
 						const ends = layout.columns.filter((c) => c.column.at !== "start")
 						// the cells that share the title's line on a phone
@@ -2035,17 +2029,17 @@ export const RecordList = /* @__PURE__ */ Html.component({
 							: menuRow
 						const at = Math.min(props.idAfter ?? 1, starts.length)
 						return row.children(
-							...starts.slice(0, at).map((c) => cellView(item, c.column, c.property, false)),
+							...starts.slice(0, at).map((c) => cellView(item, c.column, c.property, false, stop)),
 							idWidth !== undefined && h.span.key("id").attrs(sx(styles.idColumn, styles.idWidth(idWidth))).children(item.prefix ?? ""),
-							...starts.slice(at).map((c) => cellView(item, c.column, c.property, false)),
+							...starts.slice(at).map((c) => cellView(item, c.column, c.property, false, stop)),
 							title,
-							...ends.map((c) => cellView(item, c.column, c.property, true)),
+							...ends.map((c) => cellView(item, c.column, c.property, true, stop)),
 						)
 					}
 
-					const groupView = (entry: Extract<Entry, { _tag: "Group" }>, element: ReturnType<typeof rowElement>) => {
+					const groupView = (entry: Extract<Entry, { _tag: "Group" }>, element: ReturnType<typeof rowElement>, stop: RecordListModel["focus"]) => {
 						const id = groupKey(entry.group.value)
-						const isFocus = focusItem?.item === id
+						const isFocus = stop?.item === id
 						return element
 							// across groups a header is a place to drop above: the end of the group before it
 							.attrs({ role: "row", "aria-level": `${entry.depth}`, "aria-expanded": `${!entry.collapsed}`, ...(across ? dragSortAttrs.item(id, true) : {}) })
@@ -2091,8 +2085,11 @@ export const RecordList = /* @__PURE__ */ Html.component({
 							props: virtualProps,
 							// the app holds more records: ask for them before the reader reaches the last row
 							onEmit: only({ Scrolled: ({ last, atEnd }) => (props.more === true && nearEnd(last, atEnd, layout.keys.length) ? RecordListMessage.NearedEnd() : undefined) }),
-							view: (virtualList) =>
-								virtualList
+							view: (virtualList) => {
+								const current = focusItem === null ? -1 : (layout.at.get(focusItem.item) ?? -1)
+								const at = tabStopOf(virtualList.items, current)
+								const stop = at === current ? focusItem : entryFocus(layout.entries[at], focusItem?.key ?? TITLE)
+								return virtualList
 									.viewport(h.div)
 									.attrs(sx(styles.viewport))
 									// after the window heard the element's focus: it is in the list
@@ -2121,7 +2118,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 																element: rowElement(layout.keys[index]!).attr("role", "row"),
 																index,
 															})
-															return entry._tag === "Group" ? groupView(entry, element) : rowView(entry, element, area)
+															return entry._tag === "Group" ? groupView(entry, element, stop) : rowView(entry, element, stop, area)
 														}),
 													),
 											),
@@ -2146,7 +2143,8 @@ export const RecordList = /* @__PURE__ */ Html.component({
 														}),
 													),
 											),
-									),
+									)
+							},
 						})
 					const list = props.reorderable === true ? body.onMount(RowDrag({})) : body
 					// with the app's `menu`, a right click (a long press by touch) on a row opens it; without, the browser's own

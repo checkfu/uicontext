@@ -145,6 +145,8 @@ const FilePageModel = Schema.Struct({
 	/** images the studio made, newest first */
 	studioMade: Schema.optional(Schema.Array(MadeImage)),
 	imported: Schema.optional(Schema.NullOr(Schema.Struct({ source: Schema.String, page: Schema.String, layers: Schema.Array(Schema.String), mapped: Schema.optional(Schema.Number) }))),
+	/** the words typed in a layer someone else removed meanwhile, until they're put away */
+	lost: Schema.optional(Schema.NullOr(Schema.String)),
 	/** the last critique, of one page, and what's been done with its findings */
 	review: Schema.NullOr(Review),
 	/** frames visited while presenting, for Back */
@@ -241,6 +243,7 @@ export const FilePageMessage = UiSchema.TaggedEnum({
 	MadeImages: { images: Schema.Array(MadeImage) },
 	UsedImage: { image: MadeImage },
 	DismissedImport: {},
+	DismissedLost: {},
 	/** Keep or Revert on a batch in the Agent tab */
 	KeptBatch: { run: Schema.String },
 	RevertedBatch: { run: Schema.String },
@@ -1227,6 +1230,8 @@ export const FilePageNoDeps = Html.component({
 					case "LeftPointer":
 					case "RequestedMoveCamera":
 						return $.set(m)
+					case "LostDraft":
+						return $.set({ ...m, lost: e.text.trim() })
 					case "RequestedUpload":
 						return viewOnly ? $.set(m) : $.set(m).run(StoreImage.make({ preview: e.preview, name: e.name }))
 					case "RequestedGuides":
@@ -1517,6 +1522,8 @@ export const FilePageNoDeps = Html.component({
 			}
 			case "DismissedImport":
 				return $.set({ ...m, imported: null })
+			case "DismissedLost":
+				return $.set({ ...m, lost: null })
 			case "ClickedKeepAgent":
 			case "KeptBatch": {
 				const r = message._tag === "KeptBatch" ? m.runs.find((x) => x.id === message.run) : run
@@ -2230,7 +2237,10 @@ export const FilePageNoDeps = Html.component({
 						),
 					}),
 					h.div.attrs({ role: "status", ...sx(liveRegion.quiet, styles.banner) }).children(
-						viewing === null ? null
+						viewing === null ? (m.lost == null ? null : [
+							`Someone removed what you were typing in. You had: “${m.lost}”`,
+							Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.DismissedLost()).children("Dismiss"),
+						])
 						: side !== null ? [
 							SegmentedControl(h, { key: "compare-side", label: "Side", size: "sm", value: side, options: [{ value: "before", label: `Before · ${versionName}` }, { value: "after", label: "After · Now" }], onChange: (v) => FilePageMessage.PickedCompare({ side: v === "after" ? "after" : "before" }) }),
 							h.span.attrs(sx(styles.tally)).children(tally(changes)),

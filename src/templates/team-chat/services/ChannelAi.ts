@@ -49,7 +49,7 @@ export class ChannelAi extends Context.Service<ChannelAi, {
 			return { text: words.slice(0, count).join(" "), done: count >= words.length || entry.stopped !== null }
 		}
 		const change = (id: string, f: (draft: CanvasDraft) => CanvasDraft) => Ref.update(store, (all) => all.map((e) => (e.draft.id === id ? { ...e, draft: f(e.draft) } : e)))
-		const current = (id: string) => Effect.gen(function* () {
+		const current = Effect.fnUntraced(function* (id: string) {
 			const now = yield* sampleClock
 			const entry = (yield* Ref.get(store)).find((e) => e.draft.id === id)
 			if (entry === undefined) return yield* new ChatRefused({ reason: "That draft is gone. Ask again." })
@@ -66,7 +66,7 @@ export class ChannelAi extends Context.Service<ChannelAi, {
 		}
 
 		const fills = yield* Ref.make<ReadonlyArray<{ readonly fill: ListFill; readonly ready: number }>>([])
-		const fillNow = (id: string) => Effect.gen(function* () {
+		const fillNow = Effect.fnUntraced(function* (id: string) {
 			const now = yield* sampleClock
 			const entry = (yield* Ref.get(fills)).find((e) => e.fill.id === id)
 			if (entry === undefined) return yield* new ChatRefused({ reason: "That fill is gone. Ask again." })

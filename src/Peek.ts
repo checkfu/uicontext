@@ -157,6 +157,9 @@ export const peekKey = <M>(
 	return by === undefined || options.onStep === undefined ? undefined : options.onStep(by)
 }
 
+/** A record that carries a summary or a note, and it's empty. One a list row carries neither of isn't known to have none. */
+const saysNone = (record: Item | undefined) => record?.summary !== undefined || record?.note !== undefined
+
 /** What a peek says about a record: its summary, or else its note. */
 const about = (record: Item | undefined) => [record?.summary, record?.note].find((text) => text !== undefined && text.trim() !== "")
 
@@ -223,7 +226,7 @@ const PeekCard = <M>(h: Html.H<M>, options: PeekOptions<M>, record: Item, title:
 						h.span.key(field.key).attrs({ title: field.label }).children(ValueView(h, { property: field, value, locale: localeOf(h, options.locale) })),
 					),
 				),
-			about(record) !== undefined ? h.p.attrs(sx(styles.cardNote)).children(about(record)) : h.p.attrs(sx(styles.cardEmpty)).children(t(h, "peek.noNote")),
+			about(record) !== undefined ? h.p.attrs(sx(styles.cardNote)).children(about(record)) : saysNone(record) && h.p.attrs(sx(styles.cardEmpty)).children(t(h, "peek.noNote")),
 			(options.position !== undefined || options.onOpen !== undefined) &&
 				h.div.attrs(sx(styles.cardFoot)).children(
 					h.span

@@ -54,6 +54,7 @@ import { recordName, RefusalToasts, refusalToasts, untoasted } from "./RecordKey
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { labels, localeOf, localeSource, withLocale } from "./Locale.ts"
 import { timelineLabels } from "./locale/en/timeline.ts"
+import { tabStopOf } from "./TabStop.ts"
 
 const { t } = labels(timelineLabels)
 
@@ -913,7 +914,7 @@ export const Timeline = /* @__PURE__ */ Html.component({
 		}
 
 		/** a row's cells: its title and its track with the bar */
-		const rowCells = (item: Item) => {
+		const rowCells = (item: Item, isStop: boolean) => {
 			const span = spanOf(model, props, item)
 			const locked = lockedReason(props, item)
 			const startShown = shownEdit(model.pending, props.outcomes, item, keys.start)
@@ -956,7 +957,7 @@ export const Timeline = /* @__PURE__ */ Html.component({
 								? h.div
 										.ref(Bar.at(item.id))
 										.attrs({
-											tabindex: item.id === focusId ? "0" : "-1",
+											tabindex: isStop ? "0" : "-1",
 											"aria-label": locked === undefined ? t(h, "timeline.nameNoDatesPress", { name }) : t(h, "timeline.nameNoDates", { name }),
 											...sx(styles.undated, locked === undefined && styles.undatedOpen),
 										})
@@ -966,7 +967,7 @@ export const Timeline = /* @__PURE__ */ Html.component({
 								: h.div
 										.ref(Bar.at(item.id))
 										.attrs({
-											tabindex: item.id === focusId ? "0" : "-1",
+											tabindex: isStop ? "0" : "-1",
 											"aria-label": `${name}: ${dates}`,
 											"aria-roledescription": t(h, "timeline.bar"),
 											"aria-busy": isPending ? "true" : undefined,
@@ -1119,8 +1120,9 @@ export const Timeline = /* @__PURE__ */ Html.component({
 					// the header row is row 1
 					firstPosition: 2,
 				},
-				view: (virtualList) =>
-					virtualList
+				view: (virtualList) => {
+					const tabStop = tabStopOf(virtualList.items, rows.findIndex((i) => i.id === focusId))
+					return virtualList
 						.viewport(h.div)
 						.attrs({
 							role: "grid",
@@ -1230,12 +1232,13 @@ export const Timeline = /* @__PURE__ */ Html.component({
 														role: "row",
 														...sx(stylex.defaultMarker(), styles.row, item.id === focusId && model.focus !== null && styles.rowFocus),
 													})
-													.children(...rowCells(item))
+													.children(...rowCells(item, index === tabStop))
 											}),
 										),
 								),
 							),
-						),
+						)
+				},
 			}),
 		)
 	},

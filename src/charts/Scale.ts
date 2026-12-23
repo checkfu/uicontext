@@ -214,20 +214,25 @@ const steps: ReadonlyArray<readonly [TimeUnit, number]> = [
 
 /**
  * Calendar ticks across [min, max]: whole hours, days, Mondays, month starts or years, at most about
- * `count` of them, and the unit their labels read in.
+ * `count` of them, and the unit their labels read in. None is finer than `finest`, the unit the points
+ * are spaced by: a tick between two points a day apart suggests a reading there. Where that leaves no
+ * tick at all (points in one month, none on its first), finer ones are drawn after all.
  */
-export const timeTicks = (min: number, max: number, count: number): { readonly unit: TimeUnit; readonly values: ReadonlyArray<number> } => {
+export const timeTicks = (min: number, max: number, count: number, finest: TimeUnit = "hour"): { readonly unit: TimeUnit; readonly values: ReadonlyArray<number> } => {
 	if (!(max > min)) return { unit: "day", values: Number.isFinite(min) ? [min] : [] }
 	const span = max - min
 	const target = Math.max(1, count)
 	const spanOf = (unit: TimeUnit) => unitSpans.find(([u]) => u === unit)?.[1] ?? day
-	const [unit, every] = steps.find(([unit, every]) => span / (spanOf(unit) * every) <= target) ?? (["year", Math.ceil(span / (365 * day) / target)] as const)
+	// a quarter is a step of three months here
+	const spacing = finest === "quarter" ? 3 * spanOf("month") : spanOf(finest)
+	const [unit, every] = steps.find(([unit, every]) => spanOf(unit) * every >= spacing && span / (spanOf(unit) * every) <= target) ?? (["year", Math.ceil(span / (365 * day) / target)] as const)
 	const values: Array<number> = []
 	let t = startOf(min, unit, every)
 	for (let guard = 0; t <= max && guard < 500; guard++) {
 		if (t >= min) values.push(t)
 		t = add(t, unit, every)
 	}
+	if (values.length === 0 && finest !== "hour") return timeTicks(min, max, count)
 	return { unit: unit === "month" && every === 3 ? "quarter" : unit, values }
 }
 

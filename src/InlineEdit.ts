@@ -1,4 +1,4 @@
-import { UiSchema } from "effect/ui"
+import { Component, UiSchema } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
@@ -46,12 +46,11 @@ const Message = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedDraft: { value: Schema.String },
 	PressedKey: { key: Schema.String },
 	Blurred: {},
-	Noop: {},
 })
 
 const Field = /* @__PURE__ */ Html.ref("InlineEdit.input", "input")
 const Text = /* @__PURE__ */ Html.ref("InlineEdit.text", "button")
-const silent = () => Message.Noop()
+const silent = () => Component.noop
 
 const styles = stylex.create({
 	text: {
@@ -127,7 +126,6 @@ export const InlineEdit = /* @__PURE__ */ Html.component({
 			const next = $.evolve({ editing: false })
 			return keep ? next : next.emit(InlineEditEvents.Committed({ value }))
 		},
-		Noop: ($) => $.model,
 	},
 	view: (h, model) => {
 		const props = h.props

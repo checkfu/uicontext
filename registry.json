@@ -20434,6 +20434,11 @@
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
+          "path": "src/TabStop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TabStop.ts"
+        },
+        {
           "path": "src/Truncated.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Truncated.ts"
@@ -20639,6 +20644,11 @@
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/TabStop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TabStop.ts"
         },
         {
           "path": "src/TreeTable.ts",
@@ -21387,6 +21397,11 @@
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
+          "path": "src/TabStop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TabStop.ts"
+        },
+        {
           "path": "src/Truncated.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Truncated.ts"
@@ -21658,6 +21673,11 @@
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/TabStop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TabStop.ts"
         },
         {
           "path": "src/agent/Agent.ts",
@@ -22553,6 +22573,11 @@
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/TabStop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TabStop.ts"
         },
         {
           "path": "src/Timeline.core.ts",
@@ -29421,6 +29446,11 @@
           "path": "src/editor.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/editor.stylex.ts"
+        },
+        {
+          "path": "src/editor/InlineMarkdown.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/editor/InlineMarkdown.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -45009,6 +45039,11 @@
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
+          "path": "src/TabStop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TabStop.ts"
+        },
+        {
           "path": "src/agent/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
@@ -50253,6 +50288,11 @@
           "target": "~/src/ui/uicontext/components/domain/Zip.ts"
         },
         {
+          "path": "src/editor/InlineMarkdown.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/editor/InlineMarkdown.ts"
+        },
+        {
           "path": "src/locale/en/audit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/audit.ts"
@@ -52225,6 +52265,11 @@
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
+          "path": "src/TabStop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TabStop.ts"
+        },
+        {
           "path": "src/TabStrip.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/TabStrip.ts"
@@ -53698,6 +53743,11 @@
           "path": "src/editor/History.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/editor/History.ts"
+        },
+        {
+          "path": "src/editor/InlineMarkdown.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/editor/InlineMarkdown.ts"
         },
         {
           "path": "src/editor/Keys.ts",
@@ -59057,6 +59107,11 @@
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
         },
         {
+          "path": "src/editor/InlineMarkdown.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/editor/InlineMarkdown.ts"
+        },
+        {
           "path": "src/icons/agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/agent.ts"
@@ -59456,6 +59511,11 @@
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/editor/InlineMarkdown.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/editor/InlineMarkdown.ts"
         },
         {
           "path": "src/icons/agent.ts",
@@ -59895,6 +59955,11 @@
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/editor/InlineMarkdown.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/editor/InlineMarkdown.ts"
         },
         {
           "path": "src/icons/agent.ts",
@@ -70238,6 +70303,11 @@
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/editor/InlineMarkdown.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/editor/InlineMarkdown.ts"
         },
         {
           "path": "src/icons/agent.ts",
@@ -83764,6 +83834,11 @@
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
         },
         {
+          "path": "src/editor/InlineMarkdown.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/editor/InlineMarkdown.ts"
+        },
+        {
           "path": "src/icons/agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/agent.ts"
@@ -84365,6 +84440,11 @@
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
         },
         {
+          "path": "src/editor/InlineMarkdown.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/editor/InlineMarkdown.ts"
+        },
+        {
           "path": "src/icons/agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/agent.ts"
@@ -84625,6 +84705,11 @@
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/editor/InlineMarkdown.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/editor/InlineMarkdown.ts"
         },
         {
           "path": "src/icons/agent.ts",
@@ -90537,6 +90622,11 @@
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
         },
         {
+          "path": "src/editor/InlineMarkdown.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/editor/InlineMarkdown.ts"
+        },
+        {
           "path": "src/icons/agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/agent.ts"
@@ -91935,6 +92025,11 @@
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
         },
         {
+          "path": "src/editor/InlineMarkdown.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/editor/InlineMarkdown.ts"
+        },
+        {
           "path": "src/icons/agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/agent.ts"
@@ -92968,6 +93063,11 @@
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/editor/InlineMarkdown.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/editor/InlineMarkdown.ts"
         },
         {
           "path": "src/icons/agent.ts",
@@ -107308,6 +107408,11 @@
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
         },
         {
+          "path": "src/editor/InlineMarkdown.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/editor/InlineMarkdown.ts"
+        },
+        {
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
@@ -108225,6 +108330,11 @@
           "path": "src/domain/Workflow.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Workflow.ts"
+        },
+        {
+          "path": "src/editor/InlineMarkdown.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/editor/InlineMarkdown.ts"
         },
         {
           "path": "src/frame.ts",
@@ -109971,6 +110081,11 @@
           "target": "~/src/ui/uicontext/components/domain/Zip.ts"
         },
         {
+          "path": "src/editor/InlineMarkdown.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/editor/InlineMarkdown.ts"
+        },
+        {
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
@@ -111475,6 +111590,11 @@
           "target": "~/src/ui/uicontext/components/domain/WorkspaceMap.ts"
         },
         {
+          "path": "src/editor/InlineMarkdown.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/editor/InlineMarkdown.ts"
+        },
+        {
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
@@ -112711,6 +112831,11 @@
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/editor/InlineMarkdown.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/editor/InlineMarkdown.ts"
         },
         {
           "path": "src/frame.ts",
@@ -114077,6 +114202,11 @@
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/editor/InlineMarkdown.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/editor/InlineMarkdown.ts"
         },
         {
           "path": "src/frame.ts",
@@ -115534,6 +115664,11 @@
           "path": "src/domain/Workspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Workspace.ts"
+        },
+        {
+          "path": "src/editor/InlineMarkdown.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/editor/InlineMarkdown.ts"
         },
         {
           "path": "src/frame.ts",
@@ -117535,6 +117670,11 @@
           "target": "~/src/ui/uicontext/components/domain/WorkspaceAdmin.ts"
         },
         {
+          "path": "src/editor/InlineMarkdown.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/editor/InlineMarkdown.ts"
+        },
+        {
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
@@ -118959,6 +119099,11 @@
           "target": "~/src/ui/uicontext/components/domain/WorkspaceAdmin.ts"
         },
         {
+          "path": "src/editor/InlineMarkdown.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/editor/InlineMarkdown.ts"
+        },
+        {
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
@@ -120309,6 +120454,11 @@
           "target": "~/src/ui/uicontext/components/domain/WorkspaceAdmin.ts"
         },
         {
+          "path": "src/editor/InlineMarkdown.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/editor/InlineMarkdown.ts"
+        },
+        {
           "path": "src/frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/frame.ts"
@@ -121350,6 +121500,11 @@
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/editor/InlineMarkdown.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/editor/InlineMarkdown.ts"
         },
         {
           "path": "src/frame.ts",

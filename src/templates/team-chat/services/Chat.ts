@@ -718,7 +718,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 		}
 	})
 	/** a published workflow's run for its trigger: someone joined, a reaction, the schedule */
-	const fire = (flow: ChatWorkflow, conversation: string, starterName: string, vars: Readonly<Record<string, string>>, at: string) => Effect.gen(function* () {
+	const fire = Effect.fnUntraced(function* (flow: ChatWorkflow, conversation: string, starterName: string, vars: Readonly<Record<string, string>>, at: string) {
 		const id = `run-${flow.id}-${Date.parse(at).toString(36)}-${(state.runs ?? []).length}`
 		const run: StoredRun = { id, workflow: flow.id, starterName, conversation, stage: "running", step: 1, steps: flow.steps.length, note: "", at, next: 0, vars: { "trigger.person": starterName, "trigger.conversation": conversation, ...vars } }
 		yield* update((s) => ({ ...s, runs: [...(s.runs ?? []), run], flows: flowsNow().map((w) => (w.id === flow.id ? { ...w, runs: w.runs + 1, lastRunAt: at } : w)) }))
@@ -753,7 +753,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 		const { [message]: _, ...rest } = s.unfurls ?? {}
 		return { ...s, unfurls: to === null ? rest : { ...rest, [message]: to } }
 	}
-	const unfurl = (conversation: string, message: string) => Effect.gen(function* () {
+	const unfurl = Effect.fnUntraced(function* (conversation: string, message: string) {
 		yield* update((s) => unfurled(s, message, "waiting"))
 		yield* Effect.sleep(Duration.millis(900))
 		if (state.unfurls?.[message] !== "waiting") return
@@ -761,7 +761,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 		yield* tell({ _tag: "Unfurled", conversation, message })
 	})
 	/** the other person in a DM types for a moment, then writes back */
-	const answer = (conversation: string, to: string, asked: string, id: string, at: string) => Effect.gen(function* () {
+	const answer = Effect.fnUntraced(function* (conversation: string, to: string, asked: string, id: string, at: string) {
 		const text = seed.replyFor(conversation, to)
 		const who = seed.replierOf[conversation]
 		if (text === undefined || who === undefined) return
@@ -962,7 +962,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 		return { body: sources.length === 0 ? lead : `${lead}\n\nSources: ${sources.map((x, i) => `[${i + 1}. ${x.author}, ${x.where}](${x.href})`).join(" · ")}`, offers: [] }
 	}
 	/** Does what was confirmed, as the reader; says what it made, to undo it. */
-	const doOffer = (offer: Offer, at: string) => Effect.gen(function* () {
+	const doOffer = Effect.fnUntraced(function* (offer: Offer, at: string) {
 		switch (offer._tag) {
 			case "Post": {
 				const id = `asked-${state.posted + 1}`
@@ -981,7 +981,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			}
 		}
 	})
-	const undoOffer = (offer: Offer, at: string) => Effect.gen(function* () {
+	const undoOffer = Effect.fnUntraced(function* (offer: Offer, at: string) {
 		if (offer._tag === "Post" && offer.made !== undefined) yield* service.remove(offer.made)
 		if (offer._tag === "Remind") yield* service.remind({ message: offer.message, at: null })
 		if (offer._tag === "Track" && offer.made !== undefined) yield* service.removeListItem({ conversation: offer.conversation, id: offer.made, at })
@@ -991,7 +991,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 	 * or phone does until asked: the first try is refused with what to do, and the reader is taken to
 	 * have turned it on, so the next try works. A real app asks the platform instead.
 	 */
-	const useDevice = (device: Device) => Effect.gen(function* () {
+	const useDevice = Effect.fnUntraced(function* (device: Device) {
 		if (!(state.blocked ?? []).includes(device)) return
 		yield* update((s) => ({ ...s, blocked: (s.blocked ?? []).filter((d) => d !== device) }))
 		return yield* new ChatRefused({ reason: blockedReason[device] })
@@ -1009,7 +1009,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 	 * The sample's other side of a call: someone free picks up after a few rings, someone away lets it
 	 * ring out (and calls back a little later), do not disturb declines. A real backend sends these.
 	 */
-	const ringOut = (ring: Ring) => Effect.gen(function* () {
+	const ringOut = Effect.fnUntraced(function* (ring: Ring) {
 		yield* Effect.sleep(Duration.seconds(3))
 		if (state.ring?.id !== ring.id || state.ring.status !== "ringing") return
 		const person = state.people.find((p) => p.id === ring.person)
@@ -1059,7 +1059,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 		}
 	}
 	let reminderCount = 0
-	const slashRun = ({ conversation, command, rest, at }: { readonly conversation: string; readonly command: string; readonly rest: string; readonly at: string }) => Effect.gen(function* () {
+	const slashRun = Effect.fnUntraced(function* ({ conversation, command, rest, at }: { readonly conversation: string; readonly command: string; readonly rest: string; readonly at: string }) {
 		const c = state.conversations.find((x) => x.id === conversation)
 		const channel = c !== undefined && (c.kind === "public" || c.kind === "private") ? c : undefined
 		const refuse = (reason: string) => Effect.fail(new ChatRefused({ reason }))

@@ -75,6 +75,8 @@ import {
 	leadOf,
 	layoutOf,
 	effectiveFocus,
+	idOf,
+	rangeOf,
 	titlePropertyOf,
 	titleWidth,
 	rowKey,
@@ -83,11 +85,13 @@ import {
 	type Column,
 	type Entry,
 	type Layout,
+	type Range,
 } from "./grid/Layout.ts"
 import { NONE, cellMenu } from "./grid/CellMenu.ts"
 import { DataGridMessage } from "./grid/Message.ts"
 import { ActionBar, AddRow, CellDisplay, CreateButton, NoticeBar, PeekGlyph } from "./grid/Parts.ts"
 import { inserted, styles } from "./grid/Styles.ts"
+import { sameSort, tabStopOf, toTop } from "./TabStop.ts"
 
 const { t } = labels(tableLabels)
 
@@ -354,29 +358,6 @@ const liveShortcuts = (props: DataGridProps) =>
 				const field = props.fields.find((f) => f.key === s.field)
 				return field !== undefined && fieldLocked(field) === undefined
 			})
-
-/** A cell range: its rows in body order and its columns, or null when focus isn't on a body cell. */
-interface Range {
-	readonly rows: ReadonlyArray<Item>
-	readonly keys: ReadonlyArray<string>
-	/** one cell: no range to speak of */
-	readonly single: boolean
-}
-
-const rangeOf = (model: DataGridModel, layout: Layout): Range | null => {
-	const focus = model.focus
-	if (focus === null) return null
-	const at = layout.row.get(focus.item)
-	const col = layout.cells.indexOf(focus.key)
-	if (at === undefined || col < 0) return null
-	const anchor = model.range
-	const from = anchor === null ? undefined : layout.row.get(anchor.item)
-	const fromCol = anchor === null ? -1 : layout.cells.indexOf(anchor.key)
-	if (from === undefined || fromCol < 0) return { rows: [layout.visible[at]!], keys: [focus.key], single: true }
-	const rows = layout.visible.slice(Math.min(at, from), Math.max(at, from) + 1)
-	const keys = layout.cells.slice(Math.min(col, fromCol), Math.max(col, fromCol) + 1)
-	return { rows, keys, single: rows.length === 1 && keys.length === 1 }
-}
 
 /** Whether the device's pointer is a finger, measured once on the client. */
 /**
@@ -715,6 +696,7 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 		dropped: null,
 		held: null,
 	}),
+	onPropsChange: (props, previous) => (sameSort(props.view, previous.view) ? undefined : DataGridMessage.ChangedSort()),
 	subscriptions: ($) => [
 		DataGridAgent($),
 		RefusalToasts(untoasted($.model.pending, $.props.records, $.props.outcomes, $.model.toasted), (requests) =>
@@ -1553,6 +1535,7 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 					? $.model
 					: $.run(HtmlCommand.waitForPaint(() => DataGridMessage.CompletedWaitForPaint({ item, key, retry: retry + 1 }))),
 			CompletedWaitForPaint: ({ item, key, retry }) => $.run(focusCell(item, key, retry)),
+			ChangedSort: () => model.editing !== null ? $.model : $.evolve({ scroll: toTop(model.seq), seq: model.seq + 1 }),
 		})
 		// dropped words are forgotten once anything is edited or the focus leaves their cell
 		const next = Component.StepTypeId in answer ? answer : $.set(answer)
@@ -1678,7 +1661,7 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 							const { key, shift, alt, ctrl, meta } = press
 							return hasMenu && !alt && !ctrl && !meta && (key === "ContextMenu" || (shift && key === "F10"))
 								? DataGridMessage.ToggledColumnMenu({ key: column.key, open: true })
-								: gridKey(press)
+								: gridKey(model)(press)
 						},
 						{ preventDefault: true },
 					)
@@ -1870,12 +1853,12 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 		const display = (item: Item, property: Property, value: Value) =>
 			CellDisplay(h, { item, property, value, nested: layout.nested, locale: localeOf(h, props.locale) })
 
-		const cellView = (item: Item, column: Column, index: number) => {
+		const cellView = (item: Item, column: Column, index: number, stop: string) => {
 			const { key, property } = column
 			const shown = shownEdit(model.pending, props.outcomes, item, key)
 			const value = shown._tag === "Pending" ? shown.value : readValue(item, key)
 			const locked = lockedReason(props, item, key)
-			const isFocus = focus.item === item.id && focus.key === key
+			const isFocus = stop === item.id && focus.key === key
 			const editing = model.editing?.item === item.id && model.editing.key === key
 			const state = item.cells?.[key]
 			const isTitle = key === TITLE
@@ -1981,7 +1964,7 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 			Menu(h, {
 				...cell.menu,
 				view: (menu) => {
-					const groupView = (entry: Extract<Entry, { _tag: "Group" }>, element: ReturnType<typeof rowElement>) => {
+					const groupView = (entry: Extract<Entry, { _tag: "Group" }>, element: ReturnType<typeof rowElement>, stop: string) => {
 						const { group } = entry
 						const id = groupKey(group.value)
 						const option = layout.grouped === undefined ? undefined : optionOf(layout.grouped, group.value)
@@ -1993,7 +1976,7 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 									.attrs({
 										role: "gridcell",
 										colspan: String(widths.length),
-										tabindex: focus.item === id ? "0" : "-1",
+										tabindex: stop === id ? "0" : "-1",
 										"aria-label": `${(layout.grouped?.label ?? t(h, "table.group"))}: ${group.label}, ${countLabel(h, group.items.length, "row", localeOf(h, props.locale))}`,
 										...sx(styles.groupCell),
 									})
@@ -2029,12 +2012,12 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 									),
 							)
 					}
-					const rowView = (item: Item, element: ReturnType<typeof rowElement>) => {
+					const rowView = (item: Item, element: ReturnType<typeof rowElement>, stop: string) => {
 						const isSelected = selected.has(item.id)
 						const index = (layout.numbers.get(item.id) ?? 1) - 1
 						const cells = layout.columns.map((column, i) => {
 							const editingMenu = menuOpen && model.editing?.item === item.id && model.editing.key === column.key
-							if (!editingMenu) return cellView(item, column, i)
+							if (!editingMenu) return cellView(item, column, i, stop)
 							const value = shownValue(model, props, item, column.key)
 							const anchorsField = column.key === editingProperty.key
 							return h.td
@@ -2149,8 +2132,9 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 						// a new grouping starts at the top, not where the old first row went
 						key: `rows:${layout.view.groupBy ?? ""}`,
 						props: virtualProps,
-						view: (virtualList) =>
-							virtualList
+						view: (virtualList) => {
+							const stop = focus.item === HEADER ? HEADER : idOf(layout.entries[tabStopOf(virtualList.items, layout.at.get(focus.item) ?? -1)])
+							return virtualList
 								.viewport(h.div)
 								.attrs(sx(styles.viewport, styles.scrollPad(layout.frozenEdge)))
 								.onMount(KeepScrollOnMove())
@@ -2165,7 +2149,7 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 											"aria-readonly": props.readOnly === undefined ? undefined : "true",
 											...sx(styles.table, styles.width(tableWidth)),
 										})
-										.on("keydown", gridKey, { preventDefault: true })
+										.on("keydown", gridKey(model), { preventDefault: true })
 										.on("paste", ({ text }) => DataGridMessage.PastedText({ text }))
 										.children(
 											colgroup,
@@ -2174,7 +2158,7 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 												...virtualList.items.map((index) => {
 													const entry = layout.entries[index]!
 													const element = virtualList.item({ element: rowElement(layout.keys[index]!), index })
-													return entry._tag === "Group" ? groupView(entry, element) : rowView(entry.item, element)
+													return entry._tag === "Group" ? groupView(entry, element, stop) : rowView(entry.item, element, stop)
 												}),
 											),
 											calcRow,
@@ -2192,7 +2176,8 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 										props.readOnly === undefined &&
 									AddRow(h, { label: props.create, held: model.held !== null }),
 									cell.popup(menu),
-								),
+								)
+						},
 					})
 				},
 			}),

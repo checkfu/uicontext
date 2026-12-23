@@ -128,6 +128,16 @@ export const emojiMatches = (query: string, limit = 48): ReadonlyArray<EmojiEntr
 export const emojiQuery = (draft: string, caret?: number | null): string | null =>
 	/(?:^|\s):([a-z0-9_+-]{2,})$/u.exec(draft.slice(0, caret ?? draft.length))?.[1] ?? null
 
+/** The draft with a known ":name:" just closed before the caret made its emoji, and the caret after it; or null. */
+export const closedEmoji = (draft: string, caret: number | null | undefined) => {
+	const at = Math.min(caret ?? draft.length, draft.length)
+	const [, name] = /(?:^|\s):([a-z0-9_+-]+):$/iu.exec(draft.slice(0, at)) ?? []
+	const emoji = name === undefined ? undefined : emojiOf(name)
+	if (name === undefined || emoji === undefined) return null
+	const before = draft.slice(0, at - name.length - 2) + emoji
+	return { text: before + draft.slice(at), caret: before.length }
+}
+
 /** The draft with the ":query" before the caret replaced by the emoji, and the caret after it. */
 export const insertEmoji = (draft: string, caret: number | null | undefined, emoji: string) => {
 	const at = Math.min(caret ?? draft.length, draft.length)

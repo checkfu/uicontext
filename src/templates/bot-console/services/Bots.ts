@@ -364,7 +364,7 @@ export class Bots extends Context.Service<Bots, {
 		/** the bot's latest line: its status in the directory, unread until the person reads it */
 		const said = (bot: string, status: string, state: Bot["state"] = "done") => Effect.flatMap(now, (at) =>
 			patchBot(bot, (b) => ({ ...b, status, at, state, activity: undefined, unread: true })))
-		const addReport = (bot: string, report: Omit<Report, "id" | "bot" | "at" | "read">) => Effect.gen(function* () {
+		const addReport = Effect.fnUntraced(function* (bot: string, report: Omit<Report, "id" | "bot" | "at" | "read">) {
 			const id = nextId("report-")
 			const at = yield* now
 			yield* update((s) => ({ ...s, reports: [{ ...report, id, bot, at, read: false }, ...s.reports] }))
@@ -385,7 +385,7 @@ export class Bots extends Context.Service<Bots, {
 			patchEntry(bot, reply, (e) => (e._tag === "Reply" ? { ...e, at, text, status: "done", doing: undefined, cost: turnCost(text, e.plan), ...(report === undefined ? {} : { report }) } : e)))
 		/** the model a bot's current turn runs on, when the person picked one for that message alone */
 		const turnModels = new Map<string, string>()
-		const startReply = (bot: string) => Effect.gen(function* () {
+		const startReply = Effect.fnUntraced(function* (bot: string) {
 			const id = nextId("reply-")
 			const at = yield* now
 			const model = turnModels.get(bot) ?? modelOf(yield* Effect.orElseSucceed(find(bot), () => ({})))
@@ -393,7 +393,7 @@ export class Bots extends Context.Service<Bots, {
 			return id
 		})
 		const finish = (bot: string) => patchSession(bot, (s) => ({ ...s, running: false, screen: { ...s.screen, state: "idle" } }))
-		const card = (bot: string, spec: Card, review?: { readonly warnings: ReadonlyArray<string>; readonly why: string }, unattended = false) => Effect.gen(function* () {
+		const card = Effect.fnUntraced(function* (bot: string, spec: Card, review?: { readonly warnings: ReadonlyArray<string>; readonly why: string }, unattended = false) {
 			const id = nextId("card-")
 			follow.set(id, spec.then)
 			const at = yield* sampleClock
@@ -408,7 +408,7 @@ export class Bots extends Context.Service<Bots, {
 		 * Auto Review reads the action with what the person asked: it runs (saying what let it), waits on a
 		 * card (saying why, and what to watch for), or stops. Answers what to tell whoever asked.
 		 */
-		const askOrAllow = (bot: Bot, spec: Card, waiting: string, request: string, unattended = false, nobody = false) => Effect.gen(function* () {
+		const askOrAllow = Effect.fnUntraced(function* (bot: Bot, spec: Card, waiting: string, request: string, unattended = false, nobody = false) {
 			const review = (yield* read).review
 			// a forward, or a file the reviewer can't open, always asks
 			const must = mustAskOf(spec)
@@ -450,7 +450,7 @@ export class Bots extends Context.Service<Bots, {
 			Effect.flatMap(now, (at) => append(bot, { _tag: "Event", id: nextId("event-"), at, icon, text, subject, ...link }))
 
 		/** A waiting card past its time: it closes unanswered, the bot says it didn't act, and the log keeps it. */
-		const expire = (bot: string, entry: Extract<Entry, { _tag: "Action" }>) => Effect.gen(function* () {
+		const expire = Effect.fnUntraced(function* (bot: string, entry: Extract<Entry, { _tag: "Action" }>) {
 			yield* patchEntry(bot, entry.id, (e) => (e._tag === "Action" && e.state._tag === "Pending" ? { ...e, state: { _tag: "Expired" } } : e))
 			follow.delete(entry.id)
 			const name = (yield* read).bots.find((b) => b.id === bot)?.name ?? bot
@@ -539,7 +539,7 @@ export class Bots extends Context.Service<Bots, {
 		 * What a bot does with a request in its own conversation, after any handoff: works, then
 		 * answers, reports or asks with a card. Returns the report it wrote, for whoever asked.
 		 */
-		const handle = (bot: Bot, text: string, about: string | undefined) => Effect.gen(function* () {
+		const handle = Effect.fnUntraced(function* (bot: Bot, text: string, about: string | undefined) {
 			const job = jobs[bot.id]
 			yield* setScreen(bot.id, { state: "live" })
 			yield* pause(3)
@@ -708,7 +708,7 @@ export class Bots extends Context.Service<Bots, {
 		 * A group's answer to one message: each bot named answers from its line of work, then the bot
 		 * whose job the question is, named or not, then the primary bot decides who does what.
 		 */
-		const groupRound = (group: string, text: string, members: ReadonlyArray<Bot>, mentions: ReadonlyArray<string>) => Effect.gen(function* () {
+		const groupRound = Effect.fnUntraced(function* (group: string, text: string, members: ReadonlyArray<Bot>, mentions: ReadonlyArray<string>) {
 			const named = members.filter((b) => mentions.includes(b.id))
 			const lead = members.find((b) => b.primary && !b.paused)
 			const fit = bestFit(text, members.filter((b) => !mentions.includes(b.id)))
@@ -731,7 +731,7 @@ export class Bots extends Context.Service<Bots, {
 		})
 
 		/** Starts a routine's run now; `startedBy` says what started it when it wasn't the schedule or a person. */
-		const startRun = (routine: string, startedBy?: string) => Effect.gen(function* () {
+		const startRun = Effect.fnUntraced(function* (routine: string, startedBy?: string) {
 				const r = yield* findRoutine(routine)
 				if (r === undefined) return yield* new BotRefused({ reason: "This routine is gone." })
 				if (r.instruction.trim() === "") return yield* new BotRefused({ reason: "Write an instruction first." })

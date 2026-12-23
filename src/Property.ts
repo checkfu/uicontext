@@ -428,7 +428,8 @@ export const ValueView = <M>(
 		case "checkbox":
 			return h.span.attrs(sx(styles.value)).children(value === true ? "✓" : "")
 		case "number":
-			return h.span.attrs(sx(styles.value, styles.number)).children(formatValue(property, value, locale))
+			// a flex box can't end its own words in an ellipsis: they're in a box of their own
+			return h.span.attrs(sx(styles.value, styles.number)).children(h.span.attrs(sx(styles.chipText)).children(formatValue(property, value, locale)))
 		case "url":
 			return h.a
 				.attrs({
