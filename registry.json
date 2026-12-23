@@ -89399,6 +89399,11 @@
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
         },
         {
+          "path": "src/native/canvas/LostWords.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/canvas/LostWords.ts"
+        },
+        {
           "path": "src/native/canvas/TextBar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/canvas/TextBar.ts"
