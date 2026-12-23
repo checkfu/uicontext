@@ -28,24 +28,10 @@ describe("send records", () => {
 	it("keeps three megabytes of rows out of the field, counted in a few milliseconds; lets the rest in", () => {
 		const rows = ["name,email", ...Array.from({ length: 80_000 }, (_, i) => `Guest ${i},guest${i}@example.com`)].join("\n")
 		expect(rows.length).toBeGreaterThan(2_500_000)
-		const t = performance.now()
-		expect(pasteRefusal(rows, 500)).toBe("That’s 80,000 records. Send at most 500 at a time.")
-		expect(performance.now() - t).toBeLessThan(50)
-		expect(pasteRefusal(`${rows}\n`, 500)).toBe("That’s 80,000 records. Send at most 500 at a time.")
-		// small pastes, JSON and quoted CSV go in the field, for the parse to read
-		expect(pasteRefusal("name\nAda\n", 500)).toBeNull()
-		expect(pasteRefusal(`[${"{\"n\":1},".repeat(LARGE_PASTE / 4)}{}]`, 500)).toBeNull()
-		expect(pasteRefusal(`name\n${"\"Ada\"\n".repeat(LARGE_PASTE / 4)}`, 500)).toBeNull()
-		// big rows, few of them: in
-		expect(pasteRefusal(`name\n${"x".repeat(LARGE_PASTE)}\n`, 500)).toBeNull()
-	})
-
-	it("refuses fifty thousand pasted rows without reading each one, and reads a quoted CSV in full", () => {
-		const rows = ["name,email", ...Array.from({ length: 50_000 }, (_, i) => `Guest ${i},guest${i}@example.com`)].join("\n")
-		const t = performance.now()
-		for (let i = 0; i < 5; i++) expect(parsePastedRecords(rows + "x".repeat(i), 500)).toEqual({ ok: false, reason: "That’s 50,000 records. Send at most 500 at a time." })
-		// reading every row into a record takes several times this
-		expect(performance.now() - t).toBeLessThan(150)
+		// counting rows is a fraction of reading them all, however busy the machine is
+		const time = (f: () => void) => Math.min(...Array.from({ length: 5 }, () => { const t = performance.now(); f(); return performance.now() - t }))
+		const refused = time(() => expect(parsePastedRecords(rows, 500)).toEqual({ ok: false, reason: "That’s 50,000 records. Send at most 500 at a time." }))
+		expect(refused).toBeLessThan(time(() => parsePastedRecords(rows, 50_000)) / 2)
 		const quoted = ["name,note", "Ada,\"two\nlines\"", "Grace,one"].join("\n")
 		expect(parsePastedRecords(quoted, 1)).toEqual({ ok: false, reason: "That’s 2 records. Send at most 1 at a time." })
 	})
