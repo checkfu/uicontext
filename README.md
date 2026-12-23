@@ -4,7 +4,7 @@
 
 <h1 align="center">UiContext</h1>
 
-<p align="center">Components and app templates for <a href="https://github.com/Effect-TS/ui">Effect UI</a> and StyleX.<br>Installing an item copies its source into your app.</p>
+<p align="center">Components and app templates for <a href="https://github.com/Effect-TS/effect/tree/main/packages/effect/src/ui">Effect UI</a> and StyleX.<br>Installing an item copies its source into your app.</p>
 
 <p align="center">
   <a href="https://uicontext.com/launch.mp4"><img src="www/public/launch-poster.jpg" width="720" alt="A 40-second tour of UiContext: live app templates and the install command"></a>
@@ -21,7 +21,7 @@ Pin `effect`, which includes Effect UI, in your root `package.json`. Bun needs t
 ```json
 {
   "overrides": {
-    "effect": "4.2.1"
+    "effect": "4.2.2"
   }
 }
 ```

@@ -16,7 +16,7 @@ import { find, mount, until } from "./harness.ts"
 let dispose = async () => {}
 afterEach(() => dispose())
 
-const leftOf = (el: Element) => Number(/--x-left:(-?[\d.]+)px/u.exec(el.getAttribute("style") ?? "")?.[1])
+const leftOf = (el: HTMLElement) => Number.parseFloat(el.style.getPropertyValue("--x-left"))
 const status = (root: HTMLElement) => root.querySelector("[data-canvas] [role=status]")?.textContent ?? ""
 
 describe("canvas viewport", () => {

@@ -173,40 +173,6 @@ const styles = stylex.create({
 	empty: { paddingInline: space.md, paddingBlock: space.sm, fontSize: font.sm, color: color.faint },
 })
 
-// A pointer at rest doesn't take the highlight from the keyboard. When a menu or a list of options
-// (the editor's `/` menu, a picker's) opens, or a key moves the highlight, under a still pointer, the
-// browser reports the pointer entering (or leaving) the row now under it, and the list would
-// highlight that row over the one the keys chose. After a key, those reports are dropped until the
-// pointer really moves. A right click counts too: its menu opens under the pointer, and the row it
-// lands on (often a submenu) shouldn't light up and open on its own. It runs wherever this module loads.
-const ROWS = '[data-menu-popup] [data-menu-item], [role="listbox"] [role="option"]'
-const ignoreRestingPointer = (view: Window) => {
-	let keyed = false
-	let x = Number.NaN
-	let y = Number.NaN
-	view.addEventListener("keydown", () => (keyed = true), { capture: true, passive: true })
-	view.addEventListener("contextmenu", () => (keyed = true), { capture: true, passive: true })
-	view.addEventListener(
-		"pointermove",
-		(event) => {
-			if (event.clientX !== x || event.clientY !== y) keyed = false
-			x = event.clientX
-			y = event.clientY
-		},
-		{ capture: true, passive: true },
-	)
-	const drop = (event: MouseEvent) => {
-		if (!keyed || !(event.target instanceof Element) || event.target.closest(ROWS) === null) return
-		// a real move reports where the pointer went; a pointer this page hasn't seen move is at rest
-		const moved = !Number.isNaN(x) && (event.clientX !== x || event.clientY !== y)
-		if (moved) keyed = false
-		else event.stopPropagation()
-	}
-	// the window hears the capture phase before the document, where the host hands items their handlers
-	for (const type of ["pointerenter", "pointerleave", "mouseenter", "mouseleave"] as const) view.addEventListener(type, drop, { capture: true })
-}
-if (typeof window !== "undefined") ignoreRestingPointer(window)
-
 /** Whether any row needs the indicator column, so every label lines up with it. */
 const checkable = (entries: ReadonlyArray<MenuEntry>) => entries.some((e) => e._tag === "Checkbox" || e._tag === "Radio")
 

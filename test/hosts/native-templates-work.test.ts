@@ -448,7 +448,7 @@ describe("issue tracker on native", () => {
 				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
 				yield* (yield* Router.Router).navigate("/issues/WEB-43")
 				yield* play.expect(Locator.text("Web")).toExist()
-				yield* play.expect(Locator.text("Web / WEB-43")).toBeAbsent()
+				yield* play.expect(Locator.text("Web / WEB-43", { exact: false })).toBeAbsent()
 			}),
 			{ routes: IssueTrackerRoute },
 		))
@@ -517,7 +517,7 @@ describe("issue tracker on native", () => {
 				yield* play.fire(role("button", { name: "Restore" }), "press", press)
 				yield* play.fire(role("button", { name: "More actions" }), "press", press)
 				yield* play.fire(role("menuitem", { name: "Make a copy" }), "press", press)
-				yield* play.expect(Locator.text("Made a copy: WEB-")).toExist()
+				yield* play.expect(Locator.text("Made a copy: WEB-", { exact: false })).toExist()
 				yield* play.expect(Locator.text("Pay button stays disabled after a retry (copy)")).toExist()
 			}),
 			{ routes: IssueTrackerRoute },
@@ -537,7 +537,7 @@ describe("issue tracker on native", () => {
 				yield* play.expect(Locator.text("Restored an earlier description")).toExist()
 				yield* play.fire(role("button", { name: "More actions" }), "press", press)
 				yield* play.fire(role("menuitem", { name: "Convert to project" }), "press", press)
-				yield* play.expect(Locator.text("WEB-47 is now the project")).toExist()
+				yield* play.expect(Locator.text("WEB-47 is now the project", { exact: false })).toExist()
 			}),
 			{ routes: IssueTrackerRoute },
 		))
@@ -649,11 +649,11 @@ describe("issue tracker on native", () => {
 					yield* play.fire(role("menuitem", { name: item }), "press", press)
 				})
 				yield* menu("Make a copy")
-				yield* play.expect(Locator.text("Made a copy: PLT-")).toExist()
+				yield* play.expect(Locator.text("Made a copy: PLT-", { exact: false })).toExist()
 				// the copy opened over the board
 				yield* play.fire(role("button", { name: /^Back(?!log)/u }), "press", press)
 				yield* menu("Convert to project")
-				yield* play.expect(Locator.text("PLT-44 is now the project")).toExist()
+				yield* play.expect(Locator.text("PLT-44 is now the project", { exact: false })).toExist()
 			}),
 			{ routes: IssueTrackerRoute },
 		))
@@ -772,7 +772,7 @@ describe("issue tracker on native", () => {
 				yield* play.fire(Locator.testId("label-name"), "input", { value: "Platform" })
 				yield* play.fire(role("switch", { name: "One per issue" }), "change", { checked: true })
 				yield* play.fire(Locator.testId("save-label"), "press", press)
-				yield* play.expect(Locator.text("Platform")).toExist()
+				yield* play.expect(Locator.text("Platform", { exact: false })).toExist()
 				yield* play.expect(Locator.text("No labels yet.")).toExist()
 			}),
 			{ routes: IssueTrackerRoute },
@@ -968,7 +968,7 @@ describe("issue tracker on native", () => {
 				yield* play.fire(line, "input", { value: "@Priya Das can you check this on Safari?" })
 				yield* play.fire(Locator.testId("post-:new"), "press", press)
 				yield* play.expect(Locator.text("@Priya Das can you check this on Safari?")).toExist()
-				yield* play.expect(Locator.text("Posting…")).toBeAbsent()
+				yield* play.expect(Locator.text("Posting…", { exact: false })).toBeAbsent()
 				// a reaction shows at once
 				yield* play.fire(role("button", { name: "Add a reaction" }), "press", press)
 				yield* play.fire(role("button", { name: "React with 👍" }), "press", press)
@@ -1016,7 +1016,7 @@ describe("issue tracker on native", () => {
 			Effect.gen(function* () {
 				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
 				yield* play.fire(Locator.testId("summarize-WEB-40"), "press", press)
-				yield* play.expect(Locator.text("2 open threads").pipe(Locator.inside(Locator.testId("summary-WEB-40")))).toExist()
+				yield* play.expect(Locator.text("2 open threads", { exact: false }).pipe(Locator.inside(Locator.testId("summary-WEB-40")))).toExist()
 				yield* play.expect(role("button", { name: "Regenerate" })).toExist()
 			}),
 			{ routes: IssueTrackerRoute, url: "/issues/WEB-40" },
@@ -1051,9 +1051,9 @@ describe("issue tracker on native", () => {
 				yield* play.fire(Locator.testId("new-issue-title"), "input", { value: "Offline banner on checkout" })
 				yield* play.fire(role("switch", { name: "Assign to me" }), "change", { checked: true })
 				yield* play.fire(Locator.testId("new-issue-create"), "press", press)
-				yield* play.expect(Locator.text("Created WEB-")).toExist()
+				yield* play.expect(Locator.text("Created WEB-", { exact: false })).toExist()
 				// the toast sits over the page, clear of the tab bar
-				yield* play.expect(Locator.text("Created WEB-").pipe(Locator.inside(role("main")))).toExist()
+				yield* play.expect(Locator.text("Created WEB-", { exact: false }).pipe(Locator.inside(role("main")))).toExist()
 				yield* play.fire(role("button", { name: "Open" }), "press", press)
 				yield* play.expect(role("button", { name: /Offline banner on checkout/u })).toExist()
 				yield* play.expect(role("button", { name: "Assignee: Kwame Asare" })).toExist()

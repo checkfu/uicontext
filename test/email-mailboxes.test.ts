@@ -85,6 +85,6 @@ describe("email parser mailboxes", () => {
 			yield* play.fire(Locator.testId("parser-paste-body"), "input", { value: "Name: Ada Park\nCompany: Lumen" })
 			yield* play.fire(Locator.testId("parser-paste-add"), "press", press)
 			yield* play.expect(Locator.text("Sample added.")).toExist()
-			yield* play.expect(Locator.text("New lead")).toExist()
+			yield* play.expect(Locator.text("New lead", { exact: false })).toExist()
 		})))
 })

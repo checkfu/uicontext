@@ -15,6 +15,14 @@ const run = <A, E>(effect: Effect.Effect<A, E, Workflows>) =>
 	Effect.runPromise(effect.pipe(Effect.provide(Workflows.sample.pipe(Layer.provide(Layer.succeed(SampleLatency, 0))))))
 const hire = seedWorkflows.find((w) => w.id === "new-hire")!
 
+/** The quickest of five runs, so a busy machine doesn't slow one side of a comparison. */
+const quickest = (work: () => unknown) =>
+	Math.min(...Array.from({ length: 5 }, () => {
+		const start = performance.now()
+		work()
+		return performance.now() - start
+	}))
+
 describe("send records", () => {
 	it("reads CSV from a spreadsheet or a JSON list, and says what's wrong with anything else", () => {
 		expect(parsePastedRecords("Full name;Email\n\"Lovelace, Ada\";ada@example.com\n")).toEqual({ ok: true, records: [{ "Full name": "Lovelace, Ada", Email: "ada@example.com" }] })
@@ -25,12 +33,11 @@ describe("send records", () => {
 		expect(parsePastedRecords(`n\n${"x\n".repeat(3)}`, 2)).toMatchObject({ ok: false, reason: expect.stringContaining("at most 2") })
 	})
 
-	it("keeps three megabytes of rows out of the field, counted in a few milliseconds; lets the rest in", () => {
+	it("keeps three megabytes of rows out of the field, counted without reading them; lets the rest in", () => {
 		const rows = ["name,email", ...Array.from({ length: 80_000 }, (_, i) => `Guest ${i},guest${i}@example.com`)].join("\n")
 		expect(rows.length).toBeGreaterThan(2_500_000)
-		const t = performance.now()
 		expect(pasteRefusal(rows, 500)).toBe("That’s 80,000 records. Send at most 500 at a time.")
-		expect(performance.now() - t).toBeLessThan(50)
+		expect(quickest(() => pasteRefusal(rows, 500))).toBeLessThan(quickest(() => parsePastedRecords(rows, 80_000)) / 2)
 		expect(pasteRefusal(`${rows}\n`, 500)).toBe("That’s 80,000 records. Send at most 500 at a time.")
 		// small pastes, JSON and quoted CSV go in the field, for the parse to read
 		expect(pasteRefusal("name\nAda\n", 500)).toBeNull()
@@ -42,10 +49,8 @@ describe("send records", () => {
 
 	it("refuses fifty thousand pasted rows without reading each one, and reads a quoted CSV in full", () => {
 		const rows = ["name,email", ...Array.from({ length: 50_000 }, (_, i) => `Guest ${i},guest${i}@example.com`)].join("\n")
-		const t = performance.now()
-		for (let i = 0; i < 5; i++) expect(parsePastedRecords(rows + "x".repeat(i), 500)).toEqual({ ok: false, reason: "That’s 50,000 records. Send at most 500 at a time." })
-		// reading every row into a record takes several times this
-		expect(performance.now() - t).toBeLessThan(150)
+		expect(parsePastedRecords(rows, 500)).toEqual({ ok: false, reason: "That’s 50,000 records. Send at most 500 at a time." })
+		expect(quickest(() => parsePastedRecords(rows, 500))).toBeLessThan(quickest(() => parsePastedRecords(rows, 50_000)) / 2)
 		const quoted = ["name,note", "Ada,\"two\nlines\"", "Grace,one"].join("\n")
 		expect(parsePastedRecords(quoted, 1)).toEqual({ ok: false, reason: "That’s 2 records. Send at most 1 at a time." })
 	})

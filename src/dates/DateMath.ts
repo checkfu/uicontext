@@ -177,6 +177,10 @@ export const isUnavailable = (iso: IsoDate, unavailable: UnavailableDates | unde
 	unavailable !== undefined &&
 	((unavailable.dates ?? []).includes(iso) || (unavailable.weekdays ?? []).includes(weekdayOf(iso)))
 
+/** The days that can't be picked in the weeks a calendar draws for `months` months from `month`, the neighbours' days in them included. */
+export const unavailableAround = (month: IsoDate, months: number, unavailable: UnavailableDates | undefined): ReadonlyArray<IsoDate> =>
+	unavailable === undefined ? [] : Array.from({ length: months * 31 + 14 }, (_, at) => addDays(startOfMonth(month), at - 7)).filter((iso) => isUnavailable(iso, unavailable))
+
 /** min and max as given, or none when they contradict each other (min after max). */
 export const boundsOf = (rules: DateRules): { readonly min: IsoDate | null; readonly max: IsoDate | null } => {
 	const min = isIsoDate(rules.min) ? rules.min : null

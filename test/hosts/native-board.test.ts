@@ -234,7 +234,7 @@ describe("calendar on native", () => {
 				yield* play.fire(Locator.testId("day-2026-12-08"), "press", press)
 				const edit = play.root.emitted.find((e) => e._tag === "RequestedEdit")
 				expect(edit).toMatchObject({ item: "a", key: "due", value: "2026-12-08T09:30" })
-				yield* play.expect(Locator.text("Write the brief")).toExist()
+				yield* play.expect(Locator.text("Write the brief", { exact: false })).toExist()
 				if (edit?._tag !== "RequestedEdit") return
 				play.root.setProps({ ...calendar, outcomes: [{ _tag: "Refused", request: edit.request, reason: "Due dates are frozen" }] })
 				yield* play.expect(Locator.text("Write the brief: Due dates are frozen")).toExist()
@@ -249,7 +249,7 @@ describe("calendar on native", () => {
 				const play = yield* Play.make(Calendar, calendar)
 				yield* play.fire(Locator.testId("day-2026-12-10"), "press", press)
 				yield* play.fire(Locator.testId("record-c"), "accessibilityAction", { actionName: "move" })
-				yield* play.expect(Locator.text("Pick a day for Ship it")).toBeAbsent()
+				yield* play.expect(Locator.text("Pick a day for Ship it", { exact: false })).toBeAbsent()
 				yield* play.fire(Locator.testId("next-month"), "press", press)
 				yield* play.fire(Locator.testId("previous-month"), "press", press)
 				expect(play.root.emitted.filter((e) => e._tag === "RequestedMonth")).toEqual([

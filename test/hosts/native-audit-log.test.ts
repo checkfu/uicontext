@@ -62,8 +62,8 @@ describe("native audit log", () => {
 		s.expect(Locator.text("Refused")).toExist()
 		s.expect(Locator.text("Outside the allowed hosts")).toExist()
 		// a finished action and a recorded fact carry no word
-		s.expect(Locator.text("Done")).toBeAbsent()
-		s.expect(Locator.text("Recorded")).toBeAbsent()
+		s.expect(Locator.text("Done", { exact: false })).toBeAbsent()
+		s.expect(Locator.text("Recorded", { exact: false })).toBeAbsent()
 		s.expect(Locator.text("Showing 3 of 40")).toExist()
 	})
 

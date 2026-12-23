@@ -36,7 +36,7 @@ describe("template clock", () => {
 	it("starts a template on real time, page and relative times alike, with ClockOffset 0", () =>
 		run(Effect.gen(function* () {
 			const root = yield* TestHost.mount(DashboardTemplate, {})
-			for (let i = 0; i < 20 && root.all(Locator.text("Bluefin Analytics")).length === 0; i++) yield* TestHost.settle
+			for (let i = 0; i < 20 && root.all(Locator.text("Bluefin Analytics", { exact: false })).length === 0; i++) yield* TestHost.settle
 			const model = root.model() as { readonly now: string; readonly syncedAt: string | null }
 			expect(Math.abs(Date.parse(model.now) - Date.now())).toBeLessThan(5_000)
 			expect(model.syncedAt).toBe(model.now)

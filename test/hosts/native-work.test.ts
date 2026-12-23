@@ -73,7 +73,7 @@ describe("native work pieces", () => {
 		const progress = role("button", { name: "Progress, 1 of 3" })
 		expect(styleOf(s.get(progress)).accessibilityState).toEqual({ expanded: true })
 		s.expect(Locator.text("Add the forecast slide")).toExist()
-		s.expect(Locator.text("Plan.pptx")).toBeAbsent()
+		s.expect(Locator.text("Plan.pptx", { exact: false })).toBeAbsent()
 
 		s.fire(role("button", { name: "Outputs, 2" }), "press", { x: 0, y: 0 })
 		s.fire(role("button", { name: "Plan.pptx, Slides · 9 slides" }), "press", { x: 0, y: 0 })

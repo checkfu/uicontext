@@ -79,7 +79,7 @@ describe("native editor", () => {
 				yield* play.fire(role("button", { name: "Done" }), "press", press)
 				yield* play.expect(role("toolbar")).toBeAbsent()
 				// out of the field, the marks are drawn
-				yield* play.expect(Locator.text("_Ship_ it on **Friday** at noon")).toBeAbsent()
+				yield* play.expect(Locator.text("_Ship_ it on **Friday** at noon", { exact: false })).toBeAbsent()
 				yield* play.expect(Locator.testId("text-b")).toExist()
 			}),
 		))

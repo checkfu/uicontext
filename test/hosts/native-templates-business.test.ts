@@ -242,7 +242,7 @@ describe("tables on native", () => {
 				yield* play.fire(role("button", { name: "Edit field: Plan tier" }), "press", press)
 				yield* play.fire(role("button", { name: "Delete field" }), "press", press)
 				yield* play.fire(Locator.testId("field-confirm-delete"), "press", press)
-				yield* play.expect(Locator.text("Edit Plan tier")).toBeAbsent()
+				yield* play.expect(Locator.text("Edit Plan tier", { exact: false })).toBeAbsent()
 				yield* play.fire(role("button", { name: "Display" }), "press", press)
 				yield* play.expect(role("button", { name: "Edit field: Plan tier" })).toBeAbsent()
 
@@ -323,7 +323,7 @@ describe("scheduling on native", () => {
 				yield* play.fire(Locator.testId("type-title"), "input", { value: "First call" })
 				yield* play.fire(Locator.testId("type-save"), "press", press)
 				yield* TestHost.settle
-				yield* play.expect(Locator.text("First call")).toExist()
+				yield* play.expect(Locator.text("First call", { exact: false })).toExist()
 
 				yield* play.fire(role("switch", { name: "Taking bookings: First call" }), "change", { checked: false })
 				yield* TestHost.settle
@@ -349,7 +349,7 @@ describe("scheduling on native", () => {
 				yield* play.fire(Locator.testId("book-submit"), "press", press)
 				yield* play.expect(Locator.text("Booked")).toExist()
 				yield* play.expect(role("heading", { name: /^Upcoming/u })).toExist()
-				yield* play.expect(Locator.text("Ada Lovelace")).toExist()
+				yield* play.expect(Locator.text("Ada Lovelace", { exact: false })).toExist()
 			}),
 			{ routes: SchedulingRoute },
 		))
@@ -366,7 +366,7 @@ describe("scheduling on native", () => {
 				yield* play.fire(role("button", { name: "Close" }), "press", press)
 				yield* play.fire(row, "accessibilityAction", { actionName: "move" })
 				yield* play.fire(Locator.inside(calendar, Locator.testId(`day-${movable.to}`)), "press", press)
-				yield* play.expect(Locator.text(`Moved ${movable.event.title}`)).toExist()
+				yield* play.expect(Locator.text(`Moved ${movable.event.title}`, { exact: false })).toExist()
 				yield* play.fire(role("button", { name: "Undo" }), "press", press)
 				yield* play.fire(Locator.inside(calendar, Locator.testId(`day-${movable.day}`)), "press", press)
 				yield* play.expect(row).toExist()
@@ -464,7 +464,7 @@ describe("scheduling on native", () => {
 				const [off, other] = found as [string, string]
 				yield* play.fire(Locator.testId(off), "change", { checked: true })
 				yield* TestHost.settle
-				yield* play.expect(Locator.text("Day off")).toBeAbsent()
+				yield* play.expect(Locator.text("Day off", { exact: false })).toBeAbsent()
 				yield* play.fire(Locator.testId(`${other}-remove`), "press", press)
 				yield* TestHost.settle
 				yield* play.expect(Locator.testId(other)).toBeAbsent()

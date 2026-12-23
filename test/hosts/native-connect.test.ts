@@ -52,7 +52,7 @@ describe("connections on native", () => {
 					],
 				})
 				yield* play.fire(role("button", { name: "Sales" }), "press", press)
-				yield* play.expect(Locator.text("Sheets")).toBeAbsent()
+				yield* play.expect(Locator.text("Sheets", { exact: false })).toBeAbsent()
 				yield* play.fire(role("button", { name: "Connect" }), "press", press)
 				expect(play.root.emitted).toEqual([ConnectorCatalogEvents.RequestedConnect({ id: "crm" })])
 			}),

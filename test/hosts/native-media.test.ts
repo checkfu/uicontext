@@ -208,7 +208,7 @@ describe("gallery on native", () => {
 		s.expect(atlasCover).toExist()
 		s.fire(atlasCover, "error", { error: "404" })
 		s.expect(atlasCover).toBeAbsent()
-		s.expect(Locator.text("A")).toExist()
+		s.expect(Locator.text("A", { exact: false })).toExist()
 	})
 
 	it("with no records, shows the empty state", () => {

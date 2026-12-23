@@ -54,7 +54,7 @@ describe("native period digest", () => {
 		s.expect(Locator.text("So far")).toExist()
 		s.expect(Locator.text("Swap the proofer seals")).toExist()
 		s.expect(Locator.text("Urgent")).toExist()
-		s.expect(Locator.text("Nothing new filed.")).toBeAbsent()
+		s.expect(Locator.text("Nothing new filed.", { exact: false })).toBeAbsent()
 		s.expect(role("button", { name: "Next period" })).toExist()
 	})
 

@@ -41,7 +41,7 @@ describe("inline AI on native", () => {
 		run(Effect.gen(function* () {
 			const play = yield* Play.make(InlineAi, props)
 			yield* play.expect(Locator.make("prompt named Ask AI", (root) => Locator.elements(root).filter((n) => n.props?.testID === "inline-ai-prompt-w1" && n.props?.accessibilityLabel === "Ask AI"))).toExist()
-			yield* play.expect(Locator.text("Ask AI")).toBeAbsent()
+			yield* play.expect(Locator.text("Ask AI", { exact: false })).toBeAbsent()
 		})))
 
 	it("stops a run and says why one failed", () =>

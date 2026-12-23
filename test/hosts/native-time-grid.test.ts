@@ -59,7 +59,7 @@ describe("native time grid", () => {
 	it("opens an event, adds one on an empty hour, and pages by the view's span", () => {
 		const s = Scene.start(Harness, { view: "day" })
 		s.expect(role("heading", { name: "Wednesday, December 9, today" })).toExist()
-		s.expect(Locator.text("GMT")).toExist()
+		s.expect(Locator.text("GMT", { exact: false })).toExist()
 		s.fire(role("button", { name: "Design review, 9:00 AM – 10:00 AM, Wednesday, December 9" }), "press", { x: 0, y: 0 })
 		s.expect(Locator.text("opened a")).toExist()
 		s.fire(role("button", { name: "New event, Wednesday, December 9, 2:00 PM" }), "press", { x: 0, y: 0 })

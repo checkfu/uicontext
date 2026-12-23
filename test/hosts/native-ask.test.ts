@@ -68,7 +68,7 @@ describe("question on native", () => {
 		run(
 			Effect.gen(function* () {
 				const done = yield* Play.make(Ask, { ...channels, answer: { value: "ops", actor: { id: "bea", name: "Bea Navarro", kind: "person" } } })
-				yield* done.expect(Locator.text("#ops")).toExist()
+				yield* done.expect(Locator.text("#ops", { exact: false })).toExist()
 				yield* done.expect(role("checkbox", { name: "Only to me" })).toBeAbsent()
 				const other = yield* Play.make(Ask, { ...budget, can: [], whoMayAnswer: "Only Bea can answer" })
 				yield* other.expect(Locator.text("Only Bea can answer")).toExist()

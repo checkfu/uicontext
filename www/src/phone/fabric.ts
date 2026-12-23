@@ -665,6 +665,15 @@ export const makeSurface = (root: HTMLElement, platform: Platform): Surface => {
 		return { rect, by: root.offsetWidth === 0 ? 1 : rect.width / root.offsetWidth }
 	}
 
+	/** Where a node is on the phone's screen, and its size, in the phone's points. */
+	const boundsOf = (node: unknown): [x: number, y: number, width: number, height: number] | undefined => {
+		const e = entries.get((node as Shadow).tag)
+		if (e === undefined || e.kind === "raw" || !e.node.isConnected) return undefined
+		const { by, rect: at } = scale()
+		const rect = (e.node as Element).getBoundingClientRect()
+		return [(rect.left - at.left) / by, (rect.top - at.top) / by, rect.width / by, rect.height / by]
+	}
+
 	const ui: UIManager = {
 		createNode: (tag, viewName, _rootTag, props, handle) => ({ tag, viewName, props: { ...props }, children: [], handle: handle as NativeNode }) satisfies Shadow,
 		cloneNodeWithNewProps: (node, props) => ({ ...(node as Shadow), props: merge((node as Shadow).props, props) }),
@@ -693,12 +702,11 @@ export const makeSurface = (root: HTMLElement, platform: Platform): Surface => {
 			send = handler as typeof send
 		},
 		dispatchCommand: (node, command, args) => run((node as Shadow).tag, command, args),
-		getBoundingClientRect: (node) => {
-			const e = entries.get((node as Shadow).tag)
-			if (e === undefined || e.kind === "raw" || !e.node.isConnected) return undefined
-			const { by, rect: at } = scale()
-			const rect = (e.node as Element).getBoundingClientRect()
-			return [(rect.left - at.left) / by, (rect.top - at.top) / by, rect.width / by, rect.height / by]
+		getBoundingClientRect: boundsOf,
+		measure: (node, callback) => {
+			const bounds = boundsOf(node)
+			// the phone's root is where its page starts, so a node's place on both is the same
+			if (bounds !== undefined) callback(...bounds, bounds[0], bounds[1])
 		},
 		sendAccessibilityEvent: (node, type) => {
 			const el = entries.get((node as Shadow).tag)?.node

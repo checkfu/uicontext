@@ -69,7 +69,7 @@ describe("AI clients", () => {
 			yield* play.expect(Locator.text("Outside the grant’s reach")).toExist()
 			yield* play.fire(role("button", { name: "Waiting for you" }), "press", press)
 			yield* play.expect(Locator.text("Outside the grant’s reach")).toBeAbsent()
-			yield* play.expect(Locator.text("Asked to publish a draft")).toExist()
+			yield* play.expect(Locator.text("Asked to publish a draft", { exact: false })).toExist()
 		})))
 })
 

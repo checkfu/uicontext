@@ -118,7 +118,7 @@ describe("step panel on native", () => {
 					...props, account: undefined, test: undefined,
 					fields: [{ id: "conditions", label: "Run this path if", kind: "conditions", value: value([[plan]]), operators: [{ value: "is", label: "is" }, { value: "exists", label: "exists", unary: true }] }],
 				})
-				yield* play.expect(Locator.text("Passes when Plan is “Pro”")).toExist()
+				yield* play.expect(Locator.text("Passes when Plan is “Pro”", { exact: false })).toExist()
 				yield* play.fire(Locator.testId("step-rule-value-conditions-0"), "input", { value: "Team" })
 				expect(play.root.emitted.at(-1)).toEqual(StepPanelEvents.RequestedField({ id: "contact", field: "conditions", value: value([[{ ...plan, right: "Team" }]]) }))
 				yield* play.fire(Locator.testId("step-rule-data-conditions-0"), "press", press)

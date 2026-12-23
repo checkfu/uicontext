@@ -14,10 +14,10 @@ export const pinFiles = [
 ] as const
 
 /** They release with effect, and each peers on it, so they move together. */
-export const hostPackages = ["@effect/ui-native", "@effect/ui-opentui"] as const
+export const hostPackages = ["@effect/ui-native", "@effect/ui-opentui", "@effect/vitest"] as const
 
 const versionPin = /("effect":\s*")(\d+\.\d+\.\d+[^"]*)(")/gu
-const hostPin = /("@effect\/ui-(?:native|opentui)":\s*")(\d+\.\d+\.\d+[^"]*)(")/gu
+const hostPin = /("@effect\/(?:ui-(?:native|opentui)|vitest)":\s*")(\d+\.\d+\.\d+[^"]*)(")/gu
 
 /** The effect versions a file pins. */
 export const readPins = (text: string): ReadonlyArray<string> => [...text.matchAll(versionPin)].map((match) => match[2] ?? "")

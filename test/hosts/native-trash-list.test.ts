@@ -66,7 +66,7 @@ describe("native trash list", () => {
 	it("restores one", () => {
 		const s = Scene.start(Harness, { archive: false })
 		s.fire(role("button", { name: "Restore Spring menu" }), "press", { x: 0, y: 0 })
-		s.expect(Locator.text("Spring menu")).toBeAbsent()
+		s.expect(Locator.text("Spring menu", { exact: false })).toBeAbsent()
 	})
 
 	it("as an archive keeps everything, with Unarchive and no days", () => {

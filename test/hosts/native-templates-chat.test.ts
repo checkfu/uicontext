@@ -93,7 +93,7 @@ describe("team chat on a phone", () => {
 
 				const channel = Locator.testId("conversation-design-crit")
 				// how far the others have read
-				yield* play.expect(Locator.text("Seen by").pipe(Locator.inside(channel))).toExist()
+				yield* play.expect(Locator.text("Seen by", { exact: false }).pipe(Locator.inside(channel))).toExist()
 				yield* play.fire(field.pipe(Locator.inside(channel)), "input", { value: "Shipping the new pricing page today" })
 				yield* play.fire(role("button", { name: "Send" }).pipe(Locator.inside(channel)), "press", tap)
 				yield* play.expect(Locator.text("Shipping the new pricing page today")).toExist()
@@ -192,7 +192,7 @@ describe("team chat on a phone", () => {
 				yield* play.fire(role("link", { name: /^channel general\b/u }), "press", tap)
 				const general = Locator.testId("conversation-general")
 				yield* play.expect(Locator.text("Worth a look").pipe(Locator.inside(general))).toExist()
-				yield* play.expect(Locator.text(" · #design-crit · ").pipe(Locator.inside(general))).toExist()
+				yield* play.expect(Locator.text(" · #design-crit · ", { exact: false }).pipe(Locator.inside(general))).toExist()
 			}),
 		))
 
@@ -228,7 +228,7 @@ describe("team chat on a phone", () => {
 				yield* play.expect(Locator.text("Maya Chen (you)")).toExist()
 				yield* play.fire(role("checkbox", { name: /Rosa/u }), "press", tap)
 				yield* play.fire(Locator.testId("add-members"), "press", tap)
-				yield* play.expect(Locator.text("12 members")).toExist()
+				yield* play.expect(Locator.text("12 members", { exact: false })).toExist()
 				yield* play.fire(Locator.testId("leave-channel"), "press", tap)
 				yield* play.expect(Locator.testId("join-channel")).toExist()
 			}),
@@ -315,7 +315,7 @@ describe("team chat on a phone", () => {
 				yield* play.fire(field.pipe(Locator.inside(channel)), "input", { value: "Crit moves to 10" })
 				yield* play.fire(role("button", { name: "Schedule message" }), "press", tap)
 				yield* play.fire(role("menuitem", { name: /^Tomorrow at/u }), "press", tap)
-				yield* play.expect(Locator.text("Scheduled for tomorrow at")).toExist()
+				yield* play.expect(Locator.text("Scheduled for tomorrow at", { exact: false })).toExist()
 				expect(play.root.get(field.pipe(Locator.inside(channel))).props?.value ?? "").toBe("")
 				yield* play.fire(Locator.testId("open-scheduled"), "press", tap)
 				yield* play.expect(role("heading", { name: "Scheduled" })).toExist()
@@ -524,7 +524,7 @@ describe("team chat on a phone", () => {
 				yield* play.expect(role("heading", { name: "Search" })).toExist()
 				yield* play.fire(Locator.tag("input").pipe(Locator.inside(Locator.testId("search"))), "input", { value: "pricing" })
 				yield* Effect.sleep("300 millis")
-				yield* play.expect(Locator.text("pricing page")).toExist()
+				yield* play.expect(Locator.text("pricing page", { exact: false })).toExist()
 				expect((yield* Router.Router).location().index).toBe(1)
 			}),
 		))
@@ -615,7 +615,7 @@ describe("team chat on a phone", () => {
 				// Mark all read is the bar's, not a row of its own over the list; it leaves once nothing is new
 				yield* play.expect(Locator.testId("bar-read-all")).toExist()
 				yield* play.fire(Locator.testId("bar-read-all"), "press", tap)
-				yield* play.expect(Locator.text("1 new")).toBeAbsent()
+				yield* play.expect(Locator.text("1 new", { exact: false })).toBeAbsent()
 				yield* play.expect(Locator.testId("bar-read-all")).toBeAbsent()
 				yield* play.fire(role("link", { name: "Thread in #design-crit, 3 replies" }), "press", tap)
 				yield* play.expect(role("heading", { name: "Thread" })).toExist()
@@ -672,10 +672,10 @@ describe("AI chat on a phone", () => {
 				yield* play.expect(Locator.text("Thinking…")).toExist()
 				yield* tick(175)
 				yield* play.expect(Locator.text("177 °C.")).toExist()
-				yield* play.expect(Locator.text("180 °C")).toBeAbsent()
+				yield* play.expect(Locator.text("180 °C", { exact: false })).toBeAbsent()
 				yield* play.expect(role("button", { name: "Stop" })).toExist()
 				yield* tick(2000)
-				yield* play.expect(Locator.text("Most ovens round it to 180 °C.")).toExist()
+				yield* play.expect(Locator.text("Most ovens round it to 180 °C.", { exact: false })).toExist()
 				yield* play.expect(role("button", { name: "Send" })).toExist()
 
 				// the drawer lists it with the rest

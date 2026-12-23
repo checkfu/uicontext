@@ -74,7 +74,7 @@ describe("connection sharing", () => {
 			const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
 			const router = yield* Router.Router
 			yield* router.navigate("/connections")
-			yield* play.expect(Locator.text("Shared by Jonah Okafor")).toExist()
+			yield* play.expect(Locator.text("Shared by Jonah Okafor", { exact: false })).toExist()
 			yield* play.expect(role("button", { name: "Stop sharing" })).toHaveCount(2)
 			yield* play.fire(Locator.make("the first Share", (root) => Locator.all(root, role("button", { name: "Share with the workspace" })).slice(0, 1)), "press", press)
 			yield* play.expect(role("button", { name: "Stop sharing" })).toHaveCount(3)

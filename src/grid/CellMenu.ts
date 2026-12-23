@@ -130,7 +130,8 @@ export const cellMenu = (h: Html.H<DataGridMessage>, options: {
 				triggerId: menuOpen ? editorTriggerId : null,
 				items: menuItems,
 				query,
-				autoHighlight: "always",
+				// opened by the pointer, it lights nothing until words are typed
+				autoHighlight: byKey ? "always" : true,
 				// opened by a key, the menu lights its first choice, so Enter, Enter picks it; the grid opens
 				// it from its own keys and clicks, never from a menu trigger, so it can't see how itself
 				...(byKey ? { openMethod: "keyboard" as const } : {}),

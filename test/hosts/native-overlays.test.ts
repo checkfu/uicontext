@@ -122,7 +122,7 @@ describe("native overlays", () => {
 		const confirm = role("button", { name: "Delete project" })
 		expect(styleOf(s.get(confirm)).backgroundColor).toBe(themeFor({ ...dark, scheme: "light" }).color.danger)
 		s.fire(confirm, "press", press)
-		s.expect(Locator.text("Deleted 1")).toExist().expect(Locator.tag("modal")).toBeAbsent()
+		s.expect(Locator.text("Deleted 1", { exact: false })).toExist().expect(Locator.tag("modal")).toBeAbsent()
 	})
 
 	it("Dialog: draws in the scheme the theme provider shares", () => {
@@ -342,7 +342,7 @@ describe("native toast", () => {
 				yield* play.fire(role("button", { name: "Save" }), "press", press)
 				yield* play.expect(Locator.text("Everyone sees it now.")).toExist()
 				yield* play.fire(role("button", { name: "Dismiss notification" }), "press", press)
-				yield* play.expect(Locator.text("Saved")).toBeAbsent()
+				yield* play.expect(Locator.text("Saved", { exact: false })).toBeAbsent()
 				expect(play.root.model()?.dismissed).toEqual(["saved"])
 				yield* play.fire(role("button", { name: "Archive" }), "press", press)
 				yield* play.fire(role("button", { name: "Withdraw" }), "press", press)
