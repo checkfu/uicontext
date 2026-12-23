@@ -1617,7 +1617,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 			if (waiting === undefined) return yield* new ChatRefused({ reason: "That message already went out." })
 			yield* update((s) => deliver(s, waiting, at))
 		})),
-		deliverDue: (now) => Effect.gen(function* () {
+		deliverDue: Effect.fnUntraced(function* (now) {
 			const due = state.scheduled.filter((x) => Date.parse(x.at) <= Date.parse(now))
 			const reminded = (state.remindMe ?? []).filter((x) => Date.parse(x.at) <= Date.parse(now))
 			if (due.length === 0 && reminded.length === 0) return false

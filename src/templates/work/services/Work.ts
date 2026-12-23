@@ -301,7 +301,7 @@ export class Work extends Context.Service<Work, {
 				yield* patch(task, (t) => ({ ...t, entries: t.entries.map((e) => (e.id === entry && e._tag === "Permission" ? { ...e, state: allow ? "allowed" : "denied" } : e)) }))
 				yield* startRun(task)
 			})),
-			stop: (task) => Effect.gen(function* () {
+			stop: Effect.fnUntraced(function* (task) {
 				if (!running.has(task)) return
 				stopped.add(task)
 				yield* patch(task, (t) => ({

@@ -486,7 +486,7 @@ const SaveOnLeaveDraft = SaveOnLeave(
 		const latest = editor === null ? null : unsentBlocks(editor)
 		return latest !== null ? { ...state, body: latest } : state.pending ? state : null
 	},
-	({ pending: _, ...draft }) => Effect.gen(function* () {
+	Effect.fnUntraced(function* ({ pending: _, ...draft }) {
 		const mail = yield* Mail
 		yield* mail.saveDraft(draft)
 	}),

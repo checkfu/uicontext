@@ -98,7 +98,7 @@ const clockText = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Mat
  * it over; leaving the page any other way throws it away. The tracks stop either way.
  */
 const Listen = /* @__PURE__ */ Mount.makeStream("VoiceInput.Listen", { args: { finish: Schema.Boolean } }, (node: HTMLElement, initial, changes) =>
-	Stream.callback<Heard>((queue) => Effect.gen(function* () {
+	Stream.callback<Heard>(Effect.fnUntraced(function* (queue) {
 		const offer = (heard: Heard) => Queue.offerUnsafe(queue, heard)
 		const media = typeof navigator === "undefined" ? undefined : navigator.mediaDevices
 		if (media?.getUserMedia === undefined || typeof MediaRecorder === "undefined") {

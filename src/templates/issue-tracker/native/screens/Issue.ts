@@ -175,7 +175,7 @@ const SaveDescriptionOnLeave = SaveOnLeave(
 	"IssueScreen.SaveDescriptionOnLeave",
 	Schema.Struct({ id: Schema.String, blocks: Schema.NullOr(Schema.Array(Block)) }),
 	({ id, blocks }) => (blocks === null ? null : { id, blocks }),
-	({ id, blocks }) => Effect.gen(function* () {
+	Effect.fnUntraced(function* ({ id, blocks }) {
 		yield* (yield* Issues).keepDescription(id, blocks)
 		yield* GetIssue.invalidate({ id })
 	}),

@@ -793,7 +793,7 @@ export class Docs extends Context.Service<Docs, {
 					return { ...s1, collections: { ...s1.collections, [page.row!]: { ...at, items } } }
 				})
 			})),
-			setProperty: (to, property, fill) => Effect.gen(function* () {
+			setProperty: Effect.fnUntraced(function* (to, property, fill) {
 				yield* roundTrip(Ref.update(state, (s) => {
 					const collection = home(s, to)
 					const found = s.collections[collection]
@@ -809,7 +809,7 @@ export class Docs extends Context.Service<Docs, {
 				if (fill && property.ai !== undefined) yield* fillAi(to, property.key)
 			}),
 			fillAi: (to, key) => fillAi(to, key),
-			generateRow: (to, request, template) => Effect.gen(function* () {
+			generateRow: Effect.fnUntraced(function* (to, request, template) {
 				// a model takes a moment to read and write
 				if ((yield* Effect.service(SampleLatency)) > 0) yield* Effect.sleep("1200 millis")
 				const s0 = yield* Ref.get(state)
@@ -925,7 +925,7 @@ export class Docs extends Context.Service<Docs, {
 				return searchWorkspace(corpusOf(s), query, filters, yield* now).slice(0, 40)
 			})),
 			chat: roundTrip(Effect.map(Ref.get(state), (s) => s.chat)),
-			ask: ({ question, scope, sources, again }) => Effect.gen(function* () {
+			ask: Effect.fnUntraced(function* ({ question, scope, sources, again }) {
 				// a model takes a moment to read and write
 				if ((yield* Effect.service(SampleLatency)) > 0) yield* Effect.sleep("900 millis")
 				const at = yield* now
@@ -987,7 +987,7 @@ export class Docs extends Context.Service<Docs, {
 				}
 				yield* decide(page, suggestion, taken, how)
 			})),
-			write: (input) => Effect.gen(function* () {
+			write: Effect.fnUntraced(function* (input) {
 				// a model takes a moment before its first words
 				if ((yield* Effect.service(SampleLatency)) > 0) yield* Effect.sleep("600 millis")
 				return draftWriting(input)

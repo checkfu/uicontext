@@ -82,7 +82,7 @@ export class ChannelAi extends Context.Service<ChannelAi, {
 			fill.status === "ready" ? Effect.succeed(fill) : Effect.fail(new ChatRefused({ reason: fill.status === "reading" ? "The AI is still reading. Wait a moment." : "That fill was already settled." })))
 
 		return ChannelAi.of({
-			askCanvas: (ask) => Effect.gen(function* () {
+			askCanvas: Effect.fnUntraced(function* (ask) {
 				const prompt = ask.prompt.trim()
 				if (prompt === "") return yield* new ChatRefused({ reason: "Say what to write first." })
 				if (prompt.length > CANVAS_PROMPT_MAX) return yield* new ChatRefused({ reason: "That’s too long to ask. Keep it under 1,000 characters." })
@@ -103,18 +103,18 @@ export class ChannelAi extends Context.Service<ChannelAi, {
 				return draft
 			}),
 			draft: current,
-			openDraft: (conversation) => Effect.gen(function* () {
+			openDraft: Effect.fnUntraced(function* (conversation) {
 				const entry = (yield* Ref.get(store)).findLast((e) => e.draft.conversation === conversation && (e.draft.status === "writing" || e.draft.status === "draft"))
 				return entry === undefined ? null : yield* current(entry.draft.id).pipe(Effect.orElseSucceed(() => null))
 			}),
-			stop: (id) => Effect.gen(function* () {
+			stop: Effect.fnUntraced(function* (id) {
 				const now = yield* sampleClock
 				const entry = (yield* Ref.get(store)).find((e) => e.draft.id === id)
 				if (entry === undefined || entry.draft.status !== "writing") return
 				const count = shown(entry, now).text.split(" ").filter((w) => w !== "").length
 				yield* Ref.update(store, (all) => all.map((e) => (e.draft.id === id ? { ...e, stopped: count, draft: { ...e.draft, status: "draft" as const, text: e.full.split(" ").slice(0, count).join(" ") } } : e)))
 			}),
-			settle: ({ id, destination, text }) => Effect.gen(function* () {
+			settle: Effect.fnUntraced(function* ({ id, destination, text }) {
 				const draft = yield* mine(id)
 				if (draft.status === "writing") return yield* new ChatRefused({ reason: "The AI is still writing. Stop it or wait." })
 				const body = text.trim()
@@ -129,7 +129,7 @@ export class ChannelAi extends Context.Service<ChannelAi, {
 				return note
 			}),
 			discard: (id) => Effect.asVoid(Effect.flatMap(mine(id), () => change(id, (d) => ({ ...d, status: "discarded" })))),
-			fillList: ({ conversation, column }) => Effect.gen(function* () {
+			fillList: Effect.fnUntraced(function* ({ conversation, column }) {
 				const unreachable = () => new ChatRefused({ reason: "Couldn’t reach the list. Try again." })
 				const tools = yield* chat.tools(conversation).pipe(Effect.mapError(unreachable))
 				if (tools.list === null) return yield* new ChatRefused({ reason: "This channel has no list yet." })
@@ -151,11 +151,11 @@ export class ChannelAi extends Context.Service<ChannelAi, {
 				return fill
 			}),
 			fill: fillNow,
-			openFill: (conversation) => Effect.gen(function* () {
+			openFill: Effect.fnUntraced(function* (conversation) {
 				const entry = (yield* Ref.get(fills)).findLast((e) => e.fill.conversation === conversation && (e.fill.status === "reading" || e.fill.status === "ready"))
 				return entry === undefined ? null : yield* fillNow(entry.fill.id).pipe(Effect.orElseSucceed(() => null))
 			}),
-			applyFill: ({ id, items }) => Effect.gen(function* () {
+			applyFill: Effect.fnUntraced(function* ({ id, items }) {
 				const fill = yield* readyFill(id)
 				const picked = fill.proposals.filter((p) => p.status === "pending" && (items === null || items.includes(p.item)))
 				if (picked.length === 0) return yield* new ChatRefused({ reason: "Nothing left to apply." })
@@ -169,12 +169,12 @@ export class ChannelAi extends Context.Service<ChannelAi, {
 				yield* putFill(next)
 				return next
 			}),
-			skipFill: ({ id, item }) => Effect.gen(function* () {
+			skipFill: Effect.fnUntraced(function* ({ id, item }) {
 				const next = settleFill(yield* readyFill(id), [item], "skipped")
 				yield* putFill(next)
 				return next
 			}),
-			discardFill: (id) => Effect.gen(function* () {
+			discardFill: Effect.fnUntraced(function* (id) {
 				const fill = yield* fillNow(id)
 				if (fill.status === "done" || fill.status === "discarded") return
 				yield* putFill({ ...fill, status: "discarded" })

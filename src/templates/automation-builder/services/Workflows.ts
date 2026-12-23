@@ -918,7 +918,7 @@ export class Workflows extends Context.Service<Workflows, {
 			})),
 			saveSteps: (id, steps) => roundTrip(saveSteps(id, steps)),
 			// each AI step with cases is tested as its own Test would, so its results show on the step too
-			runCases: (id, at) => Effect.gen(function* () {
+			runCases: Effect.fnUntraced(function* (id, at) {
 				const workflow = yield* find(id)
 				const numbers = numbering(workflow.steps)
 				const results = yield* Effect.forEach(stepsWithCases(flatten(workflow.steps)), (s) =>
