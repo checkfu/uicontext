@@ -113,7 +113,8 @@ export const focusOpened = <N extends HTMLElement>(field: Renderer.Ref<N>) =>
 /**
  * The page's single-key shortcuts and key sequences, as the kit's `keySequences` Subscription. A row
  * fires only when no field has focus and no layer holds the page, and the key's default is cancelled
- * when a row takes it. Rows match in order; a sequence waits a second for its next key.
+ * when a row takes it. Rows match in order; a sequence waits a second for its next key. `capture`
+ * hears a key ahead of the page's other tables, which then leave it.
  */
-export const pageKeys = <Rows extends ReadonlyArray<PageKey<unknown>>>(table: Rows): Subscription.Subscription<Rows[number]["message"]> =>
-	HtmlSubscription.keySequences(table)
+export const pageKeys = <Rows extends ReadonlyArray<PageKey<unknown>>>(table: Rows, options?: HtmlSubscription.KeySequenceOptions): Subscription.Subscription<Rows[number]["message"]> =>
+	HtmlSubscription.keySequences(table, options)

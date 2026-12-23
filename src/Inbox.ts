@@ -1,5 +1,5 @@
 import { Component, UiSchema } from "effect/ui"
-import { Html, HtmlCommand, HtmlSubscription } from "effect/ui/html"
+import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
@@ -437,7 +437,7 @@ export const Inbox = /* @__PURE__ */ Html.component(InboxLogic, { message: Inbox
 		// Mod+Z takes back what the bar says, as z does. Heard first and kept, so the page's own undo,
 		// which knows of no such change, doesn't answer the same press
 		$.props.pageKeys === true && $.props.undo != null &&
-			HtmlSubscription.shortcuts([{ key: "z", mod: true, message: InboxMessage.PressedKey({ key: "z" }) }], { capture: true }),
+			pageKeys([{ key: "z", mod: true, message: InboxMessage.PressedKey({ key: "z" }) }], { capture: true }),
 	],
 	update: {
 		PressedKey: ($, { key }) => {
