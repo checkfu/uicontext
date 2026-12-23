@@ -55,6 +55,26 @@ describe("an address on its own", () => {
 		expect(toMarkdown(fromMarkdown(once))).toBe(once)
 	})
 
+	it("keeps the characters Markdown escapes, however often it's written and read", () => {
+		for (const address of ["https://c.example/a_b_c", VENUS, "https://x.example/a*b?c=[1]", "https://x.example/~me#a|b"]) {
+			for (const href of [undefined, address]) {
+				let blocks: ReadonlyArray<Block> = [{ id: "b1", type: "paragraph", content: [{ text: "see " }, href === undefined ? { text: address } : { text: address, href }] }]
+				for (let saved = 0; saved < 3; saved++) blocks = fromMarkdown(toMarkdown(blocks), () => "b1")
+				expect(blocks[0]?.content).toEqual([{ text: "see " }, { text: address, href: address }])
+			}
+		}
+	})
+
+	it("is written so it can be read back when a parenthesis in it is never closed", () => {
+		const blocks: ReadonlyArray<Block> = [{ id: "b1", type: "paragraph", content: [{ text: "map", href: "https://a.example/x(y" }] }]
+		expect(read(toMarkdown(blocks))).toEqual([["map", "https://a.example/x%28y"]])
+		expect(read("https://a.example/x(")).toEqual([["https://a.example/x", "https://a.example/x"], ["(", undefined]])
+	})
+
+	it("keeps parentheses inside parentheses", () => {
+		expect(read("[x](https://a.example/(a(b)))")).toEqual([["x", "https://a.example/(a(b))"]])
+	})
+
 	it("becomes a link when a space is typed after it", () => {
 		expect(typed("see https://a.example/x, ")).toEqual([["see ", undefined], ["https://a.example/x", "https://a.example/x"], [", ", undefined]])
 		expect(typed("plain words ")).toBeUndefined()

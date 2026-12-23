@@ -3,7 +3,7 @@ import { BlockButton } from "./domain/BlockButton.ts"
 import { OptionTone } from "./domain/OptionTone.ts"
 import { formatBytes } from "./domain/Upload.ts"
 import type { Point, Range } from "./domain/TextRange.ts"
-import { bareAddress, PICTURE, readInline, safeHref, TYPED_ADDRESS, TYPED_LINK } from "./editor/InlineMarkdown.ts"
+import { bareAddress, PICTURE, readInline, safeHref, TYPED_ADDRESS, TYPED_LINK, writtenAddress } from "./editor/InlineMarkdown.ts"
 
 export { safeHref }
 
@@ -1416,7 +1416,7 @@ const inlineMarkdown = (content: ReadonlyArray<Inline>) =>
 		.map((inline) => {
 			if (inline.mention !== undefined) {
 				const label = `@${escapeMarkdown(inline.mention.label)}`
-				return inline.mention.href === undefined ? label : `[${label}](${inline.mention.href})`
+				return inline.mention.href === undefined ? label : `[${label}](${writtenAddress(inline.mention.href)})`
 			}
 			const marks = inline.marks ?? []
 			let text = marks.includes("code")
@@ -1425,7 +1425,7 @@ const inlineMarkdown = (content: ReadonlyArray<Inline>) =>
 			if (marks.includes("strike")) text = `~~${text}~~`
 			if (marks.includes("italic")) text = `_${text}_`
 			if (marks.includes("bold")) text = `**${text}**`
-			if (inline.href !== undefined) text = `[${text}](${inline.href})`
+			if (inline.href !== undefined) text = `[${text}](${writtenAddress(inline.href)})`
 			return text
 		})
 		.join("")
@@ -1507,7 +1507,7 @@ export const toMarkdown = (blocks: ReadonlyArray<Block>): string => {
 				break
 			}
 			case "image":
-				lines.push(block.image === undefined ? "" : `${pad}![${escapeMarkdown(plainText(block.content) || (block.image.alt ?? ""))}](${block.image.src})`)
+				lines.push(block.image === undefined ? "" : `${pad}![${escapeMarkdown(plainText(block.content) || (block.image.alt ?? ""))}](${writtenAddress(block.image.src)})`)
 				break
 			case "embed":
 			case "database":
@@ -1518,7 +1518,7 @@ export const toMarkdown = (blocks: ReadonlyArray<Block>): string => {
 							? `$$${block.embed.detail}$$`
 						: block.embed.href === undefined
 							? escapeMarkdown(block.embed.title)
-							: `[${escapeMarkdown(block.embed.title)}](${block.embed.href})`,
+							: `[${escapeMarkdown(block.embed.title)}](${writtenAddress(block.embed.href)})`,
 				)
 				break
 			default:
@@ -1635,6 +1635,7 @@ export const fromMarkdown = (source: string, makeId: MakeId = newBlockId): Reado
 		const fence = /^\s*(`{3,}|~{3,})\s*([\w+-]*)\s*$/u.exec(line)
 		if (fence !== null) {
 			flush()
+			above = []
 			const body: Array<string> = []
 			i += 1
 			const opening = fence[1]!
@@ -1669,6 +1670,15 @@ export const fromMarkdown = (source: string, makeId: MakeId = newBlockId): Reado
 			// an item indented under none is that many levels of two in, as it's written
 			if (above.length === 0) for (let at = 0; at + 2 <= column; at += 2) above.push(at)
 			above.push(column)
+		}
+		/** An item's words, with the lines after it that a break (a "\\" at the end) carries on to. */
+		const itemText = (words: string) => {
+			let text = words
+			while (/(?<!\\)(?:\\\\)*\\$/u.test(text) && (lines[i + 1] ?? "").trim() !== "") {
+				i += 1
+				text += `\n${(lines[i] ?? "").trim()}`
+			}
+			return parseInline(text)
 		}
 		const indent = Math.min(MAX_INDENT, listed ? above.length - 1 : Math.floor(column / 2))
 		const nest = indent > 0 ? { indent } : {}
@@ -1711,14 +1721,14 @@ export const fromMarkdown = (source: string, makeId: MakeId = newBlockId): Reado
 			out.push({ id: makeId(), type: `heading${level}` as BlockType, content: parseInline(heading[2]!) })
 		} else if (task !== null) {
 			flush()
-			out.push({ id: makeId(), type: "todo", checked: task[1] !== " ", content: parseInline(task[2]!), ...nest })
+			out.push({ id: makeId(), type: "todo", checked: task[1] !== " ", content: itemText(task[2]!), ...nest })
 		} else if (bullet !== null) {
 			flush()
-			out.push({ id: makeId(), type: "bulleted", content: parseInline(bullet[1]!), ...nest })
+			out.push({ id: makeId(), type: "bulleted", content: itemText(bullet[1]!), ...nest })
 		} else if (numbered !== null) {
 			flush()
 			const start = Number(numbered[1])
-			out.push({ id: makeId(), type: "numbered", content: parseInline(numbered[2]!), ...nest, ...(start === 1 ? {} : { start }) })
+			out.push({ id: makeId(), type: "numbered", content: itemText(numbered[2]!), ...nest, ...(start === 1 ? {} : { start }) })
 		} else if (trimmed.startsWith(">")) {
 			flush()
 			const quoted: Array<string> = []

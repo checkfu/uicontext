@@ -640,7 +640,7 @@ export const TreeTable = /* @__PURE__ */ Html.component({
 				key: "tree-table",
 				props: model.scroll === null ? sized : { ...sized, scrollTo: model.scroll },
 				view: (list) => {
-					const tabStop = tabStopOf(list.items, drawn.findIndex((d) => !d.loading && d.entry.row.id === stop))
+					const tabStop = tabStopOf(list.items.filter((at) => drawn[at]?.loading === false), drawn.findIndex((d) => !d.loading && d.entry.row.id === stop))
 					return list.viewport(h.div).attrs(sx(styles.viewport)).children(
 						list
 							.table(h.table)

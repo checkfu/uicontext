@@ -1535,7 +1535,7 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 					? $.model
 					: $.run(HtmlCommand.waitForPaint(() => DataGridMessage.CompletedWaitForPaint({ item, key, retry: retry + 1 }))),
 			CompletedWaitForPaint: ({ item, key, retry }) => $.run(focusCell(item, key, retry)),
-			ChangedSort: () => $.evolve({ scroll: toTop(model.seq), seq: model.seq + 1 }),
+			ChangedSort: () => model.editing !== null ? $.model : $.evolve({ scroll: toTop(model.seq), seq: model.seq + 1 }),
 		})
 		// dropped words are forgotten once anything is edited or the focus leaves their cell
 		const next = Component.StepTypeId in answer ? answer : $.set(answer)

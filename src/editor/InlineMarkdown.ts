@@ -13,24 +13,30 @@ export const safeHref = (href: string): string | undefined => {
 }
 
 // An address keeps a ")" that closes a "(" inside it ("…/Venus_(planet)"), as Markdown reads it.
-const ADDRESS = String.raw`(?:[^()\s]|\([^()\s]*\))+`
+const ADDRESS = String.raw`(?:[^()\s]|\((?:[^()\s]|\([^()\s]*\))*\))+`
 /** `[words](address)` in Markdown, at the start of what is left to read. */
 const INLINE_LINK = new RegExp(String.raw`^\[((?:\\.|[^\]\\])*)\]\((${ADDRESS})\)`, "u")
 /** A line that is a picture alone: `![words](address)`. */
 export const PICTURE = new RegExp(String.raw`^!\[([^\]]*)\]\((${ADDRESS})\)$`, "u")
 /** `[words](address)` just typed, its bracket closed at the caret. */
 export const TYPED_LINK = new RegExp(String.raw`\[([^[\]]+)\]\((${ADDRESS})\)$`, "u")
+const WHOLE_ADDRESS = new RegExp(`^${ADDRESS}$`, "u")
+/** An address as a link in Markdown holds it: a space, or a "(" nothing closes, would end the link early. */
+export const writtenAddress = (href: string) =>
+	WHOLE_ADDRESS.test(href) ? href : href.replaceAll(/\s/gu, "%20").replaceAll("(", "%28").replaceAll(")", "%29")
+
 /** An address on its own: in `<…>`, or bare up to a space or a mark that wraps it. */
 const AUTOLINK = /^<(https?:\/\/[^\s<>]+)>/iu
-const BARE_ADDRESS = /^(?:https?:\/\/|www\.)[^\s<>*~`]+/iu
+const BARE_ADDRESS = /^(?:https?:\/\/|www\.)(?:\\[\\`*_[\]~<>#|]|[^\s<>*~`\\])+/iu
 /** A bare address just typed, and the space after it. */
 export const TYPED_ADDRESS = /(?:^|\s)((?:https?:\/\/|www\.)\S+) $/iu
 
-/** A bare address without what the sentence put after it: a full stop, or a ")" it didn't open. */
+/** A bare address without what the sentence put after it: a full stop, or a bracket it didn't open or close. */
 export const bareAddress = (found: string): string => {
 	let address = found
-	while (/[.,;:!?'"\])]$/u.test(address)) {
+	while (/[.,;:!?'"\])[(]$/u.test(address)) {
 		if (address.endsWith(")") && address.split(")").length <= address.split("(").length) break
+		if (address.endsWith("]") && address.split("]").length <= address.split("[").length) break
 		address = address.slice(0, -1)
 	}
 	return address
@@ -84,12 +90,14 @@ export const readInline = (source: string, marks: ReadonlyArray<Mark> = []): Rea
 		const autolink = ch === "<" ? AUTOLINK.exec(rest) : null
 		// a bare address starts a word; inside one it's only letters
 		const bare = /[hw]/iu.test(ch) && !/[\p{L}\p{N}]/u.test(source[i - 1] ?? "") ? BARE_ADDRESS.exec(rest) : null
-		const address = autolink?.[1] ?? (bare === null ? "" : bareAddress(bare[0]))
+		// written Markdown escapes an address's "_" as any other: one character each here, as it's read
+		const characters = bare?.[0].match(/\\[\s\S]|[\s\S]/g) ?? []
+		const address = autolink?.[1] ?? bareAddress(characters.map((written) => written.slice(-1)).join(""))
 		const href = safeHref(address)
 		if (href !== undefined) {
 			flush()
 			out.push(marks.length > 0 ? { text: address, marks, href } : { text: address, href })
-			i += autolink?.[0].length ?? address.length
+			i += autolink?.[0].length ?? characters.slice(0, address.length).join("").length
 			continue
 		}
 		const wrapped = /^(\*\*|__|~~|\*|_)(?=\S)([\s\S]*?\S)\1(?![*_~])/u.exec(rest)

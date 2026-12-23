@@ -34,6 +34,32 @@ describe("a list inside a list, as Markdown", () => {
 		expect(shape(fromMarkdown("1. first\n  1. nested")).map(([, indent]) => indent)).toEqual([0, 1])
 	})
 
+	it("keeps a line break in its item, and the levels under it", () => {
+		const blocks = fromMarkdown([...Array.from({ length: 9 }, (_, at) => `${at + 1}. item`), "10. a\\", "- not an item", "    - under ten"].join("\n"))
+		expect(shape(blocks).slice(9)).toEqual([["numbered", 0, "a\n- not an item"], ["bulleted", 1, "under ten"]])
+		expect(shape(fromMarkdown(toMarkdown(blocks)))).toEqual(shape(blocks))
+	})
+
+	it("starts over after a code block", () => {
+		const blocks: ReadonlyArray<Block> = [
+			{ id: "a", type: "bulleted", content: [{ text: "a" }] },
+			{ id: "b", type: "code", content: [{ text: "x" }] },
+			{ id: "c", type: "bulleted", indent: 2, content: [{ text: "c" }] },
+		]
+		expect(shape(fromMarkdown(toMarkdown(blocks))).map(([, indent]) => indent)).toEqual([0, 0, 2])
+	})
+
+	// Markdown has no way to say "two levels in" under an item: what's written settles at one
+	it("brings an item that skips a level to the one below its parent, and it stays there", () => {
+		const blocks: ReadonlyArray<Block> = [
+			{ id: "a", type: "bulleted", content: [{ text: "a" }] },
+			{ id: "c", type: "bulleted", indent: 2, content: [{ text: "c" }] },
+		]
+		const once = fromMarkdown(toMarkdown(blocks))
+		expect(shape(once).map(([, indent]) => indent)).toEqual([0, 1])
+		expect(shape(fromMarkdown(toMarkdown(once)))).toEqual(shape(once))
+	})
+
 	it("keeps an item's level with no item above it", () => {
 		const blocks: ReadonlyArray<Block> = [{ id: "a", type: "bulleted", indent: 2, content: [{ text: "deep" }] }]
 		expect(shape(fromMarkdown(toMarkdown(blocks)))).toEqual([["bulleted", 2, "deep"]])

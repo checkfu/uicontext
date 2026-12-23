@@ -1596,7 +1596,7 @@ export const RecordList = /* @__PURE__ */ Html.component({
 					? $.model
 					: $.run(HtmlCommand.waitForPaint(() => RecordListMessage.CompletedWaitForPaint({ item, key, retry: retry + 1 }))),
 			CompletedWaitForPaint: ({ item, key, retry }) => $.run(focusCell(item, key, retry)),
-			ChangedSort: () => $.evolve({ scroll: toTop(model.seq), seq: model.seq + 1 }),
+			ChangedSort: () => model.editing !== null ? $.model : $.evolve({ scroll: toTop(model.seq), seq: model.seq + 1 }),
 		})
 	},
 	view: (h, model) => {

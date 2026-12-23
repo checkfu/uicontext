@@ -256,6 +256,8 @@ export const CanvasViewportModel = /* @__PURE__ */ Schema.Struct({
 	/** the text or note being edited, and what it says so far */
 	editing: Schema.NullOr(Schema.String),
 	draft: Schema.String,
+	/** the shape whose draft was typed in since it was opened: until then its draft is the shape's own words */
+	typedIn: Schema.optional(Schema.NullOr(Schema.String)),
 	/** a press on the text bar: the blur it causes keeps the text open */
 	holdDraft: Schema.Boolean,
 	/** the last `reveal` acted on, and one waiting for the first measure */
@@ -565,7 +567,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 		const shape = index.byId.get(m.editing)
 		const next = { ...m, editing: null, draft: "", holdDraft: false }
 		// someone else took the shape away: the words typed in it are the app's to offer back
-		if (shape === undefined) return { model: next, events: m.draft.trim() === "" ? [] : [CanvasViewportEvents.LostDraft({ text: m.draft })] }
+		if (shape === undefined) return { model: next, events: m.draft.trim() === "" || m.typedIn !== m.editing ? [] : [CanvasViewportEvents.LostDraft({ text: m.draft })] }
 		const text = m.draft
 		if (text.trim() === "" && shape.kind === "text") return { model: next, events: [change([{ _tag: "Remove", ids: [shape.id] }]), select([])] }
 		if (text === (shape.text ?? "")) return { model: next, events: [] }
@@ -596,7 +598,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 		// on a whiteboard a connector takes a label too
 		const labelled = shape !== undefined && isConnector(shape) && props.sketch !== undefined
 		if (shape === undefined || !edit || (shape.kind !== "text" && shape.kind !== "sticky" && !labelled)) return none
-		return { model: { ...m, editing: shape.id, draft: shape.text ?? "", gesture: idle }, events: [select([id])], focusDraft: true }
+		return { model: { ...m, editing: shape.id, draft: shape.text ?? "", typedIn: null, gesture: idle }, events: [select([id])], focusDraft: true }
 	}
 	// what fitting keeps clear of: the bars floating over the canvas, and the rulers
 	const ruler = props.rulers === true ? RULER : 0
@@ -1177,7 +1179,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 			if (message.key === "Alt") return { model: { ...m, alt: false }, events: [] }
 			return none
 		case "UpdatedDraft":
-			return { model: { ...m, draft: message.text }, events: [] }
+			return { model: { ...m, draft: message.text, typedIn: m.editing }, events: [] }
 		case "FinishedDraft":
 			return m.holdDraft ? none : finishDraft()
 		case "PressedDraftKey": {

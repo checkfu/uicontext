@@ -11,9 +11,11 @@ const props: CanvasViewportProps = { label: "Board", shapes: [], selection: [], 
 
 describe("a shape taken away while it's typed in", () => {
 	it("hands the app the words, and says nothing when there were none", () => {
-		const end = (draft: string) => reduce(props, { ...model, draft }, CanvasViewportMessage.FinishedDraft())
+		const end = (text: string) => reduce(props, reduce(props, model, CanvasViewportMessage.UpdatedDraft({ text })).model, CanvasViewportMessage.FinishedDraft())
 		expect(end("half a thought").events).toEqual([CanvasViewportEvents.LostDraft({ text: "half a thought" })])
 		expect(end("half a thought").model.editing).toBeNull()
 		expect(end("  ").events).toEqual([])
+		// opened and never typed in: the draft is only what the shape said
+		expect(reduce(props, model, CanvasViewportMessage.FinishedDraft()).events).toEqual([])
 	})
 })
