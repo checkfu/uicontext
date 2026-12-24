@@ -139,7 +139,8 @@ const styles = stylex.create({
 	topic: {
 		display: { default: "block", [narrow]: "none" },
 		minWidth: 0,
-		flexShrink: 2,
+		// the topic gives up its room before the channel's name loses a letter
+		flexShrink: 100,
 		paddingInlineStart: space.md,
 		borderInlineStartWidth: stroke.hairline,
 		borderInlineStartStyle: "solid",

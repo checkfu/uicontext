@@ -1,4 +1,5 @@
 import { afterEach, expect, it } from "vitest"
+import { DesignCritHeader } from "../../www/src/examples/channel-header/demo.ts"
 import { RequestForm } from "../../www/src/examples/form-builder/demo.ts"
 import { StudioInvoice } from "../../www/src/examples/line-items/demo.ts"
 import { MyWeek } from "../../www/src/examples/timesheet/demo.ts"
@@ -39,4 +40,9 @@ it.each([640, 340])("an invoice %ipx wide shows its lines whole", async (width) 
 it("a form's questions keep their names beside their buttons", async () => {
 	const root = await show(RequestForm, 640, "[data-testid]")
 	expect([leaf(root, "Team"), leaf(root, "Needed by")].map(cut)).toEqual([false, false])
+})
+
+it("a channel's topic gives way before its name", async () => {
+	const root = await show(DesignCritHeader, 568, "h1, h2")
+	expect(cut(leaf(root, "design-crit"))).toBe(false)
 })
