@@ -8,6 +8,7 @@ import { TeamDrive } from "../../www/src/examples/file-browser/demo.ts"
 import { RequestForm } from "../../www/src/examples/form-builder/demo.ts"
 import { ResponseTimes } from "../../www/src/examples/histogram/demo.ts"
 import { StudioInvoice } from "../../www/src/examples/line-items/demo.ts"
+import { IssueList } from "../../www/src/examples/record-list/demo.ts"
 import { MyWeek } from "../../www/src/examples/timesheet/demo.ts"
 import { DeliveryHours } from "../../www/src/examples/weekly-hours/demo.ts"
 import { find, mount } from "./harness.ts"
@@ -88,4 +89,11 @@ it("a phone's histogram keeps its markers' labels apart", async () => {
 	const a = words(leaf(root, "Median 120 ms"))
 	const b = words(leaf(root, "p95 250 ms"))
 	expect(a.right <= b.left || a.bottom <= b.top + 1).toBe(true)
+})
+
+it("a list's label chips keep a short word beside a long title", async () => {
+	const root = await show(IssueList, 600, "[role=listbox], [role=list], ul")
+	const bugs = [...root.querySelectorAll<HTMLElement>("*")].filter((e) => e.childElementCount === 0 && e.textContent === "Bug" && e.checkVisibility())
+	expect(bugs.length).toBeGreaterThan(0)
+	expect(bugs.filter(cut)).toEqual([])
 })
