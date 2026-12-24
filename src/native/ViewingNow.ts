@@ -1,14 +1,12 @@
 import type * as Native from "@effect/ui-native/Native"
-import { formatList } from "../domain/Format.ts"
 import { type Viewer, viewingNow } from "../domain/Viewers.ts"
-import { countLabel, labels, localeRead } from "../locale/labels.ts"
-import { viewingNowLabels } from "../locale/en/viewingNow.ts"
+import { localeRead } from "../locale/labels.ts"
+import { viewingWords } from "../ViewingNow.core.ts"
 import { Avatar } from "./Avatar.ts"
 import { themed, themeOf } from "./Theme.ts"
 
 export { Viewer, ViewerActivity, viewingNow } from "../domain/Viewers.ts"
-
-const { t } = labels(viewingNowLabels)
+export { viewingWords }
 
 // Viewing now on a phone: the same faces and words as the browser's (../ViewingNow.ts), read once
 // by a screen reader as people come and go.
@@ -36,15 +34,6 @@ const styles = themed((t) => ({
 	more: { ...t.type.meta, color: t.color.faint, marginStart: t.space.xxs, fontVariant: ["tabular-nums"] },
 	words: { ...t.type.meta, color: t.color.muted, flexShrink: 1 },
 } as const))
-
-/** "Ana and Bo are viewing", "Cy, Di and 3 others are editing". */
-export const viewingWords = (from: object, viewers: ReadonlyArray<Viewer>, shown = 2, locale?: string): string => {
-	const { doing, names } = viewingNow(viewers)
-	const spelled = names.length <= shown + 1 ? names : names.slice(0, shown)
-	const rest = names.length - spelled.length
-	const list = formatList(rest === 0 ? spelled : [...spelled, countLabel(from, rest, "other", locale)], locale)
-	return t(from, `viewingNow.${doing}.${names.length === 1 ? "one" : "other"}`, { names: list })
-}
 
 /** Who else is here: their faces, ringed while they change the page, and what they're doing. */
 export const ViewingNow = <M>(h: Native.H<M>, options: ViewingNowOptions) => {
