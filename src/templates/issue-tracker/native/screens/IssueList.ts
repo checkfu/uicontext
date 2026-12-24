@@ -33,10 +33,10 @@ import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
 import { IssueScope, IssueTrackerRoute, MINE, viewRoute } from "../../routes.ts"
-import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueRow, keyWidth } from "./rows.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 import { sampleNow } from "../../../shared/clock.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // A list of issues on a phone: the scope's saved views as chips over a filter and Display, each view's issues in its groups
 // (by status, most often), every row with its status ring, key, title, priority and assignee. A
@@ -170,7 +170,7 @@ export const IssueList = Native.component({
 }).make({
 	init: () => ({ outcomes: [], selected: [], field: null, seq: 0, hiddenColumns: {}, draft: null }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadIssues.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		// the tabs swap the view in place, so Back leaves the list rather than walking its tabs
 		PickedView: ($, { view }) => {
 			const views = AsyncResult.getOrElse($.queries.views, () => []).filter((v) => ($.props.scope._tag === "Mine") === v.id.startsWith(MINE))

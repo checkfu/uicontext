@@ -16,11 +16,11 @@ import { EmptyState } from "../../../../States.ts"
 import { BookingTag, me, timeZone } from "../../domain/Scheduling.ts"
 import { ListAvailability } from "../../queries/ListAvailability.ts"
 import { ListEvents } from "../../queries/ListEvents.ts"
-import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { Scheduling, SchedulingLive } from "../../services/Scheduling.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 import { SIDEBAR } from "../../routes.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/availability`: your weekly hours, date overrides and booking rules, saved as you change them.
 // Beside them, the next times a 30-minute booking would be offered, so a change shows its effect
@@ -94,7 +94,7 @@ export const AvailabilityPageNoDeps = Html.component({
 		// only the newest save speaks; an older one's answer is stale
 		SucceededSaveAvailability: ($, { seq }) => (seq === $.model.seq ? $.evolve({ status: "saved", draft: null }) : $.model),
 		FailedSaveAvailability: ($, { seq, reason }) => (seq === $.model.seq ? $.evolve({ status: "failed", error: reason }) : $.model),
-		ClickedRetry: ($) => $.run(ReloadScheduling.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const now = h.props.now

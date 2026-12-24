@@ -16,12 +16,12 @@ import { space } from "../../../../tokens.stylex.ts"
 import { frame } from "../../../../AppFrame.ts"
 import { channels, digestOptions, groups, me, roles } from "../../domain/Dashboard.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
-import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { DashboardRoute } from "../../routes.ts"
 import { DashboardLive } from "../../services/Dashboard.ts"
 import { ChangeSettings, type SettingsChange } from "../../writes.ts"
 import { only } from "../../../../Emit.ts"
 import { localeSource } from "../../../../Locale.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/settings` and `/settings/:tab`: your profile, what you're notified about, and the team. Each tab
 // is an app block; this page wires their requests to the service and passes back how each settled.
@@ -95,7 +95,7 @@ export const SettingsPageNoDeps = Html.component({
 		RequestedResendInvitation: ($, { invitation }) => $.evolve({ outcome: pending(invitation) }).run(changed(invitation, { _tag: "ResendInvitation", id: invitation })),
 		SucceededChange: ($, { request }) => $.evolve({ outcome: accepted(request) }),
 		FailedChange: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
-		ClickedRetry: ($) => $.run(ReloadDashboard.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const tab: Tab = Schema.is(Tab)(h.props.tab) ? h.props.tab : "profile"

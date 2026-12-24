@@ -22,13 +22,13 @@ import { WatchSession } from "../../queries/WatchSession.ts"
 import { WatchBots } from "../../queries/WatchBots.ts"
 import { ListSkills } from "../../queries/ListSkills.ts"
 import { BotsRoute } from "../../routes.ts"
-import { ReloadBots } from "../../queries/ReloadBots.ts"
 import { AnswerAction, ChangeControl, MarkBotRead, MessageBot, StopReply } from "../commands.ts"
 import { KeepControl } from "../../queries/KeepControl.ts"
 import { ConversationEntry } from "./Entries.ts"
 import { ComputerView } from "../../../../native/Computer.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { screenImage } from "../../domain/screen.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // A bot's conversation on a phone: your messages on the end side, the bot's replies and what it
 // did across the screen, and the composer under them. A card that waits on your OK, or a question
@@ -119,7 +119,7 @@ export const BotScreen = Native.component({
 	},
 	update: {
 		SawUnread: ($) => $.run(MarkBotRead.make({ bot: $.props.bot })),
-		PressedRetry: ($) => $.run(ReloadBots.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		// the picked model is for this message alone
 		Sent: ($, { text, mentions }) =>
 			$.evolve({ error: null, turnModel: "" }).run(

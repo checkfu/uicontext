@@ -16,12 +16,12 @@ import { pathOf } from "../../domain/Brain.ts"
 import { type InboxItem, isNotice, nameOf, roleVerb, unreadNotices } from "../../domain/Doc.ts"
 import { GetInbox } from "../../queries/GetInbox.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
-import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { pageHref, SIDEBAR } from "../../routes.ts"
 import { DocsLive } from "../../services/Docs.ts"
 import { AnswerRequest, ReadNotices } from "../../writes.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/inbox`: what's waiting on you. People asking for access to a page come first, to let in or
 // decline; then pages you own whose verification has run out or runs out within two weeks, as
@@ -85,7 +85,7 @@ export const InboxPageNoDeps = Html.component({
 }).make({
 	init: () => ({}),
 	update: {
-		ClickedRetry: ($) => $.run(ReloadDocs.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		ClickedAnswer: ($, { request, role }) => $.run(AnswerRequest.make({ request, role })),
 		OpenedNotice: ($, { id }) => $.run(ReadNotices.make({ ids: [id], read: true })),
 		ClickedMarkAllRead: ($, { ids }) => $.run(ReadNotices.make({ ids, read: true })),

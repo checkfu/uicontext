@@ -12,10 +12,10 @@ import { Database, DatabaseLoading } from "../../components/DatabaseLazy.ts"
 import { Automations } from "../../components/Automations.ts"
 import { fieldsOf, schemaOf } from "../../domain/Doc.ts"
 import { GetDatabase } from "../../queries/GetDatabase.ts"
-import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { homeHref, pageHref, SIDEBAR } from "../../routes.ts"
 import { DocsLive } from "../../services/Docs.ts"
 import { AddRecord, EditCollection, EditRecord, FillAi, GenerateRow, ImportRows, SetRowDefault, SetProperty, SubmitForm } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/databases/:id`: a database on a page of its own, from an inline database's Open. The same views,
 // toolbar and records as in its page, with the room to see them; the trail leads back to that page.
@@ -34,7 +34,7 @@ export const DatabasePageNoDeps = Html.component({
 	queries: { database: { query: GetDatabase, args: ({ props }) => ({ id: props.id }) } },
 }).make({
 	init: () => ({}),
-	update: { ClickedRetry: ($) => $.run(ReloadDocs.make()) },
+	update: { ClickedRetry: ($) => $.run(Reload.make()) },
 	view: (h) => {
 		const loaded = AsyncResult.isSuccess(h.queries.database) ? h.queries.database.value : null
 		const title = loaded?.collection.title ?? "Database"

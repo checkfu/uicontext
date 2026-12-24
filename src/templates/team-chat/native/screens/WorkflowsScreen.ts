@@ -11,12 +11,12 @@ import { StatusBadge } from "../../../../native/StatusBadge.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { whenLabel, whenPhrase } from "../../domain/Schedule.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
-import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { CancelWorkflowRun, GetWorkflowRuns, GetWorkflows, SetWorkflowStage } from "../../queries/Workflows.ts"
 import { TeamChatRoute } from "../../routes.ts"
 import { Loaded } from "../Loaded.ts"
 import { conversationTitle } from "./ConversationScreen.ts"
 import { formatCount } from "../../../../domain/Format.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Workflows on a phone: one card each, with what starts it, its steps, Publish or Pause, and its last
 // runs; a run that's waiting can be canceled. New workflow and Edit open the builder. The same list as
@@ -70,7 +70,7 @@ export const WorkflowsScreen = Native.component({
 			onFailure: ({ reason }) => WorkflowsScreenMessage.Settled({ problem: reason }),
 		}))),
 		Settled: ($, { problem }) => $.evolve({ error: problem }),
-		PressedRetry: ($) => $.run(ReloadChat.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PressedEdit: ($, { id }) => $.run(Router.push(TeamChatRoute, TeamChatRoute.Workflow({ params: { id: id ?? "new" } })).pipe(Command.asNoop)),
 	},
 	view: (h, model) => {

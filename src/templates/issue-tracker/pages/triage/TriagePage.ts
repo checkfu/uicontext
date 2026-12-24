@@ -28,7 +28,6 @@ import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
-import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
 import { pageKeys } from "../../../../PageKeys.ts"
@@ -43,6 +42,7 @@ import { TriageSuggestions } from "../../components/TriageSuggestions.ts"
 import { ListSuggestions } from "../../queries/ListSuggestions.ts"
 import { ColorDot } from "../../../../ColorDot.ts"
 import { issueValues } from "../../domain/IssueValues.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/triage`: the queue of incoming issues, from the support inbox, the error tracker and people
 // outside the team, oldest at the bottom. Each one gets a decision: accept it into the team's Todo
@@ -252,7 +252,7 @@ export const TriagePageNoDeps = Html.component({
 		FailedTriage: ($, { id, reason }) =>
 			$.evolve({ handled: (h) => h.filter((x) => x !== id), focus: id })
 				.send(ToastProvider, showToast({ id: `triage-failed:${id}`, title: `${id} wasn’t triaged`, description: reason, variant: "danger" })),
-		ClickedRetry: ($) => $.run(ReloadIssues.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		RequestedSuggestion: ($, { id, accept, value }) => {
 			const suggestion = AsyncResult.getOrElse($.queries.suggestions, () => []).find((s) => s.id === id)
 			if (suggestion === undefined) return $.model

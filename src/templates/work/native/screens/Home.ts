@@ -16,8 +16,8 @@ import { since } from "../../../shared/clock.ts"
 import { agentName, startText, type Task, type TaskState, WorkMode, workModes } from "../../domain/Work.ts"
 import { WatchOverview } from "../../queries/WatchOverview.ts"
 import { WorkRoute } from "../../routes.ts"
-import { ReloadWork } from "../../queries/ReloadWork.ts"
 import { StartTask } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Your tasks on a phone: the composer to hand over a new one on top, with Work or Ask and the +
 // menu (apps ticked in or out, plugins' commands); then what needs you, what's in progress and what's
@@ -81,7 +81,7 @@ export const HomeScreen = Native.component({
 }).make({
 	init: () => ({ error: null, mode: "work", without: [], draft: "", fill: 0 }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadWork.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		Sent: ($, { text, command }) => {
 			const overview = $.queries.overview
 			const plugins = AsyncResult.isSuccess(overview) ? overview.value.plugins : []

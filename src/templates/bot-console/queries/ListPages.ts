@@ -3,6 +3,7 @@ import { Effect, Schema } from "effect"
 import { KeptPage } from "../domain/Bot.ts"
 import { Unreachable } from "../../shared/sample.ts"
 import { Bots } from "../services/Bots.ts"
+import { Reads } from "../../shared/Reload.ts"
 
 export const PagesTag = Query.Tag("bot-console/pages")
 
@@ -12,7 +13,7 @@ export class ListPages extends Query.Service<ListPages>()("bot-console/ListPages
 	success: Schema.Array(KeptPage),
 	error: Unreachable,
 	staleTime: "30 seconds",
-	tags: [PagesTag],
+	tags: [Reads, PagesTag],
 }) {
 	static readonly layer = this.toLayer(Bots.useSync((bots) => () => bots.pages))
 }

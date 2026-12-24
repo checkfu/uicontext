@@ -14,12 +14,12 @@ import { color, corner, density, font, leading, space, stroke, tracking, weight 
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { accessOptions, me, nameOf, people, roles, TeamspaceAccess, TeamspaceRole, teamspaceRoles } from "../../domain/Doc.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
-import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { pageHref, SIDEBAR } from "../../routes.ts"
 import { DocsLive } from "../../services/Docs.ts"
 import { EditTeamspace } from "../../writes.ts"
 import { only } from "../../../../Emit.ts"
 import { localeSource } from "../../../../Locale.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/teamspaces/:id`: a teamspace's members and permissions. Who may find and join it (open, closed
 // or private), what members may do with its pages by default, and its members with their roles.
@@ -82,7 +82,7 @@ export const TeamspacePageNoDeps = Html.component({
 	init: () => ({}),
 	subscriptions: ($) => [TeamspaceAgent($)],
 	update: {
-		ClickedRetry: ($) => $.run(ReloadDocs.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		PickedAccess: ($, { access }) => $.run(EditTeamspace.make({ teamspace: $.props.id, access })),
 		PickedPageAccess: ($, { role }) => $.run(EditTeamspace.make({ teamspace: $.props.id, pageAccess: role })),
 		ChangedMemberRole: ($, { person, role }) => $.run(EditTeamspace.make({ teamspace: $.props.id, role: { person, role } })),

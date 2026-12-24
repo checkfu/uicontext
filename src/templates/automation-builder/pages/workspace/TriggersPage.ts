@@ -19,10 +19,10 @@ import { localeOf, localeSource } from "../../../../Locale.ts"
 import { appOf } from "../../domain/Apps.ts"
 import type { TriggerEntry, Workspace } from "../../domain/Workflow.ts"
 import { GetWorkspace, ListTriggers } from "../../queries/Workspace.ts"
-import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { homeHref, SIDEBAR, workflowHref } from "../../routes.ts"
 import { WorkflowsLive } from "../../services/Workflows.ts"
 import { PauseAll, ResumeAll } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/triggers`: what can start a workflow, in one place: each published workflow's trigger, where it
 // listens (a webhook URL or an email address, to copy) and when it last fired. Above them, the
@@ -81,7 +81,7 @@ export const TriggersPageNoDeps = Html.component({
 					Command.map(() => TriggersPageMessage.SettledPause({ paused: false }))))
 			case "SettledPause":
 				return $.evolve({ busy: false, reason: "", notice: message.paused ? "Every workflow is paused." : "Every workflow is back to its own on or off." })
-			case "ClickedRetry": return $.run(ReloadWorkflows.make())
+			case "ClickedRetry": return $.run(Reload.make())
 		}
 	},
 	view: (h, model) => {

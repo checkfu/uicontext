@@ -39,7 +39,6 @@ import { SaveOnLeave } from "../../../shared/native/leave.ts"
 import { Issues } from "../../services/Issues.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
-import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { ConvertToProject, CopyIssue, RemindAbout, AddLabelTo, CreateIssue, ChangeComment, ChangeFiles, DescribeIssue, ChangeLinks, ChangePullRequest, SummarizeDiscussion, DecideSuggestion, EditIssue } from "../../writes.ts"
 import { RecordLinks } from "../../../../native/RecordLinks.ts"
 import { Open } from "@effect/ui-native/kit/Linking"
@@ -53,6 +52,7 @@ import { commandOf, issueMore } from "../../commands.ts"
 import { DescriptionHistory } from "./DescriptionHistory.ts"
 import { similarIssues } from "../../domain/Similar.ts"
 import { SimilarList } from "../../../../native/SimilarList.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // One issue on a phone, pushed over its list: the title and the fields as rows, then the description
 // and what happened, then the comments, where @ mentions a teammate. A tap on a field edits it in a
@@ -211,7 +211,7 @@ export const IssueScreen = Native.component({
 			Stream.fromEffect(Effect.as(Effect.sleep("1 second"), IssueMessage.PausedDescription()))),
 	],
 	update: {
-		PressedRetry: ($) => $.run(ReloadIssues.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		// every edit says what changed in a toast whose Undo puts the old value back
 		RequestedEdit: ($, { request, item, key, value }) => {
 			const step = $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(

@@ -11,8 +11,8 @@ import { Sheet } from "../../../native/Sheet.ts"
 import { themed, themeOf, themeSource } from "../../../native/Theme.ts"
 import { kitCitation, type Recap } from "../domain/Chat.ts"
 import { GetRecap } from "../queries/GetRecap.ts"
-import { ReloadChat } from "../queries/ReloadChat.ts"
 import { Loaded } from "./Loaded.ts"
+import { Reload } from "../../shared/Reload.ts"
 
 // A summary on a phone, in a sheet: a channel's, a thread's, or everything unread ("Catch up"). The
 // same points as the browser's side panel, grouped under what was decided, asked and left to do, each
@@ -67,7 +67,7 @@ export const RecapSheet = Native.component({
 }).make({
 	init: () => null,
 	update: {
-		PressedRetry: ($) => $.run(ReloadChat.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PressedClose: ($) => $.emit(RecapSheetEvents.RequestedClose()),
 		PressedAgain: ($) => $.emit(RecapSheetEvents.RequestedAgain()),
 		PressedSource: ($, { href }) => $.emit(RecapSheetEvents.OpenedSource({ href })),

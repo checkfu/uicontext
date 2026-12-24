@@ -6,13 +6,14 @@ import { WorkflowsTag } from "../domain/Workflow.ts"
 import { ClientRefused, ClientsTag, ClientsView } from "../domain/Clients.ts"
 import { Workflows } from "../services/Workflows.ts"
 import { Unreachable } from "../../shared/sample.ts"
+import { Reads } from "../../shared/Reload.ts"
 
 /** The builder's grants for AI clients, and the calls that wait for a yes. */
 export class ListClients extends Query.Service<ListClients>()("automation-builder/ListClients", {
 	success: ClientsView,
 	error: Unreachable,
 	staleTime: "30 seconds",
-	tags: [ClientsTag],
+	tags: [Reads, ClientsTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => () => workflows.clients))
 }
@@ -22,7 +23,7 @@ export class ListClientActivity extends Query.Service<ListClientActivity>()("aut
 	success: Schema.Array(AuditEntry),
 	error: Unreachable,
 	staleTime: "30 seconds",
-	tags: [ClientsTag],
+	tags: [Reads, ClientsTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => () => workflows.clientActivity))
 }

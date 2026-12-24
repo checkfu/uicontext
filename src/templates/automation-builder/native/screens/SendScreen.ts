@@ -15,11 +15,11 @@ import { SEND_MAX, sendSummary } from "../../domain/Workflow.ts"
 import { GetWorkflow } from "../../queries/GetWorkflow.ts"
 import { ListSends } from "../../queries/ListSends.ts"
 import { ListWorkflows } from "../../queries/ListWorkflows.ts"
-import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { WorkflowRoute } from "../../routes.ts"
 import { sendChoices, sendLabel, sendPreview } from "../../sendRecords.ts"
 import { SendRecords } from "../../writes.ts"
 import { Row, styles as shared } from "../parts.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Send records on a phone: the browser's Send records page (../../pages/workspace/SendPage.ts).
 // Without a workflow it lists the ones that are on; with one, paste the records, read what they
@@ -59,7 +59,7 @@ export const SendScreen = Native.component({
 }).make({
 	init: () => ({ text: "", busy: false, error: null, sent: null }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PressedWorkflow: ($, { id }) => $.run(Router.push(WorkflowRoute, WorkflowRoute.Send({ search: { workflow: id } })).pipe(Command.asNoop)),
 		// a phone has no paste hook: megabytes of rows the send would refuse arrive as one edit, and
 		// are refused here, so the field goes back to what it held and never draws them again

@@ -13,10 +13,10 @@ import { sx } from "../../../../Sx.ts"
 import { color, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { digestOn, hourLabel, levelLabel, notifyChannels, notifyGroups, WatchLevel, watchChoices } from "../../domain/Notify.ts"
 import { GetNotify } from "../../queries/GetNotify.ts"
-import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { pageHref } from "../../routes.ts"
 import { DocsLive } from "../../services/Docs.ts"
 import { SetNotify } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // The settings' Notifications tab (`/settings/notifications`): how loudly the person hears about the workspace, which events reach the
 // inbox, email and their phone and how often, the hour the daily digest goes out, and the pages they
@@ -56,7 +56,7 @@ const NotificationsPageNoDeps = Html.component({
 }).make({
 	init: () => ({}),
 	update: {
-		ClickedRetry: ($) => $.run(ReloadDocs.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		PickedWorkspace: ($, { level }) => (isLevel(level) ? $.run(SetNotify.make({ change: { workspace: level } })) : $.model),
 		ChangedMatrix: ($, { value, cadence }) => $.run(SetNotify.make({ change: { value, cadence } })),
 		PickedHour: ($, { hour }) => $.run(SetNotify.make({ change: { digestHour: Number(hour) } })),

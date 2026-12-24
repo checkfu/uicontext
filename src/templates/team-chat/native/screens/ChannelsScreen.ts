@@ -13,10 +13,10 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { channelNameOf, channelNameProblem, MessagesTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { GetMe } from "../../queries/GetMe.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
-import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { TeamChatRoute } from "../../routes.ts"
 import { Chat } from "../../services/Chat.ts"
 import { Loaded } from "../Loaded.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Every channel the reader may see, on a phone: the browser's Channel Browser, and a sheet for a new
 // channel. Opening one pushes its conversation.
@@ -100,7 +100,7 @@ export const ChannelsScreen = Native.component({
 		ClosedCreate: ($) => ($.model.creating?.busy === true ? $.model : $.evolve({ creating: null })),
 		Created: ($, { id }) => $.evolve({ creating: null }).run(open(id)),
 		FailedCreate: ($, { reason }) => $.evolve({ creating: (c) => (c === null ? null : { ...c, busy: false, error: reason }) }),
-		PressedRetry: ($) => $.run(ReloadChat.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))

@@ -22,12 +22,12 @@ import { AppAccess as AccessSchema, me } from "./domain/Work.ts"
 import { HomePage } from "./pages/HomePage.ts"
 import { ScheduledPage } from "./pages/scheduled/ScheduledPage.ts"
 import { TaskPage } from "./pages/tasks/TaskPage.ts"
-import { ReloadWork } from "./queries/ReloadWork.ts"
 import { WatchOverview } from "./queries/WatchOverview.ts"
 import { homeHref, WorkRoute } from "./routes.ts"
 import { SetAccess } from "./writes.ts"
 import { WorkFixture, WorkLive } from "./services/Work.ts"
 import { localeSource } from "../../Locale.ts"
+import { Reload } from "../shared/Reload.ts"
 
 // Work's root: the sidebar of tasks beside the page, and the permissions sheet. It holds the route,
 // the clock and whether the sheet is open, and it owns the `Work` service's lifetime. On a phone the
@@ -131,7 +131,7 @@ export const WorkAppNoDeps = Html.component({
 		// the overview has the new access now; the one shown at once can go
 		SucceededSetAccess: ($, { app }) => $.evolve({ access: (all) => Object.fromEntries(Object.entries(all).filter(([id]) => id !== app)) }),
 		FailedSetAccess: ($, { reason }) => $.evolve({ access: {}, notice: reason }),
-		ClickedRetry: ($) => $.run(ReloadWork.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		RequestedOpen: ($, { task, page }) => $.run(push(task !== undefined ? WorkRoute.Task({ params: { task } }) : page === "scheduled" ? WorkRoute.Scheduled() : WorkRoute.Home())),
 	},
 	view: (h, model) => {

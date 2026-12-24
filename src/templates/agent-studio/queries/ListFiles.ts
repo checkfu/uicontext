@@ -2,6 +2,7 @@ import { Query } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { WorkspaceNotFound } from "../domain/Workspace.ts"
 import { Workspaces } from "../services/Workspaces.ts"
+import { Reads } from "../../shared/Reload.ts"
 
 /** Every path in a workspace's worktree, or null when the runner can't list them. */
 export class ListFiles extends Query.Service<ListFiles>()("agent-studio/ListFiles", {
@@ -10,6 +11,7 @@ export class ListFiles extends Query.Service<ListFiles>()("agent-studio/ListFile
 	success: Schema.NullOr(Schema.Struct({ paths: Schema.Array(Schema.String), truncated: Schema.Boolean })),
 	error: WorkspaceNotFound,
 	staleTime: "1 minute",
+	tags: [Reads],
 }) {
 	static readonly layer = this.toLayer(Workspaces.useSync((ws) => ({ id }) => ws.listFiles === undefined ? Effect.succeed(null) : ws.listFiles(id)))
 }
@@ -20,6 +22,7 @@ export class ReadFile extends Query.Service<ReadFile>()("agent-studio/ReadFile",
 	success: Schema.String,
 	error: Schema.String,
 	staleTime: "30 seconds",
+	tags: [Reads],
 }) {
 	static readonly layer = this.toLayer(Workspaces.useSync((ws) => ({ id, path }) => ws.readFile === undefined
 		? Effect.fail("This runner can’t open files.")

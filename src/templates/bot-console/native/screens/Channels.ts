@@ -16,9 +16,9 @@ import { RowSeparator } from "../../../../native/Separator.ts"
 import { pressFeedback, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { type Bot, ChannelChange, workspace } from "../../domain/Bot.ts"
 import { channelRowsOf, channelsSummary, inWorkspace, threadMeta, threadTone } from "../../channels.ts"
-import { ReloadBots } from "../../queries/ReloadBots.ts"
 import { WatchBots } from "../../queries/WatchBots.ts"
 import { ChangeChannels } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Where a bot works in team chat, on a phone: add it to the workspace, pick its channels, and
 // where it answers every message. Taking it out of the workspace asks first. On a bot you can't
@@ -68,7 +68,7 @@ export const ChannelsScreen = Native.component({
 }).make({
 	init: () => ({ confirming: false, outcome: null }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadBots.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PressedThread: ($, { thread }) => $.run(Router.push(BotsRoute, BotsRoute.Channels({ params: { bot: $.props.bot }, search: { thread } })).pipe(Command.asNoop)),
 		RequestedChange: ($, { change }) => {
 			if (pendingOf($.model.outcome) !== null) return $.model

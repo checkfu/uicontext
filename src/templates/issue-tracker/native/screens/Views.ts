@@ -10,9 +10,9 @@ import { SkeletonList } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { ViewList } from "../../../../native/ViewMark.ts"
 import { ListProjectViews, ListViews } from "../../queries/ListViews.ts"
-import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, MINE, projectsRoute } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Every saved view on a phone: the issues' or the projects', each with its mark and who sees it. A
 // tap opens the view where it lives.
@@ -49,7 +49,7 @@ const ViewsScreenNoDeps = Native.component({
 			const first = AsyncResult.getOrElse($.queries.views, () => []).find((v) => !v.id.startsWith(MINE))?.id
 			return $.run(Router.push(IssueTrackerRoute, id === first ? IssueTrackerRoute.Issues() : IssueTrackerRoute.View({ params: { view: id } })).pipe(Command.asNoop))
 		},
-		PressedRetry: ($) => $.run(ReloadIssues.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h) => {
 		const s = styles(themeOf(h))

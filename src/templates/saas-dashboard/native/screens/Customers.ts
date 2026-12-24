@@ -15,8 +15,8 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { money } from "../../components/format.ts"
 import { atRisk, type Customer, statusLabel } from "../../domain/Dashboard.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
-import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { DashboardRoute } from "../../routes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Every account on a phone, largest first: search by name or domain, narrow to those at risk or on
 // trial. A row opens the account.
@@ -69,7 +69,7 @@ export const Customers = Native.component({
 }).make({
 	init: () => ({ query: "", filter: "all" }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadDashboard.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		ChangedQuery: ($, { value }) => $.evolve({ query: value }),
 		PickedFilter: ($, { filter }) => $.evolve({ filter: Schema.is(Filter)(filter) ? filter : "all" }),
 		PressedCustomer: ($, { id }) => $.run(Router.push(DashboardRoute, DashboardRoute.Customer({ params: { id } })).pipe(Command.asNoop)),

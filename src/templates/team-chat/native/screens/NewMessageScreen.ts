@@ -10,10 +10,10 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { existingDm, MessagesTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { GetMe } from "../../queries/GetMe.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
-import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { TeamChatRoute } from "../../routes.ts"
 import { Chat } from "../../services/Chat.ts"
 import { Loaded } from "../Loaded.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // A new DM on a phone: tick one person, or up to eight for a group, and open it. A conversation
 // that already exists with exactly them opens with its history.
@@ -62,7 +62,7 @@ export const NewMessageScreen = Native.component({
 		PressedOpen: ($) => ($.model.busy || $.model.picked.length === 0 ? $.model : $.evolve({ busy: true, error: null }).run(OpenDm.make({ people: $.model.picked }))),
 		Opened: ($, { id }) => $.evolve({ busy: false }).run(Router.replace(TeamChatRoute, TeamChatRoute.Conversation({ params: { id }, search: {} })).pipe(Command.asNoop)),
 		Failed: ($, { reason }) => $.evolve({ busy: false, error: reason }),
-		PressedRetry: ($) => $.run(ReloadChat.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))

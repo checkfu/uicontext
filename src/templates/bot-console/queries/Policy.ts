@@ -3,6 +3,7 @@ import { Unreachable } from "../../shared/sample.ts"
 import { BotRefused } from "../domain/Bot.ts"
 import { PolicyChange, PolicyView } from "../policy.ts"
 import { Bots } from "../services/Bots.ts"
+import { Reads } from "../../shared/Reload.ts"
 
 // The workspace's policy, on the web and a phone. It's live, so New bot turns away a member the moment
 // an admin limits who creates bots.
@@ -10,6 +11,7 @@ import { Bots } from "../services/Bots.ts"
 export class WatchPolicy extends Query.StreamService<WatchPolicy>()("bot-console/WatchPolicy", {
 	success: PolicyView,
 	error: Unreachable,
+	tags: [Reads],
 }) {
 	static readonly layer = this.toLayer(Bots.useSync((bots) => () => bots.policy))
 }

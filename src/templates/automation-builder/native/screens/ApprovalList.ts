@@ -10,7 +10,6 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { approvalProps, decisionOf, yesRequestProps } from "../../approvalCard.ts"
 import { ListApprovals } from "../../queries/ListApprovals.ts"
-import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { runRoute, workflowHref, WorkflowRoute } from "../../routes.ts"
 import { AnswerYes, DecideApproval } from "../../writes.ts"
 import { ListYesRequests } from "../../queries/Standings.ts"
@@ -19,6 +18,7 @@ import { ListConnections } from "../../queries/ListConnections.ts"
 import { ListWorkflows } from "../../queries/ListWorkflows.ts"
 import { GetMembers } from "../../queries/Members.ts"
 import { styles as shared } from "../parts.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Approvals on a phone: the browser's page (../../pages/approvals/ApprovalsPage.ts) as a list of
 // cards with Approve and Decline in thumb reach. Approving continues the run; declining stops it.
@@ -52,7 +52,7 @@ export const ApprovalList = Native.component({
 }).make({
 	init: () => ({ outcomes: [] }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		Picked: ($, { id, choice }) =>
 			$.model.outcomes.some((o) => o.request === id && o._tag === "Pending") ? $.model
 				: $.evolve({ outcomes: [...$.model.outcomes.filter((o) => o.request !== id), pending(id)] }).run(DecideApproval.make({ id, choice: decisionOf(choice), at: $.props.now }).pipe(Command.match({

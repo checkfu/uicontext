@@ -23,6 +23,7 @@ import { WatchBots, WatchGroups, WatchReports, WatchRoutines, WatchWaiting } fro
 import { botOf, BotsRoute, directoryHref, newHref, panelOf, todayHref } from "./routes.ts"
 import { BotsLive } from "./services/Bots.ts"
 import { localeSource } from "../../Locale.ts"
+import { Reload } from "../shared/Reload.ts"
 
 // Today is the first screen; every other page loads on its first visit, so opening the app fetches only what Today draws.
 const BotPage = Component.lazy("BotPage", () => import("./pages/bots/BotPage.ts").then((module) => module.BotPage))
@@ -75,9 +76,6 @@ const SIDEBAR = "bots-sidebar"
 
 const FollowLinks = followLinks("Bots/FollowLinks", BotsRoute, (href) => BotsAppMessage.FollowedLink({ href }))
 const push = (route: BotsRoute) => Router.push(BotsRoute, route).pipe(Command.asNoop)
-
-const ReloadBots = Command.make("bot-console/ReloadBots", {}, () =>
-	Effect.as(Effect.all([WatchBots.invalidate(), WatchGroups.invalidate(), WatchRoutines.invalidate(), WatchReports.invalidate(), WatchWaiting.invalidate()]), Component.noop))
 
 const BotsAgent = Agent.contract({
 	component: "Bots",
@@ -141,7 +139,7 @@ export const BotsAppNoDeps = Html.component({
 		)),
 		RequestedOpenGroup: ($, { group }) => $.run(push(BotsRoute.Group({ params: { group } }))),
 		RequestedOpenPage: ($, { page }) => $.run(push(pages[page])),
-		ClickedRetry: ($) => $.run(ReloadBots.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		// away from its page first, so the page never shows the bot gone; refused, it comes back
 		RequestedRemove: ($, { bot, leave }) => $.evolve({ removeRefused: null }).run(push(BotsRoute.Directory()), RemoveBot.make({ bot, leave }).pipe(Command.match({
 			onSuccess: () => Component.noop,

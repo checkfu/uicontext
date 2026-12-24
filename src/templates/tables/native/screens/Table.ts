@@ -23,8 +23,8 @@ import { ListFields } from "../../queries/ListFields.ts"
 import { ListRecords } from "../../queries/ListRecords.ts"
 import { ListViews } from "../../queries/ListViews.ts"
 import { recordRoute, TablesRoute, viewRoute } from "../../routes.ts"
-import { ReloadTables } from "../../queries/ReloadTables.ts"
 import { CreateRecord, DeleteField, DeleteView, EditRecord, RemoveRecords, responseRecord, SaveField, SaveView } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // A table on a phone: its saved views in a toolbar, and the view's records as a list, filtered, sorted
 // and grouped as the view says, and narrowed by a search. Only the rows on screen are drawn. The
@@ -113,7 +113,7 @@ export const TableScreen = Native.component({
 }).make({
 	init: () => ({ outcomes: [], query: "", deleting: [], formOutcome: null, draft: null, editingField: null, fieldOutcome: null, month: null }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadTables.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PickedMonth: ($, { month }) => $.evolve({ month }),
 		PickedView: ($, { view }) => {
 			const first = AsyncResult.getOrElse($.queries.views, () => [])[0]?.id

@@ -14,12 +14,12 @@ import { FrameIcon } from "../../../AppFrame.ts"
 import { ProjectsTag } from "../domain/Chat.ts"
 import { GetProject } from "../queries/GetProject.ts"
 import { ListChats } from "../queries/ListChats.ts"
-import { ReloadChats } from "../queries/ReloadChats.ts"
 import { chatHref, homeHref } from "../routes.ts"
 import { Chats, ChatsLive } from "../services/Chats.ts"
 import { chatType } from "./typography.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 import { localeSource } from "../../../Locale.ts"
+import { Reload } from "../../shared/Reload.ts"
 
 // A project's home, where a new chat in it starts: its name and what it's for, the composer (the
 // chat page's, passed in), the chats already in it, and its knowledge: the files and instructions
@@ -141,7 +141,7 @@ export const ProjectHomeNoDeps = Html.component({
 		SucceededChange: ($) => $.evolve({ adding: 0 }),
 		FailedChange: ($, { reason }) => $.evolve({ adding: 0, notice: reason }),
 		ClickedDismissNotice: ($) => $.evolve({ notice: null }),
-		ClickedRetry: ($) => $.run(ReloadChats.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const result = h.queries.project

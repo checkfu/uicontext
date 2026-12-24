@@ -14,11 +14,11 @@ import { color, corner, font, leading, motion, space, stroke, density, weight } 
 import { FrameIcon } from "../../../AppFrame.ts"
 import { ChatsTag } from "../domain/Chat.ts"
 import { ListChats } from "../queries/ListChats.ts"
-import { ReloadChats } from "../queries/ReloadChats.ts"
 import { AiChatRoute, chatPattern, homeHref, projectPattern } from "../routes.ts"
 import { Chats, ChatsLive } from "../services/Chats.ts"
 import { ChatEdit, editChat } from "../writes.ts"
 import { localeSource } from "../../../Locale.ts"
+import { Reload } from "../../shared/Reload.ts"
 
 // The sidebar: New chat, the chats with their search and ⋯ menus, and the person with Settings.
 // Every change shows at once and settles from the list; a delete can be undone from its toast.
@@ -146,7 +146,7 @@ export const SidebarNoDeps = Html.component({
 }).make({
 	init: () => ({ edits: [] }),
 	update: {
-		ClickedRetry: ($) => $.run(ReloadChats.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		RequestedRenameList: ($, { id, title }) => $.evolve({ edits: (all) => [...all, { id, title }] }).run(change({ id, title })),
 		RequestedPinList: ($, { id, pinned }) => $.evolve({ edits: (all) => [...all, { id, pinned }] }).run(change({ id, pinned })),
 		RequestedMoveList: ($, { id, project }) => $.evolve({ edits: (all) => [...all, { id, project }] }).run(change({ id, project })),

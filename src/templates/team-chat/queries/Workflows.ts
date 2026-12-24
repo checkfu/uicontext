@@ -4,24 +4,25 @@ import { ChatWorkflow, WorkflowDraft, WorkflowFormRequest, WorkflowRun, Workflow
 import { ChatRefused, MessagesTag, WorkflowsTag } from "../domain/Chat.ts"
 import { Chat } from "../services/Chat.ts"
 import { Unreachable } from "../../shared/sample.ts"
+import { Reads } from "../../shared/Reload.ts"
 
 /** The workspace's workflows: trigger, steps, and whether they're on. */
 export class GetWorkflows extends Query.Service<GetWorkflows>()("team-chat/GetWorkflows", {
-	success: Schema.Array(ChatWorkflow), error: Unreachable, staleTime: "30 seconds", tags: [WorkflowsTag],
+	success: Schema.Array(ChatWorkflow), error: Unreachable, staleTime: "30 seconds", tags: [Reads, WorkflowsTag],
 }) {
 	static readonly layer = this.toLayer(Chat.useSync((chat) => () => chat.workflows))
 }
 
 /** Every workflow's runs, newest first. */
 export class GetWorkflowRuns extends Query.Service<GetWorkflowRuns>()("team-chat/GetWorkflowRuns", {
-	success: Schema.Array(WorkflowRun), error: Unreachable, staleTime: "30 seconds", tags: [WorkflowsTag],
+	success: Schema.Array(WorkflowRun), error: Unreachable, staleTime: "30 seconds", tags: [Reads, WorkflowsTag],
 }) {
 	static readonly layer = this.toLayer(Chat.useSync((chat) => () => chat.workflowRuns))
 }
 
 /** The forms waiting on the reader. */
 export class GetWorkflowForms extends Query.Service<GetWorkflowForms>()("team-chat/GetWorkflowForms", {
-	success: Schema.Array(WorkflowFormRequest), error: Unreachable, staleTime: "30 seconds", tags: [WorkflowsTag],
+	success: Schema.Array(WorkflowFormRequest), error: Unreachable, staleTime: "30 seconds", tags: [Reads, WorkflowsTag],
 }) {
 	static readonly layer = this.toLayer(Chat.useSync((chat) => () => chat.workflowForms))
 }

@@ -3,6 +3,7 @@ import { Effect, Schema } from "effect"
 import { BotSecret } from "../domain/Bot.ts"
 import { Unreachable } from "../../shared/sample.ts"
 import { Bots } from "../services/Bots.ts"
+import { Reads } from "../../shared/Reload.ts"
 
 export const SecretsTag = Query.Tag("bot-console/secrets")
 
@@ -12,7 +13,7 @@ export class ListSecrets extends Query.Service<ListSecrets>()("bot-console/ListS
 	success: Schema.Array(BotSecret),
 	error: Unreachable,
 	staleTime: "30 seconds",
-	tags: [SecretsTag],
+	tags: [Reads, SecretsTag],
 }) {
 	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot }) => bots.secrets(bot)))
 }

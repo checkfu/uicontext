@@ -14,12 +14,12 @@ import { ScheduleDialog } from "../../components/ScheduleDialog.ts"
 import { Conversation, MessagesTag, ScheduledTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { fromLocalInput, timeProblem, toLocalInput, whenLabel } from "../../domain/Schedule.ts"
 import { GetScheduled } from "../../queries/GetScheduled.ts"
-import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { conversationHref } from "../../routes.ts"
 import { Chat, ChatLive } from "../../services/Chat.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 import { RowMenu } from "../../../shared/RowMenu.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/scheduled`: the reader's messages waiting to send, soonest first. Each can be edited (its text
 // and time), sent now, or cancelled. A cancel can be undone while the note shows.
@@ -144,7 +144,7 @@ export const ScheduledPageNoDeps = Html.component({
 		},
 		SettledScheduledWrite: ($) => $.model,
 		FailedScheduledWrite: ($, { id, reason }) => $.evolve({ gone: (all) => all.filter((x) => x !== id), error: reason }),
-		ClickedRetry: ($) => $.run(ReloadChat.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const result = h.queries.scheduled

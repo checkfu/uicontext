@@ -54,7 +54,7 @@ import { AddRecord, ApplyRowTemplate, buttonRowOf, ChangeSharing, CreatePage, pr
 import { Share as ShareSheet } from "@effect/ui-native/kit/Share"
 import { Switch } from "../../../../native/Switch.ts"
 import { GroupedRow, GroupedSection } from "../../../../native/GroupedList.ts"
-import { ReloadDocs } from "../../queries/ReloadDocs.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // One page on a phone: its trail, title and trust, the blocks to read, the pages inside it and the
 // pages that link here. Star, Comments and Edit sit under the title. Edit opens the page in the
@@ -264,7 +264,7 @@ export const PageScreen = Native.component({
 }).make({
 	init: ($) => $.set({ editing: $.props.editing === true, open: [], draft: null, sheet: null, linking: null, publishAsk: null, outcomes: [], seq: 0, writer: null, uploads: [], linkMenu: contextMenuClosed }).run(ViewPage.make({ id: $.props.id })),
 	update: {
-		PressedRetry: ($) => $.run(ReloadDocs.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PressedOpen: ($, { page }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(page)).pipe(Command.asNoop)),
 		// a long press on a page's link offers its actions
 		HeldLink: ($, { page }) => $.evolve({ linkMenu: { open: true, target: page, submenu: null } }),

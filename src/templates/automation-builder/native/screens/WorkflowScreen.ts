@@ -34,7 +34,6 @@ import { assistantRoute, runRoute, stepRoute, WorkflowRoute } from "../../routes
 import { RunCases, TestWorkflow } from "../commands.ts"
 import { SaveTemplateSheet } from "./SaveTemplateSheet.ts"
 import { Row, RunBadge, runMeta, runWords, styles as shared } from "../parts.ts"
-import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { ListHeld } from "../../queries/ListHeld.ts"
 import { HeldRuns } from "../../../../native/HeldRuns.ts"
 import { relativeTime } from "../../../../domain/Time.ts"
@@ -43,6 +42,7 @@ import { ListVersions } from "../../queries/ListVersions.ts"
 import { TriggerAddress } from "../../../../native/TriggerAddress.ts"
 import { RunPolicy as RunPolicyValue } from "../../../../domain/RunPolicy.ts"
 import { RunPolicy } from "../../../../native/RunPolicy.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // One workflow on a phone: whether it's on, a test run, its latest runs, and its steps in the order
 // a run meets them, each with its app and anything it still needs. A step opens its setup
@@ -207,7 +207,7 @@ export const WorkflowScreen = Native.component({
 }).make({
 	init: () => ({ busy: false, problems: [], actions: null, confirming: false, versions: false, restoring: null, templating: false, saved: null, lines: {}, drag: null }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		Toggled: ($, { on }) =>
 			$.run(SetWorkflowOn.make({ id: $.props.id, on }).pipe(Command.match({
 				onSuccess: () => WorkflowMessage.SettledToggle({ on }),

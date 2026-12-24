@@ -18,9 +18,9 @@ import { color, font, space } from "../../../../tokens.stylex.ts"
 import { AdminChange, inviteRoles, isAdmin, roles } from "../../domain/Members.ts"
 import { builder } from "../../domain/Workflow.ts"
 import { ChangeMembers, GetMembers } from "../../queries/Members.ts"
-import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { homeHref, SIDEBAR } from "../../routes.ts"
 import { WorkflowsLive } from "../../services/Workflows.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/members`: who's in the workspace. Everyone sees the people and their roles; owners and admins
 // invite (by email, or a link anyone can use once), change roles, suspend and remove people, and set
@@ -68,7 +68,7 @@ export const MembersPageNoDeps = Html.component({
 			if (domain === saved) return $.evolve({ domain: null })
 			return $.evolve({ outcome: pending("domain") }).run(changed("domain", { _tag: "JoinDomain", domain }))
 		},
-		ClickedRetry: ($) => $.run(ReloadWorkflows.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const outcome = model.outcome

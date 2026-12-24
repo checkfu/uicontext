@@ -18,10 +18,10 @@ import { emptyWorkspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
-import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/cycles`: the kit's timeline of cycles, newest first, each with how full it is against the team's
 // capacity and its scope; the current one opens out into its burn-up. A cycle's name opens its page,
@@ -52,7 +52,7 @@ export const CyclesPageNoDeps = Html.component({
 }).make({
 	init: () => ({}),
 	update: {
-		ClickedRetry: ($) => $.run(ReloadIssues.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		RequestedCommand: ($, { id }) => {
 			const command = commandOf(id)
 			switch (command?._tag) {

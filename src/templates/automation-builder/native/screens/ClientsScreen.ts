@@ -15,13 +15,13 @@ import { timeZone } from "../../../shared/clock.ts"
 import { clientCallProps, decisionOf } from "../../approvalCard.ts"
 import { CLIENT_URL } from "../../domain/Clients.ts"
 import { AnswerCall, ListClientActivity, ListClients, MakeGrant, RevokeGrant } from "../../queries/Clients.ts"
-import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { Row, styles as shared } from "../parts.ts"
 import { AuditLog } from "../../../../native/AuditLog.ts"
 import { Chip } from "../../../../native/Chip.ts"
 import { pageScroll } from "../../../../native/LargeTitle.ts"
 import { Router } from "effect/ui"
 import { WorkflowRoute } from "../../routes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // AI clients on a phone: the browser's page (../../pages/workspace/ClientsPage.ts). Calls waiting for
 // a yes come first, since that's why you open it on a phone; then the grants.
@@ -58,7 +58,7 @@ export const ClientsScreen = Native.component({
 		const start = (request: string) => [...$.model.outcomes.filter((o) => o.request !== request), pending(request)]
 		switch (message._tag) {
 			case "PressedRetry":
-				return $.run(ReloadWorkflows.make())
+				return $.run(Reload.make())
 			case "RequestedGrant":
 				return busy("make") ? $.model : $.evolve({ outcomes: start("make") }).run(MakeGrant.make({ request: message.request }).pipe(Command.match({
 					onSuccess: ({ token }) => ClientsMessage.Made({ client: message.request.client, token }),
@@ -143,7 +143,7 @@ export const ClientActivityList = Native.component({
 }).make({
 	init: () => ({ outcome: "" }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PickedOutcome: ($, { outcome }) => $.evolve({ outcome }),
 	},
 	view: (h, model) => {

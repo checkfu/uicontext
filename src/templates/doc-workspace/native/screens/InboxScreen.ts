@@ -14,10 +14,10 @@ import { type InboxItem, isNotice, nameOf, roleVerb, unreadNotices } from "../..
 import { GetInbox } from "../../queries/GetInbox.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
-import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { AnswerRequest, ReadNotices } from "../../writes.ts"
 import { ContextMenu, contextMenuClosed, ContextMenuState } from "../../../../native/ContextMenu.ts"
 import { listStyles, PageRow } from "../rows.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // What waits on you: people asking for access to a page, to let in or decline; your pages whose
 // verification runs out; then mentions of you. A row opens the page, at the mention, and reads it;
@@ -56,7 +56,7 @@ export const InboxScreen = Native.component({
 }).make({
 	init: () => ({ menu: contextMenuClosed }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadDocs.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PressedItem: ($, { page, block, read }) => {
 			const open = Router.push(DocWorkspaceRoute, pageRoute(page, block)).pipe(Command.asNoop)
 			return read === undefined ? $.run(open) : $.run(ReadNotices.make({ ids: [read], read: true }), open)

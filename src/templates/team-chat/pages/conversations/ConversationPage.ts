@@ -45,7 +45,6 @@ import { GetScheduled } from "../../queries/GetScheduled.ts"
 import { FollowThread } from "../../queries/FollowThread.ts"
 import { GetThread } from "../../queries/GetThread.ts"
 import { GetTools } from "../../queries/GetTools.ts"
-import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { conversationHref, dmsHref, homeHref, messageHref, scheduledHref, TeamChatRoute } from "../../routes.ts"
 import { GetDraft, threadDraftKey } from "../../queries/SaveDraft.ts"
 import { Chat, ChatLive } from "../../services/Chat.ts"
@@ -53,6 +52,7 @@ import { safeArea } from "../../../../safeArea.stylex.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
 import { only } from "../../../../Emit.ts"
 import { given, localeOf, localeSource } from "../../../../Locale.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 
 // `/c/:id` and `/c/:id/t/:thread`: one conversation. It opens at the "New" line when there's
@@ -652,7 +652,7 @@ export const ConversationPageNoDeps = Html.component({
 			return $.evolve({ unreadFrom: line, limit: (n) => (at === -1 ? n : Math.max(n, detail.messages.length - at + PAGE)) }).run(...read)
 		},
 		PressedEscape: ($) => $.evolve({ unreadFrom: null }),
-		ClickedRetry: ($) => $.run(ReloadChat.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		RequestedNewerChannel: ($) =>
 			AsyncResult.isSuccess($.queries.detail) && $.queries.detail.value.later === true ? $.evolve({ after: (n) => n + PAGE }) : $.model,
 		// the newest, from a window around a link: the conversation without the link

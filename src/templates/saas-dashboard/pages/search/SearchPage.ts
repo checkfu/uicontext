@@ -15,12 +15,12 @@ import { frame, FrameIcon, type FrameIconName } from "../../../../AppFrame.ts"
 import { count, perMonth } from "../../components/format.ts"
 import { type Customer, statusLabel } from "../../domain/Dashboard.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
-import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { customerHref, DashboardRoute } from "../../routes.ts"
 import { DashboardLive } from "../../services/Dashboard.ts"
 import { articles } from "../../domain/Help.ts"
 import { matchAccounts, matchScreens, screenHits } from "../../domain/Search.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/search`: one field over every account (name, domain, contact) and every screen and help article.
 // Each result is a link, so it opens in a tab like any other.
@@ -79,7 +79,7 @@ export const SearchPageNoDeps = Html.component({
 	subscriptions: ($) => [SearchAgent($)],
 	update: {
 		UpdatedQuery: ($, { query }) => $.evolve({ query }),
-		ClickedRetry: ($) => $.run(ReloadDashboard.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const locale = localeOf(h, undefined) ?? "en-US"

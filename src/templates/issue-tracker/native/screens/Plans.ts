@@ -37,13 +37,13 @@ import { GetProjectActivity } from "../../queries/GetProjectActivity.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { IssueTrackerRoute, projectsRoute } from "../../routes.ts"
 import { ListProjectViews } from "../../queries/ListViews.ts"
-import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { ChangeCycle, ChangeView, SaveProject, SetBlockers, ViewChange } from "../../writes.ts"
 import { ProjectSheet } from "./ProjectSheet.ts"
 import { Prose } from "../../../../native/Prose.ts"
 import { IssueRow, keyWidth } from "./rows.ts"
 import { Breakdown, CyclePanel, CycleTimeline, timelineOrder } from "../../../../native/Cycles.ts"
 import { cycleBreakdowns, cycleEntry, projectBreakdowns } from "../../domain/CycleEntry.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Cycles and projects on a phone. Each list is a column of cards with what to know at a glance (a
 // cycle's dates, days left and how much is done; a project's status, health, lead and target), and a
@@ -154,7 +154,7 @@ export const CyclesScreen = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
-		PressedRetry: ($) => $.run(ReloadIssues.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PressedCycle: ($, { id }) => $.run(push(IssueTrackerRoute.Cycle({ params: { id } }))),
 		PressedProject: ($, { id }) => $.run(push(IssueTrackerRoute.Project({ params: { id } }))),
 		PressedIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id } }))),
@@ -217,7 +217,7 @@ export const CycleScreen = Native.component({
 }).make({
 	init: () => ({ editing: null, changing: false, breakdown: null }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadIssues.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PressedCycle: ($, { id }) => $.run(push(IssueTrackerRoute.Cycle({ params: { id } }))),
 		PressedProject: ($, { id }) => $.run(push(IssueTrackerRoute.Project({ params: { id } }))),
 		PressedIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id } }))),
@@ -386,7 +386,7 @@ export const ProjectsScreen = Native.component({
 				onFailure: ({ reason }) => ProjectsMessage.SettledStatus({ request, reason }),
 			}))),
 		SettledStatus: ($, { request, reason }) => $.evolve({ outcomes: [...$.model.outcomes.filter((o) => o.request !== request).slice(-20), reason === null ? accepted(request) : refused(request, reason)] }),
-		PressedRetry: ($) => $.run(ReloadIssues.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PressedCycle: ($, { id }) => $.run(push(IssueTrackerRoute.Cycle({ params: { id } }))),
 		PressedProject: ($, { id }) => $.run(push(IssueTrackerRoute.Project({ params: { id } }))),
 		PressedIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id } }))),
@@ -499,7 +499,7 @@ export const ProjectScreen = Native.component({
 }).make({
 	init: () => ({ editing: false, breakdown: null }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadIssues.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PressedCycle: ($, { id }) => $.run(push(IssueTrackerRoute.Cycle({ params: { id } }))),
 		PressedProject: ($, { id }) => $.run(push(IssueTrackerRoute.Project({ params: { id } }))),
 		PressedIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id } }))),

@@ -12,8 +12,8 @@ import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { anyFile, fileKind, FileFilter, FileKind, filterFiles, imageItems, kindChoices, kindLabels, noFilesText, sharedFiles, sharerChoices } from "../../domain/Files.ts"
 import { GetConversation } from "../../queries/GetConversation.ts"
-import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { Loaded } from "../Loaded.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // A conversation's files on a phone: the browser's Files tab, over the same rules. Chips narrow by
 // kind and by who shared; images open full screen, the rest list with who sent them and when.
@@ -51,7 +51,7 @@ export const FilesScreen = Native.component({
 	update: {
 		PickedKind: ($, { kind }) => $.evolve({ kind: () => kind }),
 		PickedSharer: ($, { from }) => $.evolve({ from: () => from }),
-		PressedRetry: ($) => $.run(ReloadChat.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, filter) => {
 		const s = styles(themeOf(h))

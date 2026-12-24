@@ -8,11 +8,11 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { TimePicker } from "../../../../native/TimePicker.ts"
 import { isQuiet, NotificationPrefs } from "../../domain/Notifications.ts"
 import { GetMe } from "../../queries/GetMe.ts"
-import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { SetNotificationPrefs } from "../../queries/SetNotificationPrefs.ts"
 import { DevicePush } from "../DevicePush.ts"
 import { OtherDevices } from "../OtherDevices.ts"
 import { Loaded } from "../Loaded.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // What notifies the reader on a phone, as on the web: pushes to this phone, keywords that count like a mention, quiet
 // hours each night, and the unread count. Each change saves at once.
@@ -40,7 +40,7 @@ export const NotificationsScreen = Native.component({
 	init: () => ({ prefs: null }),
 	update: {
 		Changed: ($, { prefs }) => $.evolve({ prefs }).run(SetNotificationPrefs.make({ prefs })),
-		PressedRetry: ($) => $.run(ReloadChat.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))

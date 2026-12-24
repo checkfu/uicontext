@@ -3,6 +3,7 @@ import { Schema } from "effect"
 import { AskTag, AskThread, ChatRefused, ConversationNotFound, MessagesTag, SavedTag, ToolsTag, WorkspaceTag } from "../domain/Chat.ts"
 import { Chat } from "../services/Chat.ts"
 import { Unreachable } from "../../shared/sample.ts"
+import { Reads } from "../../shared/Reload.ts"
 
 // Asking the assistant beside a conversation: what was asked and answered there, a new question,
 // and the reader's answer to what it offered (confirm, decline, or undo one that happened).
@@ -12,7 +13,7 @@ export class GetAsk extends Query.Service<GetAsk>()("team-chat/GetAsk", {
 	success: AskThread,
 	error: Schema.Union([ConversationNotFound, Unreachable]),
 	staleTime: "30 seconds",
-	tags: [AskTag],
+	tags: [Reads, AskTag],
 }) {
 	static readonly layer = this.toLayer(Chat.useSync((chat) => ({ conversation }) => chat.askThread(conversation)))
 }

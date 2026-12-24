@@ -18,11 +18,11 @@ import { BoardsPage } from "./pages/BoardsPage.ts"
 import { ChangeBoardLibrary, GetBoardLibrary } from "./queries/BoardLibrary.ts"
 import { GetBoard } from "./queries/GetBoard.ts"
 import { ListBoards } from "./queries/ListBoards.ts"
-import { ReloadBoards } from "./queries/ReloadBoards.ts"
 import { BoardRoute } from "./routes.ts"
 import { Boards, BoardsLive } from "./services/Boards.ts"
 import { firstBoard } from "./services/seed.ts"
 import { localeSource } from "../../Locale.ts"
+import { Reload } from "../shared/Reload.ts"
 
 // The whiteboard's root: it holds the route and the clock, loads the board the route names and shows
 // it, opened on a frame when the link names one. `WhiteboardApp` reads the route from the Router you
@@ -109,7 +109,7 @@ export const WhiteboardNoDeps = Html.component({
 		RequestedAllBoards: ($) => $.run(push(BoardRoute.Boards({ search: {} }))),
 		SucceededCreateBoard: ($, { id }) => $.run(push(BoardRoute.Board({ params: { id }, search: {} }))),
 		FailedCreateBoard: ($) => $.model,
-		ClickedRetry: ($) => $.run(ReloadBoards.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, { route, now }) => {
 		const result = h.queries.board

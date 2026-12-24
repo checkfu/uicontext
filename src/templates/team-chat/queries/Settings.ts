@@ -3,13 +3,14 @@ import { ChatRefused } from "../domain/Chat.ts"
 import { AdminChange, SettingsTag, WorkspaceAdmin } from "../domain/Settings.ts"
 import { Chat } from "../services/Chat.ts"
 import { Unreachable } from "../../shared/sample.ts"
+import { Reads } from "../../shared/Reload.ts"
 
 /** Who's here and who's invited, the teams, and how the workspace looks. */
 export class GetSettings extends Query.Service<GetSettings>()("team-chat/GetSettings", {
 	success: WorkspaceAdmin,
 	error: Unreachable,
 	staleTime: "5 minutes",
-	tags: [SettingsTag],
+	tags: [Reads, SettingsTag],
 }) {
 	static readonly layer = this.toLayer(Chat.useSync((chat) => () => chat.settings))
 }

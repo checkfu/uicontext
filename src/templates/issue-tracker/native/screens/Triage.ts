@@ -21,7 +21,6 @@ import { stateOf, type WorkflowState } from "../../../../domain/Workflow.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
-import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { DecideSuggestion, EditIssue, TriageIssue } from "../../writes.ts"
 import { TriageActions } from "../../../../native/TriageActions.ts"
 import { TriagePanel, triagePicked } from "../../../../TriageActions.core.ts"
@@ -29,6 +28,7 @@ import { ContextMenu, contextMenuClosed, ContextMenuState } from "../../../../na
 import { isSnoozed, minuteOf, snoozedUntil, triagePresets, triageRowMenu } from "../../components/triage.ts"
 import { ListSuggestions } from "../../queries/ListSuggestions.ts"
 import { TriageSuggestions } from "../suggestions.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // The triage queue on a phone: incoming issues, newest first, each with where it came from and its
 // three answers. Accept moves it to the team's Todo, Duplicate closes it into another issue picked
@@ -126,7 +126,7 @@ export const TriageScreen = Native.component({
 }).make({
 	init: () => ({ handled: [], merge: null, compare: null, notices: {}, panel: null, showSnoozed: false, menu: contextMenuClosed }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadIssues.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PressedIssue: ($, { id }) => $.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id } })).pipe(Command.asNoop)),
 		RequestedPanel: ($, { id, panel }) => $.evolve({ panel: panel === null ? null : { id, panel }, ...(panel === "duplicate" ? {} : { compare: null }) }),
 		RequestedSnooze: ($, { id, until }) => $.evolve({ panel: null }).run(EditIssue.make({ id, key: "snoozedUntil", value: until }).pipe(Command.match({

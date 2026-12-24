@@ -3,6 +3,7 @@ import { Effect, Schema } from "effect"
 import { BotTeam } from "../domain/Bot.ts"
 import { Unreachable } from "../../shared/sample.ts"
 import { Bots } from "../services/Bots.ts"
+import { Reads } from "../../shared/Reload.ts"
 
 export const TeamTag = Query.Tag("bot-console/team")
 
@@ -12,7 +13,7 @@ export class ListTeam extends Query.Service<ListTeam>()("bot-console/ListTeam", 
 	success: BotTeam,
 	error: Unreachable,
 	staleTime: "30 seconds",
-	tags: [TeamTag],
+	tags: [Reads, TeamTag],
 }) {
 	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot }) => bots.team(bot)))
 }

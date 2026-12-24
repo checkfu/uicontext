@@ -17,10 +17,10 @@ import { frame } from "../../../../AppFrame.ts"
 import type { Customer } from "../../domain/Dashboard.ts"
 import { GetCustomer } from "../../queries/GetCustomer.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
-import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { SetCancelled } from "../../writes.ts"
 import { DashboardLive } from "../../services/Dashboard.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/billing`, the Billing tab: an account's plan, usage, card and invoices, as they see it on their
 // own billing page. It follows the account picked in the side panel, or pick one here. Cancelling and
@@ -103,7 +103,7 @@ export const BillingPageNoDeps = Html.component({
 		SucceededSetCancelled: ($, { request, cancelled }) => $.evolve({ outcome: accepted(request) })
 			.send(ToastProvider, showToast({ id: request, title: cancelled ? "Set to cancel at the period’s end" : "Plan kept", variant: "success" })),
 		FailedSetCancelled: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
-		ClickedRetry: ($) => $.run(ReloadDashboard.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const list = AsyncResult.getOrElse(h.queries.customers, () => [] as ReadonlyArray<Customer>)

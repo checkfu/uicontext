@@ -9,13 +9,14 @@ import { WorkspaceMapData } from "../workspaceMap.ts"
 import { MembersTag } from "../domain/Members.ts"
 import { MemoryTag } from "../domain/Memory.ts"
 import { KnowledgeTag } from "../domain/Knowledge.ts"
+import { Reads } from "../../shared/Reload.ts"
 
 /** Whether every workflow is paused, by whom and why. */
 export class GetWorkspace extends Query.Service<GetWorkspace>()("automation-builder/GetWorkspace", {
 	success: Workspace,
 	error: Unreachable,
 	staleTime: "30 seconds",
-	tags: [WorkspaceTag],
+	tags: [Reads, WorkspaceTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => () => workflows.workspace))
 }
@@ -25,7 +26,7 @@ export class ListTriggers extends Query.Service<ListTriggers>()("automation-buil
 	success: Schema.Array(TriggerEntry),
 	error: Unreachable,
 	staleTime: "30 seconds",
-	tags: [WorkflowsTag, RunsTag],
+	tags: [Reads, WorkflowsTag, RunsTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => () => workflows.triggers))
 }
@@ -35,7 +36,7 @@ export class ListAudit extends Query.Service<ListAudit>()("automation-builder/Li
 	success: Schema.Array(AuditEntry),
 	error: Unreachable,
 	staleTime: "30 seconds",
-	tags: [WorkflowsTag, RunsTag, ConnectionsTag, WorkspaceTag, MembersTag, MemoryTag, KnowledgeTag, ClientsTag, TemplatesTag],
+	tags: [Reads, WorkflowsTag, RunsTag, ConnectionsTag, WorkspaceTag, MembersTag, MemoryTag, KnowledgeTag, ClientsTag, TemplatesTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => () => workflows.audit))
 }
@@ -45,7 +46,7 @@ export class GetMap extends Query.Service<GetMap>()("automation-builder/GetMap",
 	success: WorkspaceMapData,
 	error: Unreachable,
 	staleTime: "30 seconds",
-	tags: [WorkflowsTag],
+	tags: [Reads, WorkflowsTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => () => workflows.map))
 }

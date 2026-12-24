@@ -20,13 +20,13 @@ import { type Address, ChangeReceipt, changeSentence, count, displayName, Draft,
 import { GetThread } from "../../queries/GetThread.ts"
 import { ListLabels } from "../../queries/ListLabels.ts"
 import { BlockSender, ChangeThreads, CreateLabel, MarkRead, RespondInvite, Unsubscribe } from "../../writes.ts"
-import { ReloadMail } from "../../queries/ReloadMail.ts"
 import { Compose } from "./Compose.ts"
 import { a11yState } from "../../../../native/AccessibilityState.ts"
 import { Prose } from "../../../../native/Prose.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // A conversation on a phone, pushed over its mailbox. Earlier messages fold to a line; a press opens
 // one. The bar at the bottom archives, deletes, stars and replies, and More holds the rest: mark
@@ -160,7 +160,7 @@ export const ThreadScreen = Native.component({
 }).make({
 	init: ($) => $.set({ toggled: [], replying: null, seq: 0, busy: false, labeling: null, newLabel: "", labelError: null, responses: {}, unsubscribed: false, confirm: null }).run(MarkRead.make({ id: $.props.id })),
 	update: {
-		PressedRetry: ($) => $.run(ReloadMail.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PressedMessage: ($, { id }) => $.evolve({ toggled: (t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id]) }),
 		PressedChange: ($, { change, title, leaves }) => ($.model.busy ? $.model : $.evolve({ busy: leaves }).run(changeOf($.props.id, change, title, leaves))),
 		SucceededChange: ($, { receipt, title, leaves }) => {

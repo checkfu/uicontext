@@ -15,12 +15,12 @@ import { color, corner, density, font, space, stroke, weight } from "../../../..
 import { since } from "../../../shared/clock.ts"
 import { MessagesTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { GetUnreads } from "../../queries/GetUnreads.ts"
-import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { conversationHref } from "../../routes.ts"
 import { Chat, ChatLive } from "../../services/Chat.ts"
 import { pageKeys } from "../../../../PageKeys.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/unreads`: everything new, one conversation at a time, in the sidebar's order. "Catch up" asks
 // Dispatch to summarize all of it in the side panel; each conversation marks read on its own, or all
@@ -109,7 +109,7 @@ export const UnreadsPageNoDeps = Html.component({
 		},
 		ClickedCatchUp: ($) => $.emit(UnreadsPageEvents.RequestedCatchUp()),
 		FocusedGroup: ($, { conversation }) => $.evolve({ focused: conversation }),
-		ClickedRetry: ($) => $.run(ReloadChat.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		PressedUnreadKey: ($, { key }) => {
 			const groups = AsyncResult.getOrElse($.queries.unreads, () => []).filter((g) => !$.model.read.includes(g.conversation.id))
 			if (groups.length === 0) return $.model

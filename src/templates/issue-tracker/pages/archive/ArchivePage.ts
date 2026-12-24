@@ -16,10 +16,10 @@ import { archivedEntries, deletedIssueEntries, deletedProjectEntries } from "../
 import { emptyWorkspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListPutAway } from "../../queries/ListPutAway.ts"
-import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
 import { SetIssueValues, TrashProject } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/archive` and `/archive/deleted`: issues archived by hand, each with Unarchive, and the issues and
 // projects deleted in the last 30 days, each with Restore and its days left. A title opens the issue.
@@ -65,7 +65,7 @@ export const ArchivePageNoDeps = Html.component({
 			onFailure: ({ reason }) => ArchivePageMessage.Restored({ title: reason }),
 		}))),
 		Restored: ($, { title }) => $.send(ToastProvider, showToast({ id: "archive-restored", title })),
-		ClickedRetry: ($) => $.run(ReloadIssues.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h) => {
 		const { tab, now } = h.props

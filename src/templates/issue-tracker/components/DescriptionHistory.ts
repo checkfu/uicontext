@@ -17,9 +17,9 @@ import { issueKeysOf } from "../rich-text.ts"
 import { type DescriptionVersion, members } from "../domain/Issue.ts"
 import { personName } from "../domain/Workspace.ts"
 import { GetDescriptionHistory } from "../queries/GetDescriptionHistory.ts"
-import { ReloadIssues } from "../queries/ReloadIssues.ts"
 import { IssuesLive } from "../services/Issues.ts"
 import { RichEditor } from "./RichEditor.ts"
+import { Reload } from "../../shared/Reload.ts"
 
 // An issue's description as it was: each version with who left it and when, newest first, and the
 // one picked read beside the list. Restore puts it back as the newest version, so nothing is lost.
@@ -72,7 +72,7 @@ export const DescriptionHistoryNoDeps = Html.component({
 			return version === undefined ? $.model : $.evolve({ picked: null }).emit(DescriptionHistoryEvents.RequestedRestore({ blocks: version.blocks }))
 		},
 		ClickedClose: ($) => $.emit(DescriptionHistoryEvents.RequestedClose()),
-		ClickedRetry: ($) => $.run(ReloadIssues.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => Dialog(h, {
 		open: true,

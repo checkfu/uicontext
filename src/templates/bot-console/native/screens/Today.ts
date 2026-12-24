@@ -9,8 +9,8 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { nextRunOf, timeZone } from "../../domain/Bot.ts"
 import { WatchBots, WatchReports, WatchRoutines, WatchWaiting } from "../../queries/WatchBots.ts"
 import { BotsRoute } from "../../routes.ts"
-import { ReloadBots } from "../../queries/ReloadBots.ts"
 import { Empty, Heading, Row } from "../Row.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // What needs you today, on a phone: cards waiting on your OK, reports you haven't read, the bots at
 // work, and what runs in the next day. Each row opens where you act on it.
@@ -38,7 +38,7 @@ export const Today = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
-		PressedRetry: ($) => $.run(ReloadBots.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PressedRow: ($, { route }) => $.run(Router.push(BotsRoute, route).pipe(Command.asNoop)),
 	},
 	view: (h) => {

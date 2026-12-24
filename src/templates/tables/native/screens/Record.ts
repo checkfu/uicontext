@@ -15,8 +15,8 @@ import { noun, TableName } from "../../domain/Base.ts"
 import { GetRecord } from "../../queries/GetRecord.ts"
 import { ListFields } from "../../queries/ListFields.ts"
 import { recordRoute, TablesRoute } from "../../routes.ts"
-import { ReloadTables } from "../../queries/ReloadTables.ts"
 import { EditRecord, RemoveRecords } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // One record on a phone, pushed over its table: the title and every field as rows, then the records
 // it links to in the other table. A tap on a field edits it in a sheet; the new value shows at once,
@@ -65,7 +65,7 @@ export const RecordScreen = Native.component({
 }).make({
 	init: () => ({ outcomes: [], confirming: false }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadTables.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		RequestedEdit: ($, { request, item, key, value }) =>
 			$.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(
 				EditRecord.make({ table: $.props.table, id: item, key, value }).pipe(Command.match({

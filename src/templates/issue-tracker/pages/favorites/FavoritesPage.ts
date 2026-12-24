@@ -15,10 +15,10 @@ import { favoriteHref, favoriteIcon, favoriteKindName } from "../../domain/Favor
 import { favoritesChange } from "../../favorites.ts"
 import { ListFavorites } from "../../queries/Favorites.ts"
 import { ListViews } from "../../queries/ListViews.ts"
-import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
 import { ChangeFavorites } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/favorites`: what the person starred, in the order the sidebar shows it. Move one up or down, or
 // take its star off. Only they see it.
@@ -73,7 +73,7 @@ export const FavoritesPageNoDeps = Html.component({
 		},
 		Saved: ($) => $.model,
 		Refused: ($, { reason }) => $.evolve({ problem: reason }),
-		ClickedRetry: ($) => $.run(ReloadIssues.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const favorites = AsyncResult.getOrElse(h.queries.favorites, () => [])

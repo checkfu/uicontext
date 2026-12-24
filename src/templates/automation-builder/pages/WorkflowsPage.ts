@@ -25,11 +25,11 @@ import { Dropzone } from "../../../upload/Dropzone.ts"
 import { only } from "../../../Emit.ts"
 import { ListFolders } from "../queries/ListFolders.ts"
 import { ListWorkflows } from "../queries/ListWorkflows.ts"
-import { ReloadWorkflows } from "../queries/Reload.ts"
 import { historyHref, homeHref, SIDEBAR, workflowHref, WorkflowRoute } from "../routes.ts"
 import { Workflows, WorkflowsLive } from "../services/Workflows.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 import { localeOf, localeSource } from "../../../Locale.ts"
+import { Reload } from "../../shared/Reload.ts"
 
 // `/` and `/?folder=…`: every workflow, by folder, with its status and version, the apps it touches,
 // how its last run went and who owns it. Failed runs nobody has replayed are called out at the top.
@@ -249,7 +249,7 @@ export const WorkflowsPageNoDeps = Html.component({
 		SucceededCreateFolder: ($, { id }) => $.run(Router.push(WorkflowRoute, WorkflowRoute.Workflows({ search: { folder: id } })).pipe(Command.asNoop)),
 		PickedFolder: ($, { id, folder }) => $.run(MoveWorkflow.make({ id, folder }).pipe(Command.afterRefetch("3 seconds"))),
 		SucceededMoveWorkflow: ($) => $.model,
-		ClickedRetry: ($) => $.run(ReloadWorkflows.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		ClickedImport: ($) => $.evolve({ importing: { busy: false, error: null } }),
 		ClosedImport: ($) => $.evolve({ importing: null }),
 		PickedImportFile: ($, { file }) => ($.model.importing === null || $.model.importing.busy ? $.model

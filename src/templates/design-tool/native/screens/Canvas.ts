@@ -41,7 +41,6 @@ import { bindChanges, colorIn, type DesignFile, fillTokenChanges, type FileToken
 import { detach, followMains, reinstance, resetOverride } from "../../components/instances.ts"
 import { InstanceSection, TokenBindings, TokenList } from "./Tokens.ts"
 import { GetFile } from "../../queries/GetFile.ts"
-import { ReloadFile } from "../../queries/ReloadFile.ts"
 import { AgentRequest, AgentStep, DesignAgent } from "../../services/DesignAgent.ts"
 import { changesBetween, marksOn, outermost, tally } from "../../domain/Compare.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
@@ -59,6 +58,7 @@ import { adoptSuggestion, pendingOf, Review, reviewDone, reviewPage, settle, sho
 import type { SuggestEvents } from "../../../../Suggest.core.ts"
 import { Suggest } from "../../../../native/Suggest.ts"
 import { only } from "../../../../Emit.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // A page of the file on a phone or a tablet: the browser's canvas with a finger. Tap a layer to
 // select it, drag to move it, pull a corner to resize it or just past one to turn it; draw frames,
@@ -340,7 +340,7 @@ export const CanvasScreen = Native.component({
 }).make({
 	init: ($) => ({ canvas: null, reveal: $.props.node, asks: 0, selected: $.props.node, tool: "select", sheet: "none", outcomes: [], prompt: "", run: null, menu: contextMenuClosed, clipboard: { shapes: [], pastes: 0 }, review: null }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadFile.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		Answered: ($, { event, base }) => {
 			if (event._tag === "LostDraft") return $.run(lostWords(event.text))
 			const before = stateOf($.model, base)

@@ -15,8 +15,8 @@ import { type Booking, me } from "../../domain/Scheduling.ts"
 import { ListBookings } from "../../queries/ListBookings.ts"
 import { ListEventTypes } from "../../queries/ListEventTypes.ts"
 import { SchedulingRoute } from "../../routes.ts"
-import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { dayOf, spanOf } from "../time.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // What people booked on your pages: upcoming soonest first, then past and cancelled ones. Each row
 // says who, which page and when, and an upcoming one can be moved or cancelled.
@@ -59,7 +59,7 @@ export const Bookings = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
-		PressedRetry: ($) => $.run(ReloadScheduling.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PressedReschedule: ($, { id }) => $.run(Router.push(SchedulingRoute, SchedulingRoute.Reschedule({ params: { id } })).pipe(Command.asNoop)),
 		PressedCancel: ($, { id }) => $.run(Router.push(SchedulingRoute, SchedulingRoute.Cancel({ params: { id } })).pipe(Command.asNoop)),
 	},

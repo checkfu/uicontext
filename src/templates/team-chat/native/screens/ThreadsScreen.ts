@@ -9,11 +9,11 @@ import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { GetThreads, ReadAllThreads, ReadThread } from "../../queries/Threads.ts"
-import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { TeamChatRoute } from "../../routes.ts"
 import { Loaded } from "../Loaded.ts"
 import { MessageRow } from "../MessageRow.ts"
 import { conversationTitle } from "./ConversationScreen.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Threads on a phone: the threads the reader follows, newest reply first, each with what started it
 // and its newest reply. A press opens the thread to read and reply; Mark read and Mark all read (in
@@ -53,7 +53,7 @@ export const ThreadsScreen = Native.component({
 		PressedThread: ($, { conversation, parent }) => $.run(Router.push(TeamChatRoute, TeamChatRoute.Thread({ params: { id: conversation, thread: parent } })).pipe(Command.asNoop)),
 		PressedMarkRead: ($, { parent }) => $.evolve({ read: (all) => [...all, parent] }).run(ReadThread.make({ parent })),
 		PressedMarkAllRead: ($) => $.evolve({ all: () => true }).run(ReadAllThreads.make()),
-		PressedRetry: ($) => $.run(ReloadChat.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))

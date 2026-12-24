@@ -29,7 +29,6 @@ import { GetCapabilities } from "./queries/GetCapabilities.ts"
 import { WorkspacePage } from "./pages/workspaces/WorkspacePage.ts"
 import { ListRepos } from "./queries/ListRepos.ts"
 import { ListWorkspaces } from "./queries/ListWorkspaces.ts"
-import { ReloadStudio } from "./queries/Reload.ts"
 import { artifactsHref, homeHref, reviewsHref, routinesHref, settingsHref, SIDEBAR, StudioRoute, usageHref, workspaceRoute } from "./routes.ts"
 import { Workspaces, WorkspacesFixture, WorkspacesLive } from "./services/Workspaces.ts"
 import { pageKeys } from "../../PageKeys.ts"
@@ -38,6 +37,7 @@ import { only } from "../../Emit.ts"
 import { commandOf, studioCommands } from "./components/StudioCommands.ts"
 import { localeSource } from "../../Locale.ts"
 import { attentionCount, type Notice, noticesBetween, NotificationPermission, notificationPermission, RequestNotifications, showNotices, titleWithCount } from "../../Notifications.ts"
+import { Reload } from "../shared/Reload.ts"
 
 // pages off the first screen load when they're opened
 const UsagePage = Component.lazy("UsagePage", () => import("./pages/usage/UsagePage.ts").then((module) => module.UsagePage))
@@ -322,7 +322,7 @@ export const AgentStudioNoDeps = Html.component({
 		RequestedAnswerGate: ($, { workspace, approve }) => $.run(AgentRequest.make({ request: { _tag: "Answer", workspace, approve } })),
 		SucceededAgentRequest: ($, { id }) => $.run(push(workspaceRoute(id))),
 		FailedAgentRequest: ($, { reason }) => $.evolve({ notice: reason }),
-		ClickedRetry: ($) => $.run(ReloadStudio.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		RequestedSearchMenu: ($, { query }) => $.evolve({ query }),
 		ClosedCommandMenu: ($) => $.evolve({ query: "" }),
 		RequestedCommandMenu: ($, { id }) => {

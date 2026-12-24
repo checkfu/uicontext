@@ -19,13 +19,13 @@ import { since } from "../../shared/clock.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { type Activity, activityIcon as kindIcon, statusLabel, statusTone } from "../domain/Dashboard.ts"
 import { GetCustomer } from "../queries/GetCustomer.ts"
-import { ReloadDashboard } from "../queries/ReloadDashboard.ts"
 import { customerHref } from "../routes.ts"
 import { DashboardLive } from "../services/Dashboard.ts"
 import { count, dateOf, perMonth, signedMoney } from "./format.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 import { localeOf, localeSource } from "../../../Locale.ts"
 import { AddNote } from "../writes.ts"
+import { Reload } from "../../shared/Reload.ts"
 
 // One account: who they are, what they pay and how healthy they are, what happened to them, and
 // the team's notes. The side panel shows it narrow, for the account picked anywhere; the account's
@@ -107,7 +107,7 @@ export const CustomerCardNoDeps = Html.component({
 		},
 		SucceededAddNote: ($) => $.evolve({ draft: "", saving: false }),
 		FailedAddNote: ($, { reason }) => $.evolve({ saving: false, error: reason }),
-		ClickedRetry: ($) => $.run(ReloadDashboard.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const locale = localeOf(h, undefined) ?? "en-US"

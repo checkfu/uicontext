@@ -11,9 +11,9 @@ import { sx } from "../../../../Sx.ts"
 import { color, space } from "../../../../tokens.stylex.ts"
 import { ActivityTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { GetActivity } from "../../queries/GetActivity.ts"
-import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { Chat, ChatLive } from "../../services/Chat.ts"
 import { localeSource } from "../../../../Locale.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/activity`: mentions, replies in the reader's threads, and reactions to what they wrote. Opening
 // one marks it read; "Mark all read" clears the filter that's showing.
@@ -49,7 +49,7 @@ export const ActivityPageNoDeps = Html.component({
 		RequestedFilterInbox: ($, { filter }) => $.evolve({ filter }),
 		RequestedMarkReadInbox: ($, { id }) => $.evolve({ read: (all) => [...all, id] }).run(MarkActivityRead.make({ ids: [id] }).pipe(Command.afterRefetch("3 seconds"))),
 		RequestedMarkAllReadInbox: ($, { ids }) => $.evolve({ read: (all) => [...all, ...ids] }).run(MarkActivityRead.make({ ids })),
-		ClickedRetry: ($) => $.run(ReloadChat.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const result = h.queries.activity

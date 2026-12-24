@@ -5,6 +5,7 @@ import { GrantRequest } from "../../../domain/ClientGrant.ts"
 import { TriggerRequest } from "../../../domain/EventTrigger.ts"
 import { Design } from "../services/Design.ts"
 import { Unreachable } from "../../shared/sample.ts"
+import { Reads } from "../../shared/Reload.ts"
 
 /** The team's people, look, connected apps, AI clients, their activity and the month's spend. */
 export class GetSettings extends Query.Service<GetSettings>()("design-tool/GetSettings", {
@@ -12,7 +13,7 @@ export class GetSettings extends Query.Service<GetSettings>()("design-tool/GetSe
 	success: DesignSettings,
 	error: Unreachable,
 	staleTime: "5 minutes",
-	tags: [SettingsTag],
+	tags: [Reads, SettingsTag],
 }) {
 	static readonly layer = this.toLayer(Design.useSync((design) => () => design.settings()))
 }

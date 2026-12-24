@@ -15,11 +15,11 @@ import { mayEdit, viewOnlyReason } from "../../domain/Workflow.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"
 import { ListWorkflows } from "../../queries/ListWorkflows.ts"
 import { ListMailboxes } from "../../queries/Mailboxes.ts"
-import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { stepRoute, WorkflowRoute } from "../../routes.ts"
 import { markStale, pathSetupOf, pickStep, setupOf, stripNumber, withTest } from "../../stepSetup.ts"
 import { ConnectApp, SaveSteps, TestStep } from "../../writes.ts"
 import { styles as shared } from "../parts.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // One step's setup on a phone, or a path's name and rules: the browser editor's setup
 // (../../stepSetup.ts) in the kit's Native Step Panel. Each change saves the draft at once, as in the browser; Test saves, then runs the step
@@ -81,7 +81,7 @@ export const StepScreen = Native.component({
 		/** Change the steps here, and save them. */
 		const edit = (next: ReadonlyArray<Step>, extra: { readonly connecting?: boolean } = {}) => $.evolve({ ...extra, draft: next }).run(SaveSteps.make({ id, steps: next }).pipe(Command.map(() => StepScreenMessage.Saved())))
 		return StepScreenMessage.match(message, {
-			PressedRetry: () => $.run(ReloadWorkflows.make()),
+			PressedRetry: () => $.run(Reload.make()),
 			PickedAppEvent: ({ app, event }) => {
 				const picked = pickStep(steps, { id: step, app, event }, connections, (n) => `${step}-path-${n}`)
 				return picked === null ? $.model : edit(picked)

@@ -28,9 +28,9 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { agentName, type App, type Entry, type TaskDetail } from "../../domain/Work.ts"
 import { WatchOverview } from "../../queries/WatchOverview.ts"
 import { WatchTask } from "../../queries/WatchTask.ts"
-import { ReloadWork } from "../../queries/ReloadWork.ts"
 import { AnswerAsk, CreateSchedule, GrantApps, MarkTaskRead, SendFollowUp, StopTask } from "../../writes.ts"
 import { a11yState } from "../../../../native/AccessibilityState.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // One task on a phone, pushed over the list: your request, the job said back, each stretch of work
 // folded into "Worked for 2m 30s", the file it made (a tap opens it across the screen), its reply, and
@@ -125,7 +125,7 @@ export const TaskScreen = Native.component({
 }).make({
 	init: ($) => $.set({ runs: {}, answering: {}, repeating: false, saving: false, repeatError: null, viewing: null, railOpen: false, rail: ["progress", "outputs", "context"] }).run(MarkTaskRead.make({ task: $.props.task })),
 	update: {
-		PressedRetry: ($) => $.run(ReloadWork.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		ToggledRun: ($, { entry }) => $.evolve({ runs: (runs) => ({ ...runs, [entry]: !(runs[entry] ?? false) }) }),
 		PressedChoice: ($, { entry, choice }) =>
 			$.evolve({ answering: (a) => ({ ...a, [entry]: null }) }).run(AnswerAsk.make({ task: $.props.task, entry, choice }).pipe(Command.match({

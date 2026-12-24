@@ -9,9 +9,9 @@ import { GroupedList, GroupedRow, GroupedSection } from "../../../../native/Grou
 import { LargeTitle, PageProp } from "../../../../native/LargeTitle.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { GetMe } from "../../queries/GetMe.ts"
-import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { TeamChatRoute } from "../../routes.ts"
 import { Loaded } from "../Loaded.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // You on a phone: who the reader is to everyone else, their status, and whether they're here; then
 // what they hear about, the workspace's settings, and Sign out.
@@ -35,7 +35,7 @@ export const YouScreen = Native.component({
 }).make({
 	init: () => null,
 	update: {
-		PressedRetry: ($) => $.run(ReloadChat.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PressedNotifications: ($) => $.run(Router.push(TeamChatRoute, TeamChatRoute.Notifications()).pipe(Command.asNoop)),
 		PressedSettings: ($) => $.run(Router.push(TeamChatRoute, TeamChatRoute.Settings()).pipe(Command.asNoop)),
 		// signing out leaves the workspace for the sign-in screen

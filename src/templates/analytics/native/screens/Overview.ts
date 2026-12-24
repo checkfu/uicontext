@@ -15,9 +15,9 @@ import { TileRow } from "../../../../native/TileRow.ts"
 import { compact, day, localDate, money, number, percent, signedPercent } from "../../components/format.ts"
 import type { Overview, Totals } from "../../domain/Analytics.ts"
 import { GetOverview } from "../../queries/GetOverview.ts"
-import { ReloadReports } from "../../queries/ReloadReports.ts"
 import { Card, changeColor, chartWidth, Row, StatTile, styles } from "../parts.ts"
 import { ReportKey, ReportMessage, reportSource } from "../report.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // The overview on a phone: five numbers with their change and trend, the chosen metric by day with
 // the period before dashed beside it, and the sources and pages behind them. Press a day to read
@@ -51,7 +51,7 @@ export const OverviewScreen = Native.component({
 		ReadDay: ($, { x }) => $.evolve({ day: String(x) }),
 		PressedOnlyDay: ($, { date }) => $.evolve({ day: null }).send(ReportKey, ReportMessage.DrilledToDay({ date })),
 		PressedSource: ($, { source }) => $.send(ReportKey, ReportMessage.DrilledToValue({ dimension: "source", value: source })),
-		PressedRetry: ($) => $.run(ReloadReports.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const theme = themeOf(h)

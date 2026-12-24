@@ -13,9 +13,9 @@ import { WorkflowEditor } from "../../../../WorkflowEditor.ts"
 import { Conversation, conversationLabel } from "../../domain/Chat.ts"
 import { workflowApps } from "../../domain/WorkflowDesign.ts"
 import { DesignWorkflow, GetWorkflows, SaveWorkflow } from "../../queries/Workflows.ts"
-import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { TeamChatRoute, workflowsHref } from "../../routes.ts"
 import { ChatLive } from "../../services/Chat.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/workflows/:id`: building one workflow, `new` for a new one. A sentence can draft it with AI;
 // saving goes back to the list, where it shows on or as a draft.
@@ -65,7 +65,7 @@ export const WorkflowPageNoDeps = Html.component({
 		Designed: ($, { draft }) => $.evolve({ designing: false, design: { version: ($.model.design?.version ?? 0) + 1, draft, description: $.model.asked } }),
 		Refused: ($, { reason }) => $.evolve({ busy: false, designing: false, problem: reason }),
 		RequestedCancel: ($) => $.run(Router.push(TeamChatRoute, TeamChatRoute.Workflows()).pipe(Command.asNoop)),
-		ClickedRetry: ($) => $.run(ReloadChat.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const id = h.props.id

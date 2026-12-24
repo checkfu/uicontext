@@ -6,9 +6,9 @@ import { QueryView } from "../../../QueryView.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { MeTag, WorkspaceTag } from "../domain/Chat.ts"
 import { GetMe } from "../queries/GetMe.ts"
-import { ReloadChat } from "../queries/ReloadChat.ts"
 import { Chat, ChatLive } from "../services/Chat.ts"
 import { given, localeSource, timeZoneOf } from "../../../Locale.ts"
+import { Reload } from "../../shared/Reload.ts"
 
 // The reader's status, availability and paused notifications: in a popover from their avatar on a
 // wide screen, and on the You tab on a phone. A change shows at once; the service catches up.
@@ -50,7 +50,7 @@ export const StatusPanelNoDeps = Html.component({
 		RequestedStatusPicker: ($, { status }) => $.evolve({ status }).run(SetStatus.make({ status })),
 		RequestedAwayPicker: ($, { away }) => $.evolve({ away }).run(SetAway.make({ away })),
 		RequestedPausePicker: ($, { until }) => $.evolve({ pausedUntil: until }).run(PauseNotifications.make({ until })),
-		ClickedRetry: ($) => $.run(ReloadChat.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => h.div.children(QueryView(h, h.queries.me, {
 		label: "Loading your status",

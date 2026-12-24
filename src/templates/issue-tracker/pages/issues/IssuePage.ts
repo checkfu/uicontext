@@ -44,7 +44,6 @@ import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
-import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { only } from "../../../../Emit.ts"
@@ -61,6 +60,7 @@ import { ListSuggestions } from "../../queries/ListSuggestions.ts"
 import { issueValues } from "../../domain/IssueValues.ts"
 import { CopyActions } from "../../../../CopyActions.ts"
 import { InlineCreate } from "../../../../InlineCreate.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // the history opens rarely: its list and preview load when it does
 const DescriptionHistory = Component.lazy("DescriptionHistory", () => import("../../components/DescriptionHistory.ts").then((module) => module.DescriptionHistory))
@@ -399,7 +399,7 @@ export const IssuePageNoDeps = Html.component({
 			return $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] })
 				.run(EditIssue.make({ id: issue.id, key: "subscribers", value }).pipe(edited(request), Command.afterRefetch("3 seconds")))
 		},
-		ClickedRetry: ($) => $.run(ReloadIssues.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		RequestedLinks: ($, { request, change }) =>
 			$.evolve({ linksOutcome: pending(request) }).run(
 				ChangeLinks.make({ issue: $.props.id, change }).pipe(

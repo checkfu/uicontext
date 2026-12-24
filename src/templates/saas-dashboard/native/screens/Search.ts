@@ -16,8 +16,8 @@ import { count, perMonth } from "../../components/format.ts"
 import { type Customer, statusLabel } from "../../domain/Dashboard.ts"
 import { matchAccounts, matchScreens, screenHits } from "../../domain/Search.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
-import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { customerHref, DashboardRoute } from "../../routes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Search on a phone: one field over every account (name, domain, contact, owner) and the screens to
 // go to, as the browser's. A tap opens the account or the screen.
@@ -61,7 +61,7 @@ export const SearchScreen = Native.component({
 		TypedQuery: ($, { query }) => $.evolve({ query }),
 		PressedHit: ($, { href }) =>
 			Option.match(DashboardRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.run(Router.push(DashboardRoute, route).pipe(Command.asNoop)) }),
-		PressedRetry: ($) => $.run(ReloadDashboard.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const theme = themeOf(h)

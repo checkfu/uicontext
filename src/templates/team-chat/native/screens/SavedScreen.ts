@@ -9,11 +9,11 @@ import { RecordList } from "../../../../native/RecordList.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { MessagesTag, type SavedItem, SavedTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { GetSaved } from "../../queries/GetSaved.ts"
-import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { messageHref, TeamChatRoute } from "../../routes.ts"
 import { Chat } from "../../services/Chat.ts"
 import { plain } from "../../../shared/plain.ts"
 import { Loaded } from "../Loaded.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Saved on a phone: messages the reader kept for later, In progress above Done, the soonest
 // reminder first. A tap opens the message; a long press picks some, to mark done or unsave.
@@ -84,7 +84,7 @@ export const SavedScreen = Native.component({
 				...items.map((message) => CompleteSaved.make({ message, done })),
 			)
 		},
-		PressedRetry: ($) => $.run(ReloadChat.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))

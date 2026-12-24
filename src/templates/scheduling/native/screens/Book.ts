@@ -22,8 +22,8 @@ import { ListPeople } from "../../queries/ListPeople.ts"
 import { SchedulingRoute } from "../../routes.ts"
 import { reasonOf } from "../commands.ts"
 import { dateOf, dayOf, spanOf, timeOf } from "../time.ts"
-import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { BookTime, RescheduleBooking } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // A booking page on a phone: the next two weeks' days with open times, the times on the day
 // picked, then who's booking. Book takes the time and opens your bookings; a time someone took
@@ -139,7 +139,7 @@ export const Book = Native.component({
 }).make({
 	init: () => ({ day: null, slot: null, name: "", email: "", reason: "", error: null, busy: false }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadScheduling.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PickedDay: ($, { date }) => $.evolve({ day: date, slot: null, error: null }),
 		PickedSlot: ($, { start, end }) => $.evolve({ slot: { start, end }, error: null }),
 		ChangedName: ($, { value }) => $.evolve({ name: value, error: null }),

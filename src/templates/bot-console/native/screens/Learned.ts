@@ -12,10 +12,10 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { timeZone } from "../../domain/Bot.ts"
 import { ListMemory } from "../../queries/ListMemory.ts"
-import { ReloadBots } from "../../queries/ReloadBots.ts"
 import { ListSkills } from "../../queries/ListSkills.ts"
 import { WatchBots } from "../../queries/WatchBots.ts"
 import { ChangeBotMemory, ChangeBotSkill, MemoryChange, SkillChange } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // What a bot has learned, on a phone: its memory, to correct, forget, approve or reset as in the
 // browser, or its skills to switch on or off, keep when it drafted one, or remove. On a bot you
@@ -56,7 +56,7 @@ export const Learned = Native.component({
 }).make({
 	init: () => ({ pending: null, refusal: null, outcome: null }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadBots.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		RequestedMemory: ($, { change, request }) =>
 			$.evolve({ pending: { action: change._tag.toLowerCase(), ...("entry" in change ? { entry: change.entry } : {}) }, refusal: null }).run(
 				ChangeBotMemory.make({ bot: $.props.bot, change }).pipe(Command.match({

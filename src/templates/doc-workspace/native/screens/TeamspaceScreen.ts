@@ -11,8 +11,8 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { accessOptions, nameOf, roles, teamspaceRoles } from "../../domain/Doc.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
-import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { formatCount } from "../../../../domain/Format.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // A teamspace on a phone: what it's for, who may find it, what members may do with its pages, and
 // its members. Changing them stays in the browser.
@@ -47,7 +47,7 @@ export const TeamspaceScreen = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
-		PressedRetry: ($) => $.run(ReloadDocs.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PressedPages: ($, { page }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(page)).pipe(Command.asNoop)),
 	},
 	view: (h) => {

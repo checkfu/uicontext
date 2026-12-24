@@ -28,9 +28,9 @@ import { ListHistory } from "../../queries/ListHistory.ts"
 import { ListRuns } from "../../queries/ListRuns.ts"
 import { ListWorkflows } from "../../queries/ListWorkflows.ts"
 import { runRoute, WorkflowRoute } from "../../routes.ts"
-import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { Row, RunBadge, runMeta, runWords, styles } from "../parts.ts"
 import { daysCsv, runSeries, USAGE_DAYS, usageDays } from "../../usageReport.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Runs on a phone, newest first: one workflow's, or every workflow's (the history), where All,
 // Failed and Usage switch in place. On both, a search finds runs by their data. A row opens the run and its
@@ -80,7 +80,7 @@ export const RunList = Native.component({
 }).make({
 	init: () => ({ more: null, find: "", outcome: "all" as const }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		// the filter swaps in place, so Back leaves the history rather than walking its filters
 		PickedFilter: ($, { show }) => $.run(Router.replace(WorkflowRoute, WorkflowRoute.History({ search: show === "all" ? {} : show === "failed" ? { status: "failed" } : { tab: "usage" } })).pipe(Command.asNoop)),
 		TypedSearch: ($, { q }) => {

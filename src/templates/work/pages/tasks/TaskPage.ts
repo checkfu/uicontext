@@ -26,12 +26,12 @@ import { SamplePage } from "../../components/SamplePage.ts"
 import { TaskStateBadge } from "../../components/TaskStateBadge.ts"
 import { entryDomId, Transcript } from "../../components/Transcript.ts"
 import { App, agentName, Task, type TaskDetail } from "../../domain/Work.ts"
-import { ReloadWork } from "../../queries/ReloadWork.ts"
 import { WatchTask } from "../../queries/WatchTask.ts"
 import { Work, WorkLive } from "../../services/Work.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 import { AnswerAsk, CreateSchedule, GrantApps, MarkTaskRead, SendFollowUp, StopTask } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/tasks/:task`: one task. The conversation in the middle; beside it the rail (Progress, Outputs,
 // Context), the agent's browser, or a file open in the viewer. A file can expand to fill the page.
@@ -286,7 +286,7 @@ export const TaskPageNoDeps = Html.component({
 		FailedScheduleTask: ($, { reason }) => $.evolve({ scheduleSaving: false, scheduleError: reason }),
 		SawUnread: ($) => $.run(MarkTaskRead.make({ task: $.props.task.id })),
 		ChangedWidth: ($, { wide }) => $.evolve({ wide, sheetOpen: false }),
-		ClickedRetry: ($) => $.run(ReloadWork.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const { task, apps } = h.props

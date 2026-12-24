@@ -14,11 +14,11 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import type { Folder, WorkflowTemplate } from "../../domain/Workflow.ts"
 import { ListFolders } from "../../queries/ListFolders.ts"
 import { ListTemplates } from "../../queries/ListTemplates.ts"
-import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { WorkflowRoute } from "../../routes.ts"
 import { ALL, matchesTemplate, TEAM, templateMeta } from "../../templateCards.ts"
 import { RemoveTemplate, UseTemplate } from "../../writes.ts"
 import { styles as shared } from "../parts.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Templates on a phone: the browser's page (../../pages/templates/TemplatesPage.ts) as a list.
 // Search by name or app, narrow by category, pick the folder, and Use template opens the new draft.
@@ -75,7 +75,7 @@ export const TemplateList = Native.component({
 			))
 		},
 		Made: ($, { id }) => $.evolve({ using: null }).run(Router.push(WorkflowRoute, WorkflowRoute.Workflow({ params: { id } })).pipe(Command.asNoop)),
-		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PressedRemove: ($, { id }) => $.evolve({ removing: { id, sending: false }, notice: null }),
 		PressedKeep: ($) => $.evolve({ removing: null }),
 		ConfirmedRemove: ($, { id }) => $.model.removing?.sending === true ? $.model : $.evolve({ removing: { id, sending: true } }).run(RemoveTemplate.make({ template: id }).pipe(Command.match({

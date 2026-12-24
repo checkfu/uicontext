@@ -15,10 +15,10 @@ import { isSharingPolicy } from "../../../../domain/ConnectionSharing.ts"
 import { builder } from "../../domain/Workflow.ts"
 import { ListWorkflows } from "../../queries/ListWorkflows.ts"
 import { GetMembers } from "../../queries/Members.ts"
-import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { GetWorkspace } from "../../queries/Workspace.ts"
 import { SetAppBlocked, SetSharing } from "../../writes.ts"
 import { styles as shared } from "../parts.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Allowed apps on a phone: the browser's page (../../pages/workspace/AppsPage.ts), who may share a
 // connection and a switch per app.
@@ -44,7 +44,7 @@ export const AppsScreen = Native.component({
 }).make({
 	init: () => ({ outcomes: [] }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		RequestedSwitch: ($, { app, on }) =>
 			$.model.outcomes.some((o) => o.request === app && o._tag === "Pending") ? $.model
 				: $.evolve({ outcomes: [...$.model.outcomes.filter((o) => o.request !== app), pending(app)] }).run(SetAppBlocked.make({ app, blocked: !on }).pipe(Command.match({

@@ -12,12 +12,12 @@ import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/
 import { formatStamp } from "../../../../domain/Time.ts"
 import { localeRead } from "../../../../locale/labels.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
-import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { channelsHref, newMessageHref, savedHref, scheduledHref, workflowsHref, searchHref, TeamChatRoute, threadsHref, unreadsHref } from "../../routes.ts"
 import { Icon, type IconName } from "../../../../native/Icon.ts"
 import { DevicePush } from "../DevicePush.ts"
 import { Loaded } from "../Loaded.ts"
 import { formatCount, formatNumber } from "../../../../domain/Format.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Home and DMs on a phone: the workspace's conversations by section, each a row that opens it.
 // Home starts with Search, Unreads, Threads, Saved and Scheduled.
@@ -96,7 +96,7 @@ export const ConversationsScreen = Native.component({
 				onNone: () => $.model,
 				onSome: (route) => $.run(Router.push(TeamChatRoute, route).pipe(Command.asNoop)),
 			}),
-		PressedRetry: ($) => $.run(ReloadChat.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h) => {
 		const theme = themeOf(h)

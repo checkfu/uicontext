@@ -11,11 +11,11 @@ import { TimePicker } from "../../../TimePicker.ts"
 import { color, font, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { isQuiet, NotificationPrefs } from "../domain/Notifications.ts"
 import { GetMe } from "../queries/GetMe.ts"
-import { ReloadChat } from "../queries/ReloadChat.ts"
 import { SetNotificationPrefs } from "../queries/SetNotificationPrefs.ts"
 import { ChatLive } from "../services/Chat.ts"
 import { DevicePushSettings } from "./DevicePushSettings.ts"
 import { OtherDevices } from "./OtherDevices.ts"
+import { Reload } from "../../shared/Reload.ts"
 
 // What notifies the reader: pushes to this browser, keywords that count like a mention, quiet hours each night, and the
 // unread count in the tab's title. Each change saves at once and shows before the service agrees.
@@ -44,7 +44,7 @@ export const NotificationSettingsNoDeps = Html.component({
 	init: () => ({ prefs: null }),
 	update: {
 		Changed: ($, { prefs }) => $.evolve({ prefs }).run(SetNotificationPrefs.make({ prefs })),
-		ClickedRetry: ($) => $.run(ReloadChat.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => h.div.children(QueryView(h, h.queries.me, {
 		label: "Loading your notification settings",

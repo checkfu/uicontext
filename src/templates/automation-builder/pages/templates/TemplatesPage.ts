@@ -19,11 +19,11 @@ import { ALL, matchesTemplate, TEAM, templateMeta } from "../../templateCards.ts
 import { RemoveTemplate, UseTemplate } from "../../writes.ts"
 import { ListFolders } from "../../queries/ListFolders.ts"
 import { ListTemplates } from "../../queries/ListTemplates.ts"
-import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { homeHref, SIDEBAR, WorkflowRoute } from "../../routes.ts"
 import { WorkflowsLive } from "../../services/Workflows.ts"
 import { formatNumber } from "../../../../domain/Format.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/templates`: workflows to start from, by category, searchable by name or app. Use template makes
 // a draft with the template's steps in the chosen folder and opens it: each step still needs its
@@ -129,7 +129,7 @@ export const TemplatesPageNoDeps = Html.component({
 					onFailure: ({ reason }) => TemplatesPageMessage.SettledRemove({ id: message.id, refusal: reason }),
 				})))
 			case "SettledRemove": return $.evolve({ removing: null, notice: message.refusal ?? "Removed the template. Workflows made from it keep their steps." })
-			case "ClickedRetry": return $.run(ReloadWorkflows.make())
+			case "ClickedRetry": return $.run(Reload.make())
 		}
 	},
 	view: (h, model) => {

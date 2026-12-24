@@ -58,7 +58,6 @@ import { PullRequestChips } from "../PullRequestChips.ts"
 import { AgentPicker } from "../../../../native/AgentPicker.ts"
 import { tuned } from "../../../../domain/AgentDefault.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
-import { ReloadStudio } from "../../queries/Reload.ts"
 import { Pane, sharedHref, StudioRoute, workspaceRoute } from "../../routes.ts"
 import { GetCapabilities } from "../../queries/GetCapabilities.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
@@ -75,6 +74,7 @@ import { Arrange, GetArrangement } from "../../queries/GetArrangement.ts"
 import { organizeChange, organizeSettings } from "../../components/Organize.ts"
 import { statusTone, statusWords } from "../words.ts"
 import { formatCount } from "../../../../domain/Format.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // One workspace on a phone, pushed over the list: its chat with the agent, then the files it
 // changed, its pull request's checks and its terminal, one at a time under tabs. The chat answers
@@ -419,7 +419,7 @@ export const WorkspaceScreen = Native.component({
 			const stops = ($.model.stops ?? 0) + 1
 			return $.evolve({ busy: null, sending: null, ...($.model.busy === "Stop" ? { taking: null } : {}), ...(back === null ? {} : { stops, returned: { id: `back-${stops}`, text: back } }) }).send(ToastProvider, showToast({ id: `failed:${$.props.id}`, title: "That didn't work", description: reason, variant: "danger" }))
 		},
-		PressedRetry: ($) => $.run(ReloadStudio.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		// a workspace that opens unread has a turn the person hasn't seen: "Catch me up" starts there
 		SawUnread: ($) => $.evolve({ away: $.model.away ?? 1 }).run(MarkSeen.make({ id: $.props.id })),
 		PressedOpen: ($, { id }) => $.run(Router.push(StudioRoute, workspaceRoute(id)).pipe(Command.asNoop)),

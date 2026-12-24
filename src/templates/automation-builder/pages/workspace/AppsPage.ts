@@ -17,11 +17,11 @@ import { isSharingPolicy } from "../../../../domain/ConnectionSharing.ts"
 import { builder } from "../../domain/Workflow.ts"
 import { ListWorkflows } from "../../queries/ListWorkflows.ts"
 import { GetMembers } from "../../queries/Members.ts"
-import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { GetWorkspace } from "../../queries/Workspace.ts"
 import { homeHref, SIDEBAR } from "../../routes.ts"
 import { WorkflowsLive } from "../../services/Workflows.ts"
 import { SetAppBlocked, SetSharing } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/apps`: who may share a connection with the workspace, and which apps workflows may use. Turn an
 // app off and no step that uses it runs, in any workflow, until it's turned back on; runs stop at
@@ -61,7 +61,7 @@ export const AppsPageNoDeps = Html.component({
 					onFailure: ({ reason }) => AppsPageMessage.Settled({ app: SHARING, refusal: reason }),
 				}))),
 		Settled: ($, { app, refusal }) => $.evolve({ outcomes: [...$.model.outcomes.filter((o) => o.request !== app), ...(refusal === null ? [] : [refused(app, refusal)])] }),
-		ClickedRetry: ($) => $.run(ReloadWorkflows.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const workflows = AsyncResult.getOrElse(h.queries.workflows, () => [])

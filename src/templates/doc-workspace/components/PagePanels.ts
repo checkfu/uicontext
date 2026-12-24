@@ -16,11 +16,11 @@ import { since } from "../../shared/clock.ts"
 import { nameOf, type PageVersion } from "../domain/Doc.ts"
 import { GetAnalytics } from "../queries/GetAnalytics.ts"
 import { GetVersions } from "../queries/GetVersions.ts"
-import { ReloadDocs } from "../queries/ReloadDocs.ts"
 import { DocsLive } from "../services/Docs.ts"
 import { formatNumber, pluralOf } from "../../../domain/Format.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { localeOf, localeSource } from "../../../Locale.ts"
+import { Reload } from "../../shared/Reload.ts"
 
 // The page's side panels besides comments: its history (saved versions, newest first; pick one to
 // read it as it was, then restore it) and its analytics (views per day over four weeks, and who
@@ -110,7 +110,7 @@ export const PageHistoryNoDeps = Html.component({
 	subscriptions: ($) => [HistoryAgent($)],
 	update: {
 		PickedVersion: ($, { version }) => $.evolve({ picked: $.model.picked === version ? null : version }),
-		ClickedRetry: ($) => $.run(ReloadDocs.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		ClickedRestore: ($, { version }) => $.evolve({ picked: null }).emit(PageHistoryEvents.RequestedRestore({ version })),
 	},
 	view: (h, model) => h.div.children(QueryView(h, h.queries.versions, {
@@ -172,7 +172,7 @@ export const PageAnalyticsPanelNoDeps = Html.component({
 	queries: { analytics: { query: GetAnalytics, args: ({ props }) => ({ id: props.page }) } },
 }).make({
 	init: () => ({}),
-	update: { ClickedRetry: ($) => $.run(ReloadDocs.make()) },
+	update: { ClickedRetry: ($) => $.run(Reload.make()) },
 	view: (h) => h.div.children(QueryView(h, h.queries.analytics, {
 		label: "Loading analytics",
 		loading: () => SkeletonList(h, { label: "Loading analytics", shape: "rows", count: 4 }),

@@ -25,11 +25,11 @@ import { count, money, percent, perMonth } from "../components/format.ts"
 import { atRisk, type Customer, retentionTrend, statusLabel } from "../domain/Dashboard.ts"
 import { GetOverview } from "../queries/GetOverview.ts"
 import { ListCustomers } from "../queries/ListCustomers.ts"
-import { ReloadDashboard } from "../queries/ReloadDashboard.ts"
 import { DashboardRoute } from "../routes.ts"
 import { DashboardLive } from "../services/Dashboard.ts"
 import { localeOf, localeSource } from "../../../Locale.ts"
 import { RetryPayments } from "../writes.ts"
+import { Reload } from "../../shared/Reload.ts"
 
 // `/`, the Overview tab: how revenue and accounts moved in the period. Four numbers against the
 // period before, revenue by day, new and lost revenue, three accounts worth a look, payments that
@@ -177,7 +177,7 @@ export const OverviewPageNoDeps = Html.component({
 				...(failed.length === 0 ? {} : { description: failed.join(" ") }),
 			})),
 		PickedRange: ($, { range }) => $.emit(OverviewPageEvents.RequestedPickRange({ range })),
-		ClickedRetry: ($) => $.run(ReloadDashboard.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const locale = localeOf(h, undefined) ?? "en-US"

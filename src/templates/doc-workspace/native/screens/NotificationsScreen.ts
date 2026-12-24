@@ -16,9 +16,9 @@ import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { digestOn, hourLabel, notifyChannels, notifyGroups, WatchLevel, watchChoices } from "../../domain/Notify.ts"
 import { GetNotify } from "../../queries/GetNotify.ts"
-import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
 import { SetNotify } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Notification settings on a phone, over the browser's read and write (../../domain/Notify.ts): how
 // loudly across the workspace, which events reach which channel and how often, the digest's hour,
@@ -61,7 +61,7 @@ export const NotificationsScreen = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
-		PressedRetry: ($) => $.run(ReloadDocs.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PickedWorkspace: ($, { level }) => (isLevel(level) ? $.run(SetNotify.make({ change: { workspace: level } })) : $.model),
 		ChangedMatrix: ($, { value, cadence }) => $.run(SetNotify.make({ change: { value, cadence } })),
 		PickedHour: ($, { hour }) => $.run(SetNotify.make({ change: { digestHour: Number(hour) } })),

@@ -4,11 +4,13 @@ import { Routine, RoutineAct, RoutineDraft } from "../domain/Routine.ts"
 import { WorkspaceRefused } from "../domain/Workspace.ts"
 import { Workspaces } from "../services/Workspaces.ts"
 import { Unreachable } from "../../shared/sample.ts"
+import { Reads } from "../../shared/Reload.ts"
 
 /** Every routine, live: a run's state moves as its workspace works. Empty when the runner keeps none. */
 export class GetRoutines extends Query.StreamService<GetRoutines>()("agent-studio/GetRoutines", {
 	success: Schema.Array(Routine),
 	error: Unreachable,
+	tags: [Reads],
 }) {
 	static readonly layer = this.toLayer(Workspaces.useSync((ws) => () => ws.routines ?? Stream.make([])))
 }

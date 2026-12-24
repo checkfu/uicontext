@@ -30,7 +30,6 @@ import { CheckboxGroup } from "../../../../native/CheckboxGroup.ts"
 import { RadioGroup } from "../../../../native/RadioGroup.ts"
 import { fieldsOf, firstMonth, ImportedRows, importNote, formConfigOf, nameOf, people, schemaOf, shownView, timelineRange, viewsOf, withView } from "../../domain/Doc.ts"
 import { GetDatabase } from "../../queries/GetDatabase.ts"
-import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
 import { AddRecord, EditCollection, EditRecord, FillAi, GenerateRow, ImportRows, SetProperty, SetRowDefault, SubmitForm } from "../../writes.ts"
 import { FilePicker } from "../../../../native/FilePicker.ts"
@@ -40,6 +39,7 @@ import { Icon } from "../../../../native/Icon.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // A database on a screen of its own, from a page's Open: its views as chips, Display and filters to
 // change the one shown (saved on the database for everyone), and the records as that view lays them
@@ -153,7 +153,7 @@ export const DatabaseScreen = Native.component({
 }).make({
 	init: () => ({ outcomes: [], month: null, formOutcome: null, building: false, range: null, scale: "day" as const, automating: false, automation: null, aiOpen: false, aiDraft: null, rowRequest: null, rowNote: null, importing: "closed" as const, importUpdate: true }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadDocs.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PickedView: ($, { view }) => $.run(EditCollection.make({ collection: $.props.id, view })),
 		ChangedView: ($, { view }) => {
 			if (!AsyncResult.isSuccess($.queries.database)) return $.model

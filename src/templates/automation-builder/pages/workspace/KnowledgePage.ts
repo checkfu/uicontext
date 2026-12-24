@@ -18,9 +18,9 @@ import { Dropzone } from "../../../../upload/Dropzone.ts"
 import { since } from "../../../shared/clock.ts"
 import { knowledgeAccept, MAX_FILES, readsLabel } from "../../domain/Knowledge.ts"
 import { AddKnowledge, ListKnowledge, RemoveKnowledge } from "../../queries/Knowledge.ts"
-import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { homeHref, SIDEBAR } from "../../routes.ts"
 import { WorkflowsLive } from "../../services/Workflows.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/knowledge`: the files AI steps answer from. Drop or choose files to keep them; an AI step's
 // "Knowledge files" choice reads the passages that bear on its data each run, as you. Nothing is
@@ -54,7 +54,7 @@ export const KnowledgePageNoDeps = Html.component({
 		ClickedRemove: ($, { id, name }) => $.evolve({ busy: true, said: null }).run(RemoveKnowledge.make({ id }).pipe(settle(`Removed ${name.length > 32 ? `${name.slice(0, 31)}…` : name}.`))),
 		Done: ($, { said }) => $.evolve({ busy: false, said: { tone: "info", text: said } }),
 		Refused: ($, { reason }) => $.evolve({ busy: false, said: { tone: "danger", text: reason } }),
-		ClickedRetry: ($) => $.run(ReloadWorkflows.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) =>
 		h.div.attrs(sx(frame.page)).children(

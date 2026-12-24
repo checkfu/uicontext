@@ -24,8 +24,8 @@ import { Menu } from "../../../../native/Menu.ts"
 import { homeChoices, startersIn, starterOf } from "../../domain/Home.ts"
 import { ListRepos } from "../../queries/ListRepos.ts"
 import { ListWorkspaces } from "../../queries/ListWorkspaces.ts"
-import { ReloadStudio } from "../../queries/Reload.ts"
 import { StudioRoute, workspaceRoute } from "../../routes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Every workspace on a phone, in the kit's Workspace List: grouped as the person's Display says (their
 // own list by repository, by status, or one list), each row with where its agent stands. A tap opens
@@ -152,7 +152,7 @@ export const WorkspaceList = Native.component({
 		// a new filter starts a new pick, so nothing hidden stays picked
 		PickedView: ($, { group, value }) => group === "repo" ? $.evolve({ repo: value === ALL ? "" : value, selected: [] })
 			: group === "person" ? $.evolve({ person: value === ALL ? "" : value, selected: [] }) : $.model,
-		PressedRetry: ($) => $.run(ReloadStudio.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		Searched: ($, { query }) => $.evolve({ query }),
 		PickedCommand: ($, { id }) => {
 			const command = commandOf(id)

@@ -22,11 +22,11 @@ import { QueryView } from "../../../../QueryView.ts"
 import { EventTypeRecord, me } from "../../domain/Scheduling.ts"
 import { ListEventTypes } from "../../queries/ListEventTypes.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
-import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { bookHref, SchedulingRoute, SIDEBAR } from "../../routes.ts"
 import { SchedulingLive } from "../../services/Scheduling.ts"
 import { SaveEventType } from "../../writes.ts"
 import { localeSource } from "../../../../Locale.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/booking`: the booking pages people can open from a link, one per kind of meeting. Each says
 // how long, where, and whether it's taking bookings; its link copies in one press. Edit changes the
@@ -144,7 +144,7 @@ export const EventTypesPageNoDeps = Html.component({
 				return $.evolve({ editing: { ...editing, tried: true, busy: true, error: null } }).run(save(editing.draft))
 			},
 			ClosedEditor: () => $.evolve({ editing: null }),
-			ClickedRetry: () => $.run(ReloadScheduling.make()),
+			ClickedRetry: () => $.run(Reload.make()),
 			SucceededSaveType: ({ title }) => editing === null ? $.model : $.evolve({ editing: null }).send(ToastProvider, showToast({ id: `type|${title}`, title: `Saved “${title}”`, variant: "success" })),
 			FailedSaveType: ({ reason }) => (editing === null ? $.send(ToastProvider, showToast({ id: `type-failed|${reason}`, title: reason, variant: "danger" })) : $.evolve({ editing: { ...editing, busy: false, error: reason } })),
 		})

@@ -9,12 +9,12 @@ import { PageBar } from "../../../../AppFrame.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, space } from "../../../../tokens.stylex.ts"
 import { Conversation, kitCitation, Person } from "../../domain/Chat.ts"
-import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { SearchChat } from "../../queries/SearchChat.ts"
 import { TeamChatRoute } from "../../routes.ts"
 import { ChatLive } from "../../services/Chat.ts"
 import { only } from "../../../../Emit.ts"
 import { localeSource } from "../../../../Locale.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/search?q=`: every message, file, channel and person that matches, grouped. `from:`, `in:` and
 // `has:file` narrow it. A question ("what's our discount policy") gets an answer at the top that
@@ -50,7 +50,7 @@ export const SearchPageNoDeps = Html.component({
 			const route = result?.href === undefined ? Option.none() : TeamChatRoute.parse(result.href)
 			return Option.match(route, { onNone: () => $.model, onSome: (r) => $.run(Router.push(TeamChatRoute, r).pipe(Command.asNoop)) })
 		},
-		ClickedRetry: ($) => $.run(ReloadChat.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const result = h.queries.results

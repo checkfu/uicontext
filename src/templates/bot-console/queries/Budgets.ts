@@ -4,6 +4,7 @@ import { Unreachable } from "../../shared/sample.ts"
 import { Budgets } from "../budgets.ts"
 import { BotRefused } from "../domain/Bot.ts"
 import { Bots } from "../services/Bots.ts"
+import { Reads } from "../../shared/Reload.ts"
 
 export const BudgetsTag = Query.Tag("bot-console/budgets")
 
@@ -12,7 +13,7 @@ export class GetBudgets extends Query.Service<GetBudgets>()("bot-console/GetBudg
 	success: Budgets,
 	error: Unreachable,
 	staleTime: "1 minute",
-	tags: [BudgetsTag],
+	tags: [Reads, BudgetsTag],
 }) {
 	static readonly layer = this.toLayer(Bots.useSync((bots) => () => bots.budgets))
 }

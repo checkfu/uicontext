@@ -11,10 +11,10 @@ import { themed, themeOf, themeSource, pressFeedback, lineOf } from "../../../..
 import { QueryView } from "../../../../native/QueryView.ts"
 import { browsable, me, membersLine } from "../../domain/Doc.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
-import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
 import { AskToJoin, EditTeamspace } from "../../writes.ts"
 import { formatCount } from "../../../../domain/Format.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Every teamspace the person may find, on a phone, as in the browser (../../domain/Doc.ts
 // `browsable`): theirs open their pages; an open one joins at once; a closed one asks its owners.
@@ -54,7 +54,7 @@ export const TeamspacesScreen = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
-		PressedRetry: ($) => $.run(ReloadDocs.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PressedOpen: ($, { page }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(page)).pipe(Command.asNoop)),
 		PressedJoin: ($, { teamspace }) => $.run(EditTeamspace.make({ teamspace, add: me.id })),
 		PressedAsk: ($, { teamspace }) => $.run(AskToJoin.make({ teamspace })),

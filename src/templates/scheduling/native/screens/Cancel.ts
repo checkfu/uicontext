@@ -12,8 +12,8 @@ import { ListBookings } from "../../queries/ListBookings.ts"
 import { ListEventTypes } from "../../queries/ListEventTypes.ts"
 import { reasonOf } from "../commands.ts"
 import { dayOf, spanOf } from "../time.ts"
-import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { CancelBooking } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Cancelling a booking: what it is, a reason the guest will read, and the button. It frees the
 // time and goes back.
@@ -48,7 +48,7 @@ export const Cancel = Native.component({
 }).make({
 	init: () => ({ reason: "", error: null, busy: false }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadScheduling.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		ChangedReason: ($, { value }) => $.evolve({ reason: value }),
 		PressedCancel: ($) =>
 			$.model.busy

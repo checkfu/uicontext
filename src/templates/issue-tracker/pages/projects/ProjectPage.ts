@@ -37,7 +37,6 @@ import { UpdateTalk } from "../../components/UpdateTalk.ts"
 import { Reacting, updateWithReacting } from "../../domain/Reacting.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
-import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { only } from "../../../../Emit.ts"
@@ -45,6 +44,7 @@ import { Menu } from "../../../../Menu.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 import { ColorDot } from "../../../../ColorDot.ts"
 import { Prose } from "../../../../Prose.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/projects/:id`: one project. Its summary, description and properties (status, priority, lead, members, dates,
 // teams), the latest update with its health, what changed, reactions and replies, a composer for
@@ -266,7 +266,7 @@ export const ProjectPageNoDeps = Html.component({
 		FailedEditProjectIssue: ($, { request, reason }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), refused(request, reason)] }),
 		RequestedOpen: ($, { item }) => $.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id: item } })).pipe(Command.asNoop)),
 		RequestedCreate: ($, { group }) => $.emit(PageEvents.RequestedCreate({ values: { project: $.props.id, ...(group === undefined ? {} : { milestone: group === "" ? null : group }) } })),
-		ClickedRetry: ($) => $.run(ReloadIssues.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		RequestedCommand: ($, { id }) => {
 			const command = commandOf(id)
 			switch (command?._tag) {

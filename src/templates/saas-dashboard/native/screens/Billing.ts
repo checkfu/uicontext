@@ -17,8 +17,8 @@ import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import type { Customer } from "../../domain/Dashboard.ts"
 import { GetCustomer } from "../../queries/GetCustomer.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
-import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { SetCancelled } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // An account's billing on a phone, as they see it: pick the account, then its plan, seats, card and
 // invoices. Cancelling and keeping the plan go through the service; plans, cards and the billing
@@ -81,7 +81,7 @@ export const BillingScreen = Native.component({
 		Settled: ($, { request, cancelled }) => $.evolve({ outcome: accepted(request) })
 			.send(ToastProvider, showToast({ id: request, title: cancelled ? "Set to cancel at the period’s end" : "Plan kept", variant: "success" })),
 		Refused: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
-		PressedRetry: ($) => $.run(ReloadDashboard.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const theme = themeOf(h)

@@ -18,7 +18,6 @@ import { projectDraftCard } from "../../projectForm.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssueDrafts } from "../../queries/IssueDrafts.ts"
 import { ListProjectDrafts } from "../../queries/ProjectDrafts.ts"
-import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
 import { DiscardIssueDrafts, DiscardProjectDrafts } from "../../writes.ts"
@@ -26,6 +25,7 @@ import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { pushTo } from "../../../../layout/stack.ts"
 import { NewIssue } from "./NewIssue.ts"
 import { ProjectSheet } from "./ProjectSheet.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // The new issues and projects put aside before they were created, on a phone: newest first. A tap
 // reopens an issue in the new-issue sheet, a project in the project sheet; its trash throws it away;
@@ -86,7 +86,7 @@ const IssueDraftsScreenNoDeps = Native.component({
 			.send(ToastProvider, showToast({ id: `project:${id}`, title: `Created ${name}`, variant: "success" }))
 			.run(push(IssueTrackerRoute.Project({ params: { id } }))),
 		Discarded: ($) => $.model,
-		PressedRetry: ($) => $.run(ReloadIssues.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const theme = themeOf(h)

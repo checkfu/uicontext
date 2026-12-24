@@ -18,8 +18,8 @@ import { channels, digestOptions, groups, me, roles } from "../../domain/Dashboa
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { DashboardRoute } from "../../routes.ts"
 import { ChangeSettings, SettingsChange } from "../../writes.ts"
-import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { only } from "../../../../Emit.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Settings on a phone: your profile, what you're notified about, and the team, one tab at a time
 // as in the browser. The profile saves from the bar at the bottom; a switch or a role saves at once.
@@ -78,7 +78,7 @@ export const SettingsScreen = Native.component({
 }).make({
 	init: () => ({ draft: null, outcome: null }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadDashboard.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PickedTab: ($, { tab }) =>
 			$.evolve({ outcome: null }).run(Router.replace(DashboardRoute, tab === "profile" ? DashboardRoute.Settings() : DashboardRoute.SettingsTab({ params: { tab } })).pipe(Command.asNoop)),
 		Edited: ($, { field, value }) => {

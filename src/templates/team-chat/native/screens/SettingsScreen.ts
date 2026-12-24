@@ -12,8 +12,8 @@ import { SettingsBody, SettingsSection } from "../../../../native/Settings.ts"
 import { Teams } from "../../../../native/Teams.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { AdminChange, inviteRoles, isAdmin, isSettingsTab, roles, type SettingsTab, settingsTabs } from "../../domain/Settings.ts"
-import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { ChangeSettings, GetSettings } from "../../queries/Settings.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // The workspace's settings on a phone: members and invitations, teams, and the theme, one tab at a
 // time as in the browser. The pieces are the kit's native ones; this screen passes their requests to
@@ -45,7 +45,7 @@ export const SettingsScreen = Native.component({
 }).make({
 	init: () => ({ tab: null, outcome: null }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadChat.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PickedTab: ($, { tab }) => $.evolve({ tab, outcome: null }),
 		Requested: ($, { request, change }) => $.evolve({ outcome: pending(request) }).run(changed(request, change)),
 		Settled: ($, { request }) => $.evolve({ outcome: accepted(request) }),

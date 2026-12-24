@@ -12,10 +12,10 @@ import { color, corner, font, leading, space, tracking, weight } from "../../../
 import { Database } from "../../components/DatabaseLazy.ts"
 import { company } from "../../domain/Doc.ts"
 import { GetPublicPage } from "../../queries/GetPublicPage.ts"
-import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { DocWorkspaceRoute, publicHref, publicRoute } from "../../routes.ts"
 import { DocsLive } from "../../services/Docs.ts"
 import { AddRecord, EditCollection, EditRecord, FillAi, GenerateRow, ImportRows, SetRowDefault, SetProperty, SubmitForm } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/public/:link`: a page Publish to web put on the open web, as anyone with the link reads it, with
 // no sign-in and no app around it. The title, the body, its databases (their tabs switch, nothing
@@ -69,7 +69,7 @@ export const PublicPageNoDeps = Html.component({
 		]
 	},
 	update: {
-		ClickedRetry: ($) => $.run(ReloadDocs.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		OpenedPage: ($, { page }) => $.run(Router.push(DocWorkspaceRoute, publicRoute($.props.link, page)).pipe(Command.asNoop)),
 	},
 	view: (h) => {
