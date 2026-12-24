@@ -8488,6 +8488,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/joined.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/joined.ts"
+        },
+        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
@@ -8506,6 +8511,11 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         }
       ]
     },
@@ -16997,6 +17007,11 @@
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
         },
         {
+          "path": "src/joined.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/joined.ts"
+        },
+        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
@@ -17157,6 +17172,11 @@
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/joined.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/joined.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -18251,6 +18271,11 @@
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/joined.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/joined.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -54303,6 +54328,11 @@
           "path": "src/inbox.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/inbox.stylex.ts"
+        },
+        {
+          "path": "src/joined.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/joined.ts"
         },
         {
           "path": "src/layout/key.ts",
