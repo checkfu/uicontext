@@ -56,12 +56,14 @@ const len = (s: string | undefined, of: number, fallback = 0) => s?.trim().endsW
 
 export type Matrix = readonly [number, number, number, number, number, number]
 const identity: Matrix = [1, 0, 0, 1, 0, 0]
-const times = (m: Matrix, n: Matrix): Matrix => [
+/** `n`, then `m`. */
+export const times = (m: Matrix, n: Matrix): Matrix => [
 	m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1],
 	m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
 	m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5],
 ]
-const apply = (m: Matrix, x: number, y: number) => ({ x: m[0] * x + m[2] * y + m[4], y: m[1] * x + m[3] * y + m[5] })
+/** A point moved by `m`. */
+export const apply = (m: Matrix, x: number, y: number) => ({ x: m[0] * x + m[2] * y + m[4], y: m[1] * x + m[3] * y + m[5] })
 const linear = (m: Matrix, x: number, y: number) => ({ x: m[0] * x + m[2] * y, y: m[1] * x + m[3] * y })
 const plain = (m: Matrix) => Math.abs(m[1]) < 1e-9 && Math.abs(m[2]) < 1e-9 && m[0] > 0 && m[3] > 0
 const scaleOf = (m: Matrix) => Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2]))
