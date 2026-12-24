@@ -1,4 +1,5 @@
 import { afterEach, expect, it } from "vitest"
+import { StudioInvoice } from "../../www/src/examples/line-items/demo.ts"
 import { MyWeek } from "../../www/src/examples/timesheet/demo.ts"
 import { find, mount } from "./harness.ts"
 
@@ -27,4 +28,9 @@ it.each([640, 340])("a timesheet %ipx wide shows its hours whole", async (width)
 	const cells = [...root.querySelectorAll<HTMLInputElement>("input")]
 	for (const cell of cells) cell.value = "12:45"
 	expect(cells.filter(cut)).toEqual([])
+})
+
+it.each([640, 340])("an invoice %ipx wide shows its lines whole", async (width) => {
+	const root = await show(StudioInvoice, width, "input")
+	expect([...root.querySelectorAll("input")].filter(cut).map((e) => e.value)).toEqual([])
 })
