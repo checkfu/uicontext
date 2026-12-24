@@ -7,6 +7,7 @@ import { sx } from "./Sx.ts"
 import { color, corner, font, leading, space, stroke, density, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { attributionLabels } from "./locale/en/attribution.ts"
+import { firstLetter } from "./domain/Format.ts"
 
 const { t } = labels(attributionLabels)
 
@@ -153,7 +154,7 @@ export const Attribution = <M>(h: Html.H<M>, options: AttributionOptions) => {
 				title: sentence,
 				...sx(styles.compact, options.actor.kind === "person" && styles.compactPerson),
 			})
-			.children(MARKS[options.actor.kind] === "" ? (options.actor.name[0] ?? "?").toUpperCase() : MARKS[options.actor.kind])
+			.children(MARKS[options.actor.kind] === "" ? firstLetter(options.actor.name) || "?" : MARKS[options.actor.kind])
 	}
 	const dot = () => h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }).children("·")
 	return h.span

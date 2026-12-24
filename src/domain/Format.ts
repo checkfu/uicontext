@@ -85,6 +85,9 @@ const firstGrapheme = (word: string) => {
 	return ""
 }
 
+/** The letter that stands for a name with no picture, in capitals: "f" for "fox", and 🦊 for "🦊 Fox", never half of it. */
+export const firstLetter = (name: string): string => firstGrapheme(name.trim()).toLocaleUpperCase()
+
 const initialsNow = (name: string): string => {
 	const words = name
 		.trim()

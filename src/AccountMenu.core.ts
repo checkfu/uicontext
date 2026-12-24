@@ -6,6 +6,7 @@ import { localeSource } from "./locale/key.ts"
 import { labels } from "./locale/labels.ts"
 import { accountMenuLabels } from "./locale/en/accountMenu.ts"
 import { themeSource } from "./theme/key.ts"
+import { firstLetter } from "./domain/Format.ts"
 
 const { t } = labels(accountMenuLabels)
 
@@ -90,7 +91,7 @@ export const workspacesOf = (props: AccountMenuProps): ReadonlyArray<AccountWork
 }
 
 /** A workspace's mark: its own, or its name's first letter. */
-export const markOf = (w: AccountWorkspace) => w.mark ?? w.name.slice(0, 1).toUpperCase()
+export const markOf = (w: AccountWorkspace) => w.mark ?? firstLetter(w.name)
 
 /** The menu's entries in drawing order, for the arrow keys and typeahead: workspaces, items, then sign out. */
 export const entriesOf = (from: object, props: AccountMenuProps): ReadonlyArray<{ readonly value: string; readonly label: string; readonly checked?: boolean }> => [

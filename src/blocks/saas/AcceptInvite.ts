@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Button, buttonStyle } from "../../Button.ts"
-import { formatCount } from "../../domain/Format.ts"
+import { firstLetter, formatCount } from "../../domain/Format.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { Avatar, Mark } from "../../Glyph.ts"
 import { sx } from "../../Sx.ts"
@@ -117,11 +117,11 @@ export const AcceptInvite = /* @__PURE__ */ Html.component({
 			children: [
 				h.div.attrs({ "aria-hidden": "true", ...sx(styles.faces) }).children(
 					h.span.attrs(sx(styles.face)).children(Avatar(h, inviter, 48)),
-					h.span.attrs(sx(styles.face, styles.faceOverlap)).children(Mark(h, workspace.letter ?? workspace.name.slice(0, 1).toUpperCase(), 48)),
+					h.span.attrs(sx(styles.face, styles.faceOverlap)).children(Mark(h, workspace.letter ?? firstLetter(workspace.name), 48)),
 				),
 				AuthHeader(h, { title: `Join ${workspace.name}`, lede: [strong(inviter.name), ` (${inviter.email}) invited you to join as `, strong(props.role), "."] }),
 				h.div.attrs(sx(styles.workspace)).children(
-					Mark(h, workspace.letter ?? workspace.name.slice(0, 1).toUpperCase(), 36),
+					Mark(h, workspace.letter ?? firstLetter(workspace.name), 36),
 					h.div.attrs(sx(styles.workspaceText)).children(
 						h.span.attrs({ title: workspace.name, ...sx(styles.workspaceName) }).children(workspace.name),
 						h.span.attrs(sx(styles.workspaceMeta)).children(formatCount(workspace.members, "member")),

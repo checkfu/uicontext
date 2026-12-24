@@ -3,6 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../Sx.ts"
 import { color, corner, font, leading, space, stroke, tracking, weight } from "../tokens.stylex.ts"
+import { firstLetter } from "../domain/Format.ts"
 
 export const workspace = stylex.create({
 	frame: { backgroundColor: color.panel, color: color.fg, minWidth: 0, containerType: "inline-size" },
@@ -35,7 +36,7 @@ export const WorkspaceFrame = <M, R>(h: Html.H<M>, name: string, title: string, 
 	h.section.attrs({ "aria-label": title, ...sx(workspace.frame) }).children(
 		h.header.attrs(sx(workspace.header)).children(
 			h.div.attrs(sx(workspace.trail)).children(
-				h.span.attrs({ "aria-hidden": "true", ...sx(workspace.mark) }).children(name.slice(0, 1).toUpperCase()),
+				h.span.attrs({ "aria-hidden": "true", ...sx(workspace.mark) }).children(firstLetter(name)),
 				name,
 			),
 			h.h2.attrs(sx(workspace.title)).children(title),

@@ -9,6 +9,7 @@ import { iconStroke } from "./IconStroke.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { toolCallLabels } from "./locale/en/toolCall.ts"
 import { ToolCall } from "./Conversation.core.ts"
+import { firstLetter } from "./domain/Format.ts"
 
 export { ToolCall }
 
@@ -212,7 +213,7 @@ const Payload = <M>(h: Html.H<M>, key: string, label: string, value: string) => 
 const SourceRow = <M>(h: Html.H<M>, citation: Citation) => {
 	const host = hostOf(citation)
 	return h.li.key(citation.id).attrs(sx(styles.source)).children(
-		h.span.attrs({ "aria-hidden": "true", ...sx(styles.favicon) }).children((host ?? citation.title).slice(0, 1)),
+		h.span.attrs({ "aria-hidden": "true", ...sx(styles.favicon) }).children(firstLetter(host ?? citation.title)),
 		citation.href === undefined || citation.unavailable === true
 			? h.span.attrs(sx(styles.sourceTitle)).children(citation.title)
 			: h.a.attrs({ href: citation.href, target: "_blank", rel: "noopener noreferrer", ...sx(styles.sourceTitle) }).children(citation.title),

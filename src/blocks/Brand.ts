@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import { firstLetter } from "../domain/Format.ts"
 
 // The product a screen belongs to, the same on the marketing site and in the app.
 
@@ -13,4 +14,4 @@ export const Brand = /* @__PURE__ */ Schema.Struct({
 export type Brand = typeof Brand.Type
 
 /** The letter the mark shows. */
-export const brandLetter = (brand: Brand) => brand.letter ?? brand.name.slice(0, 1).toUpperCase()
+export const brandLetter = (brand: Brand) => brand.letter ?? firstLetter(brand.name)

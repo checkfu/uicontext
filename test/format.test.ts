@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import { formatCount, formatNumber, initials, middleTruncate, sentences } from "../src/domain/Format.ts"
+import { formatCount, formatNumber, firstLetter, initials, middleTruncate, sentences } from "../src/domain/Format.ts"
 import { relativeTime } from "../src/domain/Time.ts"
 
 describe("formatCount", () => {
@@ -104,4 +104,8 @@ describe("sentences", () => {
 		expect(sentences(["Weekly plan", "Otto has a reorder ready.", "15m ago"])).toBe("Weekly plan. Otto has a reorder ready. 15m ago")
 		expect(sentences([])).toBe("")
 	})
+})
+
+it("stands a whole letter for a name, never half an emoji", () => {
+	expect(["fox mail", " 🦊 Fox Mail", "👩‍🚀 Crew", "émile", ""].map(firstLetter)).toEqual(["F", "🦊", "👩‍🚀", "É", ""])
 })
