@@ -9,13 +9,13 @@ const isoDatePattern = /^\d{4}-\d{2}-\d{2}$/u
 const isoTimePattern = /^\d{2}:\d{2}$/u
 
 /** A calendar day, "2026-12-04": no time and no zone. */
-export const IsoDate = Schema.String.check(Schema.isPattern(isoDatePattern), Schema.makeFilter((text) => isIsoDate(text) || "a day that exists")).annotate({
+export const IsoDate = Schema.String.check(Schema.isPattern(isoDatePattern), Schema.makeFilter((text) => partsOf(text) !== null || "a day that exists")).annotate({
 	description: "A calendar day as YYYY-MM-DD",
 })
 export type IsoDate = typeof IsoDate.Type
 
 /** A wall-clock time, "09:30", 24-hour. */
-export const IsoTime = Schema.String.check(Schema.isPattern(isoTimePattern), Schema.makeFilter((text) => isIsoTime(text) || "a time that exists")).annotate({
+export const IsoTime = Schema.String.check(Schema.isPattern(isoTimePattern), Schema.makeFilter((text) => timePartsOf(text) !== null || "a time that exists")).annotate({
 	description: "A wall-clock time as HH:mm, 24-hour",
 })
 export type IsoTime = typeof IsoTime.Type
@@ -23,7 +23,7 @@ export type IsoTime = typeof IsoTime.Type
 /** A wall-clock date and time with no zone, "2026-12-04T09:30". */
 export const IsoDateTime = Schema.String.check(
 	Schema.isPattern(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/u),
-	Schema.makeFilter((text) => (isIsoDate(text.slice(0, 10)) && isIsoTime(text.slice(11))) || "a day and time that exist"),
+	Schema.makeFilter((text) => (partsOf(text.slice(0, 10)) !== null && timePartsOf(text.slice(11)) !== null) || "a day and time that exist"),
 ).annotate({
 	description: "A local date and time as YYYY-MM-DDTHH:mm",
 })
