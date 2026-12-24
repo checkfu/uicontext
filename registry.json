@@ -104364,9 +104364,19 @@
           "target": "~/src/ui/uicontext/components/domain/Workspace.ts"
         },
         {
+          "path": "src/locale/en/artifactTabs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/artifactTabs.ts"
+        },
+        {
           "path": "src/locale/en/connect.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/connect.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/upload.ts",
@@ -104382,6 +104392,11 @@
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
         },
         {
           "path": "src/templates/agent-studio/App.ts",

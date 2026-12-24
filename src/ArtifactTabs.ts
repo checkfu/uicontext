@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import type { View } from "effect/ui"
 import * as stylex from "@stylexjs/stylex"
 import { artifactKindPath } from "./Artifact.core.ts"
-import { MADE_HERE, type MadeArtifact, type MadeStatus, madeOrder, opens, tabsOf, type ArtifactTabsState } from "./ArtifactTabs.core.ts"
+import { MADE_HERE, type MadeArtifact, madeDetail, madeOrder, opens, tabsOf, type ArtifactTabsState } from "./ArtifactTabs.core.ts"
 import { only } from "./Emit.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels } from "./Locale.ts"
@@ -71,18 +71,6 @@ const styles = stylex.create({
 	failed: { color: color.danger },
 })
 
-const statusWord = <M>(h: Html.H<M>, status: MadeStatus | undefined): string | null => {
-	switch (status) {
-		case "generating": return t(h, "artifactTabs.generating")
-		case "draft": return t(h, "artifactTabs.draft")
-		case "failed": return t(h, "artifactTabs.failed")
-		case "blocked": return t(h, "artifactTabs.blocked")
-		case "deleted": return t(h, "artifactTabs.deleted")
-		case "unavailable": return t(h, "artifactTabs.unavailable")
-		default: return null
-	}
-}
-
 const mark = <M>(h: Html.H<M>, kind: string) =>
 	h.svg.attrs({ viewBox: "0 0 16 16", width: "16", height: "16", fill: "none", "aria-hidden": "true", ...sx(styles.mark) }).children(
 		h.path.attrs({ d: artifactKindPath(kind), stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w150) }),
@@ -96,9 +84,8 @@ export const ArtifactTabs = <M, B extends View.Input<M, unknown>>(h: Html.H<M>, 
 		? EmptyState(h, { art: "docs", density: "compact", title: o.empty?.title ?? t(h, "artifactTabs.empty"), hint: o.empty?.hint ?? t(h, "artifactTabs.emptyHint") })
 		: h.ul.attrs(sx(styles.list)).children(made.map((a) => {
 			const open = opens(a)
-			const word = statusWord(h, a.status)
 			const isOpen = tabs.some((tab) => tab.id === a.id)
-			const detail = [a.detail, word].filter((x) => x !== undefined && x !== null).join(" · ")
+			const detail = madeDetail(h, a)
 			return h.li.key(a.id).children(
 				h.button
 					.attrs({ type: "button", "aria-disabled": open ? undefined : "true", ...sx(styles.row, motionStyles.hoverFade, !open && styles.rowInert) })
