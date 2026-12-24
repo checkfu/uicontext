@@ -147,6 +147,11 @@ const DragTabs = /* @__PURE__ */ Mount.makeStream("TabStrip.DragTabs", {}, (node
 				}
 				const move = (event: PointerEvent) => {
 					if (dragging === null || event.pointerId !== dragging.pointer) return
+					// let go outside the strip, which heard no release
+					if (!dragging.moved && event.buttons === 0) {
+						dragging = null
+						return
+					}
 					if (!dragging.moved && Math.abs(event.clientX - dragging.x) < 5) return
 					if (!dragging.moved) {
 						dragging.moved = true
