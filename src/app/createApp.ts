@@ -1,7 +1,7 @@
 import { Component, Head, Router, UiSchema, type View } from "effect/ui"
 import { BrowserHost, BrowserRouter, Html, HtmlHead } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { type Duration, Effect, Layer, Redacted, Schema } from "effect"
+import { type Duration, Effect, type Fiber, Layer, Redacted, Schema } from "effect"
 import { FetchHttpClient } from "effect/http"
 import { AgentConfirm, layer as agentConfirmLayer } from "../agent/AgentConfirm.ts"
 import { type AllowList, layer as agentPageLayer, type TaskTool } from "../agent/AgentPage.ts"
@@ -46,8 +46,13 @@ import { Toaster } from "../Toast.ts"
 //   import { app } from "./app.ts"
 //   app.run()
 //
+// The app's own services go in `layer`, for every page and Command: a logger, telemetry, an API
+// client, or an HttpClient in place of the browser's plain fetch (which `layer` can build on):
+//
+//   layer: Layer.mergeAll(Api.layer, Logger.layer([Logger.consoleJson])),
+//
 // `app.App` is an ordinary root component: mount or hydrate it yourself when the app needs more
-// than `run` does.
+// than `run` does, and provide what `layer` would.
 
 /** The root's messages for a route type: the route changed, the browser went offline or came back. */
 const appMessage = <Route>(route: Schema.Codec<Route>) =>
@@ -99,6 +104,8 @@ export interface CreateAppOptions<
 	Auth extends AuthOptions<Routes["Type"]> | boolean,
 	RP,
 	RS,
+	LA = never,
+	LR = never,
 > {
 	/** the root component's name, for the message log and agents: "App" by default */
 	readonly name?: string
@@ -120,6 +127,8 @@ export interface CreateAppOptions<
 	readonly theme?: AppTheme | ReadonlyArray<Style>
 	/** the page's agent tools and the confirmation dialog for consequential steps */
 	readonly agent?: AgentOptions
+	/** the app's own services, over the Router and fetch; an HttpClient here replaces fetch everywhere */
+	readonly layer?: Layer.Layer<LA, never, LR>
 	/** the document title around each page's, such as one that adds the app's name after it */
 	readonly title?: (title: string) => string
 	/** the document language: "en" by default, or the locale's */
@@ -179,8 +188,10 @@ export const createApp = <
 	RP = never,
 	RS = never,
 	Auth extends AuthOptions<Routes["Type"]> | boolean = false,
+	LA = never,
+	LR = never,
 >(
-	options: CreateAppOptions<Routes, Auth, RP, RS>,
+	options: CreateAppOptions<Routes, Auth, RP, RS, LA, LR>,
 ) => {
 	type Route = Routes["Type"]
 	const routes = options.routes
@@ -258,26 +269,34 @@ export const createApp = <
 	)
 	const App = Root.pipe(Component.provide(session))
 
-	/** The browser entry as a Layer: the router, the link Commands, fetch and (with `agent`) the page's agent tools. */
+	// with no `layer`, LA and LR are `never`, as the empty Layer's are
+	const services = (options.layer ?? Layer.empty) as Layer.Layer<LA, never, LR>
+
+	/** The browser entry as a Layer: the router, the link Commands, fetch, the app's `layer` and (with `agent`) the page's agent tools. */
 	const layer = (root: Element) => {
-		const mounted = BrowserHost.mount(App, Router.props(routes), root) as Layer.Layer<never, never, any>
-		const platform = mounted.pipe(
-			Layer.provide([FollowLink.layer, BackOr.layer]),
+		const mounted = BrowserHost.mount(App, Router.props(routes), root).pipe(Layer.provide([FollowLink.layer, BackOr.layer]))
+		const tooled =
+			agent === undefined
+				? mounted
+				: mounted.pipe(
+						Layer.provide(agentPageLayer(agent.tasks === undefined ? { allow: agent.allow } : { allow: agent.allow, tasks: agent.tasks })),
+						Layer.provide(agentConfirmLayer(agent.confirmTimeout === undefined ? {} : { timeout: agent.confirmTimeout })),
+					)
+		return tooled.pipe(
+			Layer.provide(services),
 			Layer.provide([BrowserRouter.layer({ routes }), FetchHttpClient.layer]),
 		)
-		if (agent === undefined) return platform as Layer.Layer<never>
-		return platform.pipe(
-			Layer.provide(agentPageLayer(agent.tasks === undefined ? { allow: agent.allow } : { allow: agent.allow, tasks: agent.tasks })),
-			Layer.provide(agentConfirmLayer(agent.confirmTimeout === undefined ? {} : { timeout: agent.confirmTimeout })),
-		) as Layer.Layer<never>
 	}
 
-	/** Mounts the app into `#app` (or `root`) and runs it for the life of the page. */
-	const run = (root: Element | string = "#app") => {
+	type Missing = Layer.Services<ReturnType<typeof layer>>
+
+	/** Mounts the app into `#app` (or `root`) and runs it for the life of the page. Every service a page needs must be in `layer`. */
+	const run: (this: [Missing] extends [never] ? unknown : { readonly missing: Missing }, root?: Element | string) => Fiber.Fiber<never> = (root = "#app") => {
 		const element = typeof root === "string" ? document.querySelector(root) : root
 		if (element === null) throw new Error(`createApp: nothing matches ${String(root)} to mount the app into.`)
 		applySavedScheme()
-		return Layer.launch(layer(element)).pipe(Effect.runFork)
+		// `this` above checked that nothing is missing
+		return Layer.launch(layer(element) as Layer.Layer<never>).pipe(Effect.runFork)
 	}
 
 	return { App, routes, layer, run }

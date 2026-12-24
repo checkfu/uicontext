@@ -20,7 +20,7 @@ export const AuditEntries = /* @__PURE__ */ Schema.Struct({
 	/** asks for the entries after these; null at the end of the log */
 	next: Schema.NullOr(Schema.String),
 	/** how many entries match in all */
-	total: Schema.Number,
+	total: Schema.Int,
 	/** the people and kinds in the whole log, so choosing one never hides the others */
 	filters: Schema.Array(AuditFilter),
 })

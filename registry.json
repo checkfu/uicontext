@@ -13,6 +13,8 @@
         "effect@4.2.2"
       ],
       "devDependencies": [
+        "@effect/platform-node@4.2.2",
+        "@effect/ui-devtools@4.2.2",
         "@stylexjs/unplugin@0.19.2",
         "@w3c/webmcp-polyfill@0.2.0",
         "vite@8.3.8"

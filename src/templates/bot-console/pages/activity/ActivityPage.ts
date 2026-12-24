@@ -2,7 +2,7 @@ import { AsyncResult } from "effect/reactivity"
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html, HtmlFiles } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { DateTime, Effect, Layer, Schema } from "effect"
 import { SidebarButton } from "../../../../AppShell.ts"
 import { AuditLog, auditToCsv, filterAudit } from "../../../../Audit.ts"
 import { only } from "../../../../Emit.ts"
@@ -37,8 +37,11 @@ const ActivityPageMessage = UiSchema.TaggedEnum({
 })
 
 // the rows the filters and search show, as a file named for the day it was made
-const DownloadActivity = Command.make("bot-console/DownloadActivity", { args: { text: Schema.String, day: Schema.String } }, ({ text, day }) =>
-	HtmlFiles.download(new File([text], `bots-activity-${day}.csv`, { type: "text/csv" })).pipe(Effect.as(Component.noop)))
+const DownloadActivity = Command.make("bot-console/DownloadActivity", { args: { text: Schema.String } }, ({ text }) =>
+	DateTime.now.pipe(
+		Effect.flatMap((now) => HtmlFiles.download(new File([text], `bots-activity-${DateTime.formatIsoDateUtc(now)}.csv`, { type: "text/csv" }))),
+		Effect.as(Component.noop),
+	))
 
 export const ActivityPageNoDeps = Html.component({
 	name: "ActivityPage",
@@ -56,7 +59,7 @@ export const ActivityPageNoDeps = Html.component({
 			if (!AsyncResult.isSuccess($.queries.activity)) return $.model
 			const { entries } = $.queries.activity.value
 			const shown = filterAudit(entries, activityFilters(entries), $.model.selected, $.model.query)
-			return $.run(DownloadActivity.make({ text: auditToCsv(shown), day: new Date().toISOString().slice(0, 10) }))
+			return $.run(DownloadActivity.make({ text: auditToCsv(shown) }))
 		},
 	},
 	view: (h, model) =>

@@ -62,6 +62,13 @@ They test the installed copy, so run them after an edit inside a piece, and firs
 (`add --overwrite` then takes the newer commit's tests). A test that needs a piece this app hasn't
 installed is left out, and the script says which item brings it.
 
+## Seeing what the app does
+
+`vite dev` puts the Effect UI DevTools in the corner of the page: every message, what it changed, and
+the page as it was at each one. It also serves them to agents over MCP at `http://127.0.0.1:4774/mcp`.
+A build has neither. Options go to `DevToolsVite.plugin` in `vite.config.ts`, such as
+`{ overlay: false }`, or a `port` for each of two apps that run at once.
+
 ## What else the kit has
 
 This folder holds only what was installed. Every piece and app template is listed at

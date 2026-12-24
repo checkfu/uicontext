@@ -277,6 +277,14 @@ RequestedOpen: ($, { item }) => $.run(open(item)),
 // Escape goes back to where the page was opened from, or to the list when it wasn't
 PressedEscape: ($) => $.run(BackOr.make({ href: "/" }).pipe(Command.asNoop)),`
 
+const appLayer = `import { Layer, Logger } from "effect"
+import { Api } from "./Api.ts"
+
+export const app = createApp({
+  // routes, page and shell as before
+  layer: Layer.mergeAll(Api.layer, Logger.layer([Logger.consoleJson])),
+})`
+
 const dataModule = `import { Command, Query } from "effect/ui"
 import { Effect, Schema } from "effect"
 
@@ -351,11 +359,13 @@ const signInApp = `export const app = createApp({
     }),
 })`
 
-const viteMerge = `import stylex from "@stylexjs/unplugin"
+const viteMerge = `import { DevToolsVite } from "@effect/ui-devtools/node"
+import stylex from "@stylexjs/unplugin"
 
 export default defineConfig({
   plugins: [
     stylex.vite({ devMode: "full", useCSSLayers: true, lightningcssOptions: { targets: {} } }),
+    DevToolsVite.plugin(), // under \`vite dev\` only
     // your other plugins
   ],
 })`
@@ -424,13 +434,14 @@ export const installation: Guide = {
 			] },
 			{ title: "Run it", blocks: [
 				{ command: "npm run dev", label: "Copy the dev command" },
+				{ words: "The corner of the page opens the Effect UI DevTools: every message, what it changed, and the page as it was at each one. An agent reads the same from `http://127.0.0.1:4774/mcp`. They run in development only." },
 				{ links: [{ href: "/docs/app#hello-dialog", label: "Your first component" }, { href: "/blocks", label: "Or start from a template" }] },
 			] },
 		] }] },
 		{ id: "existing-app", title: "Add to an existing app", blocks: [
-			{ words: "Install the setup without `--overwrite`. The CLI skips files you already have, so merge them by hand: add the StyleX plugin below to your Vite config, keeping `useCSSLayers` and the empty `targets`; copy the `@layer priority1` reset from `src/base.css`, extend `tsconfig.uicontext.json`, import `./ui/uicontext/app-setup/webmcp.ts` first in your entry." },
+			{ words: "Install the setup without `--overwrite`. The CLI skips files you already have, so merge them by hand: add the StyleX and DevTools plugins below to your Vite config, keeping `useCSSLayers` and the empty `targets`; copy the `@layer priority1` reset from `src/base.css`, extend `tsconfig.uicontext.json`, import `./ui/uicontext/app-setup/webmcp.ts` first in your entry." },
 			{ command: "npx shadcn@latest add https://uicontext.com/r/app-setup.json", label: "Copy the setup command for an existing app" },
-			{ code: viteMerge, label: "the Vite plugin" },
+			{ code: viteMerge, label: "the Vite plugins" },
 		] },
 		{ id: "monorepo", title: "Install into a monorepo", blocks: [
 			{ words: "Put the `overrides` in the root `package.json`. Add this `components.json` to the app's package, then pass `--cwd`. The CLI needs `style` and `tailwind` in it; UiContext ignores them." },
@@ -583,6 +594,10 @@ export const appGuide: Guide = {
 			{ code: dataModule, label: "src/invoices.ts" },
 			{ words: "`QueryView` shows the loading and failed states, then your list. To act on a Command's result, turn it into a message with `Command.map`." },
 			{ code: dataPage, label: "src/InvoicesPage.ts" },
+		] },
+		{ id: "services", title: "Provide your own services", blocks: [
+			{ words: "`layer` gives every page and Command your services: an API client, a logger, telemetry. It can use the Router and fetch, and an `HttpClient` in it replaces the browser's fetch everywhere, sign-in included. `app.run()` doesn't typecheck while a page needs a service nothing provides." },
+			{ code: appLayer, label: "src/app.ts" },
 		] },
 		{ id: "sign-in", title: "Add sign-in", blocks: [
 			{ words: "Sign-in is off until your server serves the session routes at `/api/auth/*`. Then turn it on: people sign in before the app, and each page gets `me`, who is signed in." },
