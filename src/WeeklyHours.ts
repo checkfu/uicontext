@@ -46,7 +46,8 @@ export interface WeeklyHoursOptions<M> {
 
 const styles = stylex.create({
 	root: { display: "flex", flexDirection: "column", gap: space.lg, minInlineSize: 0, margin: 0, padding: 0, borderWidth: 0 },
-	legend: { padding: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
+	// a legend sits outside its fieldset's flow, so the gap under it is its own
+	legend: { padding: 0, paddingBlockEnd: space.lg, fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
 	description: { margin: 0, marginBlockStart: `calc(-1 * ${space.md})`, fontSize: font.sm, color: color.muted },
 	days: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	day: {

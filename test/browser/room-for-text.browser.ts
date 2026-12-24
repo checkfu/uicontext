@@ -5,6 +5,7 @@ import { TeamDrive } from "../../www/src/examples/file-browser/demo.ts"
 import { RequestForm } from "../../www/src/examples/form-builder/demo.ts"
 import { StudioInvoice } from "../../www/src/examples/line-items/demo.ts"
 import { MyWeek } from "../../www/src/examples/timesheet/demo.ts"
+import { DeliveryHours } from "../../www/src/examples/weekly-hours/demo.ts"
 import { find, mount } from "./harness.ts"
 
 // Short words and numbers have room to show whole, and what belongs together lines up, at the
@@ -61,4 +62,10 @@ it("a checkbox is centred on its label's first line", async () => {
 	const box = label.closest("label")!.querySelector("button, input, [role=checkbox]")!.getBoundingClientRect()
 	const line = words(label)
 	expect(Math.abs(box.top + box.height / 2 - (line.top + line.height / 2))).toBeLessThan(1)
+})
+
+it("a schedule's title stands clear of the line under it", async () => {
+	const root = await show(DeliveryHours, 640, "legend")
+	const legend = root.querySelector("legend")!
+	expect(words(legend.nextElementSibling!).top - words(legend).bottom).toBeGreaterThan(2)
 })
