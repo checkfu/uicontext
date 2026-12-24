@@ -40,4 +40,17 @@ describe("feel lint", () => {
 		].join("\n")
 		expect(await lines(code, "src/templates/work/components/Sample.ts", "type/scale")).toEqual([2])
 	}, 60_000)
+
+	it("flags two container queries of one value that match at one width", async () => {
+		const code = [
+			'import * as stylex from "@stylexjs/stylex"',
+			'const at = { two: "@container (min-width: 280px)", three: "@container (min-width: 560px)" } as const',
+			"export const styles = stylex.create({",
+			'\tlap: { columnCount: { default: 1, [at.two]: 2, [at.three]: 3 } },',
+			'\talso: { padding: { default: 0, "@container (max-width: 40rem)": 4, "@container (max-width: 420px)": 2 } },',
+			'\tkept: { columnCount: { default: 1, "@container (min-width: 280px) and (max-width: 559.98px)": 2, [at.three]: 3 } },',
+			"})",
+		].join("\n")
+		expect(await lines(code, "src/Sample.ts", "container/ranges")).toEqual([4, 5])
+	}, 60_000)
 })

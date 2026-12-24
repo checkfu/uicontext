@@ -33,7 +33,7 @@ const styles = stylex.create({
 	description: { margin: 0, marginBlockEnd: space.xs, fontSize: font.sm, color: color.muted },
 	list: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
 	columns: { gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 480px)": "repeat(2, minmax(0, 1fr))" }, columnGap: space.xl },
-	container: { containerType: "inline-size" },
+	container: { containerType: "inline-size", inlineSize: "100%" },
 	allRow: { paddingBlockEnd: space.xs, marginBlockEnd: space.xs, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
 	row: {
 		display: "grid",
@@ -47,7 +47,8 @@ const styles = stylex.create({
 	},
 	rowDisabled: { cursor: "not-allowed", color: color.muted },
 	// the box sits on the first line of the label
-	box: { marginBlockStart: space.xxs },
+	// as tall as the label's first line, so the box is centred on it however far the label wraps
+	box: { display: "grid", alignItems: "center", blockSize: "1lh", fontSize: font.base, lineHeight: leading.label },
 	text: { display: "grid", gap: space.xxs, minInlineSize: 0 },
 	label: { fontSize: font.base, lineHeight: leading.label, color: { default: color.fg, ":is([data-disabled] *)": color.muted } },
 	allLabel: { fontWeight: weight.medium },

@@ -172,7 +172,7 @@ const HearDrags = /* @__PURE__ */ Mount.makeStream("FileBrowser.HearDrags", {}, 
 	))
 
 const styles = stylex.create({
-	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.sm, minInlineSize: 0, containerType: "inline-size" },
+	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.sm, minInlineSize: 0, containerType: "inline-size", inlineSize: "100%" },
 	bar: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm, minBlockSize: density.control },
 	crumbs: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xxs, margin: 0, padding: 0, listStyle: "none", minInlineSize: 0, fontSize: font.sm },
 	crumbItem: { display: "inline-flex", alignItems: "center", gap: space.xxs, minInlineSize: 0 },
@@ -236,9 +236,13 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.xs,
 		minInlineSize: { default: null, "@media (pointer: coarse)": 44 },
-		justifyContent: "center",
+		// over its own column, which starts where the names do
+		justifySelf: "start",
 		minBlockSize: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": 44 },
-		padding: 0,
+		// its ring sits inside the head, which cuts what passes it, a little clear of the words
+		paddingBlock: 0,
+		paddingInline: space.xs,
+		marginInline: `calc(-1 * ${space.xs})`,
 		borderWidth: 0,
 		backgroundColor: "transparent",
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
@@ -247,6 +251,7 @@ const styles = stylex.create({
 		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	sortEnd: { justifySelf: "end" },
 	hideNarrow: { display: { default: null, "@container (max-width: 520px)": "none" } },

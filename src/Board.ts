@@ -650,6 +650,9 @@ const styles = stylex.create({
 		overscrollBehavior: "contain",
 		paddingInline: space.sm,
 		paddingBottom: space.sm,
+		// room above the first card for its focus ring, which the scrolling column would clip
+		paddingBlockStart: space.xs,
+		marginBlockStart: `calc(-1 * ${space.xs})`,
 		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
 	list: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },

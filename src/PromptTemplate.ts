@@ -240,7 +240,7 @@ const styles = stylex.create({
 	},
 	filled: { backgroundColor: tint.accentWash, borderRadius: `calc(${corner.tag} / 2)` },
 	empty: { color: color.muted },
-	wrap: { containerType: "inline-size", display: "grid", gap: space.sm },
+	wrap: { containerType: "inline-size", inlineSize: "100%", display: "grid", gap: space.sm },
 })
 
 /** Write a prompt with {{variables}}: they stand out, unknown ones are flagged, and a preview fills them in. */

@@ -142,7 +142,7 @@ const styles = stylex.create({
 		gap: space.lg,
 		alignItems: "start",
 	},
-	wrap: { containerType: "inline-size", minInlineSize: 0 },
+	wrap: { containerType: "inline-size", inlineSize: "100%", minInlineSize: 0 },
 	main: { display: "grid", gap: space.sm, minInlineSize: 0 },
 	toolbar: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xs, minBlockSize: density.control },
 	toolbarLabel: { fontSize: font.xs, color: color.muted, marginInlineEnd: space.xs },

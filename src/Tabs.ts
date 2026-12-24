@@ -4,7 +4,7 @@ import { Tabs as HeadlessTabs } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import { formatNumber } from "./domain/Format.ts"
-import { type Style, sx } from "./Sx.ts"
+import { ringRoom, type Style, sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { viewPill } from "./ViewPill.ts"
 
@@ -33,9 +33,6 @@ const styles = stylex.create({
 		overscrollBehaviorX: "contain",
 		scrollbarWidth: "none",
 		scrollPaddingInline: space.xl,
-		// room for a focus ring, which the scrolling box would clip
-		padding: 3,
-		margin: -3,
 		"::-webkit-scrollbar": { display: "none" },
 		maskImage: {
 			default: null,
@@ -217,7 +214,7 @@ export const Tabs = <
 			const pills = options.variant === undefined || options.variant === "pills"
 			return tabs.root(h.div.attrs(sx(styles.root, options.style))).children(
 				h.div.attrs(sx(styles.toolbar, under && styles.underToolbar, options.toolbarStyle)).children(
-					h.div.attrs(sx(styles.scroller, under && styles.underScroller)).onMount(FollowSelected({ value: options.value })).children(
+					h.div.attrs(sx(ringRoom, styles.scroller, under && styles.underScroller)).onMount(FollowSelected({ value: options.value })).children(
 					tabs.list(h.div.attrs({ "aria-label": options.label, ...sx(styles.list, under && styles.underList, pills && viewPill.list, options.listStyle) })).children(
 						options.items.map(({ value, label, glyph, count }) => {
 							const current = value === options.value

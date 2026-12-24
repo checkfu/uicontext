@@ -46,7 +46,7 @@ const styles = stylex.create({
 	summary: { margin: 0, flexBasis: "100%", fontSize: font.base, color: color.fg, overflowWrap: "anywhere" },
 	count: { marginInlineStart: "auto", fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	// a narrow card puts the buttons under the change, so the text keeps the width
-	list: { display: "grid", gap: space.sm, margin: 0, padding: 0, listStyle: "none", containerType: "inline-size" },
+	list: { display: "grid", gap: space.sm, margin: 0, padding: 0, listStyle: "none", containerType: "inline-size", inlineSize: "100%" },
 	change: {
 		display: "grid",
 		gridTemplateColumns: { default: "minmax(0, 1fr) auto", "@container (max-width: 440px)": "minmax(0, 1fr)" },

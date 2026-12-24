@@ -33,11 +33,11 @@ export interface DescriptionItem<M> {
 }
 
 const styles = stylex.create({
-	root: { containerType: "inline-size", minInlineSize: 0 },
+	root: { containerType: "inline-size", inlineSize: "100%", minInlineSize: 0 },
 	list: { margin: 0, display: "grid", minInlineSize: 0 },
 	rows: { gridTemplateColumns: { default: "minmax(8rem, 30%) minmax(0, 1fr)", "@container (max-width: 480px)": "minmax(0, 1fr)" } },
 	columns: { gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 11rem), 1fr))", columnGap: space.xl, rowGap: space.lg },
-	boxed: { borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel, paddingInline: space.lg },
+	boxed: { boxSizing: "border-box", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel, paddingInline: space.lg },
 	boxedColumns: { paddingBlock: space.lg },
 	pair: { display: "contents" },
 	columnPair: { display: "grid", gap: space.xs, alignContent: "start", minInlineSize: 0 },

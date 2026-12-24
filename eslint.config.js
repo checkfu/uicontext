@@ -97,6 +97,49 @@ const LOOP_SPEED = {
 	message: "Run a loop at motion.spin, motion.pulse, motion.blink or motion.sweep (or a calc() multiple), so the theme sets its pace.",
 }
 
+// StyleX puts container queries of one property in the stylesheet in no set order, unlike media queries,
+// which it orders for us. Where two of them match at one width, the narrower layout can win on a wide
+// container, and each property picks its own winner. So the ranges of one value never overlap:
+// "(min-width: 280px) and (max-width: 559.98px)" beside "(min-width: 560px)".
+const containerRanges = {
+	meta: { type: "problem", schema: [] },
+	create(context) {
+		// conditions kept in a const, or in a const object: `narrow`, `at.two`
+		const strings = new Map()
+		const text = (v) => {
+			const value = v?.type === "TSAsExpression" ? v.expression : v
+			return value?.type === "Literal" ? value.value : value?.type === "TemplateLiteral" && value.expressions.length === 0 ? value.quasis[0].value.cooked : undefined
+		}
+		const conditionOf = (key, computed) => (!computed ? key.value : key.type === "MemberExpression" ? strings.get(`${key.object.name}.${key.property.name}`) : strings.get(key.name) ?? text(key))
+		const pixels = (n, unit) => Number(n) * (unit === "px" ? 1 : 16)
+		const widths = (condition) => {
+			const match = /^@container ([\w-]+ )?(\(.*)$/u.exec(condition)
+			if (match === null) return undefined
+			const min = /\(min-width: ([\d.]+)(px|rem)\)/u.exec(match[2])
+			const max = /\(max-width: ([\d.]+)(px|rem)\)/u.exec(match[2])
+			return min === null && max === null ? undefined : { name: match[1] ?? "", min: min === null ? 0 : pixels(min[1], min[2]), max: max === null ? Infinity : pixels(max[1], max[2]) }
+		}
+		return {
+			VariableDeclarator(node) {
+				const init = node.init?.type === "TSAsExpression" ? node.init.expression : node.init
+				const own = text(init)
+				if (typeof own === "string") strings.set(node.id.name, own)
+				if (init?.type === "ObjectExpression") for (const p of init.properties) if (p.type === "Property" && typeof text(p.value) === "string") strings.set(`${node.id.name}.${p.key.name}`, text(p.value))
+			},
+			"CallExpression[callee.object.name='stylex'][callee.property.name='create'] ObjectExpression"(node) {
+				const seen = []
+				for (const p of node.properties) {
+					const condition = p.type === "Property" ? conditionOf(p.key, p.computed) : undefined
+					const range = typeof condition === "string" ? widths(condition) : undefined
+					if (range === undefined) continue
+					if (seen.some((other) => other.name === range.name && range.min <= other.max && other.min <= range.max)) context.report({ node: p, message: "Two container queries of one value match at the same width, and StyleX sets no order between them. Bound the narrower one: \"(min-width: 280px) and (max-width: 559.98px)\"." })
+					seen.push(range)
+				}
+			},
+		}
+	},
+}
+
 // The length a literal fixes in px: a number, or "12px".
 const pxOf = (v) => {
 	if (v.type === "Literal" && typeof v.value === "number") return v.value
@@ -935,8 +978,8 @@ export default [
 	// a line height is the theme's, on the web and on Native, except a line that centers text in a box its own height
 	{
 		files: ["src/**/*.ts", "www/src/**/*.ts"],
-		plugins: { leading: { rules: { role: leadingRole } } },
-		rules: { "leading/role": "error" },
+		plugins: { leading: { rules: { role: leadingRole } }, container: { rules: { ranges: containerRanges } } },
+		rules: { "leading/role": "error", "container/ranges": "error" },
 	},
 	{
 		// the site and its examples set type from the same roles

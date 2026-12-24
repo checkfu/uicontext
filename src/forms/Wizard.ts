@@ -71,7 +71,7 @@ export const goToStep = (steps: ReadonlyArray<Step>, state: WizardState, id: str
 export const stepHeadingId = (wizard: string) => `${wizard}-step-title`
 
 const styles = stylex.create({
-	root: { display: "grid", gap: space.xxl, minInlineSize: 0, containerType: "inline-size" },
+	root: { display: "grid", gap: space.xxl, minInlineSize: 0, containerType: "inline-size", inlineSize: "100%" },
 	body: { display: "grid", gap: space.xl, minInlineSize: 0 },
 	head: { display: "grid", gap: space.xs },
 	title: {

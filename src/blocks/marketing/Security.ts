@@ -43,7 +43,7 @@ export interface SecurityOptions {
 const styles = stylex.create({
 	practices: {
 		display: "grid",
-		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 768px)": "repeat(2, minmax(0, 1fr))", "@container (min-width: 1024px)": "repeat(3, minmax(0, 1fr))" },
+		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 768px) and (max-width: 1023.98px)": "repeat(2, minmax(0, 1fr))", "@container (min-width: 1024px)": "repeat(3, minmax(0, 1fr))" },
 		columnGap: 32,
 		rowGap: { default: space.xxl, "@container (min-width: 768px)": 40 },
 		margin: 0,

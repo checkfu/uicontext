@@ -139,7 +139,8 @@ const styles = stylex.create({
 	topic: {
 		display: { default: "block", [narrow]: "none" },
 		minWidth: 0,
-		flexShrink: 2,
+		// the topic gives up its room before the channel's name loses a letter
+		flexShrink: 100,
 		paddingInlineStart: space.md,
 		borderInlineStartWidth: stroke.hairline,
 		borderInlineStartStyle: "solid",
@@ -182,7 +183,8 @@ const styles = stylex.create({
 	face: { display: "grid", marginInlineStart: { default: `calc(-1 * ${space.xs})`, ":first-child": 0 }, borderRadius: corner.pill, boxShadow: `0 0 0 2px ${color.panel}` },
 	callLabel: { display: { default: "inline", [narrow]: "none" } },
 	// the channel's views wear the one look for a page's views: pills, the current one filled
-	tabs: { display: "flex", gap: space.xxs, paddingInline: { default: space.md, [narrow]: 0 }, paddingBlockEnd: space.sm, overflowX: "auto", scrollbarWidth: "none" },
+	// room above for a focus ring, which the scrolling row would clip
+	tabs: { display: "flex", gap: space.xxs, paddingBlockStart: space.xs, marginBlockStart: `calc(-1 * ${space.xs})`, paddingInline: { default: space.md, [narrow]: 0 }, paddingBlockEnd: space.sm, overflowX: "auto", scrollbarWidth: "none" },
 	tabCount: { color: color.faint, fontVariantNumeric: "tabular-nums" },
 	icon: { flexShrink: 0 },
 })

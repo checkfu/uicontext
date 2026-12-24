@@ -219,6 +219,7 @@ const styles = stylex.create({
 		opacity: { default: 1, ":disabled": state.disabled },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: stroke.focusGap,
+		"--thumb-to": { default: "12px", ":dir(rtl)": "-12px" },
 		"::before": {
 			content: '""',
 			position: "absolute",
@@ -232,7 +233,7 @@ const styles = stylex.create({
 			transitionDuration: motion.move,
 			transitionTimingFunction: motion.easeInOut,
 		},
-		":checked::before": { translate: "12px 0" },
+		":checked::before": { translate: "var(--thumb-to) 0" },
 	},
 	editor: {
 		display: "flex",

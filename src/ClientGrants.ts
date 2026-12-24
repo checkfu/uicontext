@@ -60,6 +60,7 @@ const styles = stylex.create({
 	setupHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
 	setupLabel: { margin: 0, fontSize: font.sm, color: color.muted },
 	code: {
+		direction: "ltr",
 		margin: 0, padding: space.md, borderRadius: corner.control, backgroundColor: color.raised, color: color.fg,
 		fontFamily: family.mono, fontSize: font.xs, lineHeight: leading.prose, whiteSpace: "pre-wrap", overflowWrap: "anywhere",
 	},

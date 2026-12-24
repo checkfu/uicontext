@@ -15,6 +15,7 @@ import { EmptyState } from "./EmptyState.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { labels } from "./Locale.ts"
 import { connectLabels } from "./locale/en/connect.ts"
+import { firstLetter } from "./domain/Format.ts"
 
 const { t } = labels(connectLabels)
 
@@ -321,7 +322,7 @@ export const ConnectorCard = /* @__PURE__ */ Html.component(ConnectorCardLogic).
 							.attrs({ "aria-hidden": "true", ...sx(styles.icon) })
 							.children(
 								props.icon === undefined
-									? props.name.slice(0, 1).toUpperCase()
+									? firstLetter(props.name)
 									: h.img.attrs({ src: props.icon, alt: "", ...sx(styles.iconImage) }),
 							),
 						h.div

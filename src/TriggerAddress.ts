@@ -6,7 +6,7 @@ import { labels } from "./Locale.ts"
 import { triggerAddressLabels } from "./locale/en/triggerAddress.ts"
 import { pulsing } from "./Loop.ts"
 import { liveRegion, sx } from "./Sx.ts"
-import { color, corner, font, space, weight } from "./tokens.stylex.ts"
+import { color, corner, family, font, space, weight } from "./tokens.stylex.ts"
 import { canRotate, TriggerAddressEvents, TriggerAddressLogic, TriggerAddressMessage, TriggerAddressProps } from "./TriggerAddress.core.ts"
 
 // Trigger address: where an automation listens, a webhook URL or an email address, with Copy. Until
@@ -23,7 +23,7 @@ const styles = stylex.create({
 	root: { display: "grid", gap: space.sm, padding: space.md, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control, backgroundColor: color.panel, minWidth: 0 },
 	label: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	row: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
-	value: { flexGrow: 1, minWidth: 0, overflowWrap: "anywhere", fontFamily: "ui-monospace, monospace", fontSize: font.sm, color: color.fg, paddingBlock: space.xs, paddingInline: space.sm, borderRadius: corner.control, backgroundColor: color.raised, userSelect: "all" },
+	value: { flexGrow: 1, minWidth: 0, overflowWrap: "anywhere", fontFamily: family.mono, fontSize: font.sm, color: color.fg, paddingBlock: space.xs, paddingInline: space.sm, borderRadius: corner.control, backgroundColor: color.raised, userSelect: "all" },
 	hint: { margin: 0, fontSize: font.xs, color: color.muted },
 	status: { display: "flex", alignItems: "center", gap: space.xs, margin: 0, fontSize: font.xs, color: color.muted },
 	dot: { inlineSize: 6, blockSize: 6, borderRadius: "50%", backgroundColor: color.accent, flexShrink: 0 },

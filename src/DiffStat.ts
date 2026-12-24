@@ -29,6 +29,7 @@ export interface DiffStatOptions {
 
 const styles = stylex.create({
 	root: {
+		direction: "ltr",
 		display: "inline-flex",
 		alignItems: "baseline",
 		gap: space.xs,

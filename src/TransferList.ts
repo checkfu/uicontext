@@ -116,7 +116,7 @@ const styles = stylex.create({
 		borderBlockEndStyle: "solid",
 		borderBlockEndColor: color.line,
 	},
-	all: { position: "relative", display: "inline-grid", placeItems: "center", inlineSize: { default: 28, "@media (pointer: coarse)": 44 }, blockSize: { default: 28, "@media (pointer: coarse)": 44 }, cursor: "pointer", flexShrink: 0 },
+	all: { position: "relative", display: "inline-grid", placeItems: "center", inlineSize: { default: 28, "@media (pointer: coarse)": 44 }, blockSize: { default: 28, "@media (pointer: coarse)": 44 }, cursor: "pointer", flexShrink: 0, borderRadius: corner.tag, outlineOffset: `calc(-1 * ${stroke.focusGap})` },
 	title: { margin: 0, flexGrow: 1, minInlineSize: 0, fontSize: font.sm, fontWeight: weight.semibold, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	count: { flexShrink: 0, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	search: { padding: space.sm, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },

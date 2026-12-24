@@ -9,6 +9,7 @@ import { citeHost, citeTouch } from "./cite.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { citeLabels } from "./locale/en/cite.ts"
 import { Citation, citationName, sourceHost, splitCitations } from "./domain/Citation.ts"
+import { firstLetter } from "./domain/Format.ts"
 
 export { Citation, citationName, sourceHost, splitCitations }
 
@@ -356,7 +357,7 @@ export const SourceList = <M>(
 			const inner = [
 				h.span.attrs({ "aria-hidden": "true", ...sx(sourceStyles.number) }).children(c.label),
 				h.span.attrs(sx(sourceStyles.host)).children(
-					h.span.attrs({ "aria-hidden": "true", ...sx(sourceStyles.mark) }).children((host ?? c.title).slice(0, 1)),
+					h.span.attrs({ "aria-hidden": "true", ...sx(sourceStyles.mark) }).children(firstLetter(host ?? c.title)),
 					h.span.attrs(sx(sourceStyles.hostName)).children(c.unavailable === true ? t(h, "cite.hostNoLongerAvailable", { host: (host ?? "") }) : (host ?? "")),
 				),
 				h.span.attrs(sx(sourceStyles.title)).children(c.title),

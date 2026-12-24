@@ -129,6 +129,8 @@ const styles = stylex.create({
 		transitionProperty: "transform, background-color",
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
+		// inside: the row cuts what passes it
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 })
 

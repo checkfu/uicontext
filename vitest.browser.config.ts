@@ -91,7 +91,8 @@ const touchScreen: BrowserCommand<[on: boolean]> = async (context, on) => {
 }
 
 export default defineConfig({
-	plugins: [stylex.vite({ devMode: "full", useCSSLayers: true }), exampleMeta(), templatePieces(), nativePreview()],
+	// the site's own settings: without them `:dir(rtl)` is rewritten for old browsers and never matches
+	plugins: [stylex.vite({ devMode: "full", useCSSLayers: true, lightningcssOptions: { targets: {} } }), exampleMeta(), templatePieces(), nativePreview()],
 	test: {
 		include: ["test/browser/**/*.browser.ts"],
 		// browser tests share a CI runner's CPU; give each room before it counts as hung

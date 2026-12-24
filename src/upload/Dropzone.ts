@@ -69,7 +69,7 @@ export const DropzoneProps = /* @__PURE__ */ Schema.Struct({
 export type DropzoneProps = typeof DropzoneProps.Type
 
 const styles = stylex.create({
-	root: { display: "grid", gap: space.md, minWidth: 0, containerType: "inline-size" },
+	root: { display: "grid", gap: space.md, minWidth: 0, containerType: "inline-size", inlineSize: "100%" },
 	zone: {
 		position: "relative",
 		display: "grid",

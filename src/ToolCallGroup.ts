@@ -110,6 +110,7 @@ const styles = stylex.create({
 		color: color.muted,
 	},
 	output: {
+		direction: "ltr",
 		margin: 0,
 		marginBlock: space.xs,
 		padding: space.md,

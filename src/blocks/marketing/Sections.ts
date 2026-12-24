@@ -55,7 +55,7 @@ const styles = stylex.create({
 		gap: space.xxl,
 		alignItems: "center",
 		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 1024px)": "minmax(0, 1fr) auto" },
-		padding: { default: space.xxl, "@container (min-width: 560px)": 40, "@container (min-width: 1024px)": 56 },
+		padding: { default: space.xxl, "@container (min-width: 560px) and (max-width: 1023.98px)": 40, "@container (min-width: 1024px)": 56 },
 		borderRadius: { default: `calc(${corner.card} + 4px)`, "@container (min-width: 768px)": `calc(${corner.card} + 12px)` },
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
@@ -159,7 +159,7 @@ const styles = stylex.create({
 	cards: {
 		display: "grid",
 		gap: space.lg,
-		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 560px)": "repeat(2, minmax(0, 1fr))", "@container (min-width: 1024px)": "repeat(4, minmax(0, 1fr))" },
+		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 560px) and (max-width: 1023.98px)": "repeat(2, minmax(0, 1fr))", "@container (min-width: 1024px)": "repeat(4, minmax(0, 1fr))" },
 	},
 	card: {
 		position: "relative",
@@ -204,7 +204,7 @@ const styles = stylex.create({
 		display: "grid",
 		columnGap: space.xl,
 		rowGap: { default: space.xxl, "@container (min-width: 768px)": 40 },
-		gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (min-width: 768px)": "repeat(3, minmax(0, 1fr))", "@container (min-width: 1024px)": "repeat(4, minmax(0, 1fr))" },
+		gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (min-width: 768px) and (max-width: 1023.98px)": "repeat(3, minmax(0, 1fr))", "@container (min-width: 1024px)": "repeat(4, minmax(0, 1fr))" },
 	},
 	person: { display: "grid", gap: space.xs, justifyItems: "start", alignContent: "start", minInlineSize: 0 },
 	personAvatar: { marginBlockEnd: space.md },

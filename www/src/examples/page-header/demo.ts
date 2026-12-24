@@ -8,7 +8,7 @@ import { color, density, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	frame: { inlineSize: "min(100%, 44rem)" },
-	crumbs: { display: "flex", gap: space.xs, fontSize: font.sm, color: color.muted },
+	crumbs: { display: "flex", alignItems: "center", gap: space.xs, fontSize: font.sm, color: color.muted },
 	link: { color: "inherit", display: { default: null, "@media (pointer: coarse)": "inline-flex" }, alignItems: "center", minBlockSize: { default: null, "@media (pointer: coarse)": density.control } },
 	facts: { margin: 0, display: "flex", flexWrap: "wrap", columnGap: space.lg, rowGap: space.xxs, fontSize: font.sm, color: color.muted },
 })

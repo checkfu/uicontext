@@ -42,7 +42,7 @@ export interface CareersOptions {
 const styles = stylex.create({
 	principles: {
 		display: "grid",
-		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 768px)": "repeat(2, minmax(0, 1fr))", "@container (min-width: 1024px)": "repeat(4, minmax(0, 1fr))" },
+		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 768px) and (max-width: 1023.98px)": "repeat(2, minmax(0, 1fr))", "@container (min-width: 1024px)": "repeat(4, minmax(0, 1fr))" },
 		gap: { default: space.xxl, "@container (min-width: 768px)": 32 },
 		margin: 0,
 		padding: 0,

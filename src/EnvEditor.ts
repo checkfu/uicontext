@@ -128,7 +128,7 @@ const HearPastes = /* @__PURE__ */ Mount.makeStream("EnvEditor.HearPastes", {}, 
 const rowIn = stylex.keyframes({ from: { opacity: 0, transform: "translateY(-4px)" } })
 
 const styles = stylex.create({
-	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.md, minInlineSize: 0, containerType: "inline-size" },
+	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.md, minInlineSize: 0, containerType: "inline-size", inlineSize: "100%" },
 	head: { display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: space.sm },
 	title: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	tally: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },

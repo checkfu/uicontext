@@ -53,7 +53,8 @@ export interface PullRequestOverviewOptions<M> {
 }
 
 const styles = stylex.create({
-	root: { containerType: "inline-size", display: "flex", flexDirection: "column", gap: space.lg, minWidth: 0, color: color.fg },
+	// a size container takes no width from its content, so it fills the space it's given
+	root: { containerType: "inline-size", inlineSize: "100%", display: "flex", flexDirection: "column", gap: space.lg, minWidth: 0, color: color.fg },
 	head: { display: "flex", alignItems: "flex-start", gap: space.md },
 	headText: { display: "flex", flexDirection: "column", gap: space.xs, flexGrow: 1, minWidth: 0 },
 	title: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, lineHeight: leading.title, letterSpacing: tracking.title, overflowWrap: "anywhere" },

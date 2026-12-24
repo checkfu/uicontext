@@ -213,7 +213,7 @@ const styles = stylex.create({
 	range: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", display: { default: null, "@container (max-width: 28rem)": "none" } },
 	dur: { fontVariantNumeric: "tabular-nums", fontWeight: weight.medium, minInlineSize: "7ch", textAlign: "end", direction: "ltr", unicodeBidi: "isolate" },
 	actions: { display: "flex" },
-	wrap: { containerType: "inline-size", display: "grid", gap: space.lg, minInlineSize: 0, fontSize: font.sm, color: color.fg },
+	wrap: { containerType: "inline-size", inlineSize: "100%", display: "grid", gap: space.lg, minInlineSize: 0, fontSize: font.sm, color: color.fg },
 	empty: { margin: 0, color: color.muted, fontSize: font.sm },
 })
 

@@ -26,7 +26,7 @@ const columns = stylex.create({
 })
 
 const styles = stylex.create({
-	frame: { containerType: "inline-size", blockSize: "100%", minInlineSize: 0 },
+	frame: { containerType: "inline-size", inlineSize: "100%", blockSize: "100%", minInlineSize: 0 },
 	root: {
 		display: "grid",
 		blockSize: "100%",

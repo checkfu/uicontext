@@ -58,15 +58,16 @@ export const masonryLayout = (items: ReadonlyArray<MasonryItem>, columns: number
 const columnWidth = (n: number) => `((100cqi - ${(n - 1) * GAP}px) / ${n})`
 
 const styles = stylex.create({
-	root: { containerType: "inline-size", minInlineSize: 0 },
+	root: { containerType: "inline-size", inlineSize: "100%", minInlineSize: 0 },
 	wall: { position: "relative", margin: 0, padding: 0, listStyle: "none" },
 	item: { position: "absolute", boxSizing: "border-box", display: "grid", overflow: "hidden" },
 })
 
-// each value for a wall 1, 2, 3 and 4 columns across, by the container's width
+// each value for a wall 1, 2, 3 and 4 columns across, by the container's width; the ranges never overlap,
+// since StyleX gives container queries no order
 const at = {
-	two: "@container (min-width: 280px)",
-	three: "@container (min-width: 560px)",
+	two: "@container (min-width: 280px) and (max-width: 559.98px)",
+	three: "@container (min-width: 560px) and (max-width: 879.98px)",
 	four: "@container (min-width: 880px)",
 } as const
 

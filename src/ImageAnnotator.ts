@@ -119,7 +119,7 @@ const styles = stylex.create({
 		alignItems: "start",
 		minInlineSize: 0,
 	},
-	wrap: { containerType: "inline-size", minInlineSize: 0 },
+	wrap: { containerType: "inline-size", inlineSize: "100%", minInlineSize: 0 },
 	stage: { display: "grid", gap: space.sm, minInlineSize: 0 },
 	toolbar: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm, fontSize: font.sm, color: color.muted },
 	picture: {

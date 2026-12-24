@@ -60,7 +60,7 @@ const styles = stylex.create({
 	mark: { flexShrink: 0, fill: "currentColor" },
 	logoGrid: {
 		display: "grid",
-		gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (min-width: 560px)": "repeat(3, minmax(0, 1fr))", "@container (min-width: 1024px)": "repeat(6, minmax(0, 1fr))" },
+		gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (min-width: 560px) and (max-width: 1023.98px)": "repeat(3, minmax(0, 1fr))", "@container (min-width: 1024px)": "repeat(6, minmax(0, 1fr))" },
 		gap: 1,
 		margin: 0,
 		padding: 0,
@@ -76,7 +76,7 @@ const styles = stylex.create({
 	logoExtra: { display: { default: "none", "@container (min-width: 560px)": "grid" } },
 	logoCell: { display: "grid", placeItems: "center", blockSize: { default: 88, "@container (min-width: 768px)": 112 }, backgroundColor: color.panel, paddingInline: space.lg },
 	// quotes flow in columns, so short and long ones pack without gaps
-	quotes: { columnCount: { default: 1, "@container (min-width: 768px)": 2, "@container (min-width: 1024px)": 3 }, columnGap: space.xl, marginBlock: 0, marginInline: 0, padding: 0, listStyle: "none" },
+	quotes: { columnCount: { default: 1, "@container (min-width: 768px) and (max-width: 1023.98px)": 2, "@container (min-width: 1024px)": 3 }, columnGap: space.xl, marginBlock: 0, marginInline: 0, padding: 0, listStyle: "none" },
 	// one or two quotes take as many columns as they have, so no column stands empty
 	quotesTwo: { columnCount: { default: 1, "@container (min-width: 768px)": 2 }, maxInlineSize: "56rem", marginInline: "auto" },
 	quotesOne: { columnCount: 1, maxInlineSize: "40rem", marginInline: "auto" },
@@ -110,7 +110,7 @@ const styles = stylex.create({
 	bigPersonText: { justifyItems: "center" },
 	stats: {
 		display: "grid",
-		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 560px)": "repeat(2, minmax(0, 1fr))", "@container (min-width: 1024px)": "repeat(4, minmax(0, 1fr))" },
+		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 560px) and (max-width: 1023.98px)": "repeat(2, minmax(0, 1fr))", "@container (min-width: 1024px)": "repeat(4, minmax(0, 1fr))" },
 		columnGap: { default: space.xl, "@container (min-width: 768px)": space.xxl },
 		rowGap: { default: space.xxl, "@container (min-width: 768px)": 40 },
 		margin: 0,

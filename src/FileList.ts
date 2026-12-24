@@ -78,7 +78,9 @@ const styles = stylex.create({
 	},
 	text: { display: "flex", flexDirection: "column", gap: 1, flexGrow: 1, minWidth: 0 },
 	// a name cut in the middle: the head shrinks with an ellipsis, the tail and extension stay
-	name: { display: "flex", minWidth: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg, whiteSpace: "nowrap" },
+	// the two halves run the way the name itself reads (dir="auto"), whichever way the page does; as wide
+	// as its words, it keeps to the page's start side
+	name: { display: "flex", inlineSize: "fit-content", minWidth: 0, maxWidth: "100%", fontSize: font.sm, fontWeight: weight.medium, color: color.fg, whiteSpace: "nowrap" },
 	// "pre" keeps a space where the name is split, so "Pasted image.png" doesn't read "Pastedimage.png"
 	head: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "pre" },
 	tail: { flexShrink: 0, whiteSpace: "pre" },
@@ -121,7 +123,7 @@ export const KindTile = <M>(h: Html.H<M>, name: string, style?: Style) => {
 export const FileName = <M>(h: Html.H<M>, name: string, style?: Style) => {
 	const dot = name.lastIndexOf(".")
 	const keep = Math.min(name.length, (dot > 0 ? name.length - dot : 0) + 5)
-	return h.span.attrs({ title: name, ...sx(styles.name, style) }).children(
+	return h.span.attrs({ title: name, dir: "auto", ...sx(styles.name, style) }).children(
 		h.span.attrs({ "aria-hidden": "true", ...sx(styles.head) }).children(name.slice(0, name.length - keep)),
 		h.span.attrs({ "aria-hidden": "true", ...sx(styles.tail) }).children(name.slice(name.length - keep)),
 		h.span.attrs(sx(visuallyHidden)).children(name),

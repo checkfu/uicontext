@@ -86,7 +86,7 @@ const styles = stylex.create({
 	// four across, or two, never three and one left over
 	kpis: {
 		display: "grid",
-		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 400px)": "repeat(2, minmax(0, 1fr))", "@container (min-width: 820px)": "repeat(4, minmax(0, 1fr))" },
+		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 400px) and (max-width: 819.98px)": "repeat(2, minmax(0, 1fr))", "@container (min-width: 820px)": "repeat(4, minmax(0, 1fr))" },
 		gap: space.lg,
 	},
 	grid: {

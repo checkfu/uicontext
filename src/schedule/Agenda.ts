@@ -42,7 +42,7 @@ export interface AgendaOptions<M, E extends View.Input<M, unknown>> {
 }
 
 const styles = stylex.create({
-	list: { margin: 0, padding: 0, listStyle: "none", display: "grid", containerType: "inline-size" },
+	list: { margin: 0, padding: 0, listStyle: "none", display: "grid", containerType: "inline-size", inlineSize: "100%" },
 	day: { display: "grid" },
 	dayHead: {
 		position: "sticky", insetBlockStart: 0, zIndex: 1, display: "flex", alignItems: "baseline", gap: space.sm, margin: 0,

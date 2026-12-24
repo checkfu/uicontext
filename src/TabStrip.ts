@@ -281,6 +281,7 @@ const styles = stylex.create({
 		// shown on the open tab, on a hovered one, and always for a finger
 		opacity: { default: 0, "@media (pointer: coarse)": 1, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, ":focus-visible": 1 },
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "opacity, background-color, transform",
 		transitionDuration: motion.fast,

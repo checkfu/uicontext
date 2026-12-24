@@ -71,8 +71,8 @@ const styles = stylex.create({
 		scale: { default: 0.86, ":is([data-checked])": 1 },
 	},
 	// the thumb travels the track's inner width less its own
-	thumbMd: { width: 14, height: 14, translate: { default: "0 0", ":is([data-checked])": "14px 0" } },
-	thumbSm: { width: 10, height: 10, translate: { default: "0 0", ":is([data-checked])": "12px 0" } },
+	thumbMd: { width: 14, height: 14, translate: { default: "0 0", ":is([data-checked])": { default: "14px 0", ":dir(rtl)": "-14px 0" } } },
+	thumbSm: { width: 10, height: 10, translate: { default: "0 0", ":is([data-checked])": { default: "12px 0", ":dir(rtl)": "-12px 0" } } },
 })
 
 export interface SwitchOptions<M> {

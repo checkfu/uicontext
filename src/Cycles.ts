@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { BurnChart, type BurnDay } from "./charts/Burn.ts"
 import { formatRange } from "./dates/DateMath.ts"
 import { type CycleBreakdown, type CycleEntry, cycleState, type CycleState, daysBetween, percentOf, shareOf } from "./domain/Cycle.ts"
-import { formatNumber } from "./domain/Format.ts"
+import { firstLetter, formatNumber } from "./domain/Format.ts"
 import { formatTime } from "./domain/Time.ts"
 import { GlyphView } from "./Glyph.ts"
 import { labels, localeOf } from "./Locale.ts"
@@ -327,7 +327,7 @@ export const Breakdown = <M>(h: Html.H<M>, options: BreakdownOptions<M>) => {
 			: h.ul.attrs({ "aria-label": split.label, ...sx(styles.rows) }).children(
 					...split.rows.map((row) =>
 						h.li.key(row.id).attrs(sx(styles.split)).children(
-							h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark, row.color !== undefined && styles.markColor(row.color)) }).children(row.mark ?? row.label.slice(0, 1).toUpperCase()),
+							h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark, row.color !== undefined && styles.markColor(row.color)) }).children(row.mark ?? firstLetter(row.label)),
 							h.span.attrs(sx(styles.splitLabel)).children(row.label),
 							h.span.attrs(sx(styles.splitShare)).children(
 								h.span.attrs({ "aria-hidden": "true" }).children(GlyphView(h, { _tag: "Ring", color: color.accent, progress: shareOf(row.done, row.total), label: row.label })),

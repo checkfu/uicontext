@@ -43,7 +43,7 @@ export interface ReleasePipelineOptions<M> {
 
 const narrow = "@container (max-width: 559px)"
 const styles = stylex.create({
-	section: { display: "grid", gap: space.sm, minWidth: 0, containerType: "inline-size" },
+	section: { display: "grid", gap: space.sm, minWidth: 0, containerType: "inline-size", inlineSize: "100%" },
 	title: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	stages: { display: "flex", flexWrap: "wrap", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
 	stage: {

@@ -137,7 +137,7 @@ const styles = stylex.create({
 	yAxis: { position: "relative", minInlineSize: "2.5ch" },
 	yTick: { position: "absolute", insetInlineEnd: 0, transform: "translateY(50%)", fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums", lineHeight: leading.solid, whiteSpace: "nowrap" },
 	at: (bottom: string) => ({ bottom }),
-	area: { position: "relative", borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: chart.axis },
+	area: { containerType: "inline-size", position: "relative", borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: chart.axis },
 	gridLine: { position: "absolute", insetInline: 0, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: chart.grid, pointerEvents: "none" },
 	bars: { position: "absolute", inset: 0, display: "flex", alignItems: "flex-end", gap: 1 },
 	col: {
@@ -168,6 +168,8 @@ const styles = stylex.create({
 	ghost: { position: "absolute", insetInline: 0, borderTopWidth: 2, borderTopStyle: "solid", borderTopColor: color.fg, opacity: 0.55, pointerEvents: "none" },
 	marker: { position: "absolute", insetBlock: 0, borderInlineStartWidth: 1, borderInlineStartStyle: "dashed", borderInlineStartColor: color.fg, pointerEvents: "none" },
 	markerLabel: { position: "absolute", insetBlockStart: 0, insetInlineStart: 4, paddingInline: space.xxs, borderRadius: corner.tag, backgroundColor: color.panel, fontSize: font.xs, color: color.fg, whiteSpace: "nowrap", lineHeight: leading.label },
+	// on a phone, close markers' labels take turns on two lines, so neither covers the other
+	markerLabelBelow: { insetBlockStart: { default: 0, "@container (max-width: 480px)": "1.6em" } },
 	markerLabelEnd: { insetInlineStart: "auto", insetInlineEnd: 4 },
 	left: (start: string) => ({ insetInlineStart: start }),
 	xAxis: { position: "relative", blockSize: "1.4em", marginInlineStart: 0 },
@@ -326,10 +328,10 @@ export const Histogram = /* @__PURE__ */ Html.component({
 												ghost === null ? null : h.span.attrs(sx(styles.ghost, styles.at(pct(ghost[i]!.count / yTop)))),
 											)),
 								),
-								(props.markers ?? []).filter((m) => m.value >= lo && m.value <= hi).map((m) => {
+								(props.markers ?? []).filter((m) => m.value >= lo && m.value <= hi).sort((a, b) => a.value - b.value).map((m, i) => {
 									const at = across(m.value)
 									return h.div.key(`m${m.label}`).attrs({ "aria-hidden": "true", ...sx(styles.marker, styles.left(pct(at))) }).children(
-										h.span.attrs(sx(styles.markerLabel, at > 0.8 && styles.markerLabelEnd)).children(`${m.label} ${formatValue(m.value, format, locale)}`),
+										h.span.attrs(sx(styles.markerLabel, at > 0.8 && styles.markerLabelEnd, i % 2 === 1 && styles.markerLabelBelow)).children(`${m.label} ${formatValue(m.value, format, locale)}`),
 									)
 								}),
 							),

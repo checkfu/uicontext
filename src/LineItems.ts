@@ -177,21 +177,21 @@ const draftsOf = (rows: ReadonlyArray<Row>): ReadonlyArray<Draft> => rows.flatMa
 const rowIn = stylex.keyframes({ from: { opacity: 0, transform: "translateY(-4px)" } })
 
 const styles = stylex.create({
-	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.md, minInlineSize: 0, containerType: "inline-size" },
+	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.md, minInlineSize: 0, containerType: "inline-size", inlineSize: "100%" },
 	title: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	grid: { display: "grid", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
-	head: { fontSize: font.xs, fontWeight: weight.medium, color: color.muted, display: { default: "grid", "@container (max-width: 560px)": "none" } },
+	head: { fontSize: font.xs, fontWeight: weight.medium, color: color.muted, display: { default: "grid", "@container (max-width: 700px)": "none" } },
 	row: {
 		display: "grid",
 		gridTemplateColumns: {
 			default: `minmax(0, 1fr) 5rem 7rem 0 7rem calc(3 * ${density.control})`,
-			"@container (max-width: 560px)": `minmax(0, 1fr) minmax(0, 1fr) 0 calc(3 * ${density.control})`,
+			"@container (max-width: 700px)": `minmax(0, 1fr) minmax(0, 1fr) 0 calc(3 * ${density.control})`,
 		},
 		alignItems: "center",
 		columnGap: space.sm,
 		rowGap: space.xs,
-		paddingBlock: { default: 0, "@container (max-width: 560px)": space.sm },
-		borderBlockEndWidth: { default: 0, "@container (max-width: 560px)": stroke.hairline },
+		paddingBlock: { default: 0, "@container (max-width: 700px)": space.sm },
+		borderBlockEndWidth: { default: 0, "@container (max-width: 700px)": stroke.hairline },
 		borderBlockEndStyle: "solid",
 		borderBlockEndColor: color.line,
 	},
@@ -203,25 +203,25 @@ const styles = stylex.create({
 	withTax: {
 		gridTemplateColumns: {
 			default: `minmax(0, 1fr) 5rem 7rem 6rem 7rem calc(3 * ${density.control})`,
-			"@container (max-width: 560px)": `minmax(0, 0.8fr) minmax(0, 1.2fr) minmax(0, 1fr) calc(3 * ${density.control})`,
+			"@container (max-width: 700px)": `minmax(0, 0.8fr) minmax(0, 1.2fr) minmax(0, 1fr) calc(3 * ${density.control})`,
 		},
 	},
 	// on a narrow screen the description takes the whole first line of a row
-	description: { gridColumnStart: { default: null, "@container (max-width: 560px)": "1" }, gridColumnEnd: { default: null, "@container (max-width: 560px)": "-1" } },
+	description: { gridColumnStart: { default: null, "@container (max-width: 700px)": "1" }, gridColumnEnd: { default: null, "@container (max-width: 700px)": "-1" } },
 	number: { textAlign: "end", fontVariantNumeric: "tabular-nums" },
-	numberToEnd: { textAlign: "end", fontVariantNumeric: "tabular-nums", gridColumnEnd: { default: null, "@container (max-width: 560px)": "-1" } },
+	numberToEnd: { textAlign: "end", fontVariantNumeric: "tabular-nums", gridColumnEnd: { default: null, "@container (max-width: 700px)": "-1" } },
 	amount: {
 		fontSize: font.sm,
 		fontVariantNumeric: "tabular-nums",
 		textAlign: "end",
 		whiteSpace: "nowrap",
 		color: color.fg,
-		gridColumnStart: { default: null, "@container (max-width: 560px)": "1" },
-		gridColumnEnd: { default: null, "@container (max-width: 560px)": "-2" },
+		gridColumnStart: { default: null, "@container (max-width: 700px)": "1" },
+		gridColumnEnd: { default: null, "@container (max-width: 700px)": "-2" },
 	},
 	// on a narrow screen the row's last field also takes the buttons' column, which waits for the amount's line
-	toEndNarrow: { gridColumnEnd: { default: null, "@container (max-width: 560px)": "-1" } },
-	hideNarrow: { display: { default: null, "@container (max-width: 560px)": "none" } },
+	toEndNarrow: { gridColumnStart: { default: null, "@container (max-width: 700px)": "3" }, gridColumnEnd: { default: null, "@container (max-width: 700px)": "-1" } },
+	hideNarrow: { display: { default: null, "@container (max-width: 700px)": "none" } },
 	headEnd: { textAlign: "end" },
 	actions: { display: "flex", justifyContent: "flex-end", gap: 0 },
 	icon: {

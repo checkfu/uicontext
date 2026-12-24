@@ -118,7 +118,7 @@ const values = stylex.create({
 })
 
 const styles = stylex.create({
-	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.md, minInlineSize: 0, containerType: "inline-size" },
+	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.md, minInlineSize: 0, containerType: "inline-size", inlineSize: "100%" },
 	head: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.lg, fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	headStrong: { color: color.fg, fontWeight: weight.semibold },
 	headError: { color: color.danger, fontWeight: weight.medium },
