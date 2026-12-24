@@ -2,8 +2,10 @@ import * as Native from "@effect/ui-native/Native"
 import {
 	blockLine,
 	canReview,
+	changeKindText,
 	pendingOf,
 	type ReviewedChange,
+	reviewText,
 	SuggestedEditsLogic,
 	SuggestedEditsMessage,
 	type SuggestedEditsModel,
@@ -21,17 +23,6 @@ import { mix, themed, themeOf } from "./Theme.ts"
 // Accept all and Reject all close the list.
 
 const { t } = labels(suggestedEditsLabels)
-
-const kindText = (h: Parameters<typeof t>[0], kind: "added" | "removed" | "changed") =>
-	t(h, kind === "added" ? "suggestedEdits.added" : kind === "removed" ? "suggestedEdits.removed" : "suggestedEdits.changed")
-
-const countText = (h: Parameters<typeof t>[0], props: SuggestedEditsProps) => {
-	const total = props.changes.length
-	const left = props.changes.filter((c) => c.decision === "pending").length
-	return left === total
-		? total === 1 ? t(h, "suggestedEdits.oneChange") : t(h, "suggestedEdits.changes", { count: String(total) })
-		: left === 0 ? t(h, "suggestedEdits.allReviewed") : t(h, "suggestedEdits.left", { left: String(left), total: String(total) })
-}
 
 const styles = themed((t) => ({
 	card: { gap: t.space.md, padding: t.space.lg, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: mix(t.color.agent, t.color.panel, 0.04) },
@@ -59,13 +50,13 @@ const changeView = (h: H, props: SuggestedEditsProps, model: SuggestedEditsModel
 	const conflict = item.conflict ?? null
 	const before = blockLine(change.before)
 	const after = blockLine(change.next)
-	const label = `${kindText(h, change.kind)}: ${change.kind === "removed" ? before : after}`
+	const label = `${changeKindText(h, change.kind)}: ${change.kind === "removed" ? before : after}`
 	return h.view
 		.key(String(change.index))
 		.style({ ...s.change, ...(decision !== "pending" ? s.decided : {}), ...(conflict !== null && decision === "pending" ? s.conflict : {}) })
 		.prop("testID", `change-${change.index}`)
 		.children(
-			h.text.style(s.kind).children(kindText(h, change.kind)),
+			h.text.style(s.kind).children(changeKindText(h, change.kind)),
 			change.kind !== "added" && h.text.style(s.before).prop("accessibilityLabel", `Was: ${before}`).children(before),
 			change.kind !== "removed" && h.text.style(s.after).prop("accessibilityLabel", change.kind === "changed" ? `Now: ${after}` : after).children(after),
 			conflict !== null && decision === "pending" && h.text.style(s.note).children(conflict === "gone" ? t(h, "suggestedEdits.gone") : t(h, "suggestedEdits.edited")),
@@ -99,7 +90,7 @@ export const SuggestedEdits = /* @__PURE__ */ Native.component(SuggestedEditsLog
 			h.view.style(s.head).children(
 				PathIcon(h, iconPaths.spark, { size: 16, color: theme.color.agent }),
 				h.text.style(s.by).prop("role", "heading").prop("numberOfLines", 1).children(t(h, "suggestedEdits.byName", { name: props.by.name })),
-				h.text.style(s.count).prop("accessibilityLiveRegion", "polite").children(countText(h, props)),
+				h.text.style(s.count).prop("accessibilityLiveRegion", "polite").children(reviewText(h, props)),
 			),
 			props.summary !== "" && h.text.style(s.summary).children(props.summary),
 			...props.changes.map((item) => changeView(h, props, model, item)),

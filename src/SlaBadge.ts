@@ -1,11 +1,14 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { type SlaClock, slaLeft, slaSpan, slaStage, type SlaStage } from "./domain/Sla.ts"
+import { type SlaClock, slaStage } from "./domain/Sla.ts"
 import { labels } from "./Locale.ts"
 import { slaLabels } from "./locale/en/sla.ts"
+import { slaSentence, slaShort } from "./SlaBadge.core.ts"
 import { sx } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
 import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
+
+export { slaSentence, slaShort }
 
 // SlaBadge: a service-level clock as a pill: how long is left ("3h 05m"), gray with room, yellow past
 // half, orange near the end, red once breached ("−12m"); green "Met" or red "Missed" once the work is
@@ -28,21 +31,6 @@ const styles = stylex.create({
 	met: { color: color.success, borderColor: tint.successEdge },
 	icon: { flexShrink: 0 },
 })
-
-/** The clock in words: "Due in 3h 05m", "Overdue by 12m", "Met with 2h to spare", "Missed by 1d 2h". */
-export const slaSentence = <M>(h: Html.H<M>, clock: SlaClock, now: string, stage: SlaStage = slaStage(clock, now)) => {
-	const time = slaSpan(slaLeft(clock, now))
-	switch (stage) {
-		case "met": return t(h, "sla.metEarly", { time })
-		case "missed": return t(h, "sla.missedBy", { time })
-		case "breached": return t(h, "sla.overdueBy", { time })
-		default: return t(h, "sla.dueIn", { time })
-	}
-}
-
-/** The badge's own text: the time left, "−12m" once breached, "Met" or "Missed". */
-export const slaShort = <M>(h: Html.H<M>, clock: SlaClock, now: string, stage: SlaStage = slaStage(clock, now)) =>
-	stage === "met" ? t(h, "sla.met") : stage === "missed" ? t(h, "sla.missed") : `${stage === "breached" ? "−" : ""}${slaSpan(slaLeft(clock, now))}`
 
 export interface SlaBadgeOptions {
 	readonly clock: SlaClock

@@ -168,6 +168,21 @@ describe("the app frame in the browser", () => {
 		expect(order).toEqual(["customers", "overview", "billing"])
 	})
 
+	it("leaves a tab alone when it was let go outside the strip", async () => {
+		const mounted = mount(Host, {}, { width: 1200, height: 600 })
+		dispose = mounted.dispose
+		const tab = await find<HTMLElement>(mounted.root, '[data-tab-id="overview"] [role="tab"]')
+		const box = tab.getBoundingClientRect()
+		const send = (type: string, dx: number, buttons: number) =>
+			tab.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, pointerType: "mouse", button: type === "pointermove" ? -1 : 0, buttons, clientX: box.left + 10 + dx, clientY: box.top + 5 }))
+		// pressed, moved off the strip without a drag and let go there; then the pointer comes back over it
+		send("pointerdown", 0, 1)
+		send("pointermove", box.width + 60, 0)
+		send("pointerup", box.width + 60, 0)
+		await new Promise((resolve) => setTimeout(resolve, 100))
+		expect(heard(mounted.root)).not.toContain("move:overview:1")
+	})
+
 	it("puts the rail along the bottom, hides the status bar and opens the panel as a sheet on a phone", async () => {
 		const mounted = mount(Host, {}, { width: 390, height: 700 })
 		dispose = mounted.dispose

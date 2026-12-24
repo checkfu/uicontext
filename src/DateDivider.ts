@@ -55,8 +55,8 @@ export const groupByDay = <A>(items: ReadonlyArray<A>, dateOf: (item: A) => stri
 	for (const item of items) {
 		const iso = dateOf(item)
 		const key = dayKey(iso, options.timeZone)
-		const last = groups.at(-1)
-		if (last !== undefined && last.key === key) last.items.push(item)
+		const same = groups.find((group) => group.key === key)
+		if (same !== undefined) same.items.push(item)
 		else groups.push({ key, label: dayLabel(iso, options), items: [item] })
 	}
 	return groups

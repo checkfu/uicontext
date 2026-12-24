@@ -5,11 +5,8 @@ import { formatTime } from "../../../domain/Time.ts"
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
 
-const at = (base: Date, days: number, hours: number) => {
-	const d = new Date(base.getTime() + days * DAY)
-	d.setHours(hours, 0, 0, 0)
-	return d
-}
+/** `hours` o'clock, `days` after `base`'s day: by the calendar, since a day the clocks change isn't 24 hours. */
+export const hourOn = (base: Date, days: number, hours: number) => new Date(base.getFullYear(), base.getMonth(), base.getDate() + days, hours)
 
 /** A time to pick, by its ISO instant, with its words. */
 export interface TimeChoice {
@@ -24,10 +21,10 @@ export const sendLaterChoices = (now: string, locale = "en-US"): ReadonlyArray<T
 	const base = new Date(now)
 	const later = new Date(Math.ceil((base.getTime() + 3 * HOUR) / HOUR) * HOUR)
 	const daysToMonday = ((8 - base.getDay()) % 7) || 7
-	const monday = at(base, daysToMonday, 9)
+	const monday = hourOn(base, daysToMonday, 9)
 	return [
 		...(later.getDate() === base.getDate() && later.getHours() <= 20 ? [{ id: later.toISOString(), label: `Later today at ${clock(later, locale)}` }] : []),
-		{ id: at(base, 1, 9).toISOString(), label: `Tomorrow at ${clock(at(base, 1, 9), locale)}` },
+		{ id: hourOn(base, 1, 9).toISOString(), label: `Tomorrow at ${clock(hourOn(base, 1, 9), locale)}` },
 		...(daysToMonday === 1 ? [] : [{ id: monday.toISOString(), label: `Monday at ${clock(monday, locale)}` }]),
 	]
 }
@@ -40,8 +37,8 @@ export const reminderChoices = (now: string, locale = "en-US"): ReadonlyArray<Ti
 		{ id: new Date(base.getTime() + 20 * 60_000).toISOString(), label: "In 20 minutes" },
 		{ id: new Date(base.getTime() + HOUR).toISOString(), label: "In 1 hour" },
 		{ id: new Date(base.getTime() + 3 * HOUR).toISOString(), label: "In 3 hours" },
-		{ id: at(base, 1, 9).toISOString(), label: `Tomorrow at ${clock(at(base, 1, 9), locale)}` },
-		{ id: at(base, daysToMonday, 9).toISOString(), label: `Next Monday at ${clock(at(base, daysToMonday, 9), locale)}` },
+		{ id: hourOn(base, 1, 9).toISOString(), label: `Tomorrow at ${clock(hourOn(base, 1, 9), locale)}` },
+		{ id: hourOn(base, daysToMonday, 9).toISOString(), label: `Next Monday at ${clock(hourOn(base, daysToMonday, 9), locale)}` },
 	]
 }
 

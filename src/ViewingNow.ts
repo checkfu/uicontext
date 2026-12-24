@@ -1,16 +1,14 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { formatList } from "./domain/Format.ts"
 import { type Viewer, viewingNow } from "./domain/Viewers.ts"
 import { Avatar } from "./Glyph.ts"
-import { countLabel, labels, localeOf } from "./Locale.ts"
-import { viewingNowLabels } from "./locale/en/viewingNow.ts"
+import { localeOf } from "./Locale.ts"
 import { liveRegion, type Style, sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, font, space } from "./tokens.stylex.ts"
+import { viewingWords } from "./ViewingNow.core.ts"
 
 export { Viewer, ViewerActivity, viewingNow } from "./domain/Viewers.ts"
-
-const { t } = labels(viewingNowLabels)
+export { viewingWords }
 
 // Viewing now: who else has this page or record open, as faces and a few words: "Ana and Bo are
 // viewing", or "Bo is replying" once someone starts to change it. It says nothing when nobody's
@@ -40,16 +38,6 @@ const styles = stylex.create({
 	more: { marginInlineStart: space.xxs, fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	words: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 })
-
-/** "Ana and Bo are viewing", "Cy, Di and 3 others are editing". */
-export const viewingWords = (from: object, viewers: ReadonlyArray<Viewer>, shown = 2, locale?: string): string => {
-	const { doing, names } = viewingNow(viewers)
-	// one name left over reads better spelled out than as "1 other"
-	const spelled = names.length <= shown + 1 ? names : names.slice(0, shown)
-	const rest = names.length - spelled.length
-	const list = formatList(rest === 0 ? spelled : [...spelled, countLabel(from, rest, "other", locale)], locale)
-	return t(from, `viewingNow.${doing}.${names.length === 1 ? "one" : "other"}`, { names: list })
-}
 
 /** Who else is here: their faces, ringed while they change the page, and what they're doing. */
 export const ViewingNow = <M>(h: Html.H<M>, options: ViewingNowOptions) => {

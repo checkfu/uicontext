@@ -4,9 +4,10 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { Select } from "./FormControls.ts"
 import { spinning } from "./Loop.ts"
+import { clock, spokenClock } from "./PlayerClock.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, font, leading, motion, space, weight, stroke } from "./tokens.stylex.ts"
-import { countLabel, labels, localeSource } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
 import { videoPlayerLabels } from "./locale/en/videoPlayer.ts"
 
 const { t } = labels(videoPlayerLabels)
@@ -39,21 +40,6 @@ export const chapterAt = (chapters: ReadonlyArray<VideoChapter>, time: number): 
 
 /** The caption showing at `time`, if any. */
 export const cueAt = (cues: ReadonlyArray<VideoCue>, time: number): VideoCue | undefined => cues.find((c) => time >= c.start && time < c.end)
-
-/** "1:07", "1:02:03" */
-const clock = (seconds: number): string => {
-	const s = Math.max(0, Math.floor(seconds))
-	const h = Math.floor(s / 3600)
-	const m = Math.floor((s % 3600) / 60)
-	const pad = (n: number) => String(n).padStart(2, "0")
-	return h > 0 ? `${h}:${pad(m)}:${pad(s % 60)}` : `${m}:${pad(s % 60)}`
-}
-
-const spoken = (from: object, seconds: number) => {
-	const s = Math.max(0, Math.floor(seconds))
-	const m = Math.floor(s / 60)
-	return m === 0 ? countLabel(from, s, "second") : s % 60 === 0 ? countLabel(from, m, "minute") : `${countLabel(from, m, "minute")} ${countLabel(from, s % 60, "second")}`
-}
 
 export const VideoPlayerProps = /* @__PURE__ */ Schema.Struct({
 	/** What the video is: "Setting up a workspace". Names the player. */
@@ -497,7 +483,7 @@ export const VideoPlayer = /* @__PURE__ */ Html.component({
 								step: "any",
 								value: String(Math.min(model.time, duration)),
 								"aria-label": t(h, "videoPlayer.position"),
-								"aria-valuetext": t(h, "videoPlayer.spokenOfSpokenValue", { spoken: spoken(h, model.time), spoken2: spoken(h, duration), value: (current === -1 ? "" : `, ${chapters[current]!.label}`) }),
+								"aria-valuetext": t(h, "videoPlayer.spokenOfSpokenValue", { spoken: spokenClock(h, model.time), spoken2: spokenClock(h, duration), value: (current === -1 ? "" : `, ${chapters[current]!.label}`) }),
 								...sx(styles.range),
 							}),
 						),

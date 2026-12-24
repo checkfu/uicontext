@@ -11158,6 +11158,11 @@
           "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
+          "path": "src/SlaBadge.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SlaBadge.core.ts"
+        },
+        {
           "path": "src/SlaBadge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/SlaBadge.ts"
@@ -11238,6 +11243,11 @@
           "path": "registry/app-setup/uicontext-lock.ts",
           "type": "registry:file",
           "target": "~/scripts/uicontext-lock.ts"
+        },
+        {
+          "path": "src/CountBadge.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CountBadge.core.ts"
         },
         {
           "path": "src/CountBadge.ts",
@@ -13724,6 +13734,11 @@
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Meter.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Meter.core.ts"
         },
         {
           "path": "src/Meter.ts",
@@ -35815,6 +35830,11 @@
           "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
+          "path": "src/PlayerClock.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PlayerClock.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -35918,6 +35938,11 @@
           "path": "src/Loop.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Loop.ts"
+        },
+        {
+          "path": "src/PlayerClock.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PlayerClock.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -36796,6 +36821,11 @@
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
+          "path": "src/ViewingNow.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ViewingNow.core.ts"
+        },
+        {
           "path": "src/ViewingNow.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/ViewingNow.ts"
@@ -36922,6 +36952,11 @@
           "path": "src/agent/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -51395,6 +51430,11 @@
           "target": "~/src/ui/uicontext/components/CopyButton.ts"
         },
         {
+          "path": "src/CountBadge.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CountBadge.core.ts"
+        },
+        {
           "path": "src/CountBadge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/CountBadge.ts"
@@ -51970,6 +52010,11 @@
           "target": "~/src/ui/uicontext/components/Messaging.ts"
         },
         {
+          "path": "src/Meter.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Meter.core.ts"
+        },
+        {
           "path": "src/Meter.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Meter.ts"
@@ -52118,6 +52163,11 @@
           "path": "src/PlanReview.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/PlanReview.ts"
+        },
+        {
+          "path": "src/PlayerClock.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PlayerClock.ts"
         },
         {
           "path": "src/PluginMenu.core.ts",
@@ -52580,6 +52630,11 @@
           "target": "~/src/ui/uicontext/components/Skills.ts"
         },
         {
+          "path": "src/SlaBadge.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SlaBadge.core.ts"
+        },
+        {
           "path": "src/SlaBadge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/SlaBadge.ts"
@@ -52988,6 +53043,11 @@
           "path": "src/ViewToolbar.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/ViewToolbar.core.ts"
+        },
+        {
+          "path": "src/ViewingNow.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ViewingNow.core.ts"
         },
         {
           "path": "src/ViewingNow.ts",
@@ -58612,6 +58672,11 @@
           "target": "~/scripts/uicontext-lock.ts"
         },
         {
+          "path": "src/ViewingNow.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ViewingNow.core.ts"
+        },
+        {
           "path": "src/domain/AiFill.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
@@ -61125,6 +61190,11 @@
           "target": "~/scripts/uicontext-lock.ts"
         },
         {
+          "path": "src/CountBadge.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CountBadge.core.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -61191,6 +61261,11 @@
           "path": "registry/app-setup/uicontext-lock.ts",
           "type": "registry:file",
           "target": "~/scripts/uicontext-lock.ts"
+        },
+        {
+          "path": "src/SlaBadge.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SlaBadge.core.ts"
         },
         {
           "path": "src/domain/AiFill.ts",
@@ -70350,6 +70425,11 @@
           "path": "registry/app-setup/uicontext-lock.ts",
           "type": "registry:file",
           "target": "~/scripts/uicontext-lock.ts"
+        },
+        {
+          "path": "src/Meter.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Meter.core.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -85114,9 +85194,29 @@
           "target": "~/src/ui/uicontext/components/domain/BlockChanges.ts"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/suggestedEdits.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/suggestedEdits.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
         },
         {
           "path": "src/theme/custom.ts",
@@ -85691,6 +85791,11 @@
           "path": "src/AccountMenu.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
+        },
+        {
+          "path": "src/CountBadge.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CountBadge.core.ts"
         },
         {
           "path": "src/Menu.core.ts",
@@ -92756,6 +92861,11 @@
           "target": "~/scripts/uicontext-lock.ts"
         },
         {
+          "path": "src/CountBadge.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CountBadge.core.ts"
+        },
+        {
           "path": "src/domain/AiFill.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/AiFill.ts"
@@ -93230,6 +93340,11 @@
           "path": "registry/app-setup/uicontext-lock.ts",
           "type": "registry:file",
           "target": "~/scripts/uicontext-lock.ts"
+        },
+        {
+          "path": "src/Meter.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Meter.core.ts"
         },
         {
           "path": "src/blocks/saas/Billing.core.ts",
@@ -101404,6 +101519,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/pageTree.ts"
         },
         {
+          "path": "src/locale/en/suggestedEdits.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/suggestedEdits.ts"
+        },
+        {
           "path": "src/locale/en/upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
@@ -104309,9 +104429,19 @@
           "target": "~/src/ui/uicontext/components/domain/Workspace.ts"
         },
         {
+          "path": "src/locale/en/artifactTabs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/artifactTabs.ts"
+        },
+        {
           "path": "src/locale/en/connect.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/connect.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/upload.ts",
@@ -104327,6 +104457,11 @@
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
         },
         {
           "path": "src/templates/agent-studio/App.ts",
@@ -107413,6 +107548,11 @@
           "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
         },
         {
+          "path": "src/CountBadge.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CountBadge.core.ts"
+        },
+        {
           "path": "src/DateRangePicker.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/DateRangePicker.core.ts"
@@ -107436,6 +107576,11 @@
           "path": "src/Menu.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
+          "path": "src/Meter.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Meter.core.ts"
         },
         {
           "path": "src/Picker.core.ts",
@@ -108101,6 +108246,11 @@
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
         },
         {
+          "path": "src/CountBadge.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CountBadge.core.ts"
+        },
+        {
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
@@ -108735,6 +108885,11 @@
           "target": "~/src/ui/uicontext/components/CopyActions.core.ts"
         },
         {
+          "path": "src/CountBadge.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CountBadge.core.ts"
+        },
+        {
           "path": "src/Cycles.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Cycles.core.ts"
@@ -108883,6 +109038,11 @@
           "path": "src/ViewToolbar.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/ViewToolbar.core.ts"
+        },
+        {
+          "path": "src/blocks/saas/ApiKeys.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/ApiKeys.core.ts"
         },
         {
           "path": "src/canvas/VersionHistory.core.ts",
@@ -110372,6 +110532,11 @@
           "path": "src/CopyButton.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/CopyButton.core.ts"
+        },
+        {
+          "path": "src/CountBadge.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CountBadge.core.ts"
         },
         {
           "path": "src/DatePicker.core.ts",
@@ -112028,6 +112193,11 @@
           "target": "~/src/ui/uicontext/components/CopyButton.core.ts"
         },
         {
+          "path": "src/CountBadge.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CountBadge.core.ts"
+        },
+        {
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
@@ -113421,6 +113591,11 @@
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
         },
         {
+          "path": "src/CountBadge.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CountBadge.core.ts"
+        },
+        {
           "path": "src/DatePicker.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/DatePicker.core.ts"
@@ -114234,6 +114409,11 @@
           "target": "~/src/ui/uicontext/components/AccountMenu.core.ts"
         },
         {
+          "path": "src/CountBadge.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CountBadge.core.ts"
+        },
+        {
           "path": "src/DateRangePicker.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/DateRangePicker.core.ts"
@@ -114259,9 +114439,19 @@
           "target": "~/src/ui/uicontext/components/Menu.core.ts"
         },
         {
+          "path": "src/Meter.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Meter.core.ts"
+        },
+        {
           "path": "src/Toast.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
+        },
+        {
+          "path": "src/blocks/saas/ApiKeys.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/ApiKeys.core.ts"
         },
         {
           "path": "src/blocks/saas/Billing.core.ts",
@@ -114902,6 +115092,11 @@
           "target": "~/src/ui/uicontext/components/Blocks.ts"
         },
         {
+          "path": "src/CountBadge.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CountBadge.core.ts"
+        },
+        {
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
@@ -115463,6 +115658,11 @@
           "path": "src/Calendar.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Calendar.core.ts"
+        },
+        {
+          "path": "src/CountBadge.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CountBadge.core.ts"
         },
         {
           "path": "src/DatePicker.core.ts",
@@ -116174,6 +116374,11 @@
           "target": "~/src/ui/uicontext/components/CopyButton.core.ts"
         },
         {
+          "path": "src/CountBadge.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CountBadge.core.ts"
+        },
+        {
           "path": "src/DiffReview.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/DiffReview.core.ts"
@@ -116222,6 +116427,11 @@
           "path": "src/Menu.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
+          "path": "src/Meter.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Meter.core.ts"
         },
         {
           "path": "src/PlanReview.core.ts",
@@ -117442,6 +117652,11 @@
           "target": "~/src/ui/uicontext/components/Composer.core.ts"
         },
         {
+          "path": "src/CountBadge.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CountBadge.core.ts"
+        },
+        {
           "path": "src/DatePicker.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/DatePicker.core.ts"
@@ -118163,6 +118378,11 @@
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
         },
         {
+          "path": "src/CountBadge.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CountBadge.core.ts"
+        },
+        {
           "path": "src/DatePicker.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/DatePicker.core.ts"
@@ -118271,6 +118491,11 @@
           "path": "src/TimePicker.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/TimePicker.core.ts"
+        },
+        {
+          "path": "src/ViewingNow.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ViewingNow.core.ts"
         },
         {
           "path": "src/WorkflowEditor.core.ts",
@@ -119612,6 +119837,11 @@
           "target": "~/src/ui/uicontext/components/CopyButton.core.ts"
         },
         {
+          "path": "src/CountBadge.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CountBadge.core.ts"
+        },
+        {
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
@@ -119655,6 +119885,11 @@
           "path": "src/Menu.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
+          "path": "src/Meter.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Meter.core.ts"
         },
         {
           "path": "src/Notifications.ts",
@@ -120877,6 +121112,11 @@
           "target": "~/src/ui/uicontext/components/CopyButton.core.ts"
         },
         {
+          "path": "src/CountBadge.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CountBadge.core.ts"
+        },
+        {
           "path": "src/Editor.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Editor.core.ts"
@@ -120925,6 +121165,11 @@
           "path": "src/Menu.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
+          "path": "src/Meter.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Meter.core.ts"
         },
         {
           "path": "src/RequestNonce.ts",
@@ -122033,6 +122278,11 @@
           "path": "src/Composer.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Composer.core.ts"
+        },
+        {
+          "path": "src/CountBadge.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CountBadge.core.ts"
         },
         {
           "path": "src/Editor.core.ts",

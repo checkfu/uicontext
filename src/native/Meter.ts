@@ -1,8 +1,10 @@
 import type * as Native from "@effect/ui-native/Native"
-import { formatNumber, formatPercent } from "../domain/Format.ts"
 import { labels, localeRead } from "../locale/labels.ts"
 import { meterLabels } from "../locale/en/meter.ts"
+import { breakdownReading, type MeterLevel, meterLevel, type MeterPart, meterReading } from "../Meter.core.ts"
 import { type Theme, themed, themeOf } from "./Theme.ts"
+
+export { type MeterLevel, meterLevel, type MeterPart }
 
 const { t } = labels(meterLabels)
 
@@ -12,18 +14,6 @@ const { t } = labels(meterLabels)
 //
 //   Meter(h, { label: "Disk", value: 412, max: 500, valueText: "412 of 500 GB" })
 //   MeterBreakdown(h, { label: "Storage", max: 50, unit: "GB", parts: [{ label: "Videos", value: 22 }] })
-
-export type MeterLevel = "ok" | "warn" | "critical"
-
-/**
- * Where `value` sits against the thresholds: ok, warn (at or past `warn`), critical (at or past
- * `critical`). With `low`, under them instead, and 0.2 and 0.1 by default.
- */
-export const meterLevel = (value: number, max: number, warn?: number, critical?: number, low = false): MeterLevel => {
-	const share = max <= 0 ? 0 : value / max
-	if (low) return share < (critical ?? 0.1) ? "critical" : share < (warn ?? 0.2) ? "warn" : "ok"
-	return share >= (critical ?? 0.95) ? "critical" : share >= (warn ?? 0.8) ? "warn" : "ok"
-}
 
 export interface MeterOptions {
 	/** Names the meter among others in the same view; needed for more than one. */
@@ -80,17 +70,13 @@ const palette = (theme: Theme) => [theme.choice.blue, theme.choice.purple, theme
 export const Meter = <M>(h: Native.H<M>, options: MeterOptions) => {
 	const theme = themeOf(h)
 	const s = styles(theme)
-	const max = options.max ?? 100
-	const value = Math.max(0, Math.min(max, options.value))
-	const level = meterLevel(value, max, options.warn, options.critical, options.low)
-	const words = options.valueText ?? formatPercent(max <= 0 ? 0 : value / max, 0, {}, localeRead(h)?.locale)
-	const state = level === "ok" ? undefined : options.low === true ? (level === "critical" ? "Very low" : "Low") : level === "critical" ? (options.value > max ? "Over" : options.value === max ? "Full" : "Almost full") : "Getting full"
+	const { max, value, share, level, words, state, spoken } = meterReading(h, options)
 	const root = h.view
 		.style(s.root)
 		.prop("role", "meter")
 		.prop("accessible", true)
 		.prop("accessibilityLabel", options.label)
-		.prop("accessibilityValue", { min: 0, max, now: value, text: state === undefined ? words : `${words}, ${state.toLowerCase()}` })
+		.prop("accessibilityValue", { min: 0, max, now: value, text: spoken })
 		.prop("testID", options.testID)
 		.children(
 			h.view.style(s.head).children(
@@ -98,18 +84,13 @@ export const Meter = <M>(h: Native.H<M>, options: MeterOptions) => {
 				h.text.style(s.value).children(words),
 			),
 			h.view.style({ ...s.track, ...(options.thin === true ? s.thin : {}) }).children(
-				h.view.style({ ...s.fill, width: `${max <= 0 ? 0 : (value / max) * 100}%`, backgroundColor: levelColor(theme, level) }),
+				h.view.style({ ...s.fill, width: `${share * 100}%`, backgroundColor: levelColor(theme, level) }),
 			),
 			state === undefined
 				? null
 				: h.text.style({ ...s.note, color: levelColor(theme, level) }).children(options.advice === undefined ? state : `${state}. ${options.advice}`),
 		)
 	return options.key === undefined ? root : root.key(options.key)
-}
-
-export interface MeterPart {
-	readonly label: string
-	readonly value: number
 }
 
 export interface MeterBreakdownOptions {
@@ -131,22 +112,16 @@ export const MeterBreakdown = <M>(h: Native.H<M>, options: MeterBreakdownOptions
 	const theme = themeOf(h)
 	const s = styles(theme)
 	const colors = palette(theme)
-	const locale = options.locale ?? localeRead(h)?.locale
-	const number = (n: number) => formatNumber(n, locale, { maximumFractionDigits: 1 })
-	const unit = options.unit === undefined ? "" : ` ${options.unit}`
-	// rounded, so 84.6 + 41.3 + … doesn't come out as 144.79999999999998
-	const used = Math.round(options.parts.reduce((sum, p) => sum + Math.max(0, p.value), 0) * 1000) / 1000
-	const total = Math.max(options.max, used)
-	const words = `${number(used)} of ${number(options.max)}${unit}`
-	const free = t(h, "meter.free")
+	const { value, words, amount, free, width } = breakdownReading(options, options.locale ?? localeRead(h)?.locale)
+	const freeLabel = t(h, "meter.free")
 	const root = h.view
 		.style(s.root)
 		.prop("role", "meter")
 		.prop("accessible", true)
 		.prop("accessibilityLabel", options.label)
-		.prop("accessibilityValue", { min: 0, max: options.max, now: Math.min(used, options.max), text: words })
+		.prop("accessibilityValue", { min: 0, max: options.max, now: value, text: words })
 		// the legend is read as one sentence, since its rows are hidden inside the one stop
-		.prop("accessibilityHint", [...options.parts.map((p) => `${p.label} ${number(p.value)}${unit}`), `${free} ${number(Math.max(0, options.max - used))}${unit}`].join(", "))
+		.prop("accessibilityHint", [...options.parts.map((p) => `${p.label} ${amount(p.value)}`), `${freeLabel} ${free}`].join(", "))
 		.prop("testID", options.testID)
 		.children(
 			h.view.style(s.head).children(
@@ -156,18 +131,18 @@ export const MeterBreakdown = <M>(h: Native.H<M>, options: MeterBreakdownOptions
 			// parts sit side by side with a hairline gap, and what's free fills the rest
 			h.view.style({ ...s.track, ...s.split }).children(
 				...options.parts.map((part, i) =>
-					h.view.key(part.label).style({ ...s.segment, backgroundColor: colors[i % 6], width: `${total <= 0 ? 0 : (Math.max(0, part.value) / total) * 100}%` })),
+					h.view.key(String(i)).style({ ...s.segment, backgroundColor: colors[i % 6], width: width(part) })),
 				h.view.key("rest").style(s.rest),
 			),
 			h.view.style(s.legend).children(
 				...options.parts.map((part, i) =>
-					h.view.key(part.label).style(s.legendItem).children(
+					h.view.key(String(i)).style(s.legendItem).children(
 						h.view.style({ ...s.dot, backgroundColor: colors[i % 6] }),
-						h.text.style(s.legendText).children(h.text.style(s.legendLabel).children(part.label), `  ${number(part.value)}${unit}`),
+						h.text.style(s.legendText).children(h.text.style(s.legendLabel).children(part.label), `  ${amount(part.value)}`),
 					)),
 				h.view.key("free").style(s.legendItem).children(
 					h.view.style({ ...s.dot, ...s.free }),
-					h.text.style(s.legendText).children(h.text.style(s.legendLabel).children(free), `  ${number(Math.max(0, options.max - used))}${unit}`),
+					h.text.style(s.legendText).children(h.text.style(s.legendLabel).children(freeLabel), `  ${free}`),
 				),
 			),
 		)

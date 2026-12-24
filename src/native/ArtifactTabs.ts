@@ -1,7 +1,7 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
 import { artifactKindPath } from "../Artifact.core.ts"
-import { MADE_HERE, type MadeArtifact, type MadeStatus, madeOrder, opens, tabsOf, type ArtifactTabsState } from "../ArtifactTabs.core.ts"
+import { MADE_HERE, type MadeArtifact, madeDetail, madeOrder, opens, tabsOf, type ArtifactTabsState } from "../ArtifactTabs.core.ts"
 import { labels } from "../locale/labels.ts"
 import { artifactTabsLabels } from "../locale/en/artifactTabs.ts"
 import { a11yState } from "./AccessibilityState.ts"
@@ -53,18 +53,6 @@ const styles = themed((t) => ({
 	pressed: { backgroundColor: t.color.pressed },
 } as const))
 
-const statusWord = <M>(h: Native.H<M>, status: MadeStatus | undefined): string | null => {
-	switch (status) {
-		case "generating": return t(h, "artifactTabs.generating")
-		case "draft": return t(h, "artifactTabs.draft")
-		case "failed": return t(h, "artifactTabs.failed")
-		case "blocked": return t(h, "artifactTabs.blocked")
-		case "deleted": return t(h, "artifactTabs.deleted")
-		case "unavailable": return t(h, "artifactTabs.unavailable")
-		default: return null
-	}
-}
-
 export const ArtifactTabs = <M, B extends Native.NoTextInput<M>>(h: Native.H<M>, o: ArtifactTabsOptions<M, B>) => {
 	const theme = themeOf(h)
 	const s = styles(theme)
@@ -73,9 +61,8 @@ export const ArtifactTabs = <M, B extends Native.NoTextInput<M>>(h: Native.H<M>,
 	const made = madeOrder(o.made)
 	const item = (a: MadeArtifact, i: number) => {
 		const open = opens(a)
-		const word = statusWord(h, a.status)
 		const isOpen = tabs.some((tab) => tab.id === a.id)
-		const detail = [a.detail, word].filter((x) => x !== undefined && x !== null).join(" · ")
+		const detail = madeDetail(h, a)
 		return h.view.key(a.id).children(
 			i > 0 && h.view.style(s.rule),
 			Pressable(h, open ? { onPress: o.onOpen(a.id), props: { ...pressFeedback(s.pressed) } } : {})

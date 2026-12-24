@@ -7,6 +7,7 @@ import { buttonStyle } from "../../../../Button.ts"
 import { Dialog, DialogBody } from "../../../../Dialog.ts"
 import { SidebarButton } from "../../../../AppShell.ts"
 import { ScheduleDraft, ScheduledTask, ScheduledTaskCard, ScheduleForm } from "../../../../ScheduledTasks.ts"
+import { isoDay } from "../../../../domain/Time.ts"
 import { EmptyState } from "../../../../States.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, density, font, leading, space, stroke, weight } from "../../../../tokens.stylex.ts"
@@ -139,7 +140,7 @@ export const ScheduledPageNoDeps = Html.component({
 				children: model.creating ? [
 					DialogBody(h, [ScheduleForm(h, {
 						key: "new",
-						props: { saving: model.saving, error: model.error, timeZone, today: now.slice(0, 10) },
+						props: { saving: model.saving, error: model.error, timeZone, today: isoDay(now, timeZone) },
 						onEmit: { RequestedSubmit: ({ draft }) => ScheduledPageMessage.SubmittedScheduleForm({ draft }), RequestedCancel: () => ScheduledPageMessage.CancelledScheduleForm() },
 					})]),
 				] : [],

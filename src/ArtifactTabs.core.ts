@@ -1,3 +1,8 @@
+import { labels, type LabelOwner } from "./locale/labels.ts"
+import { artifactTabsLabels } from "./locale/en/artifactTabs.ts"
+
+const { t } = labels(artifactTabsLabels)
+
 // Artifact Tabs' core, on any host. What a conversation made, open as tabs beside it. The first
 // tab, Made here, lists everything the conversation made, newest first; opening one (from that list
 // or from a card in the conversation) gives it a tab of its own, which the person closes again.
@@ -81,3 +86,19 @@ export const tabsOf = (made: ReadonlyArray<MadeArtifact>, state: ArtifactTabsSta
 	})
 	return { tabs, current: tabs.some((a) => a.id === state.current) ? state.current : MADE_HERE }
 }
+
+const statusWord = (from: LabelOwner, status: MadeStatus | undefined): string | null => {
+	switch (status) {
+		case "generating": return t(from, "artifactTabs.generating")
+		case "draft": return t(from, "artifactTabs.draft")
+		case "failed": return t(from, "artifactTabs.failed")
+		case "blocked": return t(from, "artifactTabs.blocked")
+		case "deleted": return t(from, "artifactTabs.deleted")
+		case "unavailable": return t(from, "artifactTabs.unavailable")
+		default: return null
+	}
+}
+
+/** The line under a title in Made here: its detail, and its status when it's worth saying; "" for neither. */
+export const madeDetail = (from: LabelOwner, artifact: MadeArtifact): string =>
+	[artifact.detail, statusWord(from, artifact.status)].filter((x) => x !== undefined && x !== null).join(" · ")

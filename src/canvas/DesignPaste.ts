@@ -3,7 +3,7 @@ import { decompress } from "fzstd"
 import { readMessage, readSchema, type Value } from "./Kiwi.ts"
 import { placeOutlines } from "./Path.ts"
 import type { Layout, Paint, Shape, ShapeEffect, Sizing, TextStyle } from "./Scene.ts"
-import { parsePathData } from "./Svg.ts"
+import { apply, type Matrix, parsePathData, times } from "./Svg.ts"
 
 // Layers copied in another design app, read from what it puts on the clipboard: HTML holding a
 // binary archive (a header, then a schema and a message, each compressed) in a comment. Frames,
@@ -14,7 +14,6 @@ import { parsePathData } from "./Svg.ts"
 
 type Rec = { readonly [key: string]: Value }
 type Node = Rec
-type Matrix = readonly [number, number, number, number, number, number]
 
 const rec = (v: Value | undefined): Rec | undefined =>
 	v !== null && typeof v === "object" && !ArrayBuffer.isView(v) && !Array.isArray(v) ? (v as Rec) : undefined
@@ -195,12 +194,6 @@ const sizingOf = (n: Node, parent: Node | null): { sizingW?: Sizing; sizingH?: S
 
 // --- geometry ---------------------------------------------------------------------------------------
 
-const times = (m: Matrix, n: Matrix): Matrix => [
-	m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1],
-	m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
-	m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5],
-]
-const apply = (m: Matrix, x: number, y: number) => ({ x: m[0] * x + m[2] * y + m[4], y: m[1] * x + m[3] * y + m[5] })
 const matrixOf = (n: Node): Matrix => {
 	const t = rec(n["transform"])
 	return [num(t?.["m00"], 1), num(t?.["m10"]), num(t?.["m01"]), num(t?.["m11"], 1), num(t?.["m02"]), num(t?.["m12"])]

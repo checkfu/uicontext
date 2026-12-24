@@ -4,12 +4,15 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { formatPercent } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
+import { clock, spokenClock } from "./PlayerClock.ts"
 import { sx } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
 import { choice, color, corner, density, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { transcriptPlayerLabels } from "./locale/en/transcriptPlayer.ts"
+
+export { clock }
 
 const { t } = labels(transcriptPlayerLabels)
 
@@ -43,22 +46,6 @@ export const talkTime = (segments: ReadonlyArray<TranscriptSegment>): ReadonlyAr
 	for (const s of segments) by.set(s.speaker, (by.get(s.speaker) ?? 0) + Math.max(0, s.end - s.start))
 	const all = [...by.values()].reduce((a, b) => a + b, 0)
 	return [...by].map(([speaker, seconds]) => ({ speaker, seconds, share: all === 0 ? 0 : seconds / all })).sort((a, b) => b.seconds - a.seconds)
-}
-
-/** "0:07", "12:40", "1:02:05". */
-export const clock = (seconds: number): string => {
-	const s = Math.max(0, Math.floor(seconds))
-	const h = Math.floor(s / 3600)
-	const m = Math.floor((s % 3600) / 60)
-	const pad = (n: number) => String(n).padStart(2, "0")
-	return h > 0 ? `${h}:${pad(m)}:${pad(s % 60)}` : `${m}:${pad(s % 60)}`
-}
-
-/** Spoken form of a clock, for screen readers: "1 minute 7 seconds". */
-const spokenClock = (from: object, seconds: number) => {
-	const s = Math.max(0, Math.floor(seconds))
-	const m = Math.floor(s / 60)
-	return m === 0 ? countLabel(from, s, "second") : s % 60 === 0 ? countLabel(from, m, "minute") : `${countLabel(from, m, "minute")} ${countLabel(from, s % 60, "second")}`
 }
 
 export const TranscriptPlayerProps = /* @__PURE__ */ Schema.Struct({

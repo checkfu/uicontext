@@ -54,12 +54,14 @@ const DAY = 86_400_000
 /** The calendar day of an instant in a zone, as "2026-12-01". */
 const dayKey = (iso: string, timeZone?: string) => new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso))
 
-/** "Today", "Yesterday", a weekday within the week, then a date. */
+/** "Today", "Yesterday", a weekday within the week, then a date, with the year once it isn't this one. */
 export const dayLabel = (iso: string, now: string, options: { readonly timeZone?: string; readonly locale?: string } = {}) => {
-	const days = Math.round((Date.parse(dayKey(now, options.timeZone)) - Date.parse(dayKey(iso, options.timeZone))) / DAY)
+	const today = dayKey(now, options.timeZone)
+	const day = dayKey(iso, options.timeZone)
+	const days = Math.round((Date.parse(today) - Date.parse(day)) / DAY)
 	if (days <= 0) return "Today"
 	if (days === 1) return "Yesterday"
-	return new Intl.DateTimeFormat(options.locale, { timeZone: options.timeZone, ...(days < 7 ? { weekday: "long" } : { month: "long", day: "numeric" }) }).format(new Date(iso))
+	return new Intl.DateTimeFormat(options.locale, { timeZone: options.timeZone, ...(days < 7 ? { weekday: "long" } : { month: "long", day: "numeric", ...(day.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }) }) }).format(new Date(iso))
 }
 
 /** "now", "5m", "3h"; older ones sit under their day's heading, so they show the time of day. */

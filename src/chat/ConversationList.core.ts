@@ -55,8 +55,8 @@ export const groupByDate = <T extends Pick<ConversationSummary, "updatedAt">>(co
 	const groups: Array<{ label: string; items: Array<T> }> = []
 	for (const conversation of sorted) {
 		const label = dateGroupOf(conversation.updatedAt, now, timeZone)
-		const last = groups.at(-1)
-		if (last?.label === label) last.items.push(conversation)
+		const same = groups.find((group) => group.label === label)
+		if (same !== undefined) same.items.push(conversation)
 		else groups.push({ label, items: [conversation] })
 	}
 	return groups

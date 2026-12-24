@@ -1,10 +1,12 @@
 import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { formatCount, formatNumber } from "./domain/Format.ts"
+import { countShown, countText, countWords } from "./CountBadge.core.ts"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, font, leading, motion, weight } from "./tokens.stylex.ts"
 import { localeOf } from "./Locale.ts"
+
+export { countText, countWords }
 
 // CountBadge: how many are waiting: "3" beside Inbox in a sidebar, "99+" on a bell, or a plain dot
 // when the number doesn't matter. It reads as words ("3 unread messages"), so a screen reader hears
@@ -70,28 +72,12 @@ export interface CountBadgeOptions {
 	readonly style?: Style | undefined
 }
 
-/** What the badge shows: "7", or "99+" past `max`. */
-export const countText = (count: number, max = 99, locale?: string): string =>
-	count > max ? `${formatNumber(max, locale)}+` : formatNumber(count, locale)
-
-/** What it says: "3 unread messages", "More than 99 notifications". */
-export const countWords = (options: CountBadgeOptions): string => {
-	if (options.dot === true) return options.label ?? ""
-	const count = options.count ?? 0
-	const max = options.max ?? 99
-	const noun = options.noun ?? "item"
-	if (count <= max) return formatCount(count, noun, options.nouns, options.locale)
-	return `More than ${formatCount(max, noun, options.nouns ?? `${noun}s`, options.locale)}`
-}
-
-const shown = (options: CountBadgeOptions) => options.dot === true || (options.count ?? 0) > 0 || options.showZero === true
-
 const draw = <M>(h: Html.H<M>, options: CountBadgeOptions, over: boolean): View.Content<M> | null =>
-	!shown(options)
+	!countShown(options)
 		? null
 		: h.span.attrs(sx(styles.badge, styles[options.tone ?? "accent"], options.dot && styles.dot, over && styles.over, over && options.dot && styles.overDot, options.style)).children(
 			options.dot === true ? null : h.span.attrs({ "aria-hidden": "true" }).children(countText(options.count ?? 0, options.max, localeOf(h, options.locale))),
-			h.span.attrs(sx(visuallyHidden)).children(countWords(options)),
+			h.span.attrs(sx(visuallyHidden)).children(countWords({ ...options, locale: localeOf(h, options.locale) })),
 		)
 
 /** A count, or a dot, in a pill: "3", "99+". */

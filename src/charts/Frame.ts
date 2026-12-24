@@ -1,5 +1,5 @@
 import { Mount } from "effect/ui"
-import type { Html } from "effect/ui/html"
+import { type Html, HtmlMount } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { sx, visuallyHidden } from "../Sx.ts"
@@ -84,19 +84,7 @@ export const TrackPlot = /* @__PURE__ */ Mount.makeStream("Chart.TrackPlot", { a
 
 /** Measure a box once it's drawn and whenever it changes size. */
 export const MeasureBox = /* @__PURE__ */ Mount.makeStream("Chart.MeasureBox", { args: {} }, (node: HTMLElement) =>
-	Stream.callback<number>(Effect.fnUntraced(function* (queue) {
-		yield* Effect.acquireRelease(
-			Effect.sync(() => {
-				const resize = new ResizeObserver(([entry]) => {
-					if (entry !== undefined) Queue.offerUnsafe(queue, Math.round(entry.contentRect.width))
-				})
-				resize.observe(node)
-				return resize
-			}),
-			(resize) => Effect.sync(() => resize.disconnect()),
-		)
-	})),
-)
+	HtmlMount.size(node).pipe(Stream.map(({ width }) => Math.round(width)), Stream.changes))
 
 /** The width a chart draws at before it has measured itself: on the server, and for one frame. */
 export const fallbackWidth = 640

@@ -11,8 +11,10 @@ import { color, corner, density, font, leading, motion, space, stroke, weight } 
 import {
 	blockLine,
 	canReview,
+	changeKindText,
 	pendingOf,
 	type ReviewedChange,
+	reviewText,
 	SuggestedEditsLogic,
 	SuggestedEditsMessage,
 	type SuggestedEditsModel,
@@ -27,17 +29,6 @@ export * from "./SuggestedEdits.core.ts"
 // all / Reject all. The rules are ./SuggestedEdits.core.ts, shared with native.
 
 const { t } = labels(suggestedEditsLabels)
-
-const kindText = (h: Parameters<typeof t>[0], kind: "added" | "removed" | "changed") =>
-	t(h, kind === "added" ? "suggestedEdits.added" : kind === "removed" ? "suggestedEdits.removed" : "suggestedEdits.changed")
-
-const countText = (h: Parameters<typeof t>[0], props: SuggestedEditsProps) => {
-	const total = props.changes.length
-	const left = props.changes.filter((c) => c.decision === "pending").length
-	return left === total
-		? total === 1 ? t(h, "suggestedEdits.oneChange") : t(h, "suggestedEdits.changes", { count: String(total) })
-		: left === 0 ? t(h, "suggestedEdits.allReviewed") : t(h, "suggestedEdits.left", { left: String(left), total: String(total) })
-}
 
 const styles = stylex.create({
 	card: {
@@ -95,13 +86,13 @@ const changeView = (h: H, props: SuggestedEditsProps, model: SuggestedEditsModel
 	const after = blockLine(change.next)
 	const busy = waiting(model, item)
 	const open = canReview(props) && decision === "pending"
-	const label = `${kindText(h, change.kind)}: ${change.kind === "removed" ? before : after}`
+	const label = `${changeKindText(h, change.kind)}: ${change.kind === "removed" ? before : after}`
 	return h.li
 		.key(String(change.index))
 		.attrs({ "aria-label": label, "data-change": String(change.index), ...sx(styles.change, decision !== "pending" && styles.decided, conflict !== null && decision === "pending" && styles.conflict) })
 		.children(
 			h.div.attrs(sx(styles.body)).children(
-				h.span.attrs(sx(styles.kind)).children(kindText(h, change.kind)),
+				h.span.attrs(sx(styles.kind)).children(changeKindText(h, change.kind)),
 				change.kind === "changed"
 					? h.p.attrs(sx(styles.line)).children(InlineDiff(h, { before, after, label: t(h, "suggestedEdits.changesTo", { text: before }) }))
 					: h.p.attrs(sx(styles.line, change.kind === "added" ? styles.added : styles.removed)).children(change.kind === "added" ? after : before),
@@ -132,7 +123,7 @@ export const SuggestedEdits = /* @__PURE__ */ Html.component(SuggestedEditsLogic
 		return h.section.attrs({ "aria-label": t(h, "suggestedEdits.label", { name: props.by.name }), "data-suggestion": props.id, ...sx(styles.card) }).children(
 			h.div.attrs(sx(styles.head)).children(
 				Attribution(h, { action: t(h, "suggestedEdits.by"), actor: props.by }),
-				h.span.attrs({ ...sx(styles.count, liveRegion.quiet), "aria-live": "polite" }).children(countText(h, props)),
+				h.span.attrs({ ...sx(styles.count, liveRegion.quiet), "aria-live": "polite" }).children(reviewText(h, props)),
 				props.summary !== "" && h.p.attrs(sx(styles.summary)).children(props.summary),
 			),
 			h.ul.attrs(sx(styles.list)).children(props.changes.map((item) => changeView(h, props, model, item))),

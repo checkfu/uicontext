@@ -1,5 +1,5 @@
 import { Mount, type View } from "effect/ui"
-import type { Html } from "effect/ui/html"
+import { type Html, HtmlMount } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import { buttonStyle } from "../../Button.ts"
@@ -181,26 +181,14 @@ const designWidth = { desktop: 1280, laptop: 1024, tablet: 820 } as const
 
 /** Zooms the screen to its frame: the frame's width over the width the screen was designed at. */
 const FitScreen = /* @__PURE__ */ Mount.makeStream("ProductShot.FitScreen", { args: { width: Schema.Number } }, (node: HTMLElement, args) =>
-	Stream.callback<never>(() =>
-		Effect.acquireRelease(
-			Effect.sync(() => {
-				const frame = node.parentElement
-				if (frame === null) return () => undefined
-				// only a change in width rezooms: the zoom changes the frame's height, which would call this again
-				let width = -1
-				const sized = new ResizeObserver(([entry]) => {
-					if (entry === undefined || entry.contentRect.width === width) return
-					width = entry.contentRect.width
-					// as the styles above: under 560px the frame shows the screen's start, 520px of it
-					node.style.zoom = String(width / (width < 560 ? cropWidth : args.width))
-				})
-				sized.observe(frame)
-				return () => sized.disconnect()
-			}),
-			(cleanup) => Effect.sync(cleanup),
-		),
-	),
-)
+	node.parentElement === null ? Stream.empty : HtmlMount.size(node.parentElement).pipe(
+		// only a change in width rezooms: the zoom changes the frame's height, which would call this again
+		Stream.map(({ width }) => width),
+		Stream.changes,
+		// as the styles above: under 560px the frame shows the screen's start, 520px of it
+		Stream.tap((width) => Effect.sync(() => { node.style.zoom = String(width / (width < 560 ? cropWidth : args.width)) })),
+		Stream.drain,
+	))
 
 const screenSize = { desktop: shotStyles.screenDesktop, laptop: shotStyles.screenLaptop, tablet: shotStyles.screenTablet }
 const clipSize = { desktop: shotStyles.clipDesktop, laptop: shotStyles.clipLaptop, tablet: shotStyles.clipTablet }

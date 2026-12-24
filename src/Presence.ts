@@ -3,7 +3,8 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { formatTime } from "./domain/Time.ts"
+import { addDays, isoInstant, wallTime, weekdayOf, zonedInstant } from "./dates/DateMath.ts"
+import { formatTime, readerTimeZone } from "./domain/Time.ts"
 import { Avatar } from "./Glyph.ts"
 import { Popover } from "./Popover.ts"
 import { sx } from "./Sx.ts"
@@ -50,12 +51,9 @@ export const clearTime = (after: ClearAfter, now: string, timeZone?: string): st
 		case "today":
 		case "week": {
 			// the end of the reader's day (or of the week's Sunday) where they are
-			const local = new Date(new Date(at).toLocaleString("en-US", timeZone === undefined ? {} : { timeZone }))
-			const offset = new Date(at).getTime() - local.getTime()
-			const end = new Date(local)
-			end.setHours(23, 59, 0, 0)
-			if (after === "week") end.setDate(end.getDate() + ((7 - end.getDay()) % 7))
-			return new Date(end.getTime() + offset).toISOString()
+			const zone = timeZone ?? readerTimeZone()
+			const today = wallTime(at, zone).date
+			return isoInstant(zonedInstant(after === "week" ? addDays(today, (7 - weekdayOf(today)) % 7) : today, "23:59", zone).epochMillis)
 		}
 	}
 }
@@ -122,8 +120,8 @@ const draftOf = (model: StatusPickerModel, props: StatusPickerProps) =>
 const pauseUntil = (pause: PauseFor, now: string, timeZone?: string) => {
 	if (pause !== "tomorrow") return new Date(Date.parse(now) + { "30m": 30, "1h": 60, "2h": 120 }[pause] * 60_000).toISOString()
 	// 9 AM tomorrow where the reader is
-	const end = clearTime("today", now, timeZone)!
-	return new Date(Date.parse(end) + 9 * 60 * 60_000 + 60_000).toISOString()
+	const zone = timeZone ?? readerTimeZone()
+	return isoInstant(zonedInstant(addDays(wallTime(Date.parse(now), zone).date, 1), "09:00", zone).epochMillis)
 }
 
 const StatusAgent = Agent.contract({
