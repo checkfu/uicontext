@@ -47,7 +47,8 @@ const styles = stylex.create({
 	},
 	rowDisabled: { cursor: "not-allowed", color: color.muted },
 	// the box sits on the first line of the label
-	box: { marginBlockStart: space.xxs },
+	// as tall as the label's first line, so the box is centred on it however far the label wraps
+	box: { display: "grid", alignItems: "center", blockSize: "1lh", fontSize: font.base, lineHeight: leading.label },
 	text: { display: "grid", gap: space.xxs, minInlineSize: 0 },
 	label: { fontSize: font.base, lineHeight: leading.label, color: { default: color.fg, ":is([data-disabled] *)": color.muted } },
 	allLabel: { fontWeight: weight.medium },

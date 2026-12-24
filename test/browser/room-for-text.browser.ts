@@ -1,5 +1,6 @@
 import { afterEach, expect, it } from "vitest"
 import { DesignCritHeader } from "../../www/src/examples/channel-header/demo.ts"
+import { EmailSettings } from "../../www/src/examples/checkbox-group/demo.ts"
 import { TeamDrive } from "../../www/src/examples/file-browser/demo.ts"
 import { RequestForm } from "../../www/src/examples/form-builder/demo.ts"
 import { StudioInvoice } from "../../www/src/examples/line-items/demo.ts"
@@ -52,4 +53,12 @@ it("a sort button starts where its column's names do", async () => {
 	const root = await show(TeamDrive, 640, "button")
 	const sort = [...root.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Name"))!
 	expect(words(sort).left - sort.parentElement!.getBoundingClientRect().left).toBeLessThan(24)
+})
+
+it("a checkbox is centred on its label's first line", async () => {
+	const root = await show(EmailSettings, 640, "label")
+	const label = leaf(root, "Mentions")
+	const box = label.closest("label")!.querySelector("button, input, [role=checkbox]")!.getBoundingClientRect()
+	const line = words(label)
+	expect(Math.abs(box.top + box.height / 2 - (line.top + line.height / 2))).toBeLessThan(1)
 })
