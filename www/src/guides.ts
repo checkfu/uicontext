@@ -351,11 +351,13 @@ const signInApp = `export const app = createApp({
     }),
 })`
 
-const viteMerge = `import stylex from "@stylexjs/unplugin"
+const viteMerge = `import { DevToolsVite } from "@effect/ui-devtools/node"
+import stylex from "@stylexjs/unplugin"
 
 export default defineConfig({
   plugins: [
     stylex.vite({ devMode: "full", useCSSLayers: true, lightningcssOptions: { targets: {} } }),
+    DevToolsVite.plugin(), // under \`vite dev\` only
     // your other plugins
   ],
 })`
@@ -424,13 +426,14 @@ export const installation: Guide = {
 			] },
 			{ title: "Run it", blocks: [
 				{ command: "npm run dev", label: "Copy the dev command" },
+				{ words: "The corner of the page opens the Effect UI DevTools: every message, what it changed, and the page as it was at each one. An agent reads the same from `http://127.0.0.1:4774/mcp`. They run in development only." },
 				{ links: [{ href: "/docs/app#hello-dialog", label: "Your first component" }, { href: "/blocks", label: "Or start from a template" }] },
 			] },
 		] }] },
 		{ id: "existing-app", title: "Add to an existing app", blocks: [
-			{ words: "Install the setup without `--overwrite`. The CLI skips files you already have, so merge them by hand: add the StyleX plugin below to your Vite config, keeping `useCSSLayers` and the empty `targets`; copy the `@layer priority1` reset from `src/base.css`, extend `tsconfig.uicontext.json`, import `./ui/uicontext/app-setup/webmcp.ts` first in your entry." },
+			{ words: "Install the setup without `--overwrite`. The CLI skips files you already have, so merge them by hand: add the StyleX and DevTools plugins below to your Vite config, keeping `useCSSLayers` and the empty `targets`; copy the `@layer priority1` reset from `src/base.css`, extend `tsconfig.uicontext.json`, import `./ui/uicontext/app-setup/webmcp.ts` first in your entry." },
 			{ command: "npx shadcn@latest add https://uicontext.com/r/app-setup.json", label: "Copy the setup command for an existing app" },
-			{ code: viteMerge, label: "the Vite plugin" },
+			{ code: viteMerge, label: "the Vite plugins" },
 		] },
 		{ id: "monorepo", title: "Install into a monorepo", blocks: [
 			{ words: "Put the `overrides` in the root `package.json`. Add this `components.json` to the app's package, then pass `--cwd`. The CLI needs `style` and `tailwind` in it; UiContext ignores them." },

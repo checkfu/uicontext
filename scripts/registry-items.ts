@@ -67,6 +67,11 @@ const nativeModules: Readonly<Record<string, ReadonlyArray<string>>> = {
 	"src/native/Camera.ts": ["expo-camera"],
 }
 
+/** Packages a package needs beside it, so an app gets the versions the kit builds with. */
+const peers: Readonly<Record<string, ReadonlyArray<string>>> = {
+	"@effect/ui-devtools": ["@effect/platform-node"],
+}
+
 /** Files every item installs: `only()`, which handles some of any piece's events, and the locale every piece reads. */
 const everywhere = ["src/Emit.ts", "src/Locale.ts", "src/locale/key.ts"]
 
@@ -206,7 +211,7 @@ const makeItem = (
 	// dependencies, since an Expo app's CLI installs through `expo install`, which takes no -D
 	const dependencies: string[] = [...(options.packages ?? []).map((dependency) => `${dependency}@${runtimeVersions[dependency] ?? developmentVersions[dependency]}`), ...new Set(modulesUsed)]
 	const devDependencies: string[] = []
-	for (const dependency of [...new Set(packages)].sort()) {
+	for (const dependency of [...new Set([...packages].flatMap((name) => [name, ...(peers[name] ?? [])]))].sort()) {
 		const runtime = runtimeVersions[dependency]
 		const development = developmentVersions[dependency]
 		if (runtime) dependencies.push(`${dependency}@${runtime}`)

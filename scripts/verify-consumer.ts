@@ -559,6 +559,10 @@ async function verifyConsumer(test: Case, browser: Browser, mode: "regular" | "b
 			assert(inside(app, await realpath(resolve(pkg, path))), `TypeScript resolved outside the consumer (${path})`)
 		}
 		run(pkg, bin("vite"), ["build"])
+		// the DevTools are for `vite dev`: a build carries neither their script nor their panel
+		for (const file of await readdir(join(pkg, "dist"), { recursive: true })) {
+			if (/\.(html|js)$/u.test(file)) assert(!/@effect-ui\/|Paused at #/u.test(await readFile(join(pkg, "dist", file), "utf8")), `The build carries the DevTools (${file})`)
+		}
 		return {
 			...await runBrowser(pkg, browser, mode === "blocked-css"),
 			items: test.items,
