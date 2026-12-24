@@ -1,13 +1,11 @@
-import type { Renderer } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import type { FieldControlAttrs } from "../../FormControls.ts"
-import { Input } from "../../FormControls.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, font, motion, space, weight, stroke } from "../../tokens.stylex.ts"
-import { PathIcon, eyeIcon, eyeOffIcon } from "./Icons.ts"
+import { color, corner, font, motion, space, weight } from "../../tokens.stylex.ts"
 
-// A password field with a Show button inside it, and a strength meter for new passwords. The meter
+export { PasswordInput, type PasswordInputOptions } from "../../PasswordInput.ts"
+
+// What a password field needs beside the input: a strength meter for new passwords. The meter
 // is advice, not a gate: the app's own rule (8 characters here) decides what's accepted. The score
 // rewards length over symbol soup and marks the passwords everyone tries first.
 
@@ -49,23 +47,6 @@ export const passwordStrength = (password: string): PasswordStrength => {
 }
 
 const styles = stylex.create({
-	row: { position: "relative", display: "flex" },
-	input: { paddingInlineEnd: 44 },
-	show: {
-		position: "absolute",
-		insetInlineEnd: space.xxs,
-		insetBlock: space.xxs,
-		display: "grid",
-		placeItems: "center",
-		aspectRatio: "1",
-		padding: 0,
-		borderWidth: 0,
-		borderRadius: corner.tag,
-		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
-		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
-		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-	},
 	meter: { display: "flex", flexDirection: "column", gap: space.sm },
 	bars: { display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: space.xs },
 	bar: {
@@ -83,49 +64,6 @@ const styles = stylex.create({
 	text: { margin: 0, display: "flex", flexWrap: "wrap", columnGap: space.sm, fontSize: font.sm, color: color.muted, minHeight: "1.5em" },
 	label: { color: color.fg, fontWeight: weight.medium },
 })
-
-export interface PasswordInputOptions<M> {
-	/** a FormField's attributes: its label names the input */
-	readonly field: FieldControlAttrs
-	readonly value: string
-	readonly shown: boolean
-	/** `current-password` to sign in, `new-password` to make one */
-	readonly autocomplete: "current-password" | "new-password"
-	readonly name?: string
-	readonly disabled?: boolean
-	readonly onInput: (value: string) => M
-	readonly onToggleShown: M
-	/** a ref, to move focus here when a submit finds it empty */
-	readonly ref?: Renderer.Ref<HTMLInputElement>
-}
-
-/** A password input with a Show button inside its end. */
-export const PasswordInput = <M>(h: Html.H<M>, options: PasswordInputOptions<M>) => {
-	const input = Input(h, { invalid: options.field["aria-invalid"] === "true", style: styles.input })
-		.attrs({
-			...options.field,
-			type: options.shown ? "text" : "password",
-			name: options.name ?? "password",
-			autocomplete: options.autocomplete,
-			spellcheck: "false",
-			autocapitalize: "off",
-		})
-		.disabled(options.disabled === true)
-		.value(options.value)
-		.on("input", ({ value }) => options.onInput(value))
-	return h.span.attrs(sx(styles.row)).children(
-		options.ref === undefined ? input : input.ref(options.ref),
-		h.button
-			.attrs({
-				type: "button",
-				"aria-label": options.shown ? "Hide password" : "Show password",
-				"aria-controls": options.field.id,
-				...sx(styles.show),
-			})
-			.on("click", options.onToggleShown)
-			.children(PathIcon(h, options.shown ? eyeOffIcon : eyeIcon, 16)),
-	)
-}
 
 const tones = [null, styles.weak, styles.fair, styles.good, styles.strong] as const
 

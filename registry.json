@@ -1262,6 +1262,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/parts.ts"
         },
         {
+          "path": "src/locale/en/passwordInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/passwordInput.ts"
+        },
+        {
           "path": "src/locale/en/peek.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/peek.ts"
@@ -2785,6 +2790,11 @@
           "path": "src/locale/en/parts.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/parts.ts"
+        },
+        {
+          "path": "src/locale/en/passwordInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/passwordInput.ts"
         },
         {
           "path": "src/locale/en/peek.ts",
@@ -4317,6 +4327,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/parts.ts"
         },
         {
+          "path": "src/locale/en/passwordInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/passwordInput.ts"
+        },
+        {
           "path": "src/locale/en/peek.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/peek.ts"
@@ -5845,6 +5860,11 @@
           "path": "src/locale/en/parts.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/parts.ts"
+        },
+        {
+          "path": "src/locale/en/passwordInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/passwordInput.ts"
         },
         {
           "path": "src/locale/en/peek.ts",
@@ -7380,6 +7400,11 @@
           "path": "src/locale/en/parts.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/parts.ts"
+        },
+        {
+          "path": "src/locale/en/passwordInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/passwordInput.ts"
         },
         {
           "path": "src/locale/en/peek.ts",
@@ -12002,6 +12027,106 @@
           "path": "src/locale/en/locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "password-input",
+      "type": "registry:item",
+      "title": "Password Input",
+      "description": "A password field with a button that shows what’s typed, set up for password managers.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.2"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/input"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "registry/app-setup/uicontext-lock.ts",
+          "type": "registry:file",
+          "target": "~/scripts/uicontext-lock.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/PasswordInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PasswordInput.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/passwordInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/passwordInput.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -51793,6 +51918,11 @@
           "target": "~/src/ui/uicontext/components/Pagination.ts"
         },
         {
+          "path": "src/PasswordInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PasswordInput.ts"
+        },
+        {
           "path": "src/Peek.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Peek.ts"
@@ -54043,6 +54173,11 @@
           "target": "~/src/ui/uicontext/components/icons/agent.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -54856,6 +54991,11 @@
           "path": "src/locale/en/parts.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/parts.ts"
+        },
+        {
+          "path": "src/locale/en/passwordInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/passwordInput.ts"
         },
         {
           "path": "src/locale/en/peek.ts",
@@ -94285,7 +94425,8 @@
         "checkfu/uicontext/checkbox",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/input",
-        "checkfu/uicontext/locale"
+        "checkfu/uicontext/locale",
+        "checkfu/uicontext/password-input"
       ],
       "files": [
         {
@@ -94347,6 +94488,11 @@
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -94374,7 +94520,8 @@
         "checkfu/uicontext/checkbox",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/input",
-        "checkfu/uicontext/locale"
+        "checkfu/uicontext/locale",
+        "checkfu/uicontext/password-input"
       ],
       "files": [
         {
@@ -94438,6 +94585,11 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -94463,7 +94615,8 @@
         "checkfu/uicontext/checkbox",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/input",
-        "checkfu/uicontext/locale"
+        "checkfu/uicontext/locale",
+        "checkfu/uicontext/password-input"
       ],
       "files": [
         {
@@ -94527,6 +94680,11 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -94551,7 +94709,8 @@
         "checkfu/uicontext/button",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/input",
-        "checkfu/uicontext/locale"
+        "checkfu/uicontext/locale",
+        "checkfu/uicontext/password-input"
       ],
       "files": [
         {
@@ -94613,6 +94772,11 @@
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -94639,7 +94803,8 @@
         "checkfu/uicontext/button",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/input",
-        "checkfu/uicontext/locale"
+        "checkfu/uicontext/locale",
+        "checkfu/uicontext/password-input"
       ],
       "files": [
         {
@@ -94701,6 +94866,11 @@
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -94798,6 +94968,11 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -94893,6 +95068,11 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -94985,6 +95165,11 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -95070,6 +95255,11 @@
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -95161,6 +95351,11 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -95227,6 +95422,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -95291,6 +95491,11 @@
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -95369,6 +95574,11 @@
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -95458,6 +95668,11 @@
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -95563,6 +95778,11 @@
           "target": "~/src/ui/uicontext/components/domain/Saas.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -95658,6 +95878,11 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -95748,6 +95973,11 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -95820,6 +96050,11 @@
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -95968,6 +96203,11 @@
           "target": "~/src/ui/uicontext/components/domain/Saas.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -96063,6 +96303,11 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -96140,6 +96385,11 @@
           "path": "src/domain/Saas.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Saas.ts"
+        },
+        {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -96231,6 +96481,11 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -96290,6 +96545,11 @@
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -96384,6 +96644,11 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -96470,6 +96735,11 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -96551,6 +96821,11 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -96624,6 +96899,11 @@
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -96701,6 +96981,11 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -96776,6 +97061,11 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -96849,6 +97139,11 @@
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -96927,6 +97222,11 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -97003,6 +97303,11 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -97077,6 +97382,11 @@
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -97156,6 +97466,11 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -97231,6 +97546,11 @@
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -97310,6 +97630,11 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -97385,6 +97710,11 @@
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -97464,6 +97794,11 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -97540,6 +97875,11 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -97614,6 +97954,11 @@
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -97698,6 +98043,11 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -97773,6 +98123,11 @@
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -97862,6 +98217,11 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -97937,6 +98297,11 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -98010,6 +98375,11 @@
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -98136,6 +98506,11 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -98222,6 +98597,11 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -98303,6 +98683,11 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -98378,6 +98763,11 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -98451,6 +98841,11 @@
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -98532,6 +98927,11 @@
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -98743,6 +99143,11 @@
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -99693,6 +100098,11 @@
           "path": "src/icons/agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -100787,6 +101197,11 @@
           "path": "src/icons/agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/agent.ts"
+        },
+        {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -102515,6 +102930,11 @@
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/icons/eye.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/eye.ts"
         },
         {
           "path": "src/locale/key.ts",

@@ -2540,6 +2540,8 @@ export const ja: Translation = {
 	"pagination.rowsPerPage": "1 ページあたりの行数",
 	"parts.dismiss": "閉じる",
 	"parts.showHiddenMore": "さらに {hidden} 件を表示",
+	"passwordInput.hide": "パスワードを隠す",
+	"passwordInput.show": "パスワードを表示",
 	"peek.close": "プレビューを閉じる",
 	"peek.closeEscape": "閉じる (Esc)",
 	"peek.nOfCount": "{n}/{count}",

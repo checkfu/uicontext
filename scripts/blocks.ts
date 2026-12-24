@@ -63,7 +63,7 @@ export const blocks = {
 		category: "auth",
 		source: "src/blocks/saas/SignIn.ts",
 		files: [...auth, "src/blocks/saas/Password.ts"],
-		uses: ["input", "checkbox", "button"],
+		uses: ["input", "password-input", "checkbox", "button"],
 	},
 	"sign-in-split": {
 		title: "Sign in, split",
@@ -71,7 +71,7 @@ export const blocks = {
 		category: "auth",
 		source: "src/blocks/saas/SignIn.ts",
 		files: auth,
-		uses: ["input", "checkbox", "button"],
+		uses: ["input", "password-input", "checkbox", "button"],
 	},
 	"sign-up": {
 		title: "Sign up",
@@ -79,7 +79,7 @@ export const blocks = {
 		category: "auth",
 		source: "src/blocks/saas/SignUp.ts",
 		files: [...auth, "src/blocks/saas/Password.ts"],
-		uses: ["input", "checkbox", "button"],
+		uses: ["input", "password-input", "checkbox", "button"],
 	},
 	"forgot-password": {
 		title: "Forgot password",
@@ -95,7 +95,7 @@ export const blocks = {
 		category: "auth",
 		source: "src/blocks/saas/PasswordReset.ts",
 		files: [...auth, "src/blocks/saas/Password.ts"],
-		uses: ["input", "button"],
+		uses: ["input", "password-input", "button"],
 	},
 	"two-factor-setup": {
 		title: "Two-step setup",

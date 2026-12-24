@@ -2837,6 +2837,8 @@ export const ar: Translation = {
 	"pagination.rowsPerPage": "عدد الصفوف في الصفحة",
 	"parts.dismiss": "تجاهل",
 	"parts.showHiddenMore": "إظهار {hidden} أخرى",
+	"passwordInput.hide": "إخفاء كلمة المرور",
+	"passwordInput.show": "إظهار كلمة المرور",
 	"peek.close": "إغلاق المعاينة",
 	"peek.closeEscape": "إغلاق (Esc)",
 	"peek.nOfCount": "{n} من {count}",

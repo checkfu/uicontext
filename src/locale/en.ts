@@ -184,6 +184,7 @@ import { pageTitleLabels } from "./en/pageTitle.ts"
 import { pageTreeLabels } from "./en/pageTree.ts"
 import { paginationLabels } from "./en/pagination.ts"
 import { partsLabels } from "./en/parts.ts"
+import { passwordInputLabels } from "./en/passwordInput.ts"
 import { peekLabels } from "./en/peek.ts"
 import { permissionSheetLabels } from "./en/permissionSheet.ts"
 import { phoneInputLabels } from "./en/phoneInput.ts"
@@ -481,6 +482,7 @@ export const en = {
 	...pageTreeLabels,
 	...paginationLabels,
 	...partsLabels,
+	...passwordInputLabels,
 	...peekLabels,
 	...permissionSheetLabels,
 	...phoneInputLabels,

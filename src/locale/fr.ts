@@ -2540,6 +2540,8 @@ export const fr: Translation = {
 	"pagination.rowsPerPage": "Lignes par page",
 	"parts.dismiss": "Ignorer",
 	"parts.showHiddenMore": "Afficher {hidden} de plus",
+	"passwordInput.hide": "Masquer le mot de passe",
+	"passwordInput.show": "Afficher le mot de passe",
 	"peek.close": "Fermer l’aperçu",
 	"peek.closeEscape": "Fermer (Échap)",
 	"peek.nOfCount": "{n} sur {count}",
