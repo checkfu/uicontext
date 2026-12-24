@@ -31,14 +31,15 @@ const styles = stylex.create({
 		display: "grid", gap: space.sm, paddingBlock: space.sm, paddingInline: space.md,
 		borderBlockStartWidth: { default: stroke.hairline, ":first-child": 0 }, borderBlockStartStyle: "solid", borderBlockStartColor: color.line,
 	},
-	line: { display: "flex", alignItems: "center", gap: space.sm, minInlineSize: 0 },
-	name: { flexGrow: 1, minInlineSize: 0, display: "grid", gap: space.xxs },
+	// with no room for a question beside its buttons, the buttons go under it
+	line: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, minInlineSize: 0 },
+	name: { flexGrow: 1, flexBasis: "10rem", minInlineSize: 0, display: "grid", gap: space.xxs },
 	question: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: font.sm, color: color.fg },
 	unasked: { color: color.muted },
 	meta: { fontSize: font.xs, color: color.muted },
 	required: { color: color.danger },
 	edit: { display: "grid", gap: space.sm, paddingInlineStart: 28 },
-	end: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0 },
+	end: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0, marginInlineStart: "auto" },
 	move: { minInlineSize: { default: 28, "@media (pointer: coarse)": density.control }, paddingInline: 0 },
 	area: { resize: "vertical", minBlockSize: 56 },
 })

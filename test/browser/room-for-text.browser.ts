@@ -1,4 +1,5 @@
 import { afterEach, expect, it } from "vitest"
+import { RequestForm } from "../../www/src/examples/form-builder/demo.ts"
 import { StudioInvoice } from "../../www/src/examples/line-items/demo.ts"
 import { MyWeek } from "../../www/src/examples/timesheet/demo.ts"
 import { find, mount } from "./harness.ts"
@@ -33,4 +34,9 @@ it.each([640, 340])("a timesheet %ipx wide shows its hours whole", async (width)
 it.each([640, 340])("an invoice %ipx wide shows its lines whole", async (width) => {
 	const root = await show(StudioInvoice, width, "input")
 	expect([...root.querySelectorAll("input")].filter(cut).map((e) => e.value)).toEqual([])
+})
+
+it("a form's questions keep their names beside their buttons", async () => {
+	const root = await show(RequestForm, 640, "[data-testid]")
+	expect([leaf(root, "Team"), leaf(root, "Needed by")].map(cut)).toEqual([false, false])
 })
