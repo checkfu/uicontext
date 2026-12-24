@@ -862,6 +862,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/cycles.ts"
         },
         {
+          "path": "src/locale/en/dashboardGrid.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/dashboardGrid.ts"
+        },
+        {
           "path": "src/locale/en/datePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/datePicker.ts"
@@ -2395,6 +2400,11 @@
           "path": "src/locale/en/cycles.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/cycles.ts"
+        },
+        {
+          "path": "src/locale/en/dashboardGrid.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/dashboardGrid.ts"
         },
         {
           "path": "src/locale/en/datePicker.ts",
@@ -3937,6 +3947,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/cycles.ts"
         },
         {
+          "path": "src/locale/en/dashboardGrid.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/dashboardGrid.ts"
+        },
+        {
           "path": "src/locale/en/datePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/datePicker.ts"
@@ -5475,6 +5490,11 @@
           "path": "src/locale/en/cycles.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/cycles.ts"
+        },
+        {
+          "path": "src/locale/en/dashboardGrid.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/dashboardGrid.ts"
         },
         {
           "path": "src/locale/en/datePicker.ts",
@@ -7020,6 +7040,11 @@
           "path": "src/locale/en/cycles.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/cycles.ts"
+        },
+        {
+          "path": "src/locale/en/dashboardGrid.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/dashboardGrid.ts"
         },
         {
           "path": "src/locale/en/datePicker.ts",
@@ -20530,6 +20555,101 @@
           "path": "src/locale/en/tableOfContents.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/tableOfContents.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "dashboard-grid",
+      "type": "registry:item",
+      "title": "Dashboard Grid",
+      "description": "Cards on a grid of columns that people move and resize, by pointer or keyboard, with fewer columns where it's narrow.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.2"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/inline-notice"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "registry/app-setup/uicontext-lock.ts",
+          "type": "registry:file",
+          "target": "~/scripts/uicontext-lock.ts"
+        },
+        {
+          "path": "src/DashboardGrid.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DashboardGrid.core.ts"
+        },
+        {
+          "path": "src/DashboardGrid.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DashboardGrid.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/dashboardGrid.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/dashboardGrid.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -51475,6 +51595,16 @@
           "target": "~/src/ui/uicontext/components/Cycles.ts"
         },
         {
+          "path": "src/DashboardGrid.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DashboardGrid.core.ts"
+        },
+        {
+          "path": "src/DashboardGrid.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DashboardGrid.ts"
+        },
+        {
           "path": "src/DataGrid.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/DataGrid.ts"
@@ -54818,6 +54948,11 @@
           "path": "src/locale/en/cycles.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/cycles.ts"
+        },
+        {
+          "path": "src/locale/en/dashboardGrid.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/dashboardGrid.ts"
         },
         {
           "path": "src/locale/en/datePicker.ts",
