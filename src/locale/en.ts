@@ -253,6 +253,7 @@ import { suggestedEditsLabels } from "./en/suggestedEdits.ts"
 import { summaryLabels } from "./en/summary.ts"
 import { swipeListLabels } from "./en/swipeList.ts"
 import { tabStripLabels } from "./en/tabStrip.ts"
+import { tableOfContentsLabels } from "./en/tableOfContents.ts"
 import { tableLabels } from "./en/table.ts"
 import { tagInputLabels } from "./en/tagInput.ts"
 import { taskTreeLabels } from "./en/taskTree.ts"
@@ -552,6 +553,7 @@ export const en = {
 	...swipeListLabels,
 	...tabStripLabels,
 	...tableLabels,
+	...tableOfContentsLabels,
 	...tagInputLabels,
 	...taskTreeLabels,
 	...textAnnotatorLabels,

@@ -3864,6 +3864,7 @@ export const es: Translation = {
 	"table.untitled": "Sin título",
 	"table.showSubItems": "Mostrar subelementos ({count})",
 	"table.hideSubItems": "Ocultar subelementos ({count})",
+	"tableOfContents.title": "En esta página",
 	"tagInput.addLabel": "Añadir {label}",
 	"tagInput.removeTag": "Quitar {tag}",
 	"taskTree.nameTasks": "Tareas de {name}",

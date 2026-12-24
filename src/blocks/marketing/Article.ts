@@ -1,10 +1,10 @@
-import { Mount, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Queue, Schema, Stream } from "effect"
+import { Schema } from "effect"
 import { Avatar } from "../../Avatar.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, font, leading, space, stroke, tracking, weight, family } from "../../tokens.stylex.ts"
+import { TableOfContents } from "../../TableOfContents.ts"
 import { PathIcon, arrowLeftIcon, infoIcon } from "../saas/Icons.ts"
 import { longDate, readingTime } from "./Content.ts"
 import { rhythm, type } from "./marketing.stylex.ts"
@@ -53,8 +53,6 @@ export const BlogPostProps = /* @__PURE__ */ Schema.Struct({
 })
 export type BlogPostProps = typeof BlogPostProps.Type
 
-export const BlogPostMessage = /* @__PURE__ */ UiSchema.TaggedEnum({ ScrolledTo: { id: Schema.String } })
-
 const styles = stylex.create({
 	root: { containerType: "inline-size", inlineSize: "100%", backgroundColor: color.panel, color: color.fg, fontFamily: family.sans },
 	inner: {
@@ -88,28 +86,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.line,
 		borderRadius: { default: corner.card, "@container (min-width: 1024px)": 0 },
-		fontSize: font.sm,
 	},
-	tocTitle: { margin: 0, marginBlockEnd: space.md, fontSize: font.sm, fontWeight: weight.semibold },
-	tocList: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
-	tocLink: {
-		display: "block",
-		paddingBlock: { default: space.xs, "@media (pointer: coarse)": space.md },
-		paddingInlineStart: space.md,
-		marginInlineStart: { default: 0, "@container (min-width: 1024px)": -1 },
-		borderInlineStartWidth: { default: 0, "@container (min-width: 1024px)": 1 },
-		borderInlineStartStyle: "solid",
-		borderInlineStartColor: { default: "transparent", ":is([aria-current=true])": color.fg },
-		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg }, ":is([aria-current=true])": color.fg },
-		fontWeight: { default: weight.regular, ":is([aria-current=true])": `calc(${weight.medium} + 50)` },
-		lineHeight: leading.body,
-		textDecoration: "none",
-		borderRadius: { default: `calc(${corner.control} - 2px)`, "@container (min-width: 1024px)": 0 },
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-		outlineOffset: stroke.focusGap,
-	},
-	tocSub: { paddingInlineStart: space.xxl },
-	tocRail: { borderInlineStartWidth: { default: 0, "@container (min-width: 1024px)": 1 }, borderInlineStartStyle: "solid", borderInlineStartColor: color.line },
 	body: { gridColumn: { default: "auto", "@container (min-width: 1024px)": "2" }, gridRow: { default: "auto", "@container (min-width: 1024px)": "2" }, minInlineSize: 0, maxInlineSize: "65ch", fontSize: type.prose, lineHeight: leading.prose },
 	p: { margin: 0, marginBlockEnd: "1.25em", textWrap: "pretty" },
 	h2: { margin: 0, marginBlockStart: "2.2em", marginBlockEnd: "0.6em", fontSize: "1.5em", lineHeight: leading.title, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: tracking.display, scrollMarginBlockStart: 96 },
@@ -164,65 +141,18 @@ const styles = stylex.create({
 	caption: { marginBlockStart: space.md, fontSize: font.sm, lineHeight: leading.body, color: color.muted },
 })
 
-/** Marks the heading nearest the top of the screen as the one being read. */
-const TrackSection = /* @__PURE__ */ Mount.makeStream("BlogPost.TrackSection", { args: { ids: Schema.Array(Schema.String) } }, (article: HTMLElement, args) =>
-	Stream.callback<typeof BlogPostMessage.Type>((queue) =>
-		Effect.acquireRelease(
-			Effect.sync(() => {
-				if (typeof IntersectionObserver === "undefined") return () => {}
-				const headings = args.ids.map((id) => article.querySelector<HTMLElement>(`#${CSS.escape(id)}`)).filter((el): el is HTMLElement => el !== null)
-				const visible = new Set<HTMLElement>()
-				let last = ""
-				const pick = () => {
-					// the first heading in the top of the view, or the last one scrolled past; at the end of
-					// the page, the last one on screen, since it may never reach the top
-					const page = document.scrollingElement
-					const atEnd = page !== null && page.scrollTop + window.innerHeight >= page.scrollHeight - 2
-					const inView = headings.find((el) => visible.has(el))
-					const passed = [...headings].reverse().find((el) => el.getBoundingClientRect().top < (atEnd ? window.innerHeight : 120))
-					const id = ((atEnd ? passed : inView ?? passed) ?? headings[0])?.id ?? ""
-					if (id !== "" && id !== last) {
-						last = id
-						Queue.offerUnsafe(queue, BlogPostMessage.ScrolledTo({ id }))
-					}
-				}
-				const observer = new IntersectionObserver(
-					(entries) => {
-						for (const entry of entries) {
-							if (entry.isIntersecting) visible.add(entry.target as HTMLElement)
-							else visible.delete(entry.target as HTMLElement)
-						}
-						pick()
-					},
-					{ rootMargin: "0px 0px -60% 0px" },
-				)
-				let frame = 0
-				const onScroll = () => {
-					if (frame === 0) frame = requestAnimationFrame(() => ((frame = 0), pick()))
-				}
-				headings.forEach((el) => observer.observe(el))
-				window.addEventListener("scroll", onScroll, { passive: true })
-				return () => (observer.disconnect(), window.removeEventListener("scroll", onScroll), cancelAnimationFrame(frame))
-			}),
-			(stop) => Effect.sync(stop),
-		),
-	),
-)
-
 export const BlogPost = /* @__PURE__ */ Html.component({
 	name: "BlogPost",
 	props: BlogPostProps,
-	model: Schema.Struct({ active: Schema.NullOr(Schema.String) }),
-	message: BlogPostMessage,
+	model: Schema.Struct({}),
+	message: Schema.Never,
 	reads: { locale: localeSource },
-	restore: false,
 }).make({
-	init: () => ({ active: null }),
-	update: { ScrolledTo: ($, { id }) => $.evolve({ active: id }) },
-	view: (h, model) => {
+	init: () => ({}),
+	update: ($) => $.model,
+	view: (h) => {
 		const props = h.props
 		const headings = props.body.filter((block): block is Extract<ArticleBlock, { _tag: "Heading" }> => block._tag === "Heading")
-		const active = model.active ?? headings[0]?.id ?? null
 		const inline = (runs: ReadonlyArray<Inline>) =>
 			runs.map((run) =>
 				typeof run === "string"
@@ -254,17 +184,8 @@ export const BlogPost = /* @__PURE__ */ Html.component({
 						),
 					),
 				),
-				headings.length > 1 && h.nav.attrs({ "aria-labelledby": "post-toc", ...sx(styles.toc) }).children(
-					h.h2.attrs({ id: "post-toc", ...sx(styles.tocTitle) }).children("On this page"),
-					h.ul.attrs(sx(styles.tocList, styles.tocRail)).children(
-						headings.map((heading) =>
-							h.li.key(heading.id).children(
-								h.a.attrs({ href: `#${heading.id}`, "aria-current": heading.id === active ? "true" : undefined, ...sx(styles.tocLink, heading.level === 3 && styles.tocSub) }).children(heading.text),
-							),
-						),
-					),
-				),
-				h.div.attrs(sx(styles.body)).onMount(TrackSection({ ids: headings.map((heading) => heading.id) })).children(
+				headings.length > 1 && TableOfContents(h, { items: headings, style: styles.toc }),
+				h.div.attrs(sx(styles.body)).children(
 					props.body.map((block, i) => {
 						switch (block._tag) {
 							case "Paragraph":

@@ -3864,6 +3864,7 @@ export const ja: Translation = {
 	"table.untitled": "無題",
 	"table.showSubItems": "サブアイテムを表示（{count}）",
 	"table.hideSubItems": "サブアイテムを隠す（{count}）",
+	"tableOfContents.title": "このページの内容",
 	"tagInput.addLabel": "{label} を追加",
 	"tagInput.removeTag": "{tag} を削除",
 	"taskTree.nameTasks": "{name} のタスク",

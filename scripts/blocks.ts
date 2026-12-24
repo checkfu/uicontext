@@ -391,7 +391,7 @@ export const blocks = {
 		category: "marketing",
 		source: "src/blocks/marketing/Article.ts",
 		files: ["src/blocks/marketing/Content.ts", "src/blocks/marketing/Section.ts"],
-		uses: ["avatar"],
+		uses: ["avatar", "table-of-contents"],
 	},
 	"team-grid": {
 		title: "Team",
@@ -471,6 +471,6 @@ export const blocks = {
 		category: "marketing",
 		source: "src/blocks/marketing/Legal.ts",
 		files: ["src/blocks/marketing/Content.ts", "src/blocks/marketing/Section.ts"],
-		uses: ["button"],
+		uses: ["button", "table-of-contents"],
 	},
 } as const

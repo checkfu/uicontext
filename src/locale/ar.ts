@@ -4161,6 +4161,7 @@ export const ar: Translation = {
 	"table.untitled": "بلا عنوان",
 	"table.showSubItems": "إظهار العناصر الفرعية ({count})",
 	"table.hideSubItems": "إخفاء العناصر الفرعية ({count})",
+	"tableOfContents.title": "في هذه الصفحة",
 	"tagInput.addLabel": "إضافة {label}",
 	"tagInput.removeTag": "إزالة {tag}",
 	"taskTree.nameTasks": "مهام {name}",

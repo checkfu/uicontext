@@ -1,9 +1,9 @@
 import { Mount } from "effect/ui"
 import { Effect, Stream } from "effect"
 
-// DOM-only behavior the site's chrome needs and no Model holds: where a tab row's indicator sits and
-// which heading the reader is on. Each mount writes CSS variables and data attributes the view never
-// sets, so the renderer and the mount never fight over a value.
+// DOM-only behavior the site's chrome needs and no Model holds: where a tab row's indicator sits.
+// The mount writes CSS variables and data attributes the view never sets, so the renderer and the
+// mount never fight over a value.
 
 const listen = (setup: () => () => void) =>
 	Stream.callback<never>(() => Effect.acquireRelease(Effect.sync(setup), (cleanup) => Effect.sync(cleanup)))
@@ -53,49 +53,6 @@ export const TrackIndicator = Mount.makeStream("Site.TrackIndicator", {}, (node:
 			node.removeEventListener("pointerdown", onPointer)
 			mutations.disconnect()
 			resize.disconnect()
-		}
-	}),
-)
-
-/**
- * Marks the table of contents link for the section the reader is in (`data-active`) and moves the
- * rail beside it (`--rail-y`, and `--rail-scale`: its height in pixels). The section is the last one
- * whose heading has passed the top of the window; at the bottom of the page it's the last one.
- */
-export const Scrollspy = Mount.makeStream("Site.Scrollspy", {}, (node: HTMLElement) =>
-	listen(() => {
-		let frame = 0
-		const update = () => {
-			frame = 0
-			const links = [...node.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')]
-			const targets = links.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))))
-			const offset = 120
-			let index = 0
-			targets.forEach((target, i) => {
-				if (target !== null && target.getBoundingClientRect().top <= offset) index = i
-			})
-			if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) index = links.length - 1
-			links.forEach((link, i) => link.toggleAttribute("data-active", i === index))
-			const active = links[index]
-			if (active !== undefined) {
-				node.style.setProperty("--rail-y", `${active.offsetTop}px`)
-				node.style.setProperty("--rail-scale", String(active.offsetHeight))
-				node.setAttribute("data-rail", "")
-			}
-		}
-		const schedule = () => {
-			if (frame === 0) frame = requestAnimationFrame(update)
-		}
-		update()
-		window.addEventListener("scroll", schedule, { passive: true })
-		window.addEventListener("resize", schedule)
-		const mutations = new MutationObserver(schedule)
-		mutations.observe(node, { childList: true, subtree: true })
-		return () => {
-			cancelAnimationFrame(frame)
-			window.removeEventListener("scroll", schedule)
-			window.removeEventListener("resize", schedule)
-			mutations.disconnect()
 		}
 	}),
 )

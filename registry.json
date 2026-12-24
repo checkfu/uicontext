@@ -1712,6 +1712,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/table.ts"
         },
         {
+          "path": "src/locale/en/tableOfContents.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/tableOfContents.ts"
+        },
+        {
           "path": "src/locale/en/tagInput.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/tagInput.ts"
@@ -3240,6 +3245,11 @@
           "path": "src/locale/en/table.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/table.ts"
+        },
+        {
+          "path": "src/locale/en/tableOfContents.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/tableOfContents.ts"
         },
         {
           "path": "src/locale/en/tagInput.ts",
@@ -4777,6 +4787,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/table.ts"
         },
         {
+          "path": "src/locale/en/tableOfContents.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/tableOfContents.ts"
+        },
+        {
           "path": "src/locale/en/tagInput.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/tagInput.ts"
@@ -6310,6 +6325,11 @@
           "path": "src/locale/en/table.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/table.ts"
+        },
+        {
+          "path": "src/locale/en/tableOfContents.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/tableOfContents.ts"
         },
         {
           "path": "src/locale/en/tagInput.ts",
@@ -7850,6 +7870,11 @@
           "path": "src/locale/en/table.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/table.ts"
+        },
+        {
+          "path": "src/locale/en/tableOfContents.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/tableOfContents.ts"
         },
         {
           "path": "src/locale/en/tagInput.ts",
@@ -20358,6 +20383,93 @@
           "path": "src/locale/en/locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "table-of-contents",
+      "type": "registry:item",
+      "title": "Table of Contents",
+      "description": "A page's headings as links, with the one being read marked as it scrolls.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.2"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "registry/app-setup/uicontext-lock.ts",
+          "type": "registry:file",
+          "target": "~/scripts/uicontext-lock.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/TableOfContents.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TableOfContents.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/tableOfContents.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/tableOfContents.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -52588,6 +52700,11 @@
           "target": "~/src/ui/uicontext/components/Table.ts"
         },
         {
+          "path": "src/TableOfContents.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TableOfContents.ts"
+        },
+        {
           "path": "src/Tabs.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Tabs.ts"
@@ -55441,6 +55558,11 @@
           "path": "src/locale/en/table.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/table.ts"
+        },
+        {
+          "path": "src/locale/en/tableOfContents.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/tableOfContents.ts"
         },
         {
           "path": "src/locale/en/tagInput.ts",
@@ -97984,7 +98106,8 @@
       "registryDependencies": [
         "checkfu/uicontext/avatar",
         "checkfu/uicontext/button",
-        "checkfu/uicontext/locale"
+        "checkfu/uicontext/locale",
+        "checkfu/uicontext/table-of-contents"
       ],
       "files": [
         {
@@ -98870,7 +98993,8 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/avatar",
-        "checkfu/uicontext/button"
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/table-of-contents"
       ],
       "files": [
         {
@@ -100696,6 +100820,7 @@
         "checkfu/uicontext/spark-bars",
         "checkfu/uicontext/suggested-edits",
         "checkfu/uicontext/switch",
+        "checkfu/uicontext/table-of-contents",
         "checkfu/uicontext/tabs",
         "checkfu/uicontext/timeline",
         "checkfu/uicontext/toast",
