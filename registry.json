@@ -85144,9 +85144,29 @@
           "target": "~/src/ui/uicontext/components/domain/BlockChanges.ts"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/suggestedEdits.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/suggestedEdits.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
         },
         {
           "path": "src/theme/custom.ts",
@@ -101432,6 +101452,11 @@
           "path": "src/locale/en/pageTree.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageTree.ts"
+        },
+        {
+          "path": "src/locale/en/suggestedEdits.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/suggestedEdits.ts"
         },
         {
           "path": "src/locale/en/upload.ts",

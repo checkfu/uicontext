@@ -4,7 +4,11 @@ import { type Block, plainText } from "./Blocks.ts"
 import { Actor } from "./domain/Actor.ts"
 import { BlockChange } from "./domain/BlockChanges.ts"
 import { localeSource } from "./locale/key.ts"
+import { labels, type LabelOwner } from "./locale/labels.ts"
+import { suggestedEditsLabels } from "./locale/en/suggestedEdits.ts"
 import { themeSource } from "./theme/key.ts"
+
+const { t } = labels(suggestedEditsLabels)
 
 // Suggested edits to a page, on any host: an agent's or a model's proposed body, listed change by
 // change (../domain/BlockChanges.ts) for a person to accept or reject one at a time, or all at once.
@@ -117,3 +121,16 @@ export const SuggestedEditsLogic = /* @__PURE__ */ SuggestedEditsDefinition.logi
 /** Whether a change was sent and its answer hasn't come. */
 export const waiting = (model: SuggestedEditsModel, change: ReviewedChange) =>
 	change.decision === "pending" && (change.conflict ?? null) === null && model.sent.includes(change.change.index)
+
+/** What a change does, in a word: "Added", "Removed", "Changed". */
+export const changeKindText = (from: LabelOwner, kind: "added" | "removed" | "changed") =>
+	t(from, kind === "added" ? "suggestedEdits.added" : kind === "removed" ? "suggestedEdits.removed" : "suggestedEdits.changed")
+
+/** How far the review is: "3 changes", "2 of 3 left", "All reviewed". */
+export const reviewText = (from: LabelOwner, props: SuggestedEditsProps) => {
+	const total = props.changes.length
+	const left = props.changes.filter((c) => c.decision === "pending").length
+	return left === total
+		? total === 1 ? t(from, "suggestedEdits.oneChange") : t(from, "suggestedEdits.changes", { count: String(total) })
+		: left === 0 ? t(from, "suggestedEdits.allReviewed") : t(from, "suggestedEdits.left", { left: String(left), total: String(total) })
+}
