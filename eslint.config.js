@@ -328,11 +328,23 @@ const RADIO = {
 	message: "Use real radios (SwatchPicker, Rating, SegmentedControl, or <input type=\"radio\"> in a label): one Tab stop, and the arrow keys move and choose.",
 }
 
-// `init`, `update` and `view` stay pure: time comes from the model's `now`, a prop, or Clock in a Command.
-const CLOCK = {
-	selector: "Property[key.name=/^(view|init|update)$/] CallExpression[callee.object.name='Date'][callee.property.name='now']",
+// `init`, `update` and `view` stay pure, so a replay, a test and time travel get the same answer each
+// time. The clock, chance, the network and storage are read in a Command, which reports back in a message.
+// Only what is written inside the three is seen: a helper they call is not.
+const PURE = "Property[key.name=/^(view|init|update)$/]"
+const IO = [{
+	selector: `${PURE} :matches(CallExpression[callee.object.name='Date'][callee.property.name='now'], NewExpression[callee.name='Date'][arguments.length=0])`,
 	message: "Don't read the clock in init, update or view: keep `now` in the model from a clock Subscription, take it as a prop, or read Clock in a Command.",
-}
+}, {
+	selector: `${PURE} CallExpression:matches([callee.object.name='Math'][callee.property.name='random'], [callee.object.name='crypto'][callee.property.name=/^(randomUUID|getRandomValues)$/])`,
+	message: "Don't draw a random value in init, update or view: make it in a Command (Ids for an id, Random for a number) and take it from its message.",
+}, {
+	selector: `${PURE} CallExpression:matches([callee.name='fetch'], [callee.object.name=/^(window|globalThis)$/][callee.property.name='fetch'])`,
+	message: "Don't fetch in init, update or view: load with a Query, or write with a Command.",
+}, {
+	selector: `${PURE} MemberExpression:matches([object.name=/^(localStorage|sessionStorage)$/], [object.name=/^(window|globalThis)$/][property.name=/^(localStorage|sessionStorage)$/])`,
+	message: "Don't touch storage in init, update or view: read and write it in a Command.",
+}]
 
 // Components that name sides by reading direction hold in right-to-left languages. Where a physical
 // side is meant (a chart's x axis, canvas coordinates), disable the rule on that line and say why.
@@ -918,7 +930,7 @@ export default [
 	},
 	{
 		files: ["src/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, ON_FILL, FOCUS_WIDTH, FOCUS_GAP, FOCUS_HALO, ...DISABLED, DRAGGED, LOOP_SPEED, TRACKING] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, ...IO, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, ON_FILL, FOCUS_WIDTH, FOCUS_GAP, FOCUS_HALO, ...DISABLED, DRAGGED, LOOP_SPEED, TRACKING] },
 	},
 	// a line height is the theme's, on the web and on Native, except a line that centers text in a box its own height
 	{
@@ -929,11 +941,11 @@ export default [
 	{
 		// the site and its examples set type from the same roles
 		files: ["www/src/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, FOCUS_WIDTH, TRACKING] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...IO, FOCUS_WIDTH, TRACKING] },
 	},
 	{
 		files: ["src/templates/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, DOCUMENT_QUERY, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, ON_FILL, FOCUS_WIDTH, FOCUS_GAP, FOCUS_HALO, ...DISABLED, DRAGGED, LOOP_SPEED, TRACKING] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, ...IO, DOCUMENT_QUERY, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, ON_FILL, FOCUS_WIDTH, FOCUS_GAP, FOCUS_HALO, ...DISABLED, DRAGGED, LOOP_SPEED, TRACKING] },
 	},
 	{
 		files: ["src/**/*.ts"],
@@ -995,20 +1007,20 @@ export default [
 	// no Tab stops on a phone: a radio row is one swipe stop for a screen reader, so RADIO stays web-only
 	{
 		files: ["src/native/**/*.ts", "src/templates/*/native/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, ...IO, NATIVE_SIDES] },
 	},
 	// an inline accessibilityState object is resent on every render
 	{
 		files: ["src/native/**/*.ts", "src/templates/*/native/**/*.ts"],
 		// the generated tokens write the type roles' line heights
 		ignores: ["src/native/tokens.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES, NATIVE_WEIGHT, INLINE_STATE, NATIVE_TRACKING, NATIVE_PRESSED, DRAGGED], "leading/role": ["error", { native: true }] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, ...IO, NATIVE_SIDES, NATIVE_WEIGHT, INLINE_STATE, NATIVE_TRACKING, NATIVE_PRESSED, DRAGGED], "leading/role": ["error", { native: true }] },
 	},
 	// the kit's own pieces hold for one time
 	{
 		files: ["src/native/**/*.ts"],
 		ignores: ["src/native/tokens.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES, NATIVE_WEIGHT, INLINE_STATE, HOLD, ...DISABLED, NATIVE_TRACKING, NATIVE_PRESSED, DRAGGED], "leading/role": ["error", { native: true }] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, ...IO, NATIVE_SIDES, NATIVE_WEIGHT, INLINE_STATE, HOLD, ...DISABLED, NATIVE_TRACKING, NATIVE_PRESSED, DRAGGED], "leading/role": ["error", { native: true }] },
 	},
 	{
 		files: ["src/**/*.ts"],

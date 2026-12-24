@@ -43,7 +43,7 @@ export const CustomerRequestsDemo = Html.component({
 			if (draft === null) return $.model
 			const problem = requestProblem(draft.customer, draft.body)
 			if (problem !== null || draft.customer === null) return $.evolve({ problem })
-			const request = { id: `r${n + 1}`, customer: draft.customer, record: "recurring", body: draft.body.trim(), author: "You", at: new Date().toISOString() }
+			const request = { id: `r${n + 1}`, customer: draft.customer, record: "recurring", body: draft.body.trim(), author: "You", at: "2026-12-08T10:00:00Z" }
 			return $.evolve({ book: (b) => ({ ...b, requests: [...b.requests, request] }), draft: null, problem: null, n: n + 1 })
 		},
 		Removed: ($, { id }) => $.evolve({ book: (b) => ({ ...b, requests: b.requests.filter((r) => r.id !== id) }) }),
