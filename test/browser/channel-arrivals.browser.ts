@@ -52,7 +52,8 @@ it("lets a new message rise into place and leaves the others still", async () =>
 	dispose = mounted.dispose
 	const root = mounted.root
 	await until(() => root.querySelectorAll("[data-anchor]").length === 2, "two messages")
-	const moving = () => [...root.querySelectorAll<HTMLElement>("[data-anchor]")].filter((row) => row.getAnimations().length > 0).map((row) => row.textContent ?? "")
+	// a row under the pointer also fades its background, which is no movement
+	const moving = () => [...root.querySelectorAll<HTMLElement>("[data-anchor]")].filter((row) => row.getAnimations().some((a) => !(a instanceof CSSTransition))).map((row) => row.textContent ?? "")
 	expect(moving()).toEqual([])
 	;(await find(root, "[data-post]")).click()
 	await until(() => root.querySelectorAll("[data-anchor]").length === 3, "the new message")

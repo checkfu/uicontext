@@ -1,5 +1,13 @@
 import type { Html } from "effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { sx } from "../../../../src/Sx.ts"
 import { Table } from "../../../../src/Table.ts"
+import { color, density } from "../../../../src/tokens.stylex.ts"
+
+const styles = stylex.create({
+	// as tall as a finger needs, on a touch screen
+	name: { display: "inline-flex", alignItems: "center", minBlockSize: { default: null, "@media (pointer: coarse)": density.control }, color: color.fg },
+})
 
 interface Account {
 	readonly id: string
@@ -25,7 +33,7 @@ export const Directory = <M>(h: Html.H<M>) =>
 		empty: "No accounts yet.",
 		// on a phone the name and the value stay; plan and seats fold away
 		columns: [
-			{ key: "name", heading: "Name", rowHeader: true, cell: (a) => h.a.attrs({ href: `#${a.id}` }).children(a.name) },
+			{ key: "name", heading: "Name", rowHeader: true, cell: (a) => h.a.attrs({ href: `#${a.id}`, ...sx(styles.name) }).children(a.name) },
 			{ key: "plan", heading: "Plan", optional: true, cell: (a) => a.plan },
 			{ key: "seats", heading: "Seats", numeric: true, optional: true, cell: (a) => String(a.seats) },
 			{ key: "value", heading: "Lifetime value", numeric: true, cell: (a) => a.value },
