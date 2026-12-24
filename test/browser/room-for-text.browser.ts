@@ -1,5 +1,6 @@
 import { afterEach, expect, it } from "vitest"
 import { DesignCritHeader } from "../../www/src/examples/channel-header/demo.ts"
+import { TeamDrive } from "../../www/src/examples/file-browser/demo.ts"
 import { RequestForm } from "../../www/src/examples/form-builder/demo.ts"
 import { StudioInvoice } from "../../www/src/examples/line-items/demo.ts"
 import { MyWeek } from "../../www/src/examples/timesheet/demo.ts"
@@ -45,4 +46,10 @@ it("a form's questions keep their names beside their buttons", async () => {
 it("a channel's topic gives way before its name", async () => {
 	const root = await show(DesignCritHeader, 568, "h1, h2")
 	expect(cut(leaf(root, "design-crit"))).toBe(false)
+})
+
+it("a sort button starts where its column's names do", async () => {
+	const root = await show(TeamDrive, 640, "button")
+	const sort = [...root.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Name"))!
+	expect(words(sort).left - sort.parentElement!.getBoundingClientRect().left).toBeLessThan(24)
 })

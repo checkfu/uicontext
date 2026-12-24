@@ -236,7 +236,8 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.xs,
 		minInlineSize: { default: null, "@media (pointer: coarse)": 44 },
-		justifyContent: "center",
+		// over its own column, which starts where the names do
+		justifySelf: "start",
 		minBlockSize: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": 44 },
 		padding: 0,
 		borderWidth: 0,
