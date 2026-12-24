@@ -2,7 +2,8 @@ import { Component, Mount } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
-import { ringRoom, type Style, sx } from "./Sx.ts"
+import { ringRoom } from "./ringRoom.ts"
+import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, weight, stroke } from "./tokens.stylex.ts"
 
 export interface RouteNavItem {
