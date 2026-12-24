@@ -1,5 +1,6 @@
 import type * as Native from "@effect/ui-native/Native"
 import { type AuditEntry, auditClock, auditDay, auditStatusWords, auditTime } from "../domain/Audit.ts"
+import { groupByDay } from "../domain/Time.ts"
 import { isAgentLike } from "../domain/Actor.ts"
 import { formatNumber } from "../domain/Format.ts"
 import { labels } from "../locale/labels.ts"
@@ -60,18 +61,6 @@ export interface AuditLogOptions<M> {
 	readonly testID?: string | undefined
 }
 
-/** Entries in a row per day, in the order given. */
-const byDay = (entries: ReadonlyArray<AuditEntry>, dayOf: (iso: string) => string) => {
-	const days: Array<{ readonly day: string; readonly entries: Array<AuditEntry> }> = []
-	for (const entry of entries) {
-		const day = dayOf(entry.at)
-		const last = days.at(-1)
-		if (last?.day === day) last.entries.push(entry)
-		else days.push({ day, entries: [entry] })
-	}
-	return days
-}
-
 export const AuditLog = <M>(h: Native.H<M>, options: AuditLogOptions<M>) => {
 	const theme = themeOf(h)
 	const s = styles(theme)
@@ -114,7 +103,7 @@ export const AuditLog = <M>(h: Native.H<M>, options: AuditLogOptions<M>) => {
 	}
 	const shown = options.total !== undefined && options.total > options.entries.length
 	return h.view.style(s.root).prop("accessibilityLabel", options.label).prop("testID", options.testID).children(
-		...byDay(options.entries, (iso) => auditDay(iso, timeZone, locale)).map(({ day, entries }) =>
+		...groupByDay(options.entries, (iso) => auditDay(iso, timeZone, locale)).map(({ day, entries }) =>
 			h.view.key(day).children(
 				h.text.style(s.day).prop("role", "heading").children(day),
 				h.view.style(s.group).children(...entries.map((e, i) => row(e, i === entries.length - 1))),

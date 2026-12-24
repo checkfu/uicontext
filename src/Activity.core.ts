@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { ActivityEntry } from "./domain/Activity.ts"
-import { formatTime, relativeTime } from "./domain/Time.ts"
+import { formatTime, groupByDay, relativeTime } from "./domain/Time.ts"
 
 // An object's history, with no view: the browser draws it in src/Activity.ts and a phone in
 // src/native/Activity.ts. Entries group by actor and by day, long runs fold, and Restore is asked for
@@ -138,16 +138,7 @@ export const dayLabel = (at: string, now: string | undefined, locale: string | u
 }
 
 /** Entries split by day, in the order given. */
-export const byDay = (entries: ReadonlyArray<ActivityEntry>, timeZone?: string) => {
-	const days: Array<{ day: string; entries: Array<ActivityEntry> }> = []
-	for (const entry of entries) {
-		const day = dayOf(entry.at, timeZone)
-		const last = days.at(-1)
-		if (last !== undefined && last.day === day) last.entries.push(entry)
-		else days.push({ day, entries: [entry] })
-	}
-	return days
-}
+export const byDay = (entries: ReadonlyArray<ActivityEntry>, timeZone?: string) => groupByDay(entries, (iso) => dayOf(iso, timeZone))
 
 /** Whether Restore on `entry` asks the app for it: the feed allows it, and the entry has a version. */
 export const canRestore = (props: ActivityProps, entry: string) =>

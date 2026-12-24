@@ -74,6 +74,14 @@ describe("Activity", () => {
 		expect(html).toContain('aria-label="Activity"')
 	})
 
+	// entries a device sent late, or an import added, come out of order across midnight
+	it("draws each day once when entries come out of order", async () => {
+		const mixed = ["2026-11-28T10:00:00Z", "2026-11-29T10:00:00Z", "2026-11-28T11:00:00Z"].map((at, i): ActivityEntry => ({ id: `m${i}`, actor: ada, action: `step ${i}`, at }))
+		const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Activity, { label: "Activity", entries: mixed, timeZone: "UTC", locale: "en-US" }))
+		expect(html.match(/<h3/gu)?.length).toBe(2)
+		expect(html.indexOf("step 2")).toBeLessThan(html.indexOf("step 1"))
+	})
+
 	it("renders each newest-first revision with its actor, value, and provenance", async () => {
 		const newest = [
 			{ id: "new", actor: ada, action: "changed Status", to: { label: "Done" }, via: "Grid", at: "2026-11-29T10:03:00Z" },
