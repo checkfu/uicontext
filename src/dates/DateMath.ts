@@ -9,19 +9,22 @@ const isoDatePattern = /^\d{4}-\d{2}-\d{2}$/u
 const isoTimePattern = /^\d{2}:\d{2}$/u
 
 /** A calendar day, "2026-12-04": no time and no zone. */
-export const IsoDate = Schema.String.check(Schema.isPattern(isoDatePattern)).annotate({
+export const IsoDate = Schema.String.check(Schema.isPattern(isoDatePattern), Schema.makeFilter((text) => partsOf(text) !== null || "a day that exists")).annotate({
 	description: "A calendar day as YYYY-MM-DD",
 })
 export type IsoDate = typeof IsoDate.Type
 
 /** A wall-clock time, "09:30", 24-hour. */
-export const IsoTime = Schema.String.check(Schema.isPattern(isoTimePattern)).annotate({
+export const IsoTime = Schema.String.check(Schema.isPattern(isoTimePattern), Schema.makeFilter((text) => timePartsOf(text) !== null || "a time that exists")).annotate({
 	description: "A wall-clock time as HH:mm, 24-hour",
 })
 export type IsoTime = typeof IsoTime.Type
 
 /** A wall-clock date and time with no zone, "2026-12-04T09:30". */
-export const IsoDateTime = Schema.String.check(Schema.isPattern(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/u)).annotate({
+export const IsoDateTime = Schema.String.check(
+	Schema.isPattern(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/u),
+	Schema.makeFilter((text) => (partsOf(text.slice(0, 10)) !== null && timePartsOf(text.slice(11)) !== null) || "a day and time that exist"),
+).annotate({
 	description: "A local date and time as YYYY-MM-DDTHH:mm",
 })
 export type IsoDateTime = typeof IsoDateTime.Type
@@ -58,10 +61,10 @@ export const daysInMonth = (year: number, month: number) =>
 
 const pad = (n: number, width = 2) => String(n).padStart(width, "0")
 
-/** The ISO day for a year, month (1–12) and day, or null when that day doesn't exist. */
 /** Today on this device, in its own time zone: for a picker whose app passed no today. */
 export const deviceToday = (now = new Date()): IsoDate => `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 
+/** The ISO day for a year, month (1–12) and day, or null when that day doesn't exist. */
 export const isoOf = (year: number, month: number, day: number): IsoDate | null =>
 	Number.isInteger(year) && Number.isInteger(month) && Number.isInteger(day) &&
 		year >= 1 && year <= 9999 && month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth(year, month)
@@ -76,6 +79,16 @@ export const partsOf = (iso: string | null | undefined): DateParts | null => {
 	const day = Number(iso.slice(8, 10))
 	return isoOf(year, month, day) === null ? null : { year, month, day }
 }
+
+/** A day's year, month and day. Text from outside goes through `partsOf` or the `IsoDate` schema first: here a day that doesn't exist throws. */
+export const dayParts = (iso: IsoDate): DateParts => {
+	const parts = partsOf(iso)
+	if (parts === null) throw new Error(`${iso} isn't a date.`)
+	return parts
+}
+
+/** The first day of a month, 1–12. */
+export const firstOfMonth = (year: number, month: number): IsoDate => `${pad(year, 4)}-${pad(month)}-01`
 
 export const isIsoDate = (text: string | null | undefined): text is IsoDate => partsOf(text) !== null
 
@@ -102,11 +115,7 @@ const partsOfEpochDay = (n: number): DateParts => {
 }
 
 /** Days since 1970-01-01. */
-export const epochDay = (iso: IsoDate) => {
-	const parts = partsOf(iso)
-	if (parts === null) throw new Error(`${iso} isn't a date.`)
-	return epochDayOf(parts)
-}
+export const epochDay = (iso: IsoDate) => epochDayOf(dayParts(iso))
 
 /** The ISO day `n` days after 1970-01-01. */
 export const fromEpochDay = (n: number): IsoDate => {
@@ -121,7 +130,7 @@ export const addDays = (iso: IsoDate, days: number): IsoDate => fromEpochDay(epo
 
 /** The same day `months` later, clamped to the month's last day: Jan 31 + 1 month is Feb 28 (or 29). */
 export const addMonths = (iso: IsoDate, months: number): IsoDate => {
-	const { year, month, day } = partsOf(iso)!
+	const { year, month, day } = dayParts(iso)
 	const index = year * 12 + (month - 1) + months
 	const y = Math.floor(index / 12)
 	const m = index - y * 12 + 1
@@ -149,12 +158,12 @@ export const weekdayOf = (iso: IsoDate) => (((epochDay(iso) + 4) % 7) + 7) % 7
 export const startOfWeek = (iso: IsoDate, firstDay: number) => addDays(iso, -((weekdayOf(iso) - firstDay + 7) % 7))
 export const startOfMonth = (iso: IsoDate): IsoDate => `${iso.slice(0, 8)}01`
 export const endOfMonth = (iso: IsoDate): IsoDate => {
-	const { year, month } = partsOf(iso)!
-	return isoOf(year, month, daysInMonth(year, month))!
+	const { year, month } = dayParts(iso)
+	return `${iso.slice(0, 8)}${pad(daysInMonth(year, month))}`
 }
 export const startOfQuarter = (iso: IsoDate): IsoDate => {
-	const { year, month } = partsOf(iso)!
-	return isoOf(year, month - ((month - 1) % 3), 1)!
+	const { year, month } = dayParts(iso)
+	return firstOfMonth(year, month - ((month - 1) % 3))
 }
 export const endOfQuarter = (iso: IsoDate) => endOfMonth(addMonths(startOfQuarter(iso), 2))
 
@@ -285,7 +294,7 @@ export const periodFirst = (locale?: string) => {
 
 /** Month names in the locale, January first. */
 export const monthNames = (locale?: string, width: "long" | "short" = "long") =>
-	Array.from({ length: 12 }, (_, i) => formatter(locale, { month: width, timeZone: "UTC" }).format(utcMillis(isoOf(2026, i + 1, 1)!)))
+	Array.from({ length: 12 }, (_, i) => formatter(locale, { month: width, timeZone: "UTC" }).format(utcMillis(firstOfMonth(2026, i + 1))))
 
 // ── Times ────────────────────────────────────────────────────────────────────────────────────────
 
@@ -378,7 +387,7 @@ const parseRelative = (text: string, today: IsoDate, firstDay: number): IsoDate 
 	if (text === "last week") return addDays(startOfWeek(today, firstDay), -7)
 	if (text === "next month") return startOfMonth(addMonths(today, 1))
 	if (text === "last month") return startOfMonth(addMonths(today, -1))
-	if (text === "next year") return isoOf(partsOf(today)!.year + 1, 1, 1)
+	if (text === "next year") return isoOf(dayParts(today).year + 1, 1, 1)
 	if (text === "end of month" || text === "eom") return endOfMonth(today)
 	if (text === "end of week" || text === "eow") return addDays(startOfWeek(today, firstDay), 6)
 	const units: Record<string, (n: number) => IsoDate> = {
@@ -433,7 +442,7 @@ export const parseDate = (input: string, context: ParseContext = {}): IsoDate | 
 		const relative = parseRelative(text, today, context.firstDay ?? firstDayOfWeek(context.locale))
 		if (relative !== null) return relative
 	}
-	const year = today === undefined ? null : partsOf(today)!.year
+	const year = today === undefined ? null : dayParts(today).year
 	const numeric = /^(\d{1,4})[/.\- ](\d{1,2})(?:[/.\- ](\d{1,4}))?\.?$/u.exec(text)
 	if (numeric !== null) {
 		const { order } = dateLayout(context.locale)
@@ -560,11 +569,11 @@ export const presetOf = (range: DateRange | null, today: IsoDate): RangePreset |
  * the month before, and a month so far with the same days of the month before.
  */
 export const previousPeriod = (range: DateRange): DateRange => {
-	const start = partsOf(range.start)!
+	const start = dayParts(range.start)
 	if (start.day === 1) {
 		const priorStart = addMonths(range.start, -1)
 		if (range.end === endOfMonth(range.end) && startOfMonth(range.end) === range.start) return { start: priorStart, end: endOfMonth(priorStart) }
-		const months = (partsOf(range.end)!.year - start.year) * 12 + partsOf(range.end)!.month - start.month
+		const months = (dayParts(range.end).year - start.year) * 12 + dayParts(range.end).month - start.month
 		if (months === 0) return { start: priorStart, end: minDate(addMonths(range.end, -1), endOfMonth(priorStart)) }
 	}
 	const length = daysBetween(range)
@@ -754,7 +763,7 @@ export const searchZones = (options: ReadonlyArray<ZoneOption>, query: string): 
 
 /** The days of `month` in weeks starting on `first`, with null before the 1st and after the last. */
 export const weeksOf = (month: IsoDate, first: number): ReadonlyArray<ReadonlyArray<IsoDate | null>> => {
-	const { year, month: m } = partsOf(month)!
+	const { year, month: m } = dayParts(month)
 	const start = startOfWeek(month, first)
 	const last = addDays(month, daysInMonth(year, m) - 1)
 	const weeks: Array<Array<IsoDate | null>> = []
