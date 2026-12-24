@@ -1,5 +1,6 @@
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
+import { everything } from "../src/templates/automation-builder/domain/AuditLog.ts"
 import { memoryEntries } from "../src/templates/automation-builder/domain/Memory.ts"
 import { Workflows } from "../src/templates/automation-builder/services/Workflows.ts"
 import { SampleLatency } from "../src/templates/shared/sample.ts"
@@ -29,7 +30,7 @@ describe("agent memory", () => {
 			expect((yield* workflows.memory)[0]?.notes).toEqual([])
 			const again = yield* Effect.flip(workflows.forgetNotes("support-summary", "note-1"))
 			expect(again.reason).toBe("That note is already gone.")
-			const audit = yield* workflows.audit
+			const audit = yield* workflows.auditExport(everything)
 			expect(audit.slice(0, 2).map((e) => e.action)).toEqual(["Deleted every agent note (3)", "Deleted an agent note"])
 		})))
 })

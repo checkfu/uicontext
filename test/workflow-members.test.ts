@@ -1,6 +1,7 @@
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
 import { applyAdminChange, joinDomainProblem } from "../src/domain/WorkspaceAdmin.ts"
+import { everything } from "../src/templates/automation-builder/domain/AuditLog.ts"
 import { membersSeed } from "../src/templates/automation-builder/domain/Members.ts"
 import { WorkflowRoute } from "../src/templates/automation-builder/routes.ts"
 import { Workflows } from "../src/templates/automation-builder/services/Workflows.ts"
@@ -32,7 +33,7 @@ describe("workflow members", () => {
 			const people = yield* workflows.members
 			expect(people.invitations.some((i) => i.email === "lee@northwind.example" && i.role === "builder")).toBe(true)
 			expect(people.members.find((m) => m.id === "ana")?.role).toBe("builder")
-			const audit = yield* workflows.audit
+			const audit = yield* workflows.auditExport(everything)
 			expect(audit.slice(0, 2).map((e) => [e.action, e.target?.label, e.kind])).toEqual([["Made builder", "Ana Lindqvist", "member"], ["Invited as builder", "lee@northwind.example", "member"]])
 			const refused = yield* Effect.flip(workflows.changeMembers({ _tag: "Remove", person: "tariq" }))
 			expect(refused.reason).toContain("can't remove yourself")

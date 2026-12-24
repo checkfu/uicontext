@@ -4,6 +4,7 @@ import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import { covering, digestOf, grant, limitsOf, missingYes, ranOut, revoke, type StandingApproval, standingKey, use } from "../src/domain/StandingApproval.ts"
+import { everything } from "../src/templates/automation-builder/domain/AuditLog.ts"
 import { givenNotice, limitOf, MAX_DAYS, MAX_RUNS } from "../src/templates/automation-builder/standingApprovals.ts"
 import { AutomationBuilderNative } from "../src/templates/automation-builder/native/App.ts"
 import { WorkflowRoute } from "../src/templates/automation-builder/routes.ts"
@@ -63,7 +64,7 @@ describe("standing approvals", () => {
 			// someone else's workflow runs under Tariq's yes for his shared mail account
 			expect(mine.some((s) => s.automation === "event-signups" && s.connection === "mail-team" && s.grantee === "dev")).toBe(true)
 			yield* workflows.setStanding(laptop!.key, false)
-			expect((yield* workflows.audit)[0]).toMatchObject({ action: "Took back a standing yes", target: { label: "New hire onboarding" } })
+			expect((yield* workflows.auditExport(everything))[0]).toMatchObject({ action: "Took back a standing yes", target: { label: "New hire onboarding" } })
 			yield* workflows.send("new-hire", [{ name: "Ada" }], at)
 			const stopped = yield* workflows.run("new-hire", (yield* workflows.runs("new-hire"))[0]!.id)
 			expect(stopped?.run.status).toBe("failed")
@@ -100,7 +101,7 @@ describe("standing approvals", () => {
 			yield* workflows.answerYes(asked[0]!.id, "approved", at, 30)
 			expect(yield* workflows.waitingYes("failed-payment")).toEqual([])
 			expect((yield* workflows.standings).filter((s) => s.automation === "failed-payment" && s.connection === "mail-team")).toMatchObject([{ expiresAt: "2026-12-30T14:00:00.000Z" }])
-			expect((yield* workflows.audit)[0]).toMatchObject({ action: "Gave a standing yes", target: { label: "Failed payment follow-up" } })
+			expect((yield* workflows.auditExport(everything))[0]).toMatchObject({ action: "Gave a standing yes", target: { label: "Failed payment follow-up" } })
 			expect(yield* Effect.flip(workflows.answerYes(asked[0]!.id, "declined", at))).toMatchObject({ _tag: "ApprovalGone" })
 			// a yes for so many runs counts each run
 			const tasks = () => Effect.map(workflows.standings, (all) => all.find((s) => s.automation === "urgent-tickets" && s.connection === "tasks-ops"))

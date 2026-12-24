@@ -4,6 +4,7 @@ import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import { mayShare, ownerLine, shareRefusal } from "../src/domain/ConnectionSharing.ts"
+import { everything } from "../src/templates/automation-builder/domain/AuditLog.ts"
 import { accountCard, byOwner, sharingNote, viewerOf } from "../src/templates/automation-builder/connectionCards.ts"
 import { AutomationBuilderNative } from "../src/templates/automation-builder/native/App.ts"
 import { WorkflowRoute } from "../src/templates/automation-builder/routes.ts"
@@ -47,7 +48,7 @@ describe("connection sharing", () => {
 			yield* workflows.setSharing("nobody")
 			expect(yield* Effect.flip(workflows.shareConnection("calendar-tariq", true))).toMatchObject({ reason: "Sharing connections is turned off for this workspace." })
 			expect((yield* workflows.shareConnection("tasks-ops", false)).shared).toBe(false)
-			const actions = (yield* workflows.audit).map((e) => e.action)
+			const actions = (yield* workflows.auditExport(everything)).map((e) => e.action)
 			expect(actions).toEqual(expect.arrayContaining(["Shared a connection with the workspace", "Changed who may share connections", "Stopped sharing a connection"]))
 		})))
 

@@ -377,11 +377,11 @@ export const AuditLog = /* @__PURE__ */ Html.component({
 			($.props.query ?? "") === ""
 				? $.evolve({ pages: 0 }).emit(AuditLogEvents.RequestedFilters({ selected: {} }))
 				: $.evolve({ pages: 0 }).emit(AuditLogEvents.RequestedFilters({ selected: {} })).emit(AuditLogEvents.RequestedQuery({ query: "" })),
-		// the entries already here draw first; past them, the app loads older ones
+		// the entries already here draw first; past them, the app loads older ones, drawn as they come
 		ClickedMore: ($) =>
 			$.props.entries.length > drawnOf($.model)
 				? $.evolve({ pages: ($.model.pages ?? 0) + 1 })
-				: $.props.hasMore === true && $.props.loadingMore !== true ? $.emit(AuditLogEvents.RequestedMore()) : $.model,
+				: $.props.hasMore === true && $.props.loadingMore !== true ? $.evolve({ pages: ($.model.pages ?? 0) + 1 }).emit(AuditLogEvents.RequestedMore()) : $.model,
 		ClickedRowAction: ($, { id }) =>
 			entryOf($.props, id)?.rowAction === undefined ? $.model : $.emit(AuditLogEvents.RequestedRowAction({ id })),
 		UpdatedQuery: ($, { query }) =>

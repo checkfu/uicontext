@@ -1,5 +1,6 @@
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
+import { everything } from "../src/templates/automation-builder/domain/AuditLog.ts"
 import { keepProblem, MAX_FILE, readsLabel } from "../src/templates/automation-builder/domain/Knowledge.ts"
 import { Workflows } from "../src/templates/automation-builder/services/Workflows.ts"
 import { SampleLatency } from "../src/templates/shared/sample.ts"
@@ -30,7 +31,7 @@ describe("knowledge files", () => {
 			yield* workflows.removeKnowledge("kf-2")
 			expect((yield* workflows.knowledge).map((f) => f.id)).not.toContain("kf-2")
 			expect((yield* Effect.flip(workflows.addKnowledge({ name: "Escalation contacts.md", size: 5 }))).reason).toContain("already have")
-			const audit = yield* workflows.audit
+			const audit = yield* workflows.auditExport(everything)
 			expect(audit.slice(0, 2).map((e) => [e.action, e.target?.label])).toEqual([["Removed a knowledge file", "Refund policy.docx"], ["Added a knowledge file", "Escalation contacts.md"]])
 		})))
 })

@@ -3,6 +3,7 @@ import { Router, RouterStack } from "effect/ui"
 import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
+import { everything } from "../src/templates/automation-builder/domain/AuditLog.ts"
 import { AutomationBuilderNative } from "../src/templates/automation-builder/native/App.ts"
 import { WorkflowRoute } from "../src/templates/automation-builder/routes.ts"
 import { Workflows } from "../src/templates/automation-builder/services/Workflows.ts"
@@ -32,7 +33,7 @@ describe("AI clients", () => {
 			expect(Date.parse(grants[0]!.expiresAt) - Date.parse(grants[0]!.issuedAt)).toBe(7 * DAY)
 			yield* workflows.revokeGrant(made.grant)
 			expect((yield* Effect.flip(workflows.revokeGrant(made.grant))).reason).toBe("That grant has already ended.")
-			const audit = yield* workflows.audit
+			const audit = yield* workflows.auditExport(everything)
 			expect(audit.slice(0, 2).map((e) => [e.action, e.target?.label])).toEqual([["Revoked an AI client’s grant", "Night bot"], ["Made a grant for an AI client", "Night bot"]])
 		})))
 
@@ -84,7 +85,7 @@ describe("allowed apps", () => {
 			expect(run.reason).toContain("app turned off")
 			yield* workflows.setAppBlocked("chat", false)
 			expect((yield* workflows.workspace).blocked).toEqual([])
-			expect((yield* workflows.audit)[0]).toMatchObject({ action: "Allowed an app", target: { label: "Team Chat" } })
+			expect((yield* workflows.auditExport(everything))[0]).toMatchObject({ action: "Allowed an app", target: { label: "Team Chat" } })
 		})))
 
 	it("turns an app off from a phone", () =>

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import {
 	changesBetween, changesNote, describeConditions, fixFor, readWorkflowFile, resolveReadable, workflowFile, earlierSteps, editStep, flatten, titleOf, findStep, holds, numbering, problemsOf, publishProblemsOf, resolve,
 } from "../../src/templates/automation-builder/domain/Workflow.ts"
+import { everything } from "../../src/templates/automation-builder/domain/AuditLog.ts"
 import { WorkflowRoute } from "../../src/templates/automation-builder/routes.ts"
 import { clockReading } from "../../src/templates/automation-builder/stepSetup.ts"
 import { dropPlace, moveStep, removeStep } from "../../src/templates/automation-builder/flowEdits.ts"
@@ -250,7 +251,7 @@ describe("workflow builder: folder access", () => {
 			expect(sales.shares).toEqual([{ member: "amara", role: "viewer" }])
 			expect((yield* workflows.shareFolder("sales", { _tag: "Role", member: "amara", role: "editor" })).shares).toEqual([{ member: "amara", role: "editor" }])
 			expect((yield* workflows.shareFolder("sales", { _tag: "Remove", member: "amara" })).shares).toEqual([])
-			expect((yield* workflows.audit)[0]?.action).toBe("Removed Amara Nwosu from Sales")
+			expect((yield* workflows.auditExport(everything))[0]?.action).toBe("Removed Amara Nwosu from Sales")
 		})))
 })
 
@@ -267,7 +268,7 @@ describe("workflow builder: the workspace", () => {
 			yield* workflows.resumeAll(at)
 			expect((yield* workflows.workspace).paused).toBeNull()
 			expect((yield* workflows.replay("event-signups", [failed.id], "failed", at))[0]?.status).not.toBe("refused")
-			const audit = yield* workflows.audit
+			const audit = yield* workflows.auditExport(everything)
 			expect(audit.slice(0, 2).map((e) => e.action)).toEqual(["Resumed every workflow", "Paused every workflow"])
 			expect(audit.some((e) => e.action.startsWith("Published v") && e.target?.label === "Event sign-ups to a sheet")).toBe(true)
 		})))

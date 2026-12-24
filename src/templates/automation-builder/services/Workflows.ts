@@ -11,6 +11,7 @@ import { hugeAudit, hugeRuns, hugeWorkflow } from "./huge.ts"
 import { accountChoices, apps, appOf, type Connection, eventOf, fieldShown, kindOf } from "../domain/Apps.ts"
 import { workspaceMap, type WorkspaceMapData } from "../workspaceMap.ts"
 import { MemoryRefused, type WorkflowMemory } from "../domain/Memory.ts"
+import { type AuditEntries, type AuditSearch, entriesPage, matchingEntries, newestFirst } from "../domain/AuditLog.ts"
 import { type KnowledgeFile, KnowledgeRefused, keepProblem } from "../domain/Knowledge.ts"
 import { type Mailbox, mailboxAddress, parsedPayload, MailboxRefused, MAX_EMAILS, MAX_MAILBOXES, seedMailboxes } from "../domain/Mailboxes.ts"
 import { type ParserTemplate, templatesProblem } from "../../../domain/EmailParser.ts"
@@ -228,8 +229,10 @@ export class Workflows extends Context.Service<Workflows, {
 	readonly resumeAll: (at: string) => Effect.Effect<Workspace>
 	/** every published workflow's trigger, where it listens and when it last fired */
 	readonly triggers: Effect.Effect<ReadonlyArray<TriggerEntry>, Unreachable>
-	/** who changed what in the workspace, newest first. Never a trigger's data */
-	readonly audit: Effect.Effect<ReadonlyArray<AuditEntry>, Unreachable>
+	/** who changed what in the workspace, newest first, a page at a time: `after` is the `next` of the page before. Never a trigger's data */
+	readonly audit: (search: AuditSearch, after?: string) => Effect.Effect<AuditEntries, Unreachable>
+	/** every entry that matches, for an export */
+	readonly auditExport: (search: AuditSearch) => Effect.Effect<ReadonlyArray<AuditEntry>, Unreachable>
 	/** who's in the workspace, who's invited, and the email domain anyone may join from */
 	readonly members: Effect.Effect<WorkspaceAdmin, Unreachable>
 	/** the builder's knowledge files, newest first */
@@ -348,9 +351,19 @@ export class Workflows extends Context.Service<Workflows, {
 			const n = yield* Ref.getAndUpdate(logged, (x) => x + 1)
 			// writes that don't say when happen a minute apart after the sample's now
 			const at = entry.at ?? new Date(Date.parse(sampleNow) + (n + 1) * 60_000).toISOString()
-			yield* Ref.update(log, (all) => [{ ...entry, id: `audit-${n}`, at, actor: entry.actor ?? builder, result: entry.result ?? { status: "succeeded" } }, ...all])
+			// padded, so ids sort in the order they were given
+			yield* Ref.update(log, (all) => [{ ...entry, id: `audit-${String(n).padStart(8, "0")}`, at, actor: entry.actor ?? builder, result: entry.result ?? { status: "succeeded" } }, ...all])
 		})
 		const targetOf = (w: { readonly id: string; readonly title: string }) => ({ label: w.title, href: `/workflows/${w.id}` })
+		const wholeLog = Effect.gen(function* () {
+			const titles = new Map((yield* Ref.get(workflows)).map((w) => [w.id, w.title]))
+			const published = Object.entries(yield* Ref.get(versions)).flatMap(([id, list]) => list.map((v): AuditEntry => ({
+				id: `version-${id}-${v.number}`, at: v.at,
+				actor: v.by === builder.name ? builder : { id: v.by.toLowerCase().replace(/\W+/gu, "-"), name: v.by, kind: "person" },
+				action: `Published v${v.number}`, kind: "workflow", target: targetOf({ id, title: titles.get(id) ?? id }), detail: v.note, result: { status: "succeeded" },
+			})))
+			return [...(yield* Ref.get(log)), ...published].toSorted(newestFirst)
+		})
 		// the steps the assistant proposed to add, by change id, and where
 		const adds = yield* Ref.make<Readonly<Record<string, { readonly path: string; readonly step: Step }>>>({})
 		const find = (id: string) => Effect.flatMap(Ref.get(workflows), (all) => {
@@ -1294,15 +1307,8 @@ export class Workflows extends Context.Service<Workflows, {
 				const said = memberChangeWords(before, change)
 				if (said !== undefined) yield* record({ action: said.action, kind: "member", ...(said.target === undefined ? {} : { target: { label: said.target } }), result: { status: "info" } })
 			})),
-			audit: read(Effect.gen(function* () {
-				const titles = new Map((yield* Ref.get(workflows)).map((w) => [w.id, w.title]))
-				const published = Object.entries(yield* Ref.get(versions)).flatMap(([id, list]) => list.map((v): AuditEntry => ({
-					id: `version-${id}-${v.number}`, at: v.at,
-					actor: v.by === builder.name ? builder : { id: v.by.toLowerCase().replace(/\W+/gu, "-"), name: v.by, kind: "person" },
-					action: `Published v${v.number}`, kind: "workflow", target: targetOf({ id, title: titles.get(id) ?? id }), detail: v.note, result: { status: "succeeded" },
-				})))
-				return [...(yield* Ref.get(log)), ...published].toSorted((a, b) => b.at.localeCompare(a.at))
-			})),
+			audit: (search, after) => read(Effect.map(wholeLog, (all) => entriesPage(all, search, after))),
+			auditExport: (search) => read(Effect.map(wholeLog, (all) => matchingEntries(all, search))),
 			assistant: (id) => read(Effect.map(Ref.get(talk), (all) => all[id] ?? { messages: [], changes: [], fixes: [] })),
 			ask: (id, { text, mode, at }) => roundTrip(Effect.gen(function* () {
 				const workflow = yield* find(id)

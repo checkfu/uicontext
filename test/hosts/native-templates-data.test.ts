@@ -21,7 +21,7 @@ import { DashboardNative } from "../../src/templates/saas-dashboard/native/App.t
 import { DashboardRoute } from "../../src/templates/saas-dashboard/routes.ts"
 import { Dashboard } from "../../src/templates/saas-dashboard/services/Dashboard.ts"
 import { sampleNow } from "../../src/templates/shared/clock.ts"
-import { SampleLatency, SampleOutage } from "../../src/templates/shared/sample.ts"
+import { launchWithFixture, SampleLatency, SampleOutage } from "../../src/templates/shared/sample.ts"
 import { WhiteboardNative } from "../../src/templates/whiteboard/native/App.ts"
 import { BoardRoute } from "../../src/templates/whiteboard/routes.ts"
 import { seedBoards } from "../../src/templates/whiteboard/services/seed.ts"
@@ -1377,6 +1377,20 @@ describe("the workspace on a phone", () => {
 			}),
 			{ routes: WorkflowRoute },
 		))
+
+	it("loads older audit entries a page at a time", () => {
+		launchWithFixture("huge")
+		return run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+				yield* (yield* Router.Router).navigate("/audit")
+				yield* play.expect(Locator.text("Showing 50 of 5,0", { exact: false })).toExist()
+				yield* play.fire(role("button", { name: "Load older entries" }), "press", press)
+				yield* play.expect(Locator.text("Showing 100 of 5,0", { exact: false })).toExist()
+			}),
+			{ routes: WorkflowRoute },
+		).finally(() => launchWithFixture(null))
+	})
 })
 
 describe("run history on a phone", () => {
