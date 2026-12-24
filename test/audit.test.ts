@@ -147,6 +147,8 @@ describe("K-AUDIT", () => {
 			s.send(AuditLogMessage.ClickedMore())
 			expect(s.model.pages).toBe(1)
 			s.send(AuditLogMessage.ClickedMore()).emitted(AuditLogEvents.RequestedMore())
+			// the older ones draw when they come, without a second press
+			expect(s.model.pages).toBe(2)
 		})))
 	})
 

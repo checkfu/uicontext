@@ -3,6 +3,7 @@ import { Router, RouterStack } from "effect/ui"
 import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
+import { everything } from "../src/templates/automation-builder/domain/AuditLog.ts"
 import { AutomationBuilderNative } from "../src/templates/automation-builder/native/App.ts"
 import { WorkflowRoute } from "../src/templates/automation-builder/routes.ts"
 import { Workflows } from "../src/templates/automation-builder/services/Workflows.ts"
@@ -38,7 +39,7 @@ describe("team templates", () => {
 			expect((yield* workflows.templates).some((t) => t.id === saved.id)).toBe(false)
 			const starter = yield* Effect.flip(workflows.removeTemplate("route-leads"))
 			expect(starter.reason).toBe("Starter templates come with the app and stay.")
-			expect((yield* workflows.audit).find((e) => e.action === "Removed a team template")?.target).toMatchObject({ label: "Our escalation" })
+			expect((yield* workflows.auditExport(everything)).find((e) => e.action === "Removed a team template")?.target).toMatchObject({ label: "Our escalation" })
 		})))
 
 	it("saves from a phone, and the team finds it under Templates", () =>

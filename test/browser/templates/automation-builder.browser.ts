@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { AutomationBuilder } from "../../../src/templates/automation-builder/App.ts"
 import { WorkflowRoute } from "../../../src/templates/automation-builder/routes.ts"
-import { SampleLatency, SampleOutage } from "../../../src/templates/shared/sample.ts"
+import { launchWithFixture, SampleLatency, SampleOutage } from "../../../src/templates/shared/sample.ts"
 import { find, mount, spokenName, until } from "../harness.ts"
 
 // The workflow builder as a whole app on its in-memory Router: the list, a workflow's editor and
@@ -43,6 +43,29 @@ describe("workflow builder template", () => {
 		const down = start(lead, 1280, true)
 		await until(() => down.querySelector('[role="alert"]')?.textContent?.includes("load this workflow") === true, "the editor says so")
 		expect(text(down)).not.toContain("doesn’t exist")
+	})
+
+	it("pages the audit log, and narrows it without losing the words being typed", async () => {
+		launchWithFixture("huge")
+		try {
+			const root = start(WorkflowRoute.Audit())
+			const more = () => [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => /^Load/u.test(spokenName(b)))
+			const rows = () => root.querySelectorAll("tbody tr").length
+			await until(() => more() !== undefined, "the first page shows")
+			for (let press = 0; press < 3; press++) {
+				const before = rows()
+				await userEvent.click(more()!)
+				await until(() => rows() > before, "one press shows the next page")
+			}
+			const loaded = rows()
+			const search = root.querySelector<HTMLInputElement>('input[placeholder="Search who, what or which workflow"]')!
+			await userEvent.type(search, "publish")
+			await until(() => rows() > 0 && rows() < loaded, "the search starts from its first page")
+			expect(search.value).toBe("publish")
+			expect(document.activeElement).toBe(search)
+		} finally {
+			launchWithFixture(null)
+		}
 	})
 
 	it("holds the sidebar still while it loads, and titles a settings page before its data comes", async () => {

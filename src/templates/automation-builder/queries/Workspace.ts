@@ -1,7 +1,7 @@
 import { ClientsTag } from "../domain/Clients.ts"
 import { Query } from "effect/ui"
-import { Schema } from "effect"
-import { AuditEntry } from "../../../domain/Audit.ts"
+import { Option, Schema } from "effect"
+import { AuditEntries, AuditSearch } from "../domain/AuditLog.ts"
 import { ConnectionsTag, RunsTag, TemplatesTag, TriggerEntry, WorkflowsTag, Workspace, WorkspaceTag } from "../domain/Workflow.ts"
 import { Workflows } from "../services/Workflows.ts"
 import { Unreachable } from "../../shared/sample.ts"
@@ -31,14 +31,19 @@ export class ListTriggers extends Query.Service<ListTriggers>()("automation-buil
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => () => workflows.triggers))
 }
 
-/** Who changed what in the workspace, newest first. */
-export class ListAudit extends Query.Service<ListAudit>()("automation-builder/ListAudit", {
-	success: Schema.Array(AuditEntry),
+/** Who changed what in the workspace, newest first: the pages loaded so far. A new search starts from its first page. */
+export class ListAudit extends Query.InfiniteService<ListAudit>()("automation-builder/ListAudit", {
+	args: AuditSearch.fields,
+	page: AuditEntries,
+	items: (page) => page.entries,
+	key: (entry) => entry.id,
+	cursor: Schema.String,
+	next: (last) => Option.fromNullishOr(last.next),
 	error: Unreachable,
 	staleTime: "30 seconds",
 	tags: [Reads, WorkflowsTag, RunsTag, ConnectionsTag, WorkspaceTag, MembersTag, MemoryTag, KnowledgeTag, ClientsTag, TemplatesTag],
 }) {
-	static readonly layer = this.toLayer(Workflows.useSync((workflows) => () => workflows.audit))
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => (search, cursor) => workflows.audit(search, Option.getOrUndefined(cursor))))
 }
 
 /** How the workspace connects, read from every workflow's steps. */

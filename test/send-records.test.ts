@@ -1,6 +1,7 @@
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
 import { LARGE_PASTE, parsePastedRecords, pasteRefusal } from "../src/domain/PastedRecords.ts"
+import { everything } from "../src/templates/automation-builder/domain/AuditLog.ts"
 import { SEND_AT_ONCE } from "../src/templates/automation-builder/domain/Workflow.ts"
 import { WorkflowRoute } from "../src/templates/automation-builder/routes.ts"
 import { sendChoices, sendPreview } from "../src/templates/automation-builder/sendRecords.ts"
@@ -75,7 +76,7 @@ describe("send records", () => {
 			expect(one?.input.find((f) => f.path === "name")?.value).toBe("Person 0")
 			expect((yield* workflows.held("new-hire")).map((e) => [e.label, e.cause])).toEqual([[`Person ${SEND_AT_ONCE}`, "send"], [`Person ${SEND_AT_ONCE + 1}`, "send"]])
 			expect((yield* workflows.sends)[0]?.id).toBe(sent.id)
-			expect((yield* workflows.audit)[0]).toMatchObject({ action: `Sent ${SEND_AT_ONCE + 2} records`, target: { label: "New hire onboarding" } })
+			expect((yield* workflows.auditExport(everything))[0]).toMatchObject({ action: `Sent ${SEND_AT_ONCE + 2} records`, target: { label: "New hire onboarding" } })
 		})))
 
 	it("holds every record sent to a workflow that's off, and still offers it once picked", () =>

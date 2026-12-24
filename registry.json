@@ -101433,6 +101433,11 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Apps.ts"
         },
         {
+          "path": "src/templates/automation-builder/domain/AuditLog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/AuditLog.ts"
+        },
+        {
           "path": "src/templates/automation-builder/domain/Clients.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Clients.ts"
@@ -112183,6 +112188,11 @@
           "path": "src/templates/automation-builder/domain/Apps.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Apps.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/domain/AuditLog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/AuditLog.ts"
         },
         {
           "path": "src/templates/automation-builder/domain/Clients.ts",

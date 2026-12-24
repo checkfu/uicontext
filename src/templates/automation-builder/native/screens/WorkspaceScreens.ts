@@ -14,6 +14,7 @@ import { PickedFile } from "../../../../FilePicker.core.ts"
 import { knowledgeAccept, MAX_FILES } from "../../domain/Knowledge.ts"
 import { AddKnowledge, ListKnowledge, RemoveKnowledge } from "../../queries/Knowledge.ts"
 import { timeZone } from "../../../shared/clock.ts"
+import { everything } from "../../domain/AuditLog.ts"
 import { memoryEntries } from "../../domain/Memory.ts"
 import { ForgetNotes, GetMemory } from "../../queries/Memory.ts"
 import { SettingsBody, SettingsSection } from "../../../../native/Settings.ts"
@@ -118,7 +119,7 @@ export const TriggerList = Native.component({
 	},
 })
 
-const AuditListMessage = UiSchema.TaggedEnum({ PressedRetry: {} })
+const AuditListMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PressedMore: {} })
 
 export const AuditList = Native.component({
 	name: "AuditList",
@@ -126,19 +127,24 @@ export const AuditList = Native.component({
 	model: Schema.Struct({}),
 	message: AuditListMessage,
 	reads: { theme: themeSource },
-	queries: { audit: { query: ListAudit, args: () => ({}) } },
+	queries: { audit: { query: ListAudit, args: () => everything } },
 }).make({
 	init: () => ({}),
-	update: { PressedRetry: ($) => $.run(Reload.make()) },
+	update: {
+		PressedRetry: ($) => $.run(Reload.make()),
+		PressedMore: ($) => $.loadMore("audit"),
+	},
 	view: (h) => {
 		const theme = themeOf(h)
 		const s = { ...shared(theme), ...styles(theme) }
 		const result = h.queries.audit
 		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(LargeTitle(h, h.props.page), QueryView(h, result, { label: "Loading the audit log", fill: true, retry: AuditListMessage.PressedRetry(), ready: () => null }))
+		const { items, pages: [first], more } = result.value
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("testID", "audit").pipe(pageScroll(h, h.props.page)).children(
 			LargeTitle(h, h.props.page),
 			h.view.style(s.padded).children(h.text.style(s.note).children("Who changed what in the workspace. It never shows the data runs carry.")),
-			AuditLog(h, { label: "Audit log", entries: result.value.slice(0, 100), total: result.value.length, testID: "audit-entries" }),
+			AuditLog(h, { label: "Audit log", entries: items, total: first?.total, hasMore: more._tag !== "End", loadingMore: more._tag === "Loading", onMore: AuditListMessage.PressedMore(), testID: "audit-entries" }),
+			more._tag === "Failed" && h.view.style(s.padded).children(h.text.style(s.refusal).prop("role", "alert").children("Couldn’t load older entries. Try again.")),
 		)
 	},
 })
