@@ -1,8 +1,10 @@
 import * as Animation from "@effect/ui-native/kit/Animation"
 import type * as Native from "@effect/ui-native/Native"
-import { formatCount, formatNumber } from "../domain/Format.ts"
+import { countShown, countText, countWords } from "../CountBadge.core.ts"
 import { localeRead } from "../locale/labels.ts"
 import { type Theme, themed, themeOf } from "./Theme.ts"
+
+export { countText, countWords }
 
 // CountBadge on a phone: how many are waiting: "3" beside Inbox, "99+" on a bell, or a dot when the
 // number doesn't matter. A screen reader hears it as words ("3 unread messages"). `CountOverlay` pins
@@ -68,27 +70,13 @@ const styles = themed((t) => ({
 const ink = (t: Theme, tone: CountBadgeOptions["tone"]) =>
 	tone === "quiet" ? t.color.muted : tone === "alert" ? t.color.badgeFg : t.color.accentFg
 
-/** What the badge shows: "7", or "99+" past `max`. */
-export const countText = (count: number, max = 99, locale?: string): string =>
-	count > max ? `${formatNumber(max, locale)}+` : formatNumber(count, locale)
-
-/** What it says: "3 unread messages", "More than 99 notifications". */
-export const countWords = (options: CountBadgeOptions): string => {
-	if (options.dot === true) return options.label ?? ""
-	const count = options.count ?? 0
-	const max = options.max ?? 99
-	const noun = options.noun ?? "item"
-	if (count <= max) return formatCount(count, noun, options.nouns, options.locale)
-	return `More than ${formatCount(max, noun, options.nouns ?? `${noun}s`, options.locale)}`
-}
-
 const draw = <M>(h: Native.H<M>, options: CountBadgeOptions, over: boolean) => {
-	if (options.dot !== true && (options.count ?? 0) <= 0 && options.showZero !== true) return null
+	if (!countShown(options)) return null
 	const theme = themeOf(h)
 	const s = styles(theme)
 	const tone = options.tone ?? "accent"
 	const locale = options.locale ?? localeRead(h)?.locale
-	const words = countWords(locale === undefined ? options : { ...options, locale })
+	const words = countWords({ ...options, locale })
 	const badge = h.view
 		.style({ ...s.badge, ...s[tone], ...(options.dot === true ? s.dot : {}), ...(over ? s.over : {}), ...(over && options.dot === true ? s.overDot : {}), ...(over && theme.os === "android" ? s.overAndroid : {}) })
 		.prop("accessible", words !== "")

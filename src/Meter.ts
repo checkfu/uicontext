@@ -1,10 +1,13 @@
 import type { Html } from "effect/ui/html"
 import { Meter as KitMeter } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
+import { breakdownReading, type MeterLevel, meterLevel, type MeterPart, meterReading } from "./Meter.core.ts"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { choice, color, corner, font, space, weight } from "./tokens.stylex.ts"
 import { labels, localeOf } from "./Locale.ts"
 import { meterLabels } from "./locale/en/meter.ts"
+
+export { type MeterLevel, meterLevel, type MeterPart }
 
 const { t } = labels(meterLabels)
 
@@ -55,18 +58,6 @@ const palette = stylex.create({
 	5: { backgroundColor: choice.gray },
 })
 
-export type MeterLevel = "ok" | "warn" | "critical"
-
-/**
- * Where `value` sits against the thresholds: ok, warn (at or past `warn`), critical (at or past
- * `critical`). With `low`, under them instead, and 0.2 and 0.1 by default.
- */
-export const meterLevel = (value: number, max: number, warn?: number, critical?: number, low = false): MeterLevel => {
-	const share = max <= 0 ? 0 : value / max
-	if (low) return share < (critical ?? 0.1) ? "critical" : share < (warn ?? 0.2) ? "warn" : "ok"
-	return share >= (critical ?? 0.95) ? "critical" : share >= (warn ?? 0.8) ? "warn" : "ok"
-}
-
 export interface MeterOptions {
 	/** Names the meter among others in the same view; needed for more than one. */
 	readonly key?: string | undefined
@@ -94,15 +85,10 @@ export interface MeterOptions {
 
 /** How much of a fixed amount is used. */
 export const Meter = <M>(h: Html.H<M>, options: MeterOptions) => {
-	const max = options.max ?? 100
-	const value = Math.max(0, Math.min(max, options.value))
-	const level = meterLevel(value, max, options.warn, options.critical, options.low)
-	const percent = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 0 }).format(max <= 0 ? 0 : value / max)
-	const words = options.valueText ?? percent
-	const state = level === "ok" ? undefined : options.low === true ? (level === "critical" ? "Very low" : "Low") : level === "critical" ? (options.value > max ? "Over" : options.value === max ? "Full" : "Almost full") : "Getting full"
+	const { max, value, level, words, state, spoken } = meterReading(h, options)
 	return KitMeter(h, {
 		...(options.key === undefined ? {} : { key: options.key }),
-		props: { value, min: 0, max, valueText: state === undefined ? words : `${words}, ${state.toLowerCase()}` },
+		props: { value, min: 0, max, valueText: spoken },
 		view: (meter) =>
 			meter.root(h.div).attrs(sx(styles.root, options.style)).children(
 				h.div.attrs(sx(styles.head)).children(
@@ -115,11 +101,6 @@ export const Meter = <M>(h: Html.H<M>, options: MeterOptions) => {
 					: h.p.attrs(sx(styles.note, level === "critical" ? styles.noteCritical : styles.noteWarn)).children(options.advice === undefined ? state : `${state}. ${options.advice}`),
 			),
 	})
-}
-
-export interface MeterPart {
-	readonly label: string
-	readonly value: number
 }
 
 export interface MeterBreakdownOptions {
@@ -137,15 +118,10 @@ export interface MeterBreakdownOptions {
 
 /** How a fixed amount is split: storage by kind of file, seats by team. */
 export const MeterBreakdown = <M>(h: Html.H<M>, options: MeterBreakdownOptions) => {
-	const number = new Intl.NumberFormat(localeOf(h, options.locale), { maximumFractionDigits: 1 })
-	const unit = options.unit === undefined ? "" : ` ${options.unit}`
-	// rounded, so 84.6 + 41.3 + … doesn't come out as 144.79999999999998
-	const used = Math.round(options.parts.reduce((sum, p) => sum + Math.max(0, p.value), 0) * 1000) / 1000
-	const total = Math.max(options.max, used)
-	const words = `${number.format(used)} of ${number.format(options.max)}${unit}`
+	const { value, words, amount, free, width } = breakdownReading(options, localeOf(h, options.locale))
 	return KitMeter(h, {
 		...(options.key === undefined ? {} : { key: options.key }),
-		props: { value: Math.min(used, options.max), min: 0, max: options.max, valueText: words },
+		props: { value, min: 0, max: options.max, valueText: words },
 		view: (meter) =>
 			meter.root(h.div).attrs(sx(styles.root, options.style)).children(
 				h.div.attrs(sx(styles.head)).children(
@@ -156,21 +132,21 @@ export const MeterBreakdown = <M>(h: Html.H<M>, options: MeterBreakdownOptions) 
 				meter.track(h.div).attrs(sx(styles.track, styles.split)).children(
 					...options.parts.map((part, i) =>
 						h.div
-							.key(part.label)
-							.attrs(sx(styles.segment, palette[(i % 6) as 0 | 1 | 2 | 3 | 4 | 5], values.fill(`${total <= 0 ? 0 : (Math.max(0, part.value) / total) * 100}%`)))),
+							.key(String(i))
+							.attrs(sx(styles.segment, palette[(i % 6) as 0 | 1 | 2 | 3 | 4 | 5], values.fill(width(part))))),
 					h.div.key("rest").attrs(sx(styles.rest)),
 				),
 				h.ul.attrs(sx(styles.legend)).children(
 					options.parts.map((part, i) =>
-						h.li.key(part.label).attrs(sx(styles.legendItem)).children(
+						h.li.key(String(i)).attrs(sx(styles.legendItem)).children(
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, palette[(i % 6) as 0 | 1 | 2 | 3 | 4 | 5]) }),
 							h.span.attrs(sx(styles.legendLabel)).children(part.label),
-							`${number.format(part.value)}${unit}`,
+							amount(part.value),
 						)),
 					h.li.key("free").attrs(sx(styles.legendItem)).children(
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, styles.free) }),
 						h.span.attrs(sx(styles.legendLabel)).children(t(h, "meter.free")),
-						`${number.format(Math.max(0, options.max - used))}${unit}`,
+						free,
 					),
 				),
 			),
