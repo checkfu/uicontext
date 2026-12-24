@@ -346,7 +346,7 @@ const styles = stylex.create({
 	// the trigger shows the platform's own shortcut: Ctrl K, or ⌘K once MarkPlatform finds an Apple one
 	triggerIcon: { flexShrink: 0, color: color.faint },
 	roomy: { display: { default: null, [TINY]: "none" } },
-	triggerWords: { position: { default: null, [TINY]: "absolute" }, width: { default: null, [TINY]: 1 }, height: { default: null, [TINY]: 1 }, overflow: { default: null, [TINY]: "hidden" }, clipPath: { default: null, [TINY]: "inset(50%)" }, whiteSpace: { default: null, [TINY]: "nowrap" } },
+	triggerWords: { position: { default: null, [TINY]: "absolute" }, width: { default: null, [TINY]: 1 }, height: { default: null, [TINY]: 1 }, clipPath: { default: null, [TINY]: "inset(50%)" } },
 	keyOther: { display: { default: "inline-flex", [stylex.when.ancestor("[data-apple]")]: "none" } },
 	keyApple: { display: { default: "none", [stylex.when.ancestor("[data-apple]")]: "inline-flex" } },
 	// the trigger reads as a search field; with too little room for its words it's an icon button

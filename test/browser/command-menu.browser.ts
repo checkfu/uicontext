@@ -171,3 +171,22 @@ describe("K-CMD in the browser", () => {
 		await until(() => shown().includes("Done"), "Enter opens its page")
 	})
 })
+
+const LongTrigger = Html.component({ name: "LongTrigger", model: Schema.Null, message: Schema.Never }).make({
+	init: () => null,
+	update: ($) => $.model,
+	view: (h) => h.div.children(CommandMenu(h, { props: { commands, trigger: "Search documentation and everything else…" } })),
+})
+
+it("keeps a long trigger on one line where there's less room than its words", async () => {
+	const mounted = mount(LongTrigger, {}, { width: 208 })
+	try {
+		const words = [...(await find(mounted.root, "button")).querySelectorAll("span")].find((e) => e.textContent?.startsWith("Search documentation"))
+		if (words === undefined) throw new Error("The trigger shows its words.")
+		const { lineHeight, fontSize } = getComputedStyle(words)
+		expect(words.getBoundingClientRect().height).toBeLessThan(1.6 * (Number.parseFloat(lineHeight) || Number.parseFloat(fontSize)))
+		expect(words.scrollWidth).toBeGreaterThan(words.clientWidth)
+	} finally {
+		await mounted.dispose()
+	}
+})
