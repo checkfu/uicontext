@@ -10,7 +10,6 @@ export const aiInputsLabels = {
 	"aiInputs.remove": "Remove {name}",
 	"aiInputs.photos": "Photos",
 	"aiInputs.files": "Files",
-	"aiInputs.dismiss": "Dismiss",
 	"aiInputs.refusedType": "Only pictures, PDFs and voice notes can go to the AI: {names}",
 	"aiInputs.refusedEmpty": "That file is empty: {names}",
 	"aiInputs.refusedSize": "Too large: {names}. Pictures can be up to {image}, PDFs and voice notes {other}.",

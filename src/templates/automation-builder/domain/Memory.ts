@@ -33,9 +33,6 @@ export const WorkflowMemory = /* @__PURE__ */ Schema.Struct({
 })
 export type WorkflowMemory = typeof WorkflowMemory.Type
 
-/** A workflow keeps this many notes; the oldest go first. */
-export const NOTES_KEPT = 200
-
 /** The notes as the kit's memory list shows them: each with the step and run it came from. */
 export const memoryEntries = (memory: WorkflowMemory): ReadonlyArray<MemoryEntry> =>
 	memory.notes.map((n) => ({

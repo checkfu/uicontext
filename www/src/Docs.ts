@@ -3,7 +3,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { CodeLines } from "./Code.ts"
 import { contractOf } from "./ComponentContracts.ts"
-import { categories, componentHref, componentIndex, componentOf, itemGuides, previewOf, sourceHref } from "./components.ts"
+import { categories, componentHref, componentIndex, componentOf, itemGuides, sourceHref } from "./components.ts"
 import type { CatalogItem } from "./components.ts"
 import { CopyIcon } from "./Copy.ts"
 import { examplesOf } from "./examples/index.ts"
@@ -15,7 +15,7 @@ import { Scrollspy } from "./Motion.ts"
 import { whenInstead } from "../../scripts/catalog.ts"
 import { multiHost } from "../../scripts/hosts.ts"
 import { PageActions } from "./PageActions.ts"
-import { Preview, preloadPreview } from "./Preview.ts"
+import { NativeStage } from "./NativeStage.ts"
 import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 import { kitPages } from "./pieces/Piece.ts"
 import * as stylex from "@stylexjs/stylex"
@@ -316,7 +316,6 @@ export const qualityLinks = [["totals", "Totals"], ["checks", "Checks"], ["piece
 export const preloadComponentDocument = (slug: string): Promise<void> =>
 	Promise.all([
 		ComponentReference.preload(),
-		examplesOf(slug)?.demo === undefined ? preloadPreview(previewOf(slug)) : undefined,
 		examplesOf(slug) === undefined ? undefined : Promise.all([ExampleBlock.preload(), preloadExamples(slug)]),
 		contractOf(slug) === undefined ? undefined : ContractExample.preload(),
 		kitPages.has(slug) ? undefined : PieceNotes.preload(),
@@ -382,7 +381,7 @@ export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Cont
 		}),
 		h.section.attrs({ id: "preview", "aria-label": `${item.title} example`, ...prerenderedPreviewAttrs, ...sx(prose.section, install.preview) }).children(
 			folder?.demo === undefined
-				? Preview(h, { key: item.slug, props: { slug: previewOf(item.slug), item: item.slug, ...(item.nativeOnly === undefined ? {} : { nativeOnly: true }) } })
+				? NativeStage(h, item.slug)
 				: ExampleBlock(h, { key: folder.demo.file, props: { slug: item.slug, name: folder.demo.name, tools: true }, fallback }),
 		),
 		folder?.usage === undefined ? null : Section(h, "usage", "Usage", [usageSource(folder.usage)(h, { key: folder.usage, fallback })]),

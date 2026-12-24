@@ -180,5 +180,3 @@ export const columnLabel = (column: FillColumn, value: string | null, nameOf: (i
 /** The item's value in one column, as text. */
 export const columnOf = (item: ListItem, column: FillColumn): string | null => (column === "status" ? item.status : column === "priority" ? item.priority : column === "owner" ? item.owner : item.due)
 
-/** The proposals still waiting on the reader. */
-export const pendingProposals = (fill: ListFill) => fill.proposals.filter((p) => p.status === "pending")

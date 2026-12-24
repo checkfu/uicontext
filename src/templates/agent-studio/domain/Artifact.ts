@@ -9,10 +9,6 @@ import type { MadeArtifact } from "../../../ArtifactTabs.core.ts"
 // makes a new one. A version that looks like it holds a secret never goes live. Anyone who can read
 // the workspace comments on a version, and the comment reaches the workspace's agent once, as data.
 
-/** Pages one workspace may hold. */
-export const MAX_PAGES = 40
-/** Versions one page may have: every revision is kept. */
-export const MAX_VERSIONS = 40
 /** Characters a comment may hold. */
 export const MAX_COMMENT = 4_000
 

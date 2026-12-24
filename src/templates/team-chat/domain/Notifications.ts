@@ -20,8 +20,6 @@ export const NotificationPrefs = /* @__PURE__ */ Schema.Struct({
 })
 export type NotificationPrefs = typeof NotificationPrefs.Type
 
-export const defaultPrefs: NotificationPrefs = { keywords: [], quiet: { on: false, from: "22:00", to: "08:00" }, badge: true }
-
 const escape = (word: string) => word.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")
 
 // one pattern per keyword, built once: a channel's worth of messages checks each of them

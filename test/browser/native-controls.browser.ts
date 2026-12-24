@@ -1,13 +1,13 @@
 import { afterEach, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { NativeControlsSection } from "../../www/src/sections/NativeControls.ts"
+import { NativeControls } from "./NativeControls.ts"
 import { find, mount, until } from "./harness.ts"
 
 let cleanup = async () => {}
 afterEach(() => cleanup())
 
 it("associates a filter's label and error, and keeps native table semantics after filtering", async () => {
-	const { root, dispose } = mount(NativeControlsSection, {}, { width: 480 })
+	const { root, dispose } = mount(NativeControls, {}, { width: 480 })
 	cleanup = dispose
 
 	const input = await find<HTMLInputElement>(root, "#run-filter-name")

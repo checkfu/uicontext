@@ -18,7 +18,6 @@ export const DesignRoute = Route.union({
 })
 export type DesignRoute = typeof DesignRoute.Type
 
-export const fileHref = (file: string) => DesignRoute.print(DesignRoute.File({ params: { file } }))
 export const pageHref = (file: string, page: string) => DesignRoute.print(DesignRoute.Page({ params: { file, page } }))
 export const filesHref = (folder?: string | null) => DesignRoute.print(DesignRoute.Files({ search: folder === undefined || folder === null ? {} : { folder } }))
 export const settingsHref = (tab?: string) => DesignRoute.print(tab === undefined || tab === "members" ? DesignRoute.Settings() : DesignRoute.SettingsTab({ params: { tab } }))

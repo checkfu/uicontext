@@ -3,7 +3,7 @@ import { BlockButton } from "./domain/BlockButton.ts"
 import { OptionTone } from "./domain/OptionTone.ts"
 import { formatBytes } from "./domain/Upload.ts"
 import type { Point, Range } from "./domain/TextRange.ts"
-import { bareAddress, PICTURE, readInline, safeHref, TYPED_ADDRESS, TYPED_LINK, writtenAddress } from "./editor/InlineMarkdown.ts"
+import { asWords, bareAddress, codeFence, escapeMarkdown, inlineMarkdown, PICTURE, readInline, safeHref, TYPED_ADDRESS, TYPED_LINK, writtenAddress } from "./editor/InlineMarkdown.ts"
 
 export { safeHref }
 
@@ -427,9 +427,8 @@ export const followQuote = (blocks: ReadonlyArray<Block>, range: Range, quote: s
 	if (quote === "" || textIn(blocks, range) === quote) return range
 	const near = range.anchor.offset
 	const home = indexOf(blocks, range.anchor.block)
-	const order = blocks.map((_, i) => i).sort((a, b) => (a === home ? -1 : b === home ? 1 : Math.abs(a - home) - Math.abs(b - home)))
-	for (const index of order) {
-		const block = blocks[index]!
+	const nearest = [...blocks.entries()].sort(([a], [b]) => (a === home ? -1 : b === home ? 1 : Math.abs(a - home) - Math.abs(b - home)))
+	for (const [, block] of nearest) {
 		if (!isTextBlock(block)) continue
 		const text = plainText(block.content)
 		let best = -1
@@ -486,14 +485,17 @@ export const blocksIn = (blocks: ReadonlyArray<Block>, range: Range): ReadonlyAr
 	})
 }
 
+/** The caret after a block's last word, or at a divider's or a card's start. */
+const endOf = (block: Block): Point => ({ block: block.id, offset: isTextBlock(block) ? contentLength(block.content) : 0 })
+
 /** Deletes what a range covers; the first block keeps its type and takes the rest of the last. */
 export const deleteRange = (blocks: ReadonlyArray<Block>, range: Range): Edit => {
 	const { from, to } = ordered(blocks, range)
 	const start = indexOf(blocks, from.block)
 	const end = indexOf(blocks, to.block)
-	if (start < 0 || end < 0) return { blocks, caret: from }
-	const first = blocks[start]!
-	const last = blocks[end]!
+	const first = blocks[start]
+	const last = blocks[end]
+	if (first === undefined || last === undefined) return { blocks, caret: from }
 	if (start === end) {
 		if (!isTextBlock(first)) return { blocks, caret: from }
 		return {
@@ -550,7 +552,8 @@ export const linkMentions = (content: ReadonlyArray<Inline>, refs: ReadonlyArray
 		const out: Array<Inline> = []
 		let from = 0
 		for (const match of inline.text.matchAll(pattern)) {
-			const ref = byLength.find((r) => r.label === match[1])!
+			const ref = byLength.find((r) => r.label === match[1])
+			if (ref === undefined) continue
 			if (match.index > from) out.push({ ...inline, text: inline.text.slice(from, match.index) })
 			out.push({ text: ref.label, mention: ref })
 			from = match.index + match[0].length
@@ -665,9 +668,9 @@ export const backspaceAtStart = (blocks: ReadonlyArray<Block>, id: string): Edit
 		const rest = replaceAt(blocks, index, 1)
 		if (previous === undefined) {
 			const blocks = ensureLine(rest)
-			return { blocks, caret: { block: blocks[0]!.id, offset: 0 } }
+			return { blocks, caret: { block: blocks[0]?.id ?? id, offset: 0 } }
 		}
-		return { blocks: rest, caret: { block: previous.id, offset: isTextBlock(previous) ? contentLength(previous.content) : 0 } }
+		return { blocks: rest, caret: endOf(previous) }
 	}
 	if (block.type === "image") {
 		// an empty caption: Backspace takes the picture away, leaving an empty line; a caption with
@@ -1133,19 +1136,16 @@ const placeReplacement = (
 	const cleared = deleteRange(blocks, range)
 	const index = indexOf(cleared.blocks, cleared.caret.block)
 	const block = cleared.blocks[index]
-	if (block === undefined || replacement.length === 0) return cleared
+	if (block === undefined) return cleared
 	const offset = cleared.caret.offset
-	const [first, ...rest] = replacement
-	if (!isTextBlock(block)) {
-		const fresh = replacement.map((b) => ({ ...b, id: makeId() }))
-		return {
-			blocks: replaceAt(cleared.blocks, index + 1, 0, ...fresh),
-			caret: { block: fresh.at(-1)!.id, offset: isTextBlock(fresh.at(-1)!) ? contentLength(fresh.at(-1)!.content) : 0 },
-		}
-	}
+	const fresh = replacement.map((b) => ({ ...b, id: makeId() }))
+	const first = fresh[0]
+	const last = fresh.at(-1)
+	if (first === undefined || last === undefined) return cleared
+	if (!isTextBlock(block)) return { blocks: replaceAt(cleared.blocks, index + 1, 0, ...fresh), caret: endOf(last) }
 	const head = slice(block.content, 0, offset)
 	const tail = slice(block.content, offset)
-	if (rest.length === 0 && first !== undefined && isTextBlock(first)) {
+	if (fresh.length === 1 && isTextBlock(first)) {
 		const content = [...head, ...first.content, ...tail]
 		// pasting a heading or list item on an empty line takes its type
 		const typed = contentLength(head) === 0 && contentLength(tail) === 0 && block.type === "paragraph"
@@ -1155,31 +1155,20 @@ const placeReplacement = (
 			caret: { block: block.id, offset: offset + contentLength(first.content) },
 		}
 	}
-	const fresh = replacement.map((b) => ({ ...b, id: makeId() }))
 	// on an empty line (a heading left after deleting everything, say) the pasted blocks keep their
 	// own types; the first takes the line's id
 	if (contentLength(head) === 0 && contentLength(tail) === 0) {
-		const placed = [{ ...fresh[0]!, id: block.id }, ...fresh.slice(1)]
-		const last = placed.at(-1)!
-		return {
-			blocks: replaceAt(cleared.blocks, index, 1, ...placed),
-			caret: { block: last.id, offset: isTextBlock(last) ? contentLength(last.content) : 0 },
-		}
+		const placed = [{ ...first, id: block.id }, ...fresh.slice(1)]
+		return { blocks: replaceAt(cleared.blocks, index, 1, ...placed), caret: endOf(fresh.length === 1 ? { ...first, id: block.id } : last) }
 	}
 	// pasted at the start of a line with text, the blocks go above it whole: the line keeps its type and text
-	if (contentLength(head) === 0 && isCollapsed(range)) {
-		const last = fresh.at(-1)!
-		return {
-			blocks: replaceAt(cleared.blocks, index, 0, ...fresh),
-			caret: { block: last.id, offset: isTextBlock(last) ? contentLength(last.content) : 0 },
-		}
-	}
+	if (contentLength(head) === 0 && isCollapsed(range)) return { blocks: replaceAt(cleared.blocks, index, 0, ...fresh), caret: endOf(last) }
 	// as every editor does: pasted paragraphs join the line at the caret, the first one to the text
 	// before it and the last one to the text after it; other blocks stand on their own
-	const joinsHead = fresh[0]!.type === "paragraph" && isTextBlock(fresh[0]!)
-	const joinsTail = fresh.length > 1 && fresh.at(-1)!.type === "paragraph" && isTextBlock(fresh.at(-1)!)
+	const joinsHead = first.type === "paragraph"
+	const joinsTail = fresh.length > 1 && last.type === "paragraph"
 	const middle = fresh.slice(joinsHead ? 1 : 0, joinsTail ? -1 : undefined)
-	const headContent = joinsHead ? [...head, ...fresh[0]!.content] : head
+	const headContent = joinsHead ? [...head, ...first.content] : head
 	// the caret's line stays before the paste only when something is on it; an empty head isn't kept
 	// as a stray empty line
 	const keepsLead = joinsHead || contentLength(head) > 0
@@ -1187,17 +1176,15 @@ const placeReplacement = (
 	// without a lead, the line's tail keeps its id, so whatever points at the line still does
 	const tailId = keepsLead ? makeId() : block.id
 	const tailBlock: Block | undefined = joinsTail
-		? { ...block, id: tailId, content: normalize([...fresh.at(-1)!.content, ...tail]) }
+		? { ...block, id: tailId, content: normalize([...last.content, ...tail]) }
 		: contentLength(tail) > 0
 			? { ...block, id: tailId, content: tail }
 			: undefined
 	const out = [...lead, ...middle, ...(tailBlock === undefined ? [] : [tailBlock])]
-	const caret: Point =
-		joinsTail && tailBlock !== undefined
-			? { block: tailBlock.id, offset: contentLength(fresh.at(-1)!.content) }
-			: middle.length > 0
-				? { block: middle.at(-1)!.id, offset: isTextBlock(middle.at(-1)!) ? contentLength(middle.at(-1)!.content) : 0 }
-				: { block: block.id, offset: contentLength(headContent) }
+	const standing = middle.at(-1)
+	const caret: Point = joinsTail
+		? { block: tailId, offset: contentLength(last.content) }
+		: standing !== undefined ? endOf(standing) : { block: block.id, offset: contentLength(headContent) }
 	return { blocks: replaceAt(cleared.blocks, index, 1, ...out), caret }
 }
 
@@ -1211,8 +1198,9 @@ export const numbering = (blocks: ReadonlyArray<Block>): ReadonlyMap<string, num
 		if (block.type === "numbered") {
 			// a run begins at its first item's own number
 			const run = counts[depth] ?? 0
-			counts[depth] = run === 0 && block.start !== undefined ? block.start : run + 1
-			out.set(block.id, counts[depth]!)
+			const number = run === 0 && block.start !== undefined ? block.start : run + 1
+			counts[depth] = number
+			out.set(block.id, number)
 		} else counts[depth] = 0
 	}
 	return out
@@ -1399,37 +1387,6 @@ export const inlineShortcut = (blocks: ReadonlyArray<Block>, caret: Point, makeI
 // Markdown
 // ---------------------------------------------------------------------------
 
-const escapeMarkdown = (text: string) => text.replaceAll(/([\\`*_[\]~<>#|])/gu, String.raw`\$1`)
-
-const codeFence = (text: string, minimum: number) =>
-	"`".repeat((text.match(/`+/gu) ?? []).reduce((length, run) => Math.max(length, run.length + 1), minimum))
-
-const inlineCode = (text: string) => {
-	const fence = codeFence(text, 1)
-	const padded = text.startsWith("`") || text.endsWith("`") ||
-		(text.startsWith(" ") && text.endsWith(" ") && /[^ ]/u.test(text))
-	return padded ? `${fence} ${text} ${fence}` : `${fence}${text}${fence}`
-}
-
-const inlineMarkdown = (content: ReadonlyArray<Inline>) =>
-	content
-		.map((inline) => {
-			if (inline.mention !== undefined) {
-				const label = `@${escapeMarkdown(inline.mention.label)}`
-				return inline.mention.href === undefined ? label : `[${label}](${writtenAddress(inline.mention.href)})`
-			}
-			const marks = inline.marks ?? []
-			let text = marks.includes("code")
-				? inlineCode(inline.text)
-				: escapeMarkdown(inline.text).replaceAll("\n", "\\\n")
-			if (marks.includes("strike")) text = `~~${text}~~`
-			if (marks.includes("italic")) text = `_${text}_`
-			if (marks.includes("bold")) text = `**${text}**`
-			if (inline.href !== undefined) text = `[${text}](${writtenAddress(inline.href)})`
-			return text
-		})
-		.join("")
-
 /**
  * A table cell's Markdown with every pipe in it escaped. Words already write theirs (`\|`), but a code
  * span holds its characters as they are, and a bare pipe there would end the cell: the table split in
@@ -1496,14 +1453,15 @@ export const toMarkdown = (blocks: ReadonlyArray<Block>): string => {
 				lines.push("[TOC]")
 				break
 			case "button":
-				lines.push(`${pad}${text}`)
+				lines.push(`${pad}${asWords(text)}`)
 				break
 			case "table": {
-				const rows = tableRows(block).map((r) => `| ${r.map((c) => inCell(inlineMarkdown(c)).replaceAll("\\\n", "<br>") || " ").join(" | ")} |`)
-				const rule = `|${tableRows(block)[0]!.map(() => " --- ").join("|")}|`
+				const cells = tableRows(block)
+				const rows = cells.map((r) => `| ${r.map((c) => inCell(inlineMarkdown(c)).replaceAll("\\\n", "<br>") || " ").join(" | ")} |`)
+				const across = (cell: string) => `|${(cells[0] ?? []).map(() => cell).join("|")}|`
 				// Markdown tables always have a header: without one, an empty row names the columns
-				const head = block.table?.header === true ? rows.slice(0, 1) : [`|${tableRows(block)[0]!.map(() => "   ").join("|")}|`]
-				lines.push([...head, rule, ...(block.table?.header === true ? rows.slice(1) : rows)].join("\n"))
+				const head = block.table?.header === true ? rows.slice(0, 1) : [across("   ")]
+				lines.push([...head, across(" --- "), ...(block.table?.header === true ? rows.slice(1) : rows)].join("\n"))
 				break
 			}
 			case "image":
@@ -1522,7 +1480,7 @@ export const toMarkdown = (blocks: ReadonlyArray<Block>): string => {
 				)
 				break
 			default:
-				lines.push(pad === "" ? text : `${pad}${text}`)
+				lines.push(`${pad}${asWords(text)}`)
 		}
 		previous = block
 	}
@@ -1568,12 +1526,15 @@ const htmlTags: Partial<Record<BlockType, string>> = { heading1: "h1", heading2:
  * links. Words from one line are just their text and marks, to land inside the line they're pasted in.
  */
 export const toHtml = (blocks: ReadonlyArray<Block>): string => {
-	const one = blocks.length === 1 ? blocks[0]! : undefined
-	if (one !== undefined && isTextBlock(one) && one.type !== "code") return inlineHtml(one.content)
+	const [one] = blocks
+	if (one !== undefined && blocks.length === 1 && isTextBlock(one) && one.type !== "code") return inlineHtml(one.content)
 	const out: Array<string> = []
 	const lists: Array<{ readonly tag: "ul" | "ol"; readonly depth: number }> = []
 	const closeTo = (keep: (list: { readonly tag: "ul" | "ol"; readonly depth: number }) => boolean) => {
-		while (lists.length > 0 && !keep(lists.at(-1)!)) out.push(`</${lists.pop()!.tag}>`)
+		for (let list = lists.at(-1); list !== undefined && !keep(list); list = lists.at(-1)) {
+			out.push(`</${list.tag}>`)
+			lists.pop()
+		}
 	}
 	for (const block of blocks) {
 		const text = inlineHtml(block.content)
@@ -1602,7 +1563,7 @@ export const toHtml = (blocks: ReadonlyArray<Block>): string => {
 		}
 		const depth = indentOf(block)
 		closeTo((list) => list.depth < depth || (list.depth === depth && list.tag === tag))
-		if (lists.length === 0 || lists.at(-1)!.depth < depth) {
+		if ((lists.at(-1)?.depth ?? -1) < depth) {
 			out.push(`<${tag}>`)
 			lists.push({ tag, depth })
 		}
@@ -1631,22 +1592,22 @@ export const fromMarkdown = (source: string, makeId: MakeId = newBlockId): Reado
 	// the column each list item the line may be in starts at, outermost first
 	let above: Array<number> = []
 	while (i < lines.length) {
-		const line = lines[i]!
+		const line = lines[i] ?? ""
 		const fence = /^\s*(`{3,}|~{3,})\s*([\w+-]*)\s*$/u.exec(line)
 		if (fence !== null) {
 			flush()
 			above = []
 			const body: Array<string> = []
 			i += 1
-			const opening = fence[1]!
-			while (i < lines.length) {
-				const closing = /^\s*(`+|~+)\s*$/u.exec(lines[i]!)?.[1]
+			const [, opening = "", named = ""] = fence
+			for (; i < lines.length; i += 1) {
+				const inside = lines[i] ?? ""
+				const closing = /^\s*(`+|~+)\s*$/u.exec(inside)?.[1]
 				if (closing !== undefined && closing[0] === opening[0] && closing.length >= opening.length) break
-				body.push(lines[i]!)
-				i += 1
+				body.push(inside)
 			}
 			i += 1
-			const language = fence[2] === "" ? {} : { language: fence[2]! }
+			const language = named === "" ? {} : { language: named }
 			out.push({ id: makeId(), type: "code", content: body.length === 0 ? [] : [{ text: body.join("\n") }], ...language })
 			continue
 		}
@@ -1655,11 +1616,11 @@ export const fromMarkdown = (source: string, makeId: MakeId = newBlockId): Reado
 			i += 1
 			continue
 		}
-		const column = /^\s*/u.exec(line)![0].replaceAll("\t", "    ").length
+		const column = line.slice(0, line.length - line.trimStart().length).replaceAll("\t", "    ").length
 		const trimmed = line.trim()
 		const heading = /^(#{1,6})\s+(.*)$/u.exec(trimmed)
 		const picture = PICTURE.exec(trimmed)
-		const pictureSrc = picture === null ? undefined : imageSrc(picture[2]!)
+		const pictureSrc = imageSrc(picture?.[2] ?? "")
 		const task = /^[-*+]\s+\[([ xX])\]\s+(.*)$/u.exec(trimmed)
 		const bullet = /^[-*+]\s+(.*)$/u.exec(trimmed)
 		const numbered = /^(\d+)[.)]\s+(.*)$/u.exec(trimmed)
@@ -1695,10 +1656,7 @@ export const fromMarkdown = (source: string, makeId: MakeId = newBlockId): Reado
 			const head = tableCells(trimmed)
 			i += 2
 			const body: Array<ReadonlyArray<ReadonlyArray<Inline>>> = []
-			while (i < lines.length && lines[i]!.trim().startsWith("|")) {
-				body.push(tableCells(lines[i]!))
-				i += 1
-			}
+			for (; lines[i]?.trim().startsWith("|") === true; i += 1) body.push(tableCells(lines[i] ?? ""))
 			const width = head.length
 			const fit = (r: ReadonlyArray<ReadonlyArray<Inline>>) => [...r.slice(0, width), ...Array.from({ length: Math.max(0, width - r.length) }, () => [])]
 			// an empty header row is how Markdown writes a table without one
@@ -1714,28 +1672,25 @@ export const fromMarkdown = (source: string, makeId: MakeId = newBlockId): Reado
 			out.push({ id: makeId(), type: "divider", content: [] })
 		} else if (pictureSrc !== undefined) {
 			flush()
-			out.push(makeBlock(makeId(), "image", parseInline(picture![1]!), { image: { src: pictureSrc }, indent: indent > 0 ? indent : undefined }))
+			out.push(makeBlock(makeId(), "image", parseInline(picture?.[1] ?? ""), { image: { src: pictureSrc }, indent: indent > 0 ? indent : undefined }))
 		} else if (heading !== null) {
 			flush()
-			const level = Math.min(3, heading[1]!.length)
-			out.push({ id: makeId(), type: `heading${level}` as BlockType, content: parseInline(heading[2]!) })
+			const [, marks = "", words = ""] = heading
+			out.push({ id: makeId(), type: marks.length === 1 ? "heading1" : marks.length === 2 ? "heading2" : "heading3", content: parseInline(words) })
 		} else if (task !== null) {
 			flush()
-			out.push({ id: makeId(), type: "todo", checked: task[1] !== " ", content: itemText(task[2]!), ...nest })
+			out.push({ id: makeId(), type: "todo", checked: task[1] !== " ", content: itemText(task[2] ?? ""), ...nest })
 		} else if (bullet !== null) {
 			flush()
-			out.push({ id: makeId(), type: "bulleted", content: itemText(bullet[1]!), ...nest })
+			out.push({ id: makeId(), type: "bulleted", content: itemText(bullet[1] ?? ""), ...nest })
 		} else if (numbered !== null) {
 			flush()
 			const start = Number(numbered[1])
-			out.push({ id: makeId(), type: "numbered", content: itemText(numbered[2]!), ...nest, ...(start === 1 ? {} : { start }) })
+			out.push({ id: makeId(), type: "numbered", content: itemText(numbered[2] ?? ""), ...nest, ...(start === 1 ? {} : { start }) })
 		} else if (trimmed.startsWith(">")) {
 			flush()
 			const quoted: Array<string> = []
-			while (i < lines.length && lines[i]!.trim().startsWith(">")) {
-				quoted.push(lines[i]!.trim().replace(/^>\s?/u, ""))
-				i += 1
-			}
+			for (; lines[i]?.trim().startsWith(">") === true; i += 1) quoted.push((lines[i] ?? "").trim().replace(/^>\s?/u, ""))
 			const alert = /^\[!(\w+)\]\s*$/u.exec(quoted[0] ?? "")
 			const body = (alert === null ? quoted : quoted.slice(1)).join("\n")
 			out.push({ id: makeId(), type: alert === null ? "quote" : "callout", content: parseInline(body) })
@@ -1947,8 +1902,9 @@ export const fromHtml = (root: HtmlNodeLike, makeId: MakeId = newBlockId): Reado
 				}
 				readRows(node, false)
 				if (rows.length === 0) return
-				if (rows.length === 1 && rows[0]!.length === 1) {
-					line = [...rows[0]![0]!]
+				const [only] = rows
+				if (only !== undefined && rows.length === 1 && only.length === 1) {
+					line = [...(only[0] ?? [])]
 					flush()
 					return
 				}
@@ -2012,7 +1968,7 @@ export const tsvRows = (text: string): ReadonlyArray<ReadonlyArray<string>> | nu
 	let quoted = false
 	const source = text.replaceAll("\r\n", "\n").replace(/\n$/u, "")
 	for (let i = 0; i < source.length; i += 1) {
-		const c = source[i]!
+		const c = source.charAt(i)
 		if (quoted) {
 			if (c === '"' && source[i + 1] === '"') {
 				cell += '"'
@@ -2064,13 +2020,16 @@ export const revision = (blocks: ReadonlyArray<Block>) => {
 // under it (the ones after it, indented deeper) wherever it goes.
 // ---------------------------------------------------------------------------
 
+/** How deep a group of blocks sits: as deep as its first. */
+const depthOf = (group: ReadonlyArray<Block>) => group[0]?.indent ?? 0
+
 /** The index just past `index`'s block and the blocks nested under it. */
 export const subtreeEnd = (blocks: ReadonlyArray<Block>, index: number) => {
 	const block = blocks[index]
 	if (block === undefined) return index
 	const base = indentOf(block)
 	let end = index + 1
-	while (end < blocks.length && indentOf(blocks[end]!) > base) end += 1
+	for (let next = blocks[end]; next !== undefined && indentOf(next) > base; next = blocks[end]) end += 1
 	return end
 }
 
@@ -2139,12 +2098,12 @@ export const moveBlocks = (blocks: ReadonlyArray<Block>, ids: ReadonlyArray<stri
 	const span = spanOf(blocks, ids)
 	if (span === null) return blocks
 	const group = blocks.slice(span.start, span.end)
-	const level = indentOf(group[0]!)
+	const level = depthOf(group)
 	if (delta < 0) {
 		if (span.start === 0) return blocks
 		// the start of the unit above: its block at this level or shallower
 		let at = span.start - 1
-		while (at > 0 && indentOf(blocks[at]!) > level) at -= 1
+		while (at > 0 && (blocks[at]?.indent ?? 0) > level) at -= 1
 		const rest = [...blocks.slice(0, span.start), ...blocks.slice(span.end)]
 		return placeGroup(rest, group, at)
 	}
@@ -2163,7 +2122,7 @@ export const moveBlocks = (blocks: ReadonlyArray<Block>, ids: ReadonlyArray<stri
 /** Whether a line only links to a page: what nests under a page lives in that page, not under the link. */
 export const isPageLink = (block: Block) => {
 	const parts = block.content.filter((i) => i.mention !== undefined || i.text.trim() !== "")
-	return parts.length === 1 && parts[0]!.mention?.kind === "page"
+	return parts.length === 1 && parts[0]?.mention?.kind === "page"
 }
 
 /**
@@ -2223,7 +2182,7 @@ export const moveBlocksTo = (
 	let group = moved.map(recolumn)
 	if (depth !== undefined) {
 		const range = dropDepths(blocks, ids, before)
-		const shift = Math.max(range.min, Math.min(range.max, depth)) - indentOf(group[0]!)
+		const shift = Math.max(range.min, Math.min(range.max, depth)) - depthOf(group)
 		if (shift !== 0) group = group.map((b) => setIndent(b, indentOf(b) + shift))
 	}
 	const next = tidyColumns(placeGroup(unrunEmptied(blocks, rest, new Set(moved.map((b) => b.id))), group, at))
@@ -2261,8 +2220,8 @@ export const columnRuns = (blocks: ReadonlyArray<Block>): ReadonlyArray<ColumnRu
 		if (block.column === undefined) return close(index)
 		if (start >= 0 && block.column < last) close(index)
 		if (start < 0) start = index
-		if (block.column !== last) columns.push([])
-		columns.at(-1)!.push(index)
+		if (block.column !== last) columns.push([index])
+		else columns.at(-1)?.push(index)
 		last = block.column
 	})
 	close(blocks.length)
@@ -2285,18 +2244,20 @@ export const insertColumns = (blocks: ReadonlyArray<Block>, at: string, count: n
 	const index = indexOf(blocks, at)
 	const block = blocks[index]
 	const columns = Array.from({ length: n }, (_, column): Block => ({ ...paragraph(makeId()), column }))
+	const caret = { block: columns[0]?.id ?? at, offset: 0 }
 	const next = blocks[index + 1]
 	const below = next !== undefined && next.column === undefined ? [] : [paragraph(makeId())]
-	if (block === undefined) return { blocks: [...blocks, ...columns, paragraph(makeId())], caret: { block: columns[0]!.id, offset: 0 } }
+	if (block === undefined) return { blocks: [...blocks, ...columns, paragraph(makeId())], caret }
 	// columns don't go inside columns: they go after the run
 	const run = block.column === undefined ? undefined : columnRunOf(blocks, block.id)
 	const empty = run === undefined && isTextBlock(block) && block.type !== "image" && contentLength(block.content) === 0
 	const after = run === undefined ? (empty ? index : index + 1) : run.end
 	const rest = run === undefined ? index + 1 : run.end
-	const tail = blocks[rest] !== undefined && blocks[rest]!.column === undefined ? [] : run === undefined ? below : [paragraph(makeId())]
+	const following = blocks[rest]
+	const tail = following !== undefined && following.column === undefined ? [] : run === undefined ? below : [paragraph(makeId())]
 	return {
 		blocks: [...blocks.slice(0, after), ...columns, ...tail, ...blocks.slice(rest)],
-		caret: { block: columns[0]!.id, offset: 0 },
+		caret,
 	}
 }
 
@@ -2311,7 +2272,8 @@ export const tidyColumns = (blocks: ReadonlyArray<Block>): ReadonlyArray<Block> 
 	for (const run of runs) {
 		run.columns.forEach((indexes, rank) => {
 			for (const index of indexes) {
-				const block = next[index]!
+				const block = next[index]
+				if (block === undefined) continue
 				if (run.columns.length === 1) {
 					const { column: _, ...rest } = block
 					next[index] = rest
@@ -2357,8 +2319,9 @@ export const dropBeside = (blocks: ReadonlyArray<Block>, ids: ReadonlyArray<stri
 	const at = indexOf(rest, target)
 	const aim = rest[at]
 	if (aim === undefined || indentOf(aim) > 0) return blocks
-	const run = aim.column === undefined ? undefined : columnRuns(rest).find((r) => at >= r.start && at < r.end)
-	if (run === undefined) {
+	const { column } = aim
+	const run = column === undefined ? undefined : columnRuns(rest).find((r) => at >= r.start && at < r.end)
+	if (column === undefined || run === undefined) {
 		// the block and what's nested under it make one column, the dropped blocks the other
 		const end = subtreeEnd(rest, at)
 		const span = rest.slice(at, end).map((b) => ({ ...b, column: side === "right" ? 0 : 1 }))
@@ -2366,11 +2329,10 @@ export const dropBeside = (blocks: ReadonlyArray<Block>, ids: ReadonlyArray<stri
 		const row = side === "right" ? [...span, ...placed] : [...placed, ...span]
 		return tidyColumns([...rest.slice(0, at), ...row, ...rest.slice(end)])
 	}
-	const column = aim.column!
 	const fresh = side === "right" ? column + 1 : column
 	const shifted = rest.map((b, i) => (i >= run.start && i < run.end && b.column !== undefined && b.column >= fresh ? { ...b, column: b.column + 1 } : b))
 	const own = run.columns.find((indexes) => indexes.includes(at)) ?? [at]
-	const where = side === "right" ? own.at(-1)! + 1 : own[0]!
+	const where = side === "right" ? (own.at(-1) ?? at) + 1 : (own[0] ?? at)
 	return tidyColumns([...shifted.slice(0, where), ...group.map((b) => ({ ...b, column: fresh })), ...shifted.slice(where)])
 }
 
@@ -2394,13 +2356,12 @@ export const settleColumns = (before: ReadonlyArray<Block>, after: ReadonlyArray
 	if (!after.some((b) => b.column === undefined && !known.has(b.id))) return after
 	// the first block after each place that was there before or sits in a column, found in one pass
 	// from the end: 5,000 pasted blocks once looked down the rest of the page each
-	const nextFixed: Array<Block | undefined> = Array.from({ length: after.length })
 	let fixed: Block | undefined
-	for (let i = after.length - 1; i >= 0; i--) {
-		nextFixed[i] = fixed
-		const b = after[i]!
+	const nextFixed = after.toReversed().map((b) => {
+		const next = fixed
 		if (known.has(b.id) || b.column !== undefined) fixed = b
-	}
+		return next
+	}).reverse()
 	const out: Array<Block> = []
 	after.forEach((block, index) => {
 		if (block.column !== undefined || known.has(block.id)) return out.push(block)
@@ -2480,12 +2441,15 @@ export const syncedContents = (blocks: ReadonlyArray<Block>): Readonly<Record<st
 
 /** A page with each synced block it holds as `contents` has it now; one `contents` lacks stays as it is. */
 export const withSynced = (blocks: ReadonlyArray<Block>, contents: Readonly<Record<string, ReadonlyArray<Block>>>): ReadonlyArray<Block> => {
-	const runs = syncedRuns(blocks).filter((r) => contents[r.id] !== undefined && contents[r.id]!.length > 0)
+	const runs = syncedRuns(blocks).flatMap((run) => {
+		const own = contents[run.id] ?? []
+		return own.length === 0 ? [] : [{ ...run, own }]
+	})
 	if (runs.length === 0) return blocks
 	const out: Array<Block> = []
 	let at = 0
 	for (const run of runs) {
-		out.push(...blocks.slice(at, run.start), ...contents[run.id]!.map((b) => ({ ...b, synced: run.id })))
+		out.push(...blocks.slice(at, run.start), ...run.own.map((b) => ({ ...b, synced: run.id })))
 		at = run.end
 	}
 	return [...out, ...blocks.slice(at)]
@@ -2556,11 +2520,10 @@ const insertCard = (
 	if (block === undefined) return { blocks: [...blocks, database, after], caret: { block: after.id, offset: 0 } }
 	const empty = isTextBlock(block) && contentLength(block.content) === 0
 	const next = blocks[index + 1]
-	const tail = next !== undefined && isTextBlock(next) && contentLength(next.content) === 0 ? [] : [after]
-	const caret = tail.length === 0 ? next!.id : after.id
+	const line = next !== undefined && isTextBlock(next) && contentLength(next.content) === 0 ? next : after
 	return {
-		blocks: [...blocks.slice(0, empty ? index : index + 1), database, ...tail, ...blocks.slice(index + 1)],
-		caret: { block: caret, offset: 0 },
+		blocks: [...blocks.slice(0, empty ? index : index + 1), database, ...(line === after ? [after] : []), ...blocks.slice(index + 1)],
+		caret: { block: line.id, offset: 0 },
 	}
 }
 
@@ -2578,7 +2541,10 @@ const print = (block: Block) => {
 	}
 	return text
 }
-const sameList = (a: ReadonlyArray<Block>, b: ReadonlyArray<Block>) => a === b || (a.length === b.length && a.every((x, i) => x === b[i] || print(x) === print(b[i]!)))
+const sameList = (a: ReadonlyArray<Block>, b: ReadonlyArray<Block>) => a === b || (a.length === b.length && a.every((x, i) => {
+	const y = b[i]
+	return x === y || (y !== undefined && print(x) === print(y))
+}))
 
 /** One value two people may have changed: mine when I changed it, otherwise theirs. */
 export const mergeValue = <A>(base: A, mine: A, theirs: A): A => (JSON.stringify(mine) === JSON.stringify(base) ? theirs : mine)

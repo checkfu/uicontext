@@ -727,9 +727,6 @@ export const botModels: ReadonlyArray<ModelOffer> = [
 	{ id: "ember-lite", name: "Ember Lite", cost: "low", speed: "fast" },
 ]
 
-/** The model a sample bot runs on. */
-export const SAMPLE_MODEL = "Quill 4"
-
 /** The model a bot runs on, by id: its own, or the default. */
 export const modelOf = (bot: { readonly model?: string | undefined }) => bot.model ?? botModels[0]!.id
 

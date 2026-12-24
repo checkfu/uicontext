@@ -52,6 +52,14 @@ describe("example folders", () => {
 		}
 	})
 
+	it("give every item with a page of its own something to show at the top", () => {
+		for (const slug of slugs) {
+			if (itemGuides[slug] !== undefined) continue
+			const shown = folders.includes(slug) ? files(slug).filter((file) => file !== "worst-case.ts" && !file.endsWith(".still.ts") && exampleMetaOf(readFileSync(posix.join(root, slug, file), "utf8"), file).example !== null) : []
+			expect(shown.length, `examples/${slug} needs a demo.ts`).toBeGreaterThan(0)
+		}
+	})
+
 	it("keep shared data free of examples", () => {
 		for (const folder of folders.filter((name) => name.startsWith("_"))) {
 			for (const file of files(folder)) {

@@ -302,11 +302,7 @@ export const inkSignal = stylex.createTheme(signal, {
 	danger: "light-dark(#a32824, #fa9696)",
 	info: "light-dark(#1c4acd, #7eb6fb)",
 })
-export const inkFamily = stylex.createTheme(family, {
-	sans: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
-	mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", \"JetBrains Mono Fallback\", ui-monospace, SFMono-Regular, Menlo, monospace",
-	serif: "\"Newsreader\", \"Newsreader Fallback\", ui-serif, Georgia, Cambria, serif",
-})
+export const inkFamily = midnightFamily
 export const inkTypography = stylex.createTheme(typography, {
 	displayFamily: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
 	displaySize: "40px",
@@ -360,19 +356,8 @@ export const inkWeight = stylex.createTheme(weight, {
 	semibold: "600",
 	bold: "700",
 })
-export const inkLeading = stylex.createTheme(leading, {
-	solid: "1",
-	title: "1.25",
-	label: "1.35",
-	body: "1.5",
-	prose: "1.6",
-})
-export const inkTracking = stylex.createTheme(tracking, {
-	display: "-0.02em",
-	title: "-0.01em",
-	label: "0.02em",
-	caps: "0.04em",
-})
+export const inkLeading = midnightLeading
+export const inkTracking = midnightTracking
 export const inkStroke = stylex.createTheme(stroke, {
 	hairline: "1px",
 	control: "1px",
@@ -396,11 +381,7 @@ export const inkElevation = stylex.createTheme(elevation, {
 	blur: "0px",
 	opacity: "1",
 })
-export const inkState = stylex.createTheme(state, {
-	disabled: "0.5",
-	pressed: "0.6",
-	dragged: "0.4",
-})
+export const inkState = midnightState
 export const inkDensity = stylex.createTheme(density, {
 	chip: "28px",
 	control: { default: "32px", "@media (pointer: coarse)": "max(32px, 44px)" },
@@ -415,10 +396,7 @@ export const inkDensity = stylex.createTheme(density, {
 	content: "1200px",
 	prose: "720px",
 })
-export const inkIcon = stylex.createTheme(icon, {
-	size: "16px",
-	stroke: "1.5px",
-})
+export const inkIcon = midnightIcon
 export const inkMotion = stylex.createTheme(motion, {
 	fast: "120ms",
 	hover: "150ms",
@@ -460,43 +438,9 @@ export const inkFont = stylex.createTheme(font, {
 	xl: "20px",
 	xxl: "24px",
 })
-export const inkTint = stylex.createTheme(tint, {
-	fgWash: `color-mix(in srgb, ${color.fg} 8%, transparent)`,
-	fgSoft: `color-mix(in srgb, ${color.fg} 14%, transparent)`,
-	fgStrong: `color-mix(in srgb, ${color.fg} 22%, transparent)`,
-	fgEdge: `color-mix(in srgb, ${color.fg} 40%, transparent)`,
-	accentWash: `color-mix(in srgb, ${color.accent} 8%, transparent)`,
-	accentSoft: `color-mix(in srgb, ${color.accent} 14%, transparent)`,
-	accentStrong: `color-mix(in srgb, ${color.accent} 22%, transparent)`,
-	accentEdge: `color-mix(in srgb, ${color.accent} 40%, transparent)`,
-	focusRingSoft: `color-mix(in srgb, ${color.focusRing} 14%, transparent)`,
-	focusRingStrong: `color-mix(in srgb, ${color.focusRing} 22%, transparent)`,
-	focusRingEdge: `color-mix(in srgb, ${color.focusRing} 40%, transparent)`,
-	dangerWash: `color-mix(in srgb, ${color.danger} 8%, transparent)`,
-	dangerSoft: `color-mix(in srgb, ${color.danger} 14%, transparent)`,
-	dangerStrong: `color-mix(in srgb, ${color.danger} 22%, transparent)`,
-	dangerEdge: `color-mix(in srgb, ${color.danger} 40%, transparent)`,
-	warningWash: `color-mix(in srgb, ${color.warning} 8%, transparent)`,
-	warningSoft: `color-mix(in srgb, ${color.warning} 14%, transparent)`,
-	warningStrong: `color-mix(in srgb, ${color.warning} 22%, transparent)`,
-	warningEdge: `color-mix(in srgb, ${color.warning} 40%, transparent)`,
-	cautionWash: `color-mix(in srgb, ${color.caution} 8%, transparent)`,
-	cautionSoft: `color-mix(in srgb, ${color.caution} 14%, transparent)`,
-	cautionStrong: `color-mix(in srgb, ${color.caution} 22%, transparent)`,
-	cautionEdge: `color-mix(in srgb, ${color.caution} 40%, transparent)`,
-	infoWash: `color-mix(in srgb, ${color.info} 8%, transparent)`,
-	infoSoft: `color-mix(in srgb, ${color.info} 14%, transparent)`,
-	infoStrong: `color-mix(in srgb, ${color.info} 22%, transparent)`,
-	infoEdge: `color-mix(in srgb, ${color.info} 40%, transparent)`,
-	successWash: `color-mix(in srgb, ${color.success} 8%, transparent)`,
-	successSoft: `color-mix(in srgb, ${color.success} 14%, transparent)`,
-	successStrong: `color-mix(in srgb, ${color.success} 22%, transparent)`,
-	successEdge: `color-mix(in srgb, ${color.success} 40%, transparent)`,
-	agentSoft: `color-mix(in srgb, ${color.agent} 14%, transparent)`,
-	agentStrong: `color-mix(in srgb, ${color.agent} 22%, transparent)`,
-})
-export const inkChart = stylex.createTheme(chart, { s1: color.accent })
-export const inkSeries = stylex.createTheme(series, { color: color.accent })
+export const inkTint = midnightTint
+export const inkChart = midnightChart
+export const inkSeries = midnightSeries
 export const inkScheme = scheme.dark
 /** Every group Ink sets. */
 export const ink = [inkColor, inkSignal, inkFamily, inkTypography, inkWeight, inkLeading, inkTracking, inkStroke, inkCorner, inkElevation, inkState, inkDensity, inkIcon, inkMotion, inkFont, inkTint, inkChart, inkSeries] as const
@@ -547,11 +491,7 @@ export const slateSignal = stylex.createTheme(signal, {
 	danger: "light-dark(#a32824, #fa9696)",
 	info: "light-dark(#1c4acd, #7eb6fb)",
 })
-export const slateFamily = stylex.createTheme(family, {
-	sans: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
-	mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", \"JetBrains Mono Fallback\", ui-monospace, SFMono-Regular, Menlo, monospace",
-	serif: "\"Newsreader\", \"Newsreader Fallback\", ui-serif, Georgia, Cambria, serif",
-})
+export const slateFamily = midnightFamily
 export const slateTypography = stylex.createTheme(typography, {
 	displayFamily: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
 	displaySize: "34px",
@@ -599,31 +539,10 @@ export const slateTypography = stylex.createTheme(typography, {
 	codeLineHeight: "20px",
 	codeTracking: "0px",
 })
-export const slateWeight = stylex.createTheme(weight, {
-	regular: "450",
-	medium: "500",
-	semibold: "600",
-	bold: "700",
-})
-export const slateLeading = stylex.createTheme(leading, {
-	solid: "1",
-	title: "1.25",
-	label: "1.35",
-	body: "1.5",
-	prose: "1.6",
-})
-export const slateTracking = stylex.createTheme(tracking, {
-	display: "-0.02em",
-	title: "-0.01em",
-	label: "0.02em",
-	caps: "0.04em",
-})
-export const slateStroke = stylex.createTheme(stroke, {
-	hairline: "1px",
-	control: "1px",
-	focus: "2px",
-	focusGap: "2px",
-})
+export const slateWeight = inkWeight
+export const slateLeading = midnightLeading
+export const slateTracking = midnightTracking
+export const slateStroke = inkStroke
 export const slateCorner = stylex.createTheme(corner, {
 	tag: "4px",
 	control: "6px",
@@ -641,11 +560,7 @@ export const slateElevation = stylex.createTheme(elevation, {
 	blur: "0px",
 	opacity: "1",
 })
-export const slateState = stylex.createTheme(state, {
-	disabled: "0.5",
-	pressed: "0.6",
-	dragged: "0.4",
-})
+export const slateState = midnightState
 export const slateDensity = stylex.createTheme(density, {
 	chip: "32px",
 	control: { default: "36px", "@media (pointer: coarse)": "max(36px, 44px)" },
@@ -705,43 +620,9 @@ export const slateFont = stylex.createTheme(font, {
 	xl: "20px",
 	xxl: "24px",
 })
-export const slateTint = stylex.createTheme(tint, {
-	fgWash: `color-mix(in srgb, ${color.fg} 8%, transparent)`,
-	fgSoft: `color-mix(in srgb, ${color.fg} 14%, transparent)`,
-	fgStrong: `color-mix(in srgb, ${color.fg} 22%, transparent)`,
-	fgEdge: `color-mix(in srgb, ${color.fg} 40%, transparent)`,
-	accentWash: `color-mix(in srgb, ${color.accent} 8%, transparent)`,
-	accentSoft: `color-mix(in srgb, ${color.accent} 14%, transparent)`,
-	accentStrong: `color-mix(in srgb, ${color.accent} 22%, transparent)`,
-	accentEdge: `color-mix(in srgb, ${color.accent} 40%, transparent)`,
-	focusRingSoft: `color-mix(in srgb, ${color.focusRing} 14%, transparent)`,
-	focusRingStrong: `color-mix(in srgb, ${color.focusRing} 22%, transparent)`,
-	focusRingEdge: `color-mix(in srgb, ${color.focusRing} 40%, transparent)`,
-	dangerWash: `color-mix(in srgb, ${color.danger} 8%, transparent)`,
-	dangerSoft: `color-mix(in srgb, ${color.danger} 14%, transparent)`,
-	dangerStrong: `color-mix(in srgb, ${color.danger} 22%, transparent)`,
-	dangerEdge: `color-mix(in srgb, ${color.danger} 40%, transparent)`,
-	warningWash: `color-mix(in srgb, ${color.warning} 8%, transparent)`,
-	warningSoft: `color-mix(in srgb, ${color.warning} 14%, transparent)`,
-	warningStrong: `color-mix(in srgb, ${color.warning} 22%, transparent)`,
-	warningEdge: `color-mix(in srgb, ${color.warning} 40%, transparent)`,
-	cautionWash: `color-mix(in srgb, ${color.caution} 8%, transparent)`,
-	cautionSoft: `color-mix(in srgb, ${color.caution} 14%, transparent)`,
-	cautionStrong: `color-mix(in srgb, ${color.caution} 22%, transparent)`,
-	cautionEdge: `color-mix(in srgb, ${color.caution} 40%, transparent)`,
-	infoWash: `color-mix(in srgb, ${color.info} 8%, transparent)`,
-	infoSoft: `color-mix(in srgb, ${color.info} 14%, transparent)`,
-	infoStrong: `color-mix(in srgb, ${color.info} 22%, transparent)`,
-	infoEdge: `color-mix(in srgb, ${color.info} 40%, transparent)`,
-	successWash: `color-mix(in srgb, ${color.success} 8%, transparent)`,
-	successSoft: `color-mix(in srgb, ${color.success} 14%, transparent)`,
-	successStrong: `color-mix(in srgb, ${color.success} 22%, transparent)`,
-	successEdge: `color-mix(in srgb, ${color.success} 40%, transparent)`,
-	agentSoft: `color-mix(in srgb, ${color.agent} 14%, transparent)`,
-	agentStrong: `color-mix(in srgb, ${color.agent} 22%, transparent)`,
-})
-export const slateChart = stylex.createTheme(chart, { s1: color.accent })
-export const slateSeries = stylex.createTheme(series, { color: color.accent })
+export const slateTint = midnightTint
+export const slateChart = midnightChart
+export const slateSeries = midnightSeries
 export const slateScheme = scheme.light
 /** Every group Slate sets. */
 export const slate = [slateColor, slateSignal, slateFamily, slateTypography, slateWeight, slateLeading, slateTracking, slateStroke, slateCorner, slateElevation, slateState, slateDensity, slateIcon, slateMotion, slateFont, slateTint, slateChart, slateSeries] as const
@@ -805,11 +686,7 @@ export const paperSignal = stylex.createTheme(signal, {
 	danger: "light-dark(#a32824, #fa9696)",
 	info: "light-dark(#1c4acd, #7eb6fb)",
 })
-export const paperFamily = stylex.createTheme(family, {
-	sans: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
-	mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", \"JetBrains Mono Fallback\", ui-monospace, SFMono-Regular, Menlo, monospace",
-	serif: "\"Newsreader\", \"Newsreader Fallback\", ui-serif, Georgia, Cambria, serif",
-})
+export const paperFamily = midnightFamily
 export const paperTypography = stylex.createTheme(typography, {
 	displayFamily: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
 	displaySize: "40px",
@@ -857,39 +734,11 @@ export const paperTypography = stylex.createTheme(typography, {
 	codeLineHeight: "20px",
 	codeTracking: "0px",
 })
-export const paperWeight = stylex.createTheme(weight, {
-	regular: "450",
-	medium: "500",
-	semibold: "600",
-	bold: "700",
-})
-export const paperLeading = stylex.createTheme(leading, {
-	solid: "1",
-	title: "1.25",
-	label: "1.35",
-	body: "1.5",
-	prose: "1.6",
-})
-export const paperTracking = stylex.createTheme(tracking, {
-	display: "-0.02em",
-	title: "-0.01em",
-	label: "0.02em",
-	caps: "0.04em",
-})
-export const paperStroke = stylex.createTheme(stroke, {
-	hairline: "1px",
-	control: "1px",
-	focus: "2px",
-	focusGap: "2px",
-})
-export const paperCorner = stylex.createTheme(corner, {
-	tag: "4px",
-	control: "6px",
-	card: "8px",
-	popover: "10px",
-	modal: "12px",
-	pill: "9999px",
-})
+export const paperWeight = inkWeight
+export const paperLeading = midnightLeading
+export const paperTracking = midnightTracking
+export const paperStroke = inkStroke
+export const paperCorner = midnightCorner
 export const paperElevation = stylex.createTheme(elevation, {
 	control: "0 1px 2px light-dark(rgb(84 72 49 / 0.06), rgb(0 0 0 / 0.4))",
 	card: "0 0 0 1px light-dark(rgb(84 72 49 / 0.08), rgb(255 255 255 / 0.07)), 0 1px 2px light-dark(rgb(84 72 49 / 0.06), rgb(0 0 0 / 0.4))",
@@ -899,11 +748,7 @@ export const paperElevation = stylex.createTheme(elevation, {
 	blur: "0px",
 	opacity: "1",
 })
-export const paperState = stylex.createTheme(state, {
-	disabled: "0.5",
-	pressed: "0.6",
-	dragged: "0.4",
-})
+export const paperState = midnightState
 export const paperDensity = stylex.createTheme(density, {
 	chip: "24px",
 	control: { default: "28px", "@media (pointer: coarse)": "max(28px, 44px)" },
@@ -918,10 +763,7 @@ export const paperDensity = stylex.createTheme(density, {
 	content: "900px",
 	prose: "708px",
 })
-export const paperIcon = stylex.createTheme(icon, {
-	size: "16px",
-	stroke: "1.5px",
-})
+export const paperIcon = midnightIcon
 export const paperMotion = stylex.createTheme(motion, {
 	fast: "120ms",
 	hover: "150ms",
@@ -950,43 +792,9 @@ export const paperMotion = stylex.createTheme(motion, {
 	pop: { default: "0.96", "@media (prefers-reduced-motion: reduce)": "1" },
 	shift: { default: "4px", "@media (prefers-reduced-motion: reduce)": "0px" },
 })
-export const paperTint = stylex.createTheme(tint, {
-	fgWash: `color-mix(in srgb, ${color.fg} 8%, transparent)`,
-	fgSoft: `color-mix(in srgb, ${color.fg} 14%, transparent)`,
-	fgStrong: `color-mix(in srgb, ${color.fg} 22%, transparent)`,
-	fgEdge: `color-mix(in srgb, ${color.fg} 40%, transparent)`,
-	accentWash: `color-mix(in srgb, ${color.accent} 8%, transparent)`,
-	accentSoft: `color-mix(in srgb, ${color.accent} 14%, transparent)`,
-	accentStrong: `color-mix(in srgb, ${color.accent} 22%, transparent)`,
-	accentEdge: `color-mix(in srgb, ${color.accent} 40%, transparent)`,
-	focusRingSoft: `color-mix(in srgb, ${color.focusRing} 14%, transparent)`,
-	focusRingStrong: `color-mix(in srgb, ${color.focusRing} 22%, transparent)`,
-	focusRingEdge: `color-mix(in srgb, ${color.focusRing} 40%, transparent)`,
-	dangerWash: `color-mix(in srgb, ${color.danger} 8%, transparent)`,
-	dangerSoft: `color-mix(in srgb, ${color.danger} 14%, transparent)`,
-	dangerStrong: `color-mix(in srgb, ${color.danger} 22%, transparent)`,
-	dangerEdge: `color-mix(in srgb, ${color.danger} 40%, transparent)`,
-	warningWash: `color-mix(in srgb, ${color.warning} 8%, transparent)`,
-	warningSoft: `color-mix(in srgb, ${color.warning} 14%, transparent)`,
-	warningStrong: `color-mix(in srgb, ${color.warning} 22%, transparent)`,
-	warningEdge: `color-mix(in srgb, ${color.warning} 40%, transparent)`,
-	cautionWash: `color-mix(in srgb, ${color.caution} 8%, transparent)`,
-	cautionSoft: `color-mix(in srgb, ${color.caution} 14%, transparent)`,
-	cautionStrong: `color-mix(in srgb, ${color.caution} 22%, transparent)`,
-	cautionEdge: `color-mix(in srgb, ${color.caution} 40%, transparent)`,
-	infoWash: `color-mix(in srgb, ${color.info} 8%, transparent)`,
-	infoSoft: `color-mix(in srgb, ${color.info} 14%, transparent)`,
-	infoStrong: `color-mix(in srgb, ${color.info} 22%, transparent)`,
-	infoEdge: `color-mix(in srgb, ${color.info} 40%, transparent)`,
-	successWash: `color-mix(in srgb, ${color.success} 8%, transparent)`,
-	successSoft: `color-mix(in srgb, ${color.success} 14%, transparent)`,
-	successStrong: `color-mix(in srgb, ${color.success} 22%, transparent)`,
-	successEdge: `color-mix(in srgb, ${color.success} 40%, transparent)`,
-	agentSoft: `color-mix(in srgb, ${color.agent} 14%, transparent)`,
-	agentStrong: `color-mix(in srgb, ${color.agent} 22%, transparent)`,
-})
-export const paperChart = stylex.createTheme(chart, { s1: color.accent })
-export const paperSeries = stylex.createTheme(series, { color: color.accent })
+export const paperTint = midnightTint
+export const paperChart = midnightChart
+export const paperSeries = midnightSeries
 export const paperScheme = scheme.light
 /** Every group Paper sets. */
 export const paper = [paperColor, paperFont, paperSignal, paperFamily, paperTypography, paperWeight, paperLeading, paperTracking, paperStroke, paperCorner, paperElevation, paperState, paperDensity, paperIcon, paperMotion, paperTint, paperChart, paperSeries] as const
@@ -1050,11 +858,7 @@ export const parchmentSignal = stylex.createTheme(signal, {
 	danger: "light-dark(#a32824, #fa9696)",
 	info: "light-dark(#1c4acd, #7eb6fb)",
 })
-export const parchmentFamily = stylex.createTheme(family, {
-	sans: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
-	mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", \"JetBrains Mono Fallback\", ui-monospace, SFMono-Regular, Menlo, monospace",
-	serif: "\"Newsreader\", \"Newsreader Fallback\", ui-serif, Georgia, Cambria, serif",
-})
+export const parchmentFamily = midnightFamily
 export const parchmentTypography = stylex.createTheme(typography, {
 	displayFamily: "\"Newsreader\", \"Newsreader Fallback\", ui-serif, Georgia, Cambria, serif",
 	displaySize: "40px",
@@ -1102,31 +906,10 @@ export const parchmentTypography = stylex.createTheme(typography, {
 	codeLineHeight: "20px",
 	codeTracking: "0px",
 })
-export const parchmentWeight = stylex.createTheme(weight, {
-	regular: "450",
-	medium: "500",
-	semibold: "600",
-	bold: "700",
-})
-export const parchmentLeading = stylex.createTheme(leading, {
-	solid: "1",
-	title: "1.25",
-	label: "1.35",
-	body: "1.5",
-	prose: "1.6",
-})
-export const parchmentTracking = stylex.createTheme(tracking, {
-	display: "-0.02em",
-	title: "-0.01em",
-	label: "0.02em",
-	caps: "0.04em",
-})
-export const parchmentStroke = stylex.createTheme(stroke, {
-	hairline: "1px",
-	control: "1px",
-	focus: "2px",
-	focusGap: "2px",
-})
+export const parchmentWeight = inkWeight
+export const parchmentLeading = midnightLeading
+export const parchmentTracking = midnightTracking
+export const parchmentStroke = inkStroke
 export const parchmentCorner = stylex.createTheme(corner, {
 	tag: "8px",
 	control: "10px",
@@ -1144,11 +927,7 @@ export const parchmentElevation = stylex.createTheme(elevation, {
 	blur: "0px",
 	opacity: "1",
 })
-export const parchmentState = stylex.createTheme(state, {
-	disabled: "0.5",
-	pressed: "0.6",
-	dragged: "0.4",
-})
+export const parchmentState = midnightState
 export const parchmentDensity = stylex.createTheme(density, {
 	chip: "32px",
 	control: { default: "36px", "@media (pointer: coarse)": "max(36px, 44px)" },
@@ -1163,10 +942,7 @@ export const parchmentDensity = stylex.createTheme(density, {
 	content: "768px",
 	prose: "680px",
 })
-export const parchmentIcon = stylex.createTheme(icon, {
-	size: "16px",
-	stroke: "1.5px",
-})
+export const parchmentIcon = midnightIcon
 export const parchmentMotion = stylex.createTheme(motion, {
 	fast: "150ms",
 	hover: "150ms",
@@ -1195,43 +971,9 @@ export const parchmentMotion = stylex.createTheme(motion, {
 	pop: { default: "0.96", "@media (prefers-reduced-motion: reduce)": "1" },
 	shift: { default: "4px", "@media (prefers-reduced-motion: reduce)": "0px" },
 })
-export const parchmentTint = stylex.createTheme(tint, {
-	fgWash: `color-mix(in srgb, ${color.fg} 8%, transparent)`,
-	fgSoft: `color-mix(in srgb, ${color.fg} 14%, transparent)`,
-	fgStrong: `color-mix(in srgb, ${color.fg} 22%, transparent)`,
-	fgEdge: `color-mix(in srgb, ${color.fg} 40%, transparent)`,
-	accentWash: `color-mix(in srgb, ${color.accent} 8%, transparent)`,
-	accentSoft: `color-mix(in srgb, ${color.accent} 14%, transparent)`,
-	accentStrong: `color-mix(in srgb, ${color.accent} 22%, transparent)`,
-	accentEdge: `color-mix(in srgb, ${color.accent} 40%, transparent)`,
-	focusRingSoft: `color-mix(in srgb, ${color.focusRing} 14%, transparent)`,
-	focusRingStrong: `color-mix(in srgb, ${color.focusRing} 22%, transparent)`,
-	focusRingEdge: `color-mix(in srgb, ${color.focusRing} 40%, transparent)`,
-	dangerWash: `color-mix(in srgb, ${color.danger} 8%, transparent)`,
-	dangerSoft: `color-mix(in srgb, ${color.danger} 14%, transparent)`,
-	dangerStrong: `color-mix(in srgb, ${color.danger} 22%, transparent)`,
-	dangerEdge: `color-mix(in srgb, ${color.danger} 40%, transparent)`,
-	warningWash: `color-mix(in srgb, ${color.warning} 8%, transparent)`,
-	warningSoft: `color-mix(in srgb, ${color.warning} 14%, transparent)`,
-	warningStrong: `color-mix(in srgb, ${color.warning} 22%, transparent)`,
-	warningEdge: `color-mix(in srgb, ${color.warning} 40%, transparent)`,
-	cautionWash: `color-mix(in srgb, ${color.caution} 8%, transparent)`,
-	cautionSoft: `color-mix(in srgb, ${color.caution} 14%, transparent)`,
-	cautionStrong: `color-mix(in srgb, ${color.caution} 22%, transparent)`,
-	cautionEdge: `color-mix(in srgb, ${color.caution} 40%, transparent)`,
-	infoWash: `color-mix(in srgb, ${color.info} 8%, transparent)`,
-	infoSoft: `color-mix(in srgb, ${color.info} 14%, transparent)`,
-	infoStrong: `color-mix(in srgb, ${color.info} 22%, transparent)`,
-	infoEdge: `color-mix(in srgb, ${color.info} 40%, transparent)`,
-	successWash: `color-mix(in srgb, ${color.success} 8%, transparent)`,
-	successSoft: `color-mix(in srgb, ${color.success} 14%, transparent)`,
-	successStrong: `color-mix(in srgb, ${color.success} 22%, transparent)`,
-	successEdge: `color-mix(in srgb, ${color.success} 40%, transparent)`,
-	agentSoft: `color-mix(in srgb, ${color.agent} 14%, transparent)`,
-	agentStrong: `color-mix(in srgb, ${color.agent} 22%, transparent)`,
-})
-export const parchmentChart = stylex.createTheme(chart, { s1: color.accent })
-export const parchmentSeries = stylex.createTheme(series, { color: color.accent })
+export const parchmentTint = midnightTint
+export const parchmentChart = midnightChart
+export const parchmentSeries = midnightSeries
 export const parchmentScheme = scheme.light
 /** Every group Parchment sets. */
 export const parchment = [parchmentColor, parchmentFont, parchmentSignal, parchmentFamily, parchmentTypography, parchmentWeight, parchmentLeading, parchmentTracking, parchmentStroke, parchmentCorner, parchmentElevation, parchmentState, parchmentDensity, parchmentIcon, parchmentMotion, parchmentTint, parchmentChart, parchmentSeries] as const
@@ -1282,11 +1024,7 @@ export const carbonSignal = stylex.createTheme(signal, {
 	danger: "light-dark(#a32824, #fa9696)",
 	info: "light-dark(#1c4acd, #7eb6fb)",
 })
-export const carbonFamily = stylex.createTheme(family, {
-	sans: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
-	mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", \"JetBrains Mono Fallback\", ui-monospace, SFMono-Regular, Menlo, monospace",
-	serif: "\"Newsreader\", \"Newsreader Fallback\", ui-serif, Georgia, Cambria, serif",
-})
+export const carbonFamily = midnightFamily
 export const carbonTypography = stylex.createTheme(typography, {
 	displayFamily: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
 	displaySize: "32px",
@@ -1334,31 +1072,10 @@ export const carbonTypography = stylex.createTheme(typography, {
 	codeLineHeight: "20px",
 	codeTracking: "0px",
 })
-export const carbonWeight = stylex.createTheme(weight, {
-	regular: "450",
-	medium: "500",
-	semibold: "600",
-	bold: "700",
-})
-export const carbonLeading = stylex.createTheme(leading, {
-	solid: "1",
-	title: "1.25",
-	label: "1.35",
-	body: "1.5",
-	prose: "1.6",
-})
-export const carbonTracking = stylex.createTheme(tracking, {
-	display: "-0.02em",
-	title: "-0.01em",
-	label: "0.02em",
-	caps: "0.04em",
-})
-export const carbonStroke = stylex.createTheme(stroke, {
-	hairline: "1px",
-	control: "1px",
-	focus: "2px",
-	focusGap: "2px",
-})
+export const carbonWeight = inkWeight
+export const carbonLeading = midnightLeading
+export const carbonTracking = midnightTracking
+export const carbonStroke = inkStroke
 export const carbonCorner = stylex.createTheme(corner, {
 	tag: "4px",
 	control: "6px",
@@ -1376,11 +1093,7 @@ export const carbonElevation = stylex.createTheme(elevation, {
 	blur: "0px",
 	opacity: "1",
 })
-export const carbonState = stylex.createTheme(state, {
-	disabled: "0.5",
-	pressed: "0.6",
-	dragged: "0.4",
-})
+export const carbonState = midnightState
 export const carbonDensity = stylex.createTheme(density, {
 	chip: "26px",
 	control: { default: "30px", "@media (pointer: coarse)": "max(30px, 44px)" },
@@ -1395,10 +1108,7 @@ export const carbonDensity = stylex.createTheme(density, {
 	content: "1280px",
 	prose: "720px",
 })
-export const carbonIcon = stylex.createTheme(icon, {
-	size: "16px",
-	stroke: "1.5px",
-})
+export const carbonIcon = midnightIcon
 export const carbonMotion = stylex.createTheme(motion, {
 	fast: "100ms",
 	hover: "150ms",
@@ -1440,43 +1150,9 @@ export const carbonFont = stylex.createTheme(font, {
 	xl: "20px",
 	xxl: "24px",
 })
-export const carbonTint = stylex.createTheme(tint, {
-	fgWash: `color-mix(in srgb, ${color.fg} 8%, transparent)`,
-	fgSoft: `color-mix(in srgb, ${color.fg} 14%, transparent)`,
-	fgStrong: `color-mix(in srgb, ${color.fg} 22%, transparent)`,
-	fgEdge: `color-mix(in srgb, ${color.fg} 40%, transparent)`,
-	accentWash: `color-mix(in srgb, ${color.accent} 8%, transparent)`,
-	accentSoft: `color-mix(in srgb, ${color.accent} 14%, transparent)`,
-	accentStrong: `color-mix(in srgb, ${color.accent} 22%, transparent)`,
-	accentEdge: `color-mix(in srgb, ${color.accent} 40%, transparent)`,
-	focusRingSoft: `color-mix(in srgb, ${color.focusRing} 14%, transparent)`,
-	focusRingStrong: `color-mix(in srgb, ${color.focusRing} 22%, transparent)`,
-	focusRingEdge: `color-mix(in srgb, ${color.focusRing} 40%, transparent)`,
-	dangerWash: `color-mix(in srgb, ${color.danger} 8%, transparent)`,
-	dangerSoft: `color-mix(in srgb, ${color.danger} 14%, transparent)`,
-	dangerStrong: `color-mix(in srgb, ${color.danger} 22%, transparent)`,
-	dangerEdge: `color-mix(in srgb, ${color.danger} 40%, transparent)`,
-	warningWash: `color-mix(in srgb, ${color.warning} 8%, transparent)`,
-	warningSoft: `color-mix(in srgb, ${color.warning} 14%, transparent)`,
-	warningStrong: `color-mix(in srgb, ${color.warning} 22%, transparent)`,
-	warningEdge: `color-mix(in srgb, ${color.warning} 40%, transparent)`,
-	cautionWash: `color-mix(in srgb, ${color.caution} 8%, transparent)`,
-	cautionSoft: `color-mix(in srgb, ${color.caution} 14%, transparent)`,
-	cautionStrong: `color-mix(in srgb, ${color.caution} 22%, transparent)`,
-	cautionEdge: `color-mix(in srgb, ${color.caution} 40%, transparent)`,
-	infoWash: `color-mix(in srgb, ${color.info} 8%, transparent)`,
-	infoSoft: `color-mix(in srgb, ${color.info} 14%, transparent)`,
-	infoStrong: `color-mix(in srgb, ${color.info} 22%, transparent)`,
-	infoEdge: `color-mix(in srgb, ${color.info} 40%, transparent)`,
-	successWash: `color-mix(in srgb, ${color.success} 8%, transparent)`,
-	successSoft: `color-mix(in srgb, ${color.success} 14%, transparent)`,
-	successStrong: `color-mix(in srgb, ${color.success} 22%, transparent)`,
-	successEdge: `color-mix(in srgb, ${color.success} 40%, transparent)`,
-	agentSoft: `color-mix(in srgb, ${color.agent} 14%, transparent)`,
-	agentStrong: `color-mix(in srgb, ${color.agent} 22%, transparent)`,
-})
-export const carbonChart = stylex.createTheme(chart, { s1: color.accent })
-export const carbonSeries = stylex.createTheme(series, { color: color.accent })
+export const carbonTint = midnightTint
+export const carbonChart = midnightChart
+export const carbonSeries = midnightSeries
 export const carbonScheme = scheme.dark
 /** Every group Carbon sets. */
 export const carbon = [carbonColor, carbonSignal, carbonFamily, carbonTypography, carbonWeight, carbonLeading, carbonTracking, carbonStroke, carbonCorner, carbonElevation, carbonState, carbonDensity, carbonIcon, carbonMotion, carbonFont, carbonTint, carbonChart, carbonSeries] as const
@@ -1527,11 +1203,7 @@ export const glassSignal = stylex.createTheme(signal, {
 	danger: "light-dark(#a32824, #fa9696)",
 	info: "light-dark(#1c4acd, #7eb6fb)",
 })
-export const glassFamily = stylex.createTheme(family, {
-	sans: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
-	mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", \"JetBrains Mono Fallback\", ui-monospace, SFMono-Regular, Menlo, monospace",
-	serif: "\"Newsreader\", \"Newsreader Fallback\", ui-serif, Georgia, Cambria, serif",
-})
+export const glassFamily = midnightFamily
 export const glassTypography = stylex.createTheme(typography, {
 	displayFamily: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
 	displaySize: "30px",
@@ -1579,31 +1251,10 @@ export const glassTypography = stylex.createTheme(typography, {
 	codeLineHeight: "18px",
 	codeTracking: "0px",
 })
-export const glassWeight = stylex.createTheme(weight, {
-	regular: "450",
-	medium: "500",
-	semibold: "600",
-	bold: "700",
-})
-export const glassLeading = stylex.createTheme(leading, {
-	solid: "1",
-	title: "1.25",
-	label: "1.35",
-	body: "1.5",
-	prose: "1.6",
-})
-export const glassTracking = stylex.createTheme(tracking, {
-	display: "-0.02em",
-	title: "-0.01em",
-	label: "0.02em",
-	caps: "0.04em",
-})
-export const glassStroke = stylex.createTheme(stroke, {
-	hairline: "1px",
-	control: "1px",
-	focus: "2px",
-	focusGap: "2px",
-})
+export const glassWeight = inkWeight
+export const glassLeading = midnightLeading
+export const glassTracking = midnightTracking
+export const glassStroke = inkStroke
 export const glassCorner = stylex.createTheme(corner, {
 	tag: "4px",
 	control: "8px",
@@ -1621,11 +1272,7 @@ export const glassElevation = stylex.createTheme(elevation, {
 	blur: "40px",
 	opacity: "0.74",
 })
-export const glassState = stylex.createTheme(state, {
-	disabled: "0.5",
-	pressed: "0.6",
-	dragged: "0.4",
-})
+export const glassState = midnightState
 export const glassDensity = stylex.createTheme(density, {
 	chip: "28px",
 	control: { default: "32px", "@media (pointer: coarse)": "max(32px, 44px)" },
@@ -1640,10 +1287,7 @@ export const glassDensity = stylex.createTheme(density, {
 	content: "960px",
 	prose: "750px",
 })
-export const glassIcon = stylex.createTheme(icon, {
-	size: "16px",
-	stroke: "1.5px",
-})
+export const glassIcon = midnightIcon
 export const glassMotion = stylex.createTheme(motion, {
 	fast: "80ms",
 	hover: "150ms",
@@ -1685,43 +1329,9 @@ export const glassFont = stylex.createTheme(font, {
 	xl: "20px",
 	xxl: "24px",
 })
-export const glassTint = stylex.createTheme(tint, {
-	fgWash: `color-mix(in srgb, ${color.fg} 8%, transparent)`,
-	fgSoft: `color-mix(in srgb, ${color.fg} 14%, transparent)`,
-	fgStrong: `color-mix(in srgb, ${color.fg} 22%, transparent)`,
-	fgEdge: `color-mix(in srgb, ${color.fg} 40%, transparent)`,
-	accentWash: `color-mix(in srgb, ${color.accent} 8%, transparent)`,
-	accentSoft: `color-mix(in srgb, ${color.accent} 14%, transparent)`,
-	accentStrong: `color-mix(in srgb, ${color.accent} 22%, transparent)`,
-	accentEdge: `color-mix(in srgb, ${color.accent} 40%, transparent)`,
-	focusRingSoft: `color-mix(in srgb, ${color.focusRing} 14%, transparent)`,
-	focusRingStrong: `color-mix(in srgb, ${color.focusRing} 22%, transparent)`,
-	focusRingEdge: `color-mix(in srgb, ${color.focusRing} 40%, transparent)`,
-	dangerWash: `color-mix(in srgb, ${color.danger} 8%, transparent)`,
-	dangerSoft: `color-mix(in srgb, ${color.danger} 14%, transparent)`,
-	dangerStrong: `color-mix(in srgb, ${color.danger} 22%, transparent)`,
-	dangerEdge: `color-mix(in srgb, ${color.danger} 40%, transparent)`,
-	warningWash: `color-mix(in srgb, ${color.warning} 8%, transparent)`,
-	warningSoft: `color-mix(in srgb, ${color.warning} 14%, transparent)`,
-	warningStrong: `color-mix(in srgb, ${color.warning} 22%, transparent)`,
-	warningEdge: `color-mix(in srgb, ${color.warning} 40%, transparent)`,
-	cautionWash: `color-mix(in srgb, ${color.caution} 8%, transparent)`,
-	cautionSoft: `color-mix(in srgb, ${color.caution} 14%, transparent)`,
-	cautionStrong: `color-mix(in srgb, ${color.caution} 22%, transparent)`,
-	cautionEdge: `color-mix(in srgb, ${color.caution} 40%, transparent)`,
-	infoWash: `color-mix(in srgb, ${color.info} 8%, transparent)`,
-	infoSoft: `color-mix(in srgb, ${color.info} 14%, transparent)`,
-	infoStrong: `color-mix(in srgb, ${color.info} 22%, transparent)`,
-	infoEdge: `color-mix(in srgb, ${color.info} 40%, transparent)`,
-	successWash: `color-mix(in srgb, ${color.success} 8%, transparent)`,
-	successSoft: `color-mix(in srgb, ${color.success} 14%, transparent)`,
-	successStrong: `color-mix(in srgb, ${color.success} 22%, transparent)`,
-	successEdge: `color-mix(in srgb, ${color.success} 40%, transparent)`,
-	agentSoft: `color-mix(in srgb, ${color.agent} 14%, transparent)`,
-	agentStrong: `color-mix(in srgb, ${color.agent} 22%, transparent)`,
-})
-export const glassChart = stylex.createTheme(chart, { s1: color.accent })
-export const glassSeries = stylex.createTheme(series, { color: color.accent })
+export const glassTint = midnightTint
+export const glassChart = midnightChart
+export const glassSeries = midnightSeries
 export const glassScheme = scheme.system
 /** Every group Glass sets. */
 export const glass = [glassColor, glassSignal, glassFamily, glassTypography, glassWeight, glassLeading, glassTracking, glassStroke, glassCorner, glassElevation, glassState, glassDensity, glassIcon, glassMotion, glassFont, glassTint, glassChart, glassSeries] as const
@@ -1824,25 +1434,9 @@ export const sunburstTypography = stylex.createTheme(typography, {
 	codeLineHeight: "20px",
 	codeTracking: "0px",
 })
-export const sunburstWeight = stylex.createTheme(weight, {
-	regular: "450",
-	medium: "500",
-	semibold: "600",
-	bold: "700",
-})
-export const sunburstLeading = stylex.createTheme(leading, {
-	solid: "1",
-	title: "1.25",
-	label: "1.35",
-	body: "1.5",
-	prose: "1.6",
-})
-export const sunburstTracking = stylex.createTheme(tracking, {
-	display: "-0.02em",
-	title: "-0.01em",
-	label: "0.02em",
-	caps: "0.04em",
-})
+export const sunburstWeight = inkWeight
+export const sunburstLeading = midnightLeading
+export const sunburstTracking = midnightTracking
 export const sunburstStroke = stylex.createTheme(stroke, {
 	hairline: "2px",
 	control: "2px",
@@ -1866,11 +1460,7 @@ export const sunburstElevation = stylex.createTheme(elevation, {
 	blur: "0px",
 	opacity: "1",
 })
-export const sunburstState = stylex.createTheme(state, {
-	disabled: "0.5",
-	pressed: "0.6",
-	dragged: "0.4",
-})
+export const sunburstState = midnightState
 export const sunburstDensity = stylex.createTheme(density, {
 	chip: "32px",
 	control: { default: "36px", "@media (pointer: coarse)": "max(36px, 44px)" },
@@ -1930,43 +1520,9 @@ export const sunburstFont = stylex.createTheme(font, {
 	xl: "20px",
 	xxl: "24px",
 })
-export const sunburstTint = stylex.createTheme(tint, {
-	fgWash: `color-mix(in srgb, ${color.fg} 8%, transparent)`,
-	fgSoft: `color-mix(in srgb, ${color.fg} 14%, transparent)`,
-	fgStrong: `color-mix(in srgb, ${color.fg} 22%, transparent)`,
-	fgEdge: `color-mix(in srgb, ${color.fg} 40%, transparent)`,
-	accentWash: `color-mix(in srgb, ${color.accent} 8%, transparent)`,
-	accentSoft: `color-mix(in srgb, ${color.accent} 14%, transparent)`,
-	accentStrong: `color-mix(in srgb, ${color.accent} 22%, transparent)`,
-	accentEdge: `color-mix(in srgb, ${color.accent} 40%, transparent)`,
-	focusRingSoft: `color-mix(in srgb, ${color.focusRing} 14%, transparent)`,
-	focusRingStrong: `color-mix(in srgb, ${color.focusRing} 22%, transparent)`,
-	focusRingEdge: `color-mix(in srgb, ${color.focusRing} 40%, transparent)`,
-	dangerWash: `color-mix(in srgb, ${color.danger} 8%, transparent)`,
-	dangerSoft: `color-mix(in srgb, ${color.danger} 14%, transparent)`,
-	dangerStrong: `color-mix(in srgb, ${color.danger} 22%, transparent)`,
-	dangerEdge: `color-mix(in srgb, ${color.danger} 40%, transparent)`,
-	warningWash: `color-mix(in srgb, ${color.warning} 8%, transparent)`,
-	warningSoft: `color-mix(in srgb, ${color.warning} 14%, transparent)`,
-	warningStrong: `color-mix(in srgb, ${color.warning} 22%, transparent)`,
-	warningEdge: `color-mix(in srgb, ${color.warning} 40%, transparent)`,
-	cautionWash: `color-mix(in srgb, ${color.caution} 8%, transparent)`,
-	cautionSoft: `color-mix(in srgb, ${color.caution} 14%, transparent)`,
-	cautionStrong: `color-mix(in srgb, ${color.caution} 22%, transparent)`,
-	cautionEdge: `color-mix(in srgb, ${color.caution} 40%, transparent)`,
-	infoWash: `color-mix(in srgb, ${color.info} 8%, transparent)`,
-	infoSoft: `color-mix(in srgb, ${color.info} 14%, transparent)`,
-	infoStrong: `color-mix(in srgb, ${color.info} 22%, transparent)`,
-	infoEdge: `color-mix(in srgb, ${color.info} 40%, transparent)`,
-	successWash: `color-mix(in srgb, ${color.success} 8%, transparent)`,
-	successSoft: `color-mix(in srgb, ${color.success} 14%, transparent)`,
-	successStrong: `color-mix(in srgb, ${color.success} 22%, transparent)`,
-	successEdge: `color-mix(in srgb, ${color.success} 40%, transparent)`,
-	agentSoft: `color-mix(in srgb, ${color.agent} 14%, transparent)`,
-	agentStrong: `color-mix(in srgb, ${color.agent} 22%, transparent)`,
-})
-export const sunburstChart = stylex.createTheme(chart, { s1: color.accent })
-export const sunburstSeries = stylex.createTheme(series, { color: color.accent })
+export const sunburstTint = midnightTint
+export const sunburstChart = midnightChart
+export const sunburstSeries = midnightSeries
 export const sunburstScheme = scheme.light
 /** Every group Sunburst sets. */
 export const sunburst = [sunburstColor, sunburstSignal, sunburstFamily, sunburstTypography, sunburstWeight, sunburstLeading, sunburstTracking, sunburstStroke, sunburstCorner, sunburstElevation, sunburstState, sunburstDensity, sunburstIcon, sunburstMotion, sunburstFont, sunburstTint, sunburstChart, sunburstSeries] as const
@@ -2040,11 +1596,7 @@ export const roomySignal = stylex.createTheme(signal, {
 	danger: "light-dark(#a32824, #fa9696)",
 	info: "light-dark(#1c4acd, #7eb6fb)",
 })
-export const roomyFamily = stylex.createTheme(family, {
-	sans: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
-	mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", \"JetBrains Mono Fallback\", ui-monospace, SFMono-Regular, Menlo, monospace",
-	serif: "\"Newsreader\", \"Newsreader Fallback\", ui-serif, Georgia, Cambria, serif",
-})
+export const roomyFamily = midnightFamily
 export const roomyTypography = stylex.createTheme(typography, {
 	displayFamily: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
 	displaySize: "34px",
@@ -2105,18 +1657,8 @@ export const roomyLeading = stylex.createTheme(leading, {
 	body: "1.55",
 	prose: "1.65",
 })
-export const roomyTracking = stylex.createTheme(tracking, {
-	display: "-0.02em",
-	title: "-0.01em",
-	label: "0.02em",
-	caps: "0.04em",
-})
-export const roomyStroke = stylex.createTheme(stroke, {
-	hairline: "1px",
-	control: "1px",
-	focus: "2px",
-	focusGap: "2px",
-})
+export const roomyTracking = midnightTracking
+export const roomyStroke = inkStroke
 export const roomyCorner = stylex.createTheme(corner, {
 	tag: "8px",
 	control: "12px",
@@ -2134,11 +1676,7 @@ export const roomyElevation = stylex.createTheme(elevation, {
 	blur: "0px",
 	opacity: "1",
 })
-export const roomyState = stylex.createTheme(state, {
-	disabled: "0.5",
-	pressed: "0.6",
-	dragged: "0.4",
-})
+export const roomyState = midnightState
 export const roomyDensity = stylex.createTheme(density, {
 	chip: "30px",
 	control: { default: "34px", "@media (pointer: coarse)": "max(34px, 44px)" },
@@ -2185,43 +1723,9 @@ export const roomyMotion = stylex.createTheme(motion, {
 	pop: { default: "0.96", "@media (prefers-reduced-motion: reduce)": "1" },
 	shift: { default: "4px", "@media (prefers-reduced-motion: reduce)": "0px" },
 })
-export const roomyTint = stylex.createTheme(tint, {
-	fgWash: `color-mix(in srgb, ${color.fg} 8%, transparent)`,
-	fgSoft: `color-mix(in srgb, ${color.fg} 14%, transparent)`,
-	fgStrong: `color-mix(in srgb, ${color.fg} 22%, transparent)`,
-	fgEdge: `color-mix(in srgb, ${color.fg} 40%, transparent)`,
-	accentWash: `color-mix(in srgb, ${color.accent} 8%, transparent)`,
-	accentSoft: `color-mix(in srgb, ${color.accent} 14%, transparent)`,
-	accentStrong: `color-mix(in srgb, ${color.accent} 22%, transparent)`,
-	accentEdge: `color-mix(in srgb, ${color.accent} 40%, transparent)`,
-	focusRingSoft: `color-mix(in srgb, ${color.focusRing} 14%, transparent)`,
-	focusRingStrong: `color-mix(in srgb, ${color.focusRing} 22%, transparent)`,
-	focusRingEdge: `color-mix(in srgb, ${color.focusRing} 40%, transparent)`,
-	dangerWash: `color-mix(in srgb, ${color.danger} 8%, transparent)`,
-	dangerSoft: `color-mix(in srgb, ${color.danger} 14%, transparent)`,
-	dangerStrong: `color-mix(in srgb, ${color.danger} 22%, transparent)`,
-	dangerEdge: `color-mix(in srgb, ${color.danger} 40%, transparent)`,
-	warningWash: `color-mix(in srgb, ${color.warning} 8%, transparent)`,
-	warningSoft: `color-mix(in srgb, ${color.warning} 14%, transparent)`,
-	warningStrong: `color-mix(in srgb, ${color.warning} 22%, transparent)`,
-	warningEdge: `color-mix(in srgb, ${color.warning} 40%, transparent)`,
-	cautionWash: `color-mix(in srgb, ${color.caution} 8%, transparent)`,
-	cautionSoft: `color-mix(in srgb, ${color.caution} 14%, transparent)`,
-	cautionStrong: `color-mix(in srgb, ${color.caution} 22%, transparent)`,
-	cautionEdge: `color-mix(in srgb, ${color.caution} 40%, transparent)`,
-	infoWash: `color-mix(in srgb, ${color.info} 8%, transparent)`,
-	infoSoft: `color-mix(in srgb, ${color.info} 14%, transparent)`,
-	infoStrong: `color-mix(in srgb, ${color.info} 22%, transparent)`,
-	infoEdge: `color-mix(in srgb, ${color.info} 40%, transparent)`,
-	successWash: `color-mix(in srgb, ${color.success} 8%, transparent)`,
-	successSoft: `color-mix(in srgb, ${color.success} 14%, transparent)`,
-	successStrong: `color-mix(in srgb, ${color.success} 22%, transparent)`,
-	successEdge: `color-mix(in srgb, ${color.success} 40%, transparent)`,
-	agentSoft: `color-mix(in srgb, ${color.agent} 14%, transparent)`,
-	agentStrong: `color-mix(in srgb, ${color.agent} 22%, transparent)`,
-})
-export const roomyChart = stylex.createTheme(chart, { s1: color.accent })
-export const roomySeries = stylex.createTheme(series, { color: color.accent })
+export const roomyTint = midnightTint
+export const roomyChart = midnightChart
+export const roomySeries = midnightSeries
 export const roomyScheme = scheme.system
 /** Every group Roomy sets. */
 export const roomy = [roomyColor, roomyFont, roomySpace, roomySignal, roomyFamily, roomyTypography, roomyWeight, roomyLeading, roomyTracking, roomyStroke, roomyCorner, roomyElevation, roomyState, roomyDensity, roomyIcon, roomyMotion, roomyTint, roomyChart, roomySeries] as const
@@ -2277,19 +1781,8 @@ export const denseFont = stylex.createTheme(font, {
 	xl: "16px",
 	xxl: "18px",
 })
-export const denseSignal = stylex.createTheme(signal, {
-	accent: "light-dark(#7a2248, #dd90ae)",
-	onAccent: "light-dark(#ffffff, #2a0b18)",
-	success: "light-dark(#116534, #4ade80)",
-	warning: "light-dark(#91420a, #fb9a4a)",
-	danger: "light-dark(#a32824, #fa9696)",
-	info: "light-dark(#1c4acd, #7eb6fb)",
-})
-export const denseFamily = stylex.createTheme(family, {
-	sans: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
-	mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", \"JetBrains Mono Fallback\", ui-monospace, SFMono-Regular, Menlo, monospace",
-	serif: "\"Newsreader\", \"Newsreader Fallback\", ui-serif, Georgia, Cambria, serif",
-})
+export const denseSignal = roomySignal
+export const denseFamily = midnightFamily
 export const denseTypography = stylex.createTheme(typography, {
 	displayFamily: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
 	displaySize: "26px",
@@ -2337,12 +1830,7 @@ export const denseTypography = stylex.createTheme(typography, {
 	codeLineHeight: "16px",
 	codeTracking: "0px",
 })
-export const denseWeight = stylex.createTheme(weight, {
-	regular: "450",
-	medium: "500",
-	semibold: "600",
-	bold: "700",
-})
+export const denseWeight = inkWeight
 export const denseLeading = stylex.createTheme(leading, {
 	solid: "1",
 	title: "1.25",
@@ -2350,18 +1838,8 @@ export const denseLeading = stylex.createTheme(leading, {
 	body: "1.45",
 	prose: "1.55",
 })
-export const denseTracking = stylex.createTheme(tracking, {
-	display: "-0.02em",
-	title: "-0.01em",
-	label: "0.02em",
-	caps: "0.04em",
-})
-export const denseStroke = stylex.createTheme(stroke, {
-	hairline: "1px",
-	control: "1px",
-	focus: "2px",
-	focusGap: "2px",
-})
+export const denseTracking = midnightTracking
+export const denseStroke = inkStroke
 export const denseCorner = stylex.createTheme(corner, {
 	tag: "6px",
 	control: "8px",
@@ -2379,11 +1857,7 @@ export const denseElevation = stylex.createTheme(elevation, {
 	blur: "0px",
 	opacity: "1",
 })
-export const denseState = stylex.createTheme(state, {
-	disabled: "0.5",
-	pressed: "0.6",
-	dragged: "0.4",
-})
+export const denseState = midnightState
 export const denseDensity = stylex.createTheme(density, {
 	chip: "24px",
 	control: { default: "26px", "@media (pointer: coarse)": "max(26px, 44px)" },
@@ -2398,10 +1872,7 @@ export const denseDensity = stylex.createTheme(density, {
 	content: "1120px",
 	prose: "656px",
 })
-export const denseIcon = stylex.createTheme(icon, {
-	size: "16px",
-	stroke: "1.5px",
-})
+export const denseIcon = midnightIcon
 export const denseMotion = stylex.createTheme(motion, {
 	fast: "100ms",
 	hover: "150ms",
@@ -2430,43 +1901,9 @@ export const denseMotion = stylex.createTheme(motion, {
 	pop: { default: "0.96", "@media (prefers-reduced-motion: reduce)": "1" },
 	shift: { default: "4px", "@media (prefers-reduced-motion: reduce)": "0px" },
 })
-export const denseTint = stylex.createTheme(tint, {
-	fgWash: `color-mix(in srgb, ${color.fg} 8%, transparent)`,
-	fgSoft: `color-mix(in srgb, ${color.fg} 14%, transparent)`,
-	fgStrong: `color-mix(in srgb, ${color.fg} 22%, transparent)`,
-	fgEdge: `color-mix(in srgb, ${color.fg} 40%, transparent)`,
-	accentWash: `color-mix(in srgb, ${color.accent} 8%, transparent)`,
-	accentSoft: `color-mix(in srgb, ${color.accent} 14%, transparent)`,
-	accentStrong: `color-mix(in srgb, ${color.accent} 22%, transparent)`,
-	accentEdge: `color-mix(in srgb, ${color.accent} 40%, transparent)`,
-	focusRingSoft: `color-mix(in srgb, ${color.focusRing} 14%, transparent)`,
-	focusRingStrong: `color-mix(in srgb, ${color.focusRing} 22%, transparent)`,
-	focusRingEdge: `color-mix(in srgb, ${color.focusRing} 40%, transparent)`,
-	dangerWash: `color-mix(in srgb, ${color.danger} 8%, transparent)`,
-	dangerSoft: `color-mix(in srgb, ${color.danger} 14%, transparent)`,
-	dangerStrong: `color-mix(in srgb, ${color.danger} 22%, transparent)`,
-	dangerEdge: `color-mix(in srgb, ${color.danger} 40%, transparent)`,
-	warningWash: `color-mix(in srgb, ${color.warning} 8%, transparent)`,
-	warningSoft: `color-mix(in srgb, ${color.warning} 14%, transparent)`,
-	warningStrong: `color-mix(in srgb, ${color.warning} 22%, transparent)`,
-	warningEdge: `color-mix(in srgb, ${color.warning} 40%, transparent)`,
-	cautionWash: `color-mix(in srgb, ${color.caution} 8%, transparent)`,
-	cautionSoft: `color-mix(in srgb, ${color.caution} 14%, transparent)`,
-	cautionStrong: `color-mix(in srgb, ${color.caution} 22%, transparent)`,
-	cautionEdge: `color-mix(in srgb, ${color.caution} 40%, transparent)`,
-	infoWash: `color-mix(in srgb, ${color.info} 8%, transparent)`,
-	infoSoft: `color-mix(in srgb, ${color.info} 14%, transparent)`,
-	infoStrong: `color-mix(in srgb, ${color.info} 22%, transparent)`,
-	infoEdge: `color-mix(in srgb, ${color.info} 40%, transparent)`,
-	successWash: `color-mix(in srgb, ${color.success} 8%, transparent)`,
-	successSoft: `color-mix(in srgb, ${color.success} 14%, transparent)`,
-	successStrong: `color-mix(in srgb, ${color.success} 22%, transparent)`,
-	successEdge: `color-mix(in srgb, ${color.success} 40%, transparent)`,
-	agentSoft: `color-mix(in srgb, ${color.agent} 14%, transparent)`,
-	agentStrong: `color-mix(in srgb, ${color.agent} 22%, transparent)`,
-})
-export const denseChart = stylex.createTheme(chart, { s1: color.accent })
-export const denseSeries = stylex.createTheme(series, { color: color.accent })
+export const denseTint = midnightTint
+export const denseChart = midnightChart
+export const denseSeries = midnightSeries
 export const denseScheme = scheme.system
 /** Every group Dense sets. */
 export const dense = [denseColor, denseFont, denseSignal, denseFamily, denseTypography, denseWeight, denseLeading, denseTracking, denseStroke, denseCorner, denseElevation, denseState, denseDensity, denseIcon, denseMotion, denseTint, denseChart, denseSeries] as const

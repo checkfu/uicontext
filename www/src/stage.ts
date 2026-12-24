@@ -4,7 +4,7 @@ import { color, family, motion, weight } from "../../src/tokens.stylex.ts"
 import { stageMarker } from "./site.stylex.ts"
 
 // An example on a component page: its tabs over a panel, the preview staged on a clean canvas or the
-// code under its file tabs. ExampleBlock and Preview draw it; the phone stage uses it too.
+// code under its file tabs. ExampleBlock draws it; the phone stage uses it too.
 
 const HOVER = "@media (hover: hover) and (pointer: fine)"
 
@@ -47,19 +47,10 @@ export const stage = stylex.create({
 	top: { minHeight: "12rem" },
 	// `example.stage: "fill"`: grids, boards and other wide views span the stage
 	fill: { placeItems: "stretch", paddingTop: "1.25rem", paddingBottom: "1.25rem", paddingLeft: "1.25rem", paddingRight: "1.25rem" },
-	section: {
-		placeItems: "stretch",
-		alignContent: "start",
-		paddingTop: "clamp(1rem, 3vw, 1.75rem)",
-		paddingBottom: "clamp(1rem, 3vw, 1.75rem)",
-		paddingLeft: "clamp(1rem, 3vw, 1.75rem)",
-		paddingRight: "clamp(1rem, 3vw, 1.75rem)",
-	},
 	phone: { paddingTop: "2rem", paddingBottom: "2rem" },
 	// the example in one shrinkable column: centered at its own width, or across the stage
 	inner: { width: "100%", minWidth: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", justifyItems: "center" },
 	innerFill: { justifyItems: "stretch" },
-	innerSection: { display: "block" },
 	// the overlay at rest under its trigger, a picture that steps aside while the real one is open
 	withStill: { display: "grid", justifyItems: "center", gap: "1.5rem", width: "100%" },
 	still: {
