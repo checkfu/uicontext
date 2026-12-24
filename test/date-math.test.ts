@@ -1,3 +1,4 @@
+import { Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import {
 	addDays,
@@ -7,15 +8,18 @@ import {
 	dateProblem,
 	daysBetween,
 	describeZones,
+	epochDay,
 	firstDayOfWeek,
 	formatOffset,
 	formatRange,
 	formatTimeOfDay,
 	fromEpochDay,
-	epochDay,
 	instantMillis,
+	IsoDate,
+	IsoDateTime,
 	isoInstant,
 	isoOf,
+	IsoTime,
 	parseDate,
 	parseDateTime,
 	parseTime,
@@ -304,4 +308,16 @@ describe("segments", () => {
 		expect(step(emptyDraft, "year", 1, { today: "2026-12-02" }).year).toBe(2026)
 		expect(step(draftOf("time", "23:45"), "minute", 1, { minuteStep: 15 }).minute).toBe(0)
 	})
+})
+
+// a backend's "2026-02-31" is refused where it's read, not by a crash in the picker that draws it
+it("the date schemas refuse a day or a time that doesn't exist", () => {
+	for (const [schema, real, unreal] of [
+		[IsoDate, "2028-02-29", "2026-02-31"],
+		[IsoTime, "23:59", "24:60"],
+		[IsoDateTime, "2028-02-29T09:30", "2026-02-29T09:30"],
+	] as const) {
+		expect(Schema.is(schema)(real)).toBe(true)
+		expect(Schema.is(schema)(unreal)).toBe(false)
+	}
 })

@@ -3,7 +3,7 @@ import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { DateRange, DateRangePickerEvents, DateRangePickerProps, IsoDate, presetsOf, RangePresetId, summaryOf, tapDay } from "../DateRangePicker.core.ts"
-import { addDays, addMonths, boundsOf, clampDate, dateProblem, firstDayOfWeek, formatDate, formatRange, partsOf, presetOf, previousPeriod, startOfMonth, startOfWeek, weeksOf } from "../dates/DateMath.ts"
+import { addDays, addMonths, boundsOf, clampDate, dateProblem, dayParts, firstDayOfWeek, formatDate, formatRange, presetOf, previousPeriod, startOfMonth, startOfWeek, weeksOf } from "../dates/DateMath.ts"
 import { localeSource } from "../locale/key.ts"
 import { labels, localeRead } from "../locale/labels.ts"
 import { dateRangePickerLabels } from "../locale/en/dateRangePicker.ts"
@@ -168,7 +168,7 @@ export const DateRangePicker = Native.component({
 				.prop("role", "button")
 				.prop("accessibilityLabel", long(d))
 				.prop("accessibilityState", off ? { selected: isEnd || inside, disabled: true } : { selected: isEnd || inside })
-				.children(h.text.style({ ...s.dayText, ...(isEnd ? s.dayEnd : off ? s.dayOff : {}) }).children(String(partsOf(d)!.day)))
+				.children(h.text.style({ ...s.dayText, ...(isEnd ? s.dayEnd : off ? s.dayOff : {}) }).children(String(dayParts(d).day)))
 		}
 		const step = (by: number, can: boolean) =>
 			Pressable(h, can ? { onPress: DateRangePickerMessage.MovedMonth({ by }), props: { ...pressFeedback(s.pressed) } } : {})

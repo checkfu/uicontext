@@ -28,15 +28,16 @@ import {
 	addYears,
 	boundsOf,
 	dateProblem,
+	dayParts,
 	firstDayOfWeek,
+	firstOfMonth,
 	formatDate,
 	IsoDate,
 	isoOf,
-	unavailableAround,
 	monthNames,
 	parseDate,
-	partsOf,
 	startOfMonth,
+	unavailableAround,
 } from "./dates/DateMath.ts"
 import { labels, localeSource, withLocale } from "./Locale.ts"
 import { datePickerLabels } from "./locale/en/datePicker.ts"
@@ -134,7 +135,7 @@ const styles = stylex.create({
 
 /** How a value reads in its span: "May 20, 2027", "May 2027", "Q4 2026", "H1 2027", "2027". */
 export const periodLabel = <M>(h: Html.H<M>, value: IsoDate, period: DatePeriod, locale: string | undefined) => {
-	const { year } = partsOf(value)!
+	const { year } = dayParts(value)
 	switch (period) {
 		case "day":
 			return formatDate(value, locale, { month: "short", day: "numeric", year: "numeric" })
@@ -151,7 +152,7 @@ export const periodLabel = <M>(h: Html.H<M>, value: IsoDate, period: DatePeriod,
 
 /** The spans a span view offers, from the year it shows: each with its first and last day and its name. */
 const spansOf = (period: Exclude<DatePeriod, "day">, year: number, months: ReadonlyArray<string>) => {
-	const span = (y: number, first: number, last: number, name: string) => ({ start: isoOf(y, first, 1)!, end: periodEnd(isoOf(y, last, 1)!, "month"), name, year: y })
+	const span = (y: number, first: number, last: number, name: string) => ({ start: firstOfMonth(y, first), end: periodEnd(firstOfMonth(y, last), "month"), name, year: y })
 	switch (period) {
 		case "month":
 			return [{ year, items: months.map((name, i) => span(year, i + 1, i + 1, name)) }]
@@ -279,11 +280,11 @@ export const DatePicker = /* @__PURE__ */ Html.component({
 			case "RequestedMonth":
 				return $.evolve({ month: fromCalendarDay(message.month) })
 			case "PickedMonthOption": {
-				const { year } = partsOf(shown)!
+				const { year } = dayParts(shown)
 				return $.evolve({ month: isoOf(year, Number(message.month), 1) ?? shown })
 			}
 			case "PickedYearOption": {
-				const { month } = partsOf(shown)!
+				const { month } = dayParts(shown)
 				return $.evolve({ month: isoOf(Number(message.year), month, 1) ?? shown })
 			}
 			case "UpdatedText": {
@@ -331,10 +332,10 @@ export const DatePicker = /* @__PURE__ */ Html.component({
 		// closed, the calendar already follows the value, so opening doesn't move it under the focus
 		const month = (model.open ? model.month : null) ?? openingMonth(p)
 		const { min, max } = boundsOf(rulesOf(p))
-		const shownYear = partsOf(month)!.year
-		const todayYear = partsOf(p.today)!.year
-		const firstYear = Math.min(min === null ? todayYear - 100 : partsOf(min)!.year, shownYear)
-		const lastYear = Math.max(max === null ? todayYear + 20 : partsOf(max)!.year, shownYear)
+		const shownYear = dayParts(month).year
+		const todayYear = dayParts(p.today).year
+		const firstYear = Math.min(min === null ? todayYear - 100 : dayParts(min).year, shownYear)
+		const lastYear = Math.max(max === null ? todayYear + 20 : dayParts(max).year, shownYear)
 		const months = monthNames(p.locale)
 		const typed = model.text.trim() === "" ? null : parseDate(model.text, { locale: p.locale, today: p.today, firstDay: p.firstDayOfWeek })
 		const typedProblem = typed === null ? null : dateProblem(typed, rulesOf(p), p.locale)
@@ -383,7 +384,7 @@ export const DatePicker = /* @__PURE__ */ Html.component({
 				)
 			: null
 		const spanView = (period: Exclude<DatePeriod, "day">) => {
-			const year = partsOf(month)!.year
+			const year = dayParts(month).year
 			const rows = spansOf(period, year, monthNames(p.locale, "short"))
 			const first = rows[0]!.items[0]!.year
 			const last = rows.at(-1)!.items.at(-1)!.year
@@ -557,7 +558,7 @@ export const DatePicker = /* @__PURE__ */ Html.component({
 											h.select
 												.attrs({ "aria-label": t(h, "datePicker.month"), ...sx(pickerStyles.jumpSelect) })
 												.on("change", ({ value }) => DatePickerMessage.PickedMonthOption({ month: value }))
-												.children(months.map((name, i) => h.option.key(String(i)).attrs({ value: String(i + 1) }).selected(partsOf(month)!.month === i + 1).children(name))),
+												.children(months.map((name, i) => h.option.key(String(i)).attrs({ value: String(i + 1) }).selected(dayParts(month).month === i + 1).children(name))),
 											h.select
 												.attrs({ "aria-label": t(h, "datePicker.year"), ...sx(pickerStyles.jumpSelect) })
 												.on("change", ({ value }) => DatePickerMessage.PickedYearOption({ year: value }))

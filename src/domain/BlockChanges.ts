@@ -7,21 +7,22 @@ import { Block, plainText } from "../Blocks.ts"
 // moved under since (its block edited or gone) comes back as a conflict for a person to decide.
 // No host: the hosts draw the list (SuggestedEdits) and the app keeps which changes were taken.
 
-export const BlockChangeKind = /* @__PURE__ */ Schema.Literals(["added", "removed", "changed"])
-export type BlockChangeKind = typeof BlockChangeKind.Type
-
-/** One change to review. `before` is the block the suggestion was made against, `next` what it proposes. */
-export const BlockChange = /* @__PURE__ */ Schema.Struct({
+const change = {
 	index: Schema.Number,
-	kind: BlockChangeKind,
 	/** the block it is about */
 	block: Schema.String,
 	/** where an added block goes: after this block, "" for the top */
 	after: Schema.String,
-	before: Schema.NullOr(Block),
-	next: Schema.NullOr(Block),
-})
+}
+
+/** One change to review. `before` is the block the suggestion was made against, `next` what it proposes. */
+export const BlockChange = /* @__PURE__ */ Schema.Union([
+	/* @__PURE__ */ Schema.Struct({ ...change, kind: /* @__PURE__ */ Schema.Literal("added"), before: Schema.Null, next: Block }),
+	/* @__PURE__ */ Schema.Struct({ ...change, kind: /* @__PURE__ */ Schema.Literal("removed"), before: Block, next: Schema.Null }),
+	/* @__PURE__ */ Schema.Struct({ ...change, kind: /* @__PURE__ */ Schema.Literal("changed"), before: Block, next: Block }),
+])
 export type BlockChange = typeof BlockChange.Type
+export type BlockChangeKind = BlockChange["kind"]
 
 /** Everything a block says but its id, in a stable order: two blocks with the same signature say the same. */
 export const blockSignature = (block: Block): string => {
@@ -116,28 +117,29 @@ export const alignBlocks = (base: ReadonlyArray<Block>, proposed: ReadonlyArray<
 export const blockChanges = (base: ReadonlyArray<Block>, proposed: ReadonlyArray<Block>): ReadonlyArray<BlockChange> => {
 	const at = new Map(base.map((b, i) => [b.id, i]))
 	const kept = new Set(proposed.map((b) => b.id))
-	const out: Array<Omit<BlockChange, "index">> = []
+	const out: Array<BlockChange> = []
 	let next = 0
 	let previous = ""
 	const removeUntil = (end: number) => {
 		for (; next < end; next++) {
 			const block = base[next]!
-			if (!kept.has(block.id)) out.push({ kind: "removed", block: block.id, after: previous, before: block, next: null })
+			if (!kept.has(block.id)) out.push({ index: out.length, kind: "removed", block: block.id, after: previous, before: block, next: null })
 			previous = block.id
 		}
 	}
 	for (const block of proposed) {
 		const p = at.get(block.id)
-		if (p === undefined) out.push({ kind: "added", block: block.id, after: previous, before: null, next: block })
+		if (p === undefined) out.push({ index: out.length, kind: "added", block: block.id, after: previous, before: null, next: block })
 		else {
 			if (p >= next) removeUntil(p)
-			if (blockSignature(base[p]!) !== blockSignature(block)) out.push({ kind: "changed", block: block.id, after: previous, before: base[p]!, next: block })
+			const before = base[p]!
+			if (blockSignature(before) !== blockSignature(block)) out.push({ index: out.length, kind: "changed", block: block.id, after: previous, before, next: block })
 			if (p >= next) next = p + 1
 		}
 		previous = block.id
 	}
 	removeUntil(base.length)
-	return out.map((change, index) => ({ ...change, index }))
+	return out
 }
 
 /** Why a change can't go in as it is: its block was edited since, or is gone. */
@@ -160,21 +162,21 @@ export const applyBlockChange = (
 			if (now !== undefined) return { blocks, conflict: null }
 			const after = change.after === "" ? -1 : blocks.findIndex((b) => b.id === change.after)
 			const cut = change.after === "" ? 0 : after < 0 ? blocks.length : after + 1
-			return { blocks: [...blocks.slice(0, cut), change.next!, ...blocks.slice(cut)], conflict: null }
+			return { blocks: [...blocks.slice(0, cut), change.next, ...blocks.slice(cut)], conflict: null }
 		}
 		case "removed":
 			if (now === undefined) return { blocks, conflict: null }
-			if (!force && blockSignature(now) !== blockSignature(change.before!)) return { blocks: null, conflict: "edited" }
+			if (!force && blockSignature(now) !== blockSignature(change.before)) return { blocks: null, conflict: "edited" }
 			return { blocks: blocks.filter((b) => b.id !== change.block), conflict: null }
 		case "changed":
 			if (now === undefined) {
 				if (!force) return { blocks: null, conflict: "gone" }
 				const after = blocks.findIndex((b) => b.id === change.after)
 				const cut = after < 0 ? blocks.length : after + 1
-				return { blocks: [...blocks.slice(0, cut), change.next!, ...blocks.slice(cut)], conflict: null }
+				return { blocks: [...blocks.slice(0, cut), change.next, ...blocks.slice(cut)], conflict: null }
 			}
-			if (!force && blockSignature(now) !== blockSignature(change.before!)) return { blocks: null, conflict: "edited" }
-			return { blocks: blocks.map((b) => (b.id === change.block ? change.next! : b)), conflict: null }
+			if (!force && blockSignature(now) !== blockSignature(change.before)) return { blocks: null, conflict: "edited" }
+			return { blocks: blocks.map((b) => (b.id === change.block ? change.next : b)), conflict: null }
 	}
 }
 

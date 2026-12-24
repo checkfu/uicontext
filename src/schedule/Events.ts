@@ -2,6 +2,7 @@ import { Schema } from "effect"
 import {
 	addDays,
 	addMonths,
+	dayParts,
 	daysInMonth,
 	epochDay,
 	instantMillis,
@@ -161,10 +162,10 @@ export const recurrenceDates = (first: IsoDate, rule: Recurrence, last: IsoDate,
 			break
 		}
 		case "monthly": {
-			const parts = partsOf(first)!
+			const parts = dayParts(first)
 			for (let k = 0; ; k += interval) {
 				const month = addMonths(`${first.slice(0, 8)}01`, k)
-				const { year, month: m } = partsOf(month)!
+				const { year, month: m } = dayParts(month)
 				if (month > end) break
 				// a month without the day (the 31st in April) is skipped, as RFC 5545 says
 				if (parts.day > daysInMonth(year, m)) continue

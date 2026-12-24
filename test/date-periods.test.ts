@@ -30,3 +30,7 @@ describe("date periods", () => {
 		for (const text of ["05/20/2027", "May 20", "tomorrow", "next fri", "H3", "Q5", "", "may be"]) expect(parsePeriod(text, { today })).toBeNull()
 	})
 })
+
+it("reads no period in the year 0000, which doesn't exist", () => {
+	for (const text of ["0000", "Q4 0000", "H1 0000", "may 0000"]) expect(parsePeriod(text, { today: "2026-12-04" })).toBeNull()
+})

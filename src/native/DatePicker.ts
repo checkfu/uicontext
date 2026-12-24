@@ -9,13 +9,14 @@ import {
 	addMonths,
 	boundsOf,
 	dateProblem,
+	dayParts,
 	firstDayOfWeek,
+	firstOfMonth,
 	formatDate,
 	IsoDate,
 	isoOf,
 	monthNames,
 	parseDate,
-	partsOf,
 	startOfMonth,
 	startOfWeek,
 	weeksOf,
@@ -214,7 +215,7 @@ export const DatePicker = Native.component({
 		const wanted = (model.open || (h.props.openedFrom !== undefined && model.shut !== true) ? model.view : null) ?? valuePeriod
 		const shownPeriod = periods.length === 0 || periods.includes(wanted) ? wanted : periods[0]!
 		const spanName = (value: IsoDate, period: DatePeriod) => {
-			const { year } = partsOf(value)!
+			const { year } = dayParts(value)
 			switch (period) {
 				case "day":
 					return formatDate(value, props.locale, { dateStyle: "medium" })
@@ -249,7 +250,7 @@ export const DatePicker = Native.component({
 				.prop("role", "button")
 				.prop("accessibilityLabel", today ? `${t(h, "datePicker.today")}, ${long(d)}` : long(d))
 				.prop("accessibilityState", off ? { selected: picked, disabled: true } : { selected: picked })
-				.children(h.text.style({ ...s.dayText, ...(picked ? s.dayPicked : off ? s.dayOff : {}) }).children(String(partsOf(d)!.day)))
+				.children(h.text.style({ ...s.dayText, ...(picked ? s.dayPicked : off ? s.dayOff : {}) }).children(String(dayParts(d).day)))
 		}
 		// months, quarters, halves and years: rows of pills
 		const pill = (period: DatePeriod, start: IsoDate, end: IsoDate, name: string) => {
@@ -264,13 +265,13 @@ export const DatePicker = Native.component({
 				.prop("accessibilityState", off ? { selected: picked, disabled: true } : { selected: picked })
 				.children(h.text.style({ ...s.dayText, ...(picked ? s.dayPicked : off ? s.dayOff : {}) }).children(name))
 		}
-		const year = partsOf(month)!.year
-		const monthEnd = (y: number, m: number) => periodEnd(isoOf(y, m, 1)!, "month")
+		const year = dayParts(month).year
+		const monthEnd = (y: number, m: number) => periodEnd(firstOfMonth(y, m), "month")
 		const spanRows = (period: Exclude<DatePeriod, "day">) => {
 			switch (period) {
 				case "month": {
 					const names = monthNames(props.locale, "short")
-					return [0, 4, 8].map((at) => h.view.key(`m-${at}`).style(s.spanRow).children(names.slice(at, at + 4).map((name, i) => pill("month", isoOf(year, at + i + 1, 1)!, monthEnd(year, at + i + 1), name))))
+					return [0, 4, 8].map((at) => h.view.key(`m-${at}`).style(s.spanRow).children(names.slice(at, at + 4).map((name, i) => pill("month", firstOfMonth(year, at + i + 1), monthEnd(year, at + i + 1), name))))
 				}
 				case "quarter":
 				case "half": {
@@ -279,12 +280,12 @@ export const DatePicker = Native.component({
 					return [year, year + 1, year + 2].map((y) =>
 						h.view.key(`y-${y}`).style(s.spanRow).children(
 							h.text.style(s.spanYear).children(String(y)),
-							...Array.from({ length: count }, (_, i) => pill(period, isoOf(y, i * size + 1, 1)!, monthEnd(y, (i + 1) * size), `${period === "quarter" ? "Q" : "H"}${i + 1}`)),
+							...Array.from({ length: count }, (_, i) => pill(period, firstOfMonth(y, i * size + 1), monthEnd(y, (i + 1) * size), `${period === "quarter" ? "Q" : "H"}${i + 1}`)),
 						),
 					)
 				}
 				case "year":
-					return [0, 4, 8].map((at) => h.view.key(`yr-${at}`).style(s.spanRow).children(Array.from({ length: 4 }, (_, i) => year - 4 + at + i).map((y) => pill("year", isoOf(y, 1, 1)!, isoOf(y, 12, 31)!, String(y)))))
+					return [0, 4, 8].map((at) => h.view.key(`yr-${at}`).style(s.spanRow).children(Array.from({ length: 4 }, (_, i) => year - 4 + at + i).map((y) => pill("year", firstOfMonth(y, 1), isoOf(y, 12, 31)!, String(y)))))
 			}
 		}
 		const spanTitle = (period: Exclude<DatePeriod, "day">) => (period === "month" ? String(year) : period === "year" ? `${year - 4}–${year + 7}` : `${year}–${year + 2}`)
