@@ -359,6 +359,29 @@ const signInApp = `export const app = createApp({
     }),
 })`
 
+const savedDataApp = `import { savedData } from "./ui/uicontext/components/app/SavedData.ts"
+
+export const app = createApp({
+  // routes, page and shell as before
+  auth: true,
+  layer: savedData({ prefix: "invoices", maxAge: "7 days" }),
+})
+
+// src/data.ts: each query to keep says so
+export class ListInvoices extends Query.Service<ListInvoices>()("app/ListInvoices", {
+  args: {},
+  success: Schema.Array(Invoice),
+  staleTime: "10 seconds",
+  persist: true,
+}) { /* its layer, as before */ }`
+
+const openSavedData = `import { KeyValueStore } from "effect/persistence"
+import { QueryPersistence } from "effect/ui"
+
+layer: QueryPersistence.layerKvs({ prefix: "invoices", maxAge: "7 days" }).pipe(
+  Layer.provide(KeyValueStore.layerStorage(() => localStorage)),
+),`
+
 const viteMerge = `import { DevToolsVite } from "@effect/ui-devtools/node"
 import stylex from "@stylexjs/unplugin"
 
@@ -604,6 +627,14 @@ export const appGuide: Guide = {
 			{ code: signInApp, label: "src/app.ts" },
 			{ words: "Move the routes with `auth: { paths: \"/auth\" }`. Add `Claim` and `Join` routes for the owner's claim link and invitations:" },
 			{ code: signInRoutes, label: "src/routes.ts" },
+		] },
+		{ id: "saved-data", title: "Open with the last data", blocks: [
+			{ words: "`savedData` keeps loaded data in the browser between visits: a page opens with its last data at once, then refreshes. It's off until you add it to `layer`, and it keeps only the queries marked `persist: true`." },
+			{ code: savedDataApp, label: "src/app.ts" },
+			{ words: "The data belongs to one person. The app still waits for `/api/auth/me`, so nothing shows before the server says who is signed in, and offline it opens at sign-in. If that isn't the person it was saved for, the data is cleared and the page reloads before anything is drawn. Signing out clears it at once, reloads the page, and reloads every other open tab, so unsaved typing there is lost. Sign out with the kit's `SignOut`; if you end the session another way, the data goes the next time the app asks who is signed in." },
+			{ words: "Data is dropped once it's older than `maxAge`, or no longer fits the query's Schema. Pass a new `version` when an answer keeps its shape but changes its meaning. A paged list keeps every page it had loaded, and a stream its latest value. Queries with a `Schema.Redacted` field are never saved. The rest sits unencrypted in `localStorage`, about 5 MB for the whole origin, so leave `persist` off anything that shouldn't be on the device." },
+			{ words: "`savedData` saves nothing without sign-in. If an app has none and its data is nobody's in particular, use Effect UI's own Layer:" },
+			{ code: openSavedData, label: "src/app.ts" },
 		] },
 		{ id: "install", title: "Install", blocks: [{ reference: "app-bootstrap" }] },
 	],

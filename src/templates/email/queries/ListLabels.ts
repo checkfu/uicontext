@@ -9,6 +9,8 @@ export class ListLabels extends Query.Service<ListLabels>()("email/ListLabels", 
 	success: Schema.Array(Label),
 	error: Unreachable,
 	staleTime: "5 minutes",
+	// kept between visits once main.ts has `savedData`
+	persist: true,
 	tags: [Reads, MailTag],
 }) {
 	static readonly layer = this.toLayer(Mail.useSync((mail) => () => mail.labels))

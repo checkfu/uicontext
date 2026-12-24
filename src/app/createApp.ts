@@ -51,6 +51,8 @@ import { Toaster } from "../Toast.ts"
 //
 //   layer: Layer.mergeAll(Api.layer, Logger.layer([Logger.consoleJson])),
 //
+// `savedData` (SavedData.ts) is one: it opens the app with its last data, and clears it on sign-out.
+//
 // `app.App` is an ordinary root component: mount or hydrate it yourself when the app needs more
 // than `run` does, and provide what `layer` would.
 
