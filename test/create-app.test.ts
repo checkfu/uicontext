@@ -1,9 +1,9 @@
-import { Route, Router, UiSchema } from "effect/ui"
+import { Command, Component, Route, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Locator, TestHost } from "effect/ui/testing"
-import { Effect, Layer, Redacted, Schema, type Scope } from "effect"
+import { Context, Effect, Layer, Redacted, Schema, type Scope } from "effect"
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
-import { describe, expect, it } from "vitest"
+import { describe, expect, expectTypeOf, it } from "vitest"
 import { createAppTheme } from "../src/AppTheme.ts"
 import { arrivalFromRoute, createApp } from "../src/app/createApp.ts"
 import { IdSchema, Ids, IdsLive, idFrom, isId } from "../src/app/Ids.ts"
@@ -195,6 +195,28 @@ describe("createApp", () => {
 				expect(bare.all(Locator.attr("aria-label", "Notifications"))).toHaveLength(0)
 			}),
 		))
+
+	it("runs once its layer supplies what the pages need, and says at compile time when it doesn't", () => {
+		class Api extends Context.Service<Api, { readonly name: string }>()("test/Api") {}
+		const Named = UiSchema.TaggedEnum({ Named: { name: Schema.String } })
+		class Load extends Command.Service<Load>()("test/Load", { args: {}, success: Named }) {
+			static readonly layer = this.toLayer(Effect.map(Api, ({ name }) => () => Effect.succeed(Named.Named({ name }))))
+		}
+		const ApiPage = Html.component({ name: "ApiPage", model: Schema.Struct({ name: Schema.String }), message: Named }).make({
+			init: ($) => $.set({ name: "" }).run(Load.make()),
+			update: { Named: ($, { name }) => $.evolve({ name }) },
+			view: (h, { name }) => h.p.children(name),
+		}).pipe(Component.provide(Load.layer))
+		const bare = createApp({ routes: AppRoute, page: (h) => ApiPage(h, { key: "api" }) })
+		expectTypeOf<Layer.Services<ReturnType<typeof bare.layer>>>().toEqualTypeOf<Api>()
+		// @ts-expect-error nothing provides Api
+		void (() => bare.run())
+		// a layer can use the browser's fetch
+		const fromServer = Layer.effect(Api, Effect.map(HttpClient.HttpClient, () => ({ name: "server" })))
+		const app = createApp({ routes: AppRoute, page: (h) => ApiPage(h, { key: "api" }), layer: fromServer })
+		expectTypeOf<Layer.Services<ReturnType<typeof app.layer>>>().toEqualTypeOf<never>()
+		void (() => app.run())
+	})
 
 	it("opens a claim or an invitation from the conventional routes", () => {
 		expect(arrivalFromRoute(AppRoute.Home())).toEqual({ _tag: "SignIn" })

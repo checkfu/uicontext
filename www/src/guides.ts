@@ -277,6 +277,14 @@ RequestedOpen: ($, { item }) => $.run(open(item)),
 // Escape goes back to where the page was opened from, or to the list when it wasn't
 PressedEscape: ($) => $.run(BackOr.make({ href: "/" }).pipe(Command.asNoop)),`
 
+const appLayer = `import { Layer, Logger } from "effect"
+import { Api } from "./Api.ts"
+
+export const app = createApp({
+  // routes, page and shell as before
+  layer: Layer.mergeAll(Api.layer, Logger.layer([Logger.consoleJson])),
+})`
+
 const dataModule = `import { Command, Query } from "effect/ui"
 import { Effect, Schema } from "effect"
 
@@ -586,6 +594,10 @@ export const appGuide: Guide = {
 			{ code: dataModule, label: "src/invoices.ts" },
 			{ words: "`QueryView` shows the loading and failed states, then your list. To act on a Command's result, turn it into a message with `Command.map`." },
 			{ code: dataPage, label: "src/InvoicesPage.ts" },
+		] },
+		{ id: "services", title: "Provide your own services", blocks: [
+			{ words: "`layer` gives every page and Command your services: an API client, a logger, telemetry. It can use the Router and fetch, and an `HttpClient` in it replaces the browser's fetch everywhere, sign-in included. `app.run()` doesn't typecheck while a page needs a service nothing provides." },
+			{ code: appLayer, label: "src/app.ts" },
 		] },
 		{ id: "sign-in", title: "Add sign-in", blocks: [
 			{ words: "Sign-in is off until your server serves the session routes at `/api/auth/*`. Then turn it on: people sign in before the app, and each page gets `me`, who is signed in." },

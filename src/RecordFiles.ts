@@ -1,10 +1,11 @@
-import { Mount } from "effect/ui"
+import { Component, Mount } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { buttonStyle } from "./Button.ts"
 import { clockOf } from "./domain/AiInput.ts"
 import { formatBytes } from "./domain/Upload.ts"
 import { FileName, KindTile } from "./FileList.ts"
+import { filePickerLayer } from "./FilePicker.core.ts"
 import { iconPaths } from "./icons/paths.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeOf } from "./Locale.ts"
@@ -118,4 +119,5 @@ export const RecordFiles = /* @__PURE__ */ Html.component(RecordFilesLogic).make
 				)),
 			)
 	},
-})
+	// a browser chooses files with its own input, never a phone's picker
+}).pipe(/* @__PURE__ */ Component.provide(/* @__PURE__ */ filePickerLayer({})))
