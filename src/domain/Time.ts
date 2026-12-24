@@ -193,3 +193,15 @@ export const formatElapsed = (ms: number) => {
 	if (m < 60) return `${m}m ${s % 60}s`
 	return `${Math.floor(m / 60)}h ${m % 60}m`
 }
+
+/** Entries under their day, days and entries in the order given. An entry out of order joins its day, so no day comes twice. */
+export const groupByDay = <A extends { readonly at: string }>(entries: ReadonlyArray<A>, dayOf: (iso: string) => string): ReadonlyArray<{ readonly day: string; readonly entries: ReadonlyArray<A> }> => {
+	const days = new Map<string, Array<A>>()
+	for (const entry of entries) {
+		const day = dayOf(entry.at)
+		const same = days.get(day)
+		if (same === undefined) days.set(day, [entry])
+		else same.push(entry)
+	}
+	return [...days].map(([day, entries]) => ({ day, entries }))
+}
