@@ -624,9 +624,8 @@ const styles = stylex.create({
 	w28: { width: 28, flexShrink: 0 },
 	// a slot sized for its values: a CSS length, auto on a phone like the others
 	sized: (width: string) => ({ width: { default: width, [NARROW]: "auto" }, flexShrink: 0 }),
-	// a label's slot sized to its longest value, giving way before the title does, down to a short word:
-	// "B…" says less than the letters a title would gain
-	fits: (width: string) => ({ width: { default: width, [NARROW]: "auto" }, flexShrink: 1, minWidth: { default: `min(${width}, 76px)`, [NARROW]: 44 } }),
+	// a label's slot sized to its longest value, giving way before the title does
+	fits: (width: string) => ({ width: { default: width, [NARROW]: "auto" }, flexShrink: 1, minWidth: 44 }),
 	w48: { width: { default: 48, [NARROW]: "auto" }, flexShrink: 0 },
 	w72: { width: { default: 72, [NARROW]: "auto" }, flexShrink: 0 },
 	w96: { width: { default: 96, [NARROW]: "auto" } },
