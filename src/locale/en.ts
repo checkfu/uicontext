@@ -71,6 +71,7 @@ import { countLabels } from "./en/count.ts"
 import { csvImportLabels } from "./en/csvImport.ts"
 import { datePickerLabels } from "./en/datePicker.ts"
 import { dateRangePickerLabels } from "./en/dateRangePicker.ts"
+import { dashboardGridLabels } from "./en/dashboardGrid.ts"
 import { delegationLabels } from "./en/delegation.ts"
 import { dateTimePickerLabels } from "./en/dateTimePicker.ts"
 import { deliverableLabels } from "./en/deliverable.ts"
@@ -312,6 +313,7 @@ export const en = {
 	...approvalLabels,
 	...artifactLabels,
 	...askLabels,
+	...dashboardGridLabels,
 	...publicLinkLabels,
 	...accessRequestLabels,
 	...appearanceLabels,
