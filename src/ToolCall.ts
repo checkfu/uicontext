@@ -132,6 +132,7 @@ const styles = stylex.create({
 	payloadHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, minHeight: 28 },
 	label: { fontSize: font.xs, fontWeight: weight.medium, color: color.muted },
 	code: {
+		direction: "ltr",
 		margin: 0,
 		padding: `${space.sm} ${space.md}`,
 		maxHeight: 240,

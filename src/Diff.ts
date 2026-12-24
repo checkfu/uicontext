@@ -114,6 +114,8 @@ const styles = stylex.create({
 		display: "inline-flex",
 		gap: space.sm,
 		flexShrink: 0,
+		// "+19 −7", signs first, in any page
+		direction: "ltr",
 		fontFamily: family.mono,
 		fontVariantLigatures: "none",
 		fontSize: font.xs,
@@ -140,7 +142,8 @@ const styles = stylex.create({
 	table: { width: "100%", borderCollapse: "collapse", tableLayout: "fixed" },
 	// code in a phone-wide box keeps its lines and scrolls sideways, as an editor does
 	codeTable: { width: { default: "100%", [tiny]: "max-content" }, minWidth: "100%", tableLayout: { default: "fixed", [tiny]: "auto" } },
-	codeLine: { whiteSpace: { default: "pre-wrap", [tiny]: "pre" }, overflowWrap: { default: "anywhere", [tiny]: "normal" } },
+	// code reads left to right in any page; the columns still run the page's way
+	codeLine: { direction: "ltr", textAlign: "start", whiteSpace: { default: "pre-wrap", [tiny]: "pre" }, overflowWrap: { default: "anywhere", [tiny]: "normal" } },
 	// the gutter stays put while the code scrolls sideways: opaque, with the line's own wash
 	gutter: { position: { default: "relative", [tiny]: "sticky" }, zIndex: { default: null, [tiny]: 1 }, backgroundColor: { default: null, [tiny]: color.panel } },
 	// offsets only where it's sticky: on a relative cell they'd push the gutter over the code
@@ -1070,7 +1073,7 @@ export const Diff = /* @__PURE__ */ Html.component({
 			return h.tr.key(`head:${hunk.key}`).children(
 				h.td.attrs({ colspan: String(cols), ...sx(styles.hunkCell) }).children(
 					h.div.attrs(sx(styles.hunkHead)).children(
-						h.span.children(`@@ −${hunk.beforeStart} +${hunk.afterStart} @@`),
+						h.span.attrs({ dir: "ltr" }).children(`@@ −${hunk.beforeStart} +${hunk.afterStart} @@`),
 						h.span.attrs(sx(styles.spacer)),
 						h.span
 								.attrs({ role: "status", ...sx(liveRegion.quiet, styles.decided, decision === "accepted" ? styles.accepted : styles.rejected) })

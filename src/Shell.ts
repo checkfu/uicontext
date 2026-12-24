@@ -188,7 +188,7 @@ export const Terminal = <M>(
 				const e = row.entry
 				return [
 					h.div.attrs(sx(termStyles.head, stylex.defaultMarker())).children(
-						h.p.attrs(sx(termStyles.prompt)).children(
+						h.p.attrs({ dir: "ltr", ...sx(termStyles.prompt) }).children(
 							e.command !== undefined && [
 								e.cwd !== undefined && h.span.attrs(sx(termStyles.cwd)).children(e.cwd),
 								h.span.attrs({ "aria-hidden": "true", ...sx(termStyles.dollar) }).children("$"),

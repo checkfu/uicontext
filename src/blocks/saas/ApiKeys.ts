@@ -39,7 +39,7 @@ const styles = stylex.create({
 	emptyTitle: { margin: 0, fontWeight: weight.medium },
 	emptyHint: { margin: 0, fontSize: font.sm, color: color.muted, maxWidth: "44ch" },
 	form: { display: "grid", gap: space.xl },
-	usage: { margin: 0, marginBottom: space.md, padding: space.md, borderRadius: corner.control, backgroundColor: color.raised, fontFamily: family.mono, fontSize: font.xs, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
+	usage: { direction: "ltr", margin: 0, marginBottom: space.md, padding: space.md, borderRadius: corner.control, backgroundColor: color.raised, fontFamily: family.mono, fontSize: font.xs, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
 })
 
 export const ApiKeys = /* @__PURE__ */ Html.component(ApiKeysLogic).make({

@@ -1156,7 +1156,7 @@ export const ArtifactPanel = /* @__PURE__ */ Html.component({
 		const lines = p.source.replace(/\n$/u, "").split("\n")
 		const body = (() => {
 			if (view === "code") {
-				return h.pre.key("code").attrs({ tabindex: "0", "aria-label": t(h, "artifact.titleCode", { title: p.title }), ...sx(panelStyles.code) }).children(
+				return h.pre.key("code").attrs({ dir: "ltr", tabindex: "0", "aria-label": t(h, "artifact.titleCode", { title: p.title }), ...sx(panelStyles.code) }).children(
 					h.code.attrs({ "data-language": p.language }).children(
 						...lines.map((line, i) =>
 							h.span.key(String(i)).attrs(sx(panelStyles.line)).children(
