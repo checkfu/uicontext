@@ -303,7 +303,7 @@ export const TimeTracker = /* @__PURE__ */ Html.component({
 		}
 		const time = new Intl.DateTimeFormat(localeOf(h, props.locale), { timeZone: timeZoneOf(h, props.timeZone), hour: "numeric", minute: "2-digit" })
 		const today = now === null ? null : dayKey(new Date(now).toISOString(), timeZoneOf(h, props.timeZone))
-		const yesterday = now === null ? null : dayKey(new Date(now - 86400e3).toISOString(), timeZoneOf(h, props.timeZone))
+		const yesterday = today === null ? null : new Date(Date.parse(today) - 86_400_000).toISOString().slice(0, 10)
 		const dayName = (key: string) =>
 			key === today ? "Today" : key === yesterday ? "Yesterday" : new Intl.DateTimeFormat(localeOf(h, props.locale), { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }).format(new Date(`${key}T12:00:00Z`))
 		// finished entries don't need the clock

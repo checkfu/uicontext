@@ -125,8 +125,7 @@ export const dayLabel = (at: string, now: string | undefined, locale: string | u
 	if (now !== undefined) {
 		const today = dayOf(now, timeZone)
 		if (day === today) return "Today"
-		const yesterday = dayOf(new Date(new Date(now).getTime() - 24 * 3600 * 1000).toISOString(), timeZone)
-		if (day === yesterday) return "Yesterday"
+		if (Date.parse(today) - Date.parse(day) === 86_400_000) return "Yesterday"
 	}
 	const sameYear = now !== undefined && day.slice(0, 4) === dayOf(now, timeZone).slice(0, 4)
 	return formatTime(at, { locale, timeZone }, {

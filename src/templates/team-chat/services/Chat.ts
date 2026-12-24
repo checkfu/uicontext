@@ -22,6 +22,7 @@ import { conversationHref, dmsHref, messageHref, threadHref } from "../routes.ts
 import { formatNumber } from "../../../domain/Format.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { sampleClock } from "../../shared/clock.ts"
+import { hourOn } from "../domain/Schedule.ts"
 import { followsThread, isQuiet, keywordIn, type NotificationPrefs } from "../domain/Notifications.ts"
 import { type AdminChange, type WorkspaceAdmin } from "../domain/Settings.ts"
 import { applyAdminChange } from "../../../domain/WorkspaceAdmin.ts"
@@ -891,8 +892,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 		}
 		const target = ask.parent ?? undefined
 		if (/remind/iu.test(q) && target !== undefined) {
-			const when = new Date(Date.parse(ask.at) + 86_400_000)
-			when.setHours(9, 0, 0, 0)
+			const when = hourOn(new Date(ask.at), 1, 9)
 			const iso = when.toISOString()
 			return {
 				body: `I'll remind you about this tomorrow at ${formatTime(when, { locale: "en-US" }, { hour: "numeric", minute: "2-digit" })}. It's in Saved.`,
@@ -928,8 +928,7 @@ const make = (initial: State, persist: boolean, hub: PubSub.PubSub<ChatEvent>) =
 		if (/\bremind\b/u.test(q)) {
 			const message = parent ?? (state.messages[c.id] ?? []).filter((m) => m.deleted !== true).at(-1)?.id
 			if (message === undefined) return { body: "There's nothing here yet to remind you about.", offers: [] }
-			const when = new Date(Date.parse(at) + 86_400_000)
-			when.setHours(9, 0, 0, 0)
+			const when = hourOn(new Date(at), 1, 9)
 			const time = formatTime(when, { locale: "en-US" }, { hour: "numeric", minute: "2-digit" })
 			const label = `Tomorrow at ${time}`
 			return {

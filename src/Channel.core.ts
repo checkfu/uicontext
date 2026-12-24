@@ -6,7 +6,7 @@ import { RunStatus } from "./domain/Run.ts"
 import { Reaction } from "./domain/Comment.ts"
 import { Can } from "./domain/Permission.ts"
 import { AppCard, LinkPreview } from "./domain/MessageCard.ts"
-import { formatTime, type TimeFormat } from "./domain/Time.ts"
+import { formatTime, groupByDay, type TimeFormat } from "./domain/Time.ts"
 import { ConversationMessage, groupMessages } from "./Conversation.core.ts"
 
 // A team chat's data, with no host: a channel's messages with their threads, reactions and cards,
@@ -273,24 +273,17 @@ export const dayKey = (at: string, format: TimeFormat = {}) => formatTime(at, { 
 export const dayLabel = (at: string, now: string, format: TimeFormat = {}) => {
 	const day = dayKey(at, format)
 	if (day === dayKey(now, format)) return "Today"
-	const yesterday = new Date(new Date(now).getTime() - 24 * 60 * 60 * 1000).toISOString()
-	if (day === dayKey(yesterday, format)) return "Yesterday"
+	// by the day, not 24 hours back: the day the clocks go forward has 23
+	if (Date.parse(dayKey(now, format)) - Date.parse(day) === 86_400_000) return "Yesterday"
 	return formatTime(at, format, { weekday: "long", month: "long", day: "numeric" })
 }
 
 /** The time days are labelled from: `now` when given, else the newest message, so a view stays pure. */
 export const channelNow = (now: string | undefined, messages: ReadonlyArray<ChannelMessage>) => now ?? messages.at(-1)?.at ?? "1970-01-01T00:00:00Z"
 
-/** Messages split into days, oldest first, each day's messages grouped by actor. */
+/** Messages split into days, in the order given, one out of order in its own day; each day's messages grouped by actor. */
 export const channelDays = <T extends ChannelMessage>(messages: ReadonlyArray<T>, now: string, format: TimeFormat = {}) => {
-	const days: Array<{ key: string; label: string; messages: Array<T> }> = []
-	for (const message of messages) {
-		const key = dayKey(message.at, format)
-		const last = days.at(-1)
-		if (last?.key === key) last.messages.push(message)
-		else days.push({ key, label: dayLabel(message.at, now, format), messages: [message] })
-	}
-	return days.map((day) => ({ key: day.key, label: day.label, messages: groupMessages(day.messages) }))
+	return groupByDay(messages, (at) => dayKey(at, format)).map(({ day, entries }) => ({ key: day, label: dayLabel(entries[0]?.at ?? day, now, format), messages: groupMessages(entries) }))
 }
 
 // --- what the reader may do -------------------------------------------------------------------------
