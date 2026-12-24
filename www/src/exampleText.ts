@@ -13,6 +13,9 @@ export const displaySource = (source: string) =>
 		.replace(/\n*^export const example = \{[^}]*\}\n?/mu, "\n")
 		.replace(/\n+$/u, "")
 
+/** A file of examples/backend as an app holds it, in src/backend/. */
+export const backendSource = (source: string) => source.replaceAll('"../../src/', '"../ui/uicontext/components/').trimEnd()
+
 /**
  * `usage.ts` as the Usage section shows it: the import lines for the item's files, then the rest of
  * the file, which is the snippet.

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 import { beforeAll, describe, expect, it } from "vitest"
-import { displaySource } from "../www/src/exampleText.ts"
+import { backendSource, displaySource } from "../www/src/exampleText.ts"
 import { allPaths, pageAt, siteUrl, twinPath, twinPaths } from "../www/src/pages.ts"
 import { fullLimit, llmsPaths, twinFiles } from "../www/src/twins.ts"
 
@@ -60,7 +60,7 @@ describe("Markdown twins", () => {
 				const file = (/source="([^"]+)"/u.exec(info) ?? /title="([^"]+)"/u.exec(info))?.[1]
 				if (file === undefined) continue
 				const source = readFileSync(new URL(file, root), "utf8")
-				const expected = file.startsWith("www/src/examples/") ? displaySource(source) : source
+				const expected = file.startsWith("www/src/examples/") ? displaySource(source) : file.startsWith("examples/backend/") ? backendSource(source) : source
 				expect(body, `${path}: ${file}`).toBe(expected.replace(/\n+$/u, ""))
 				checked++
 			}
@@ -99,6 +99,15 @@ describe("Markdown twins", () => {
 	it("lists a template's pieces and structure", () => {
 		const template = files.get("/blocks/issue-tracker.md") ?? ""
 		for (const heading of ["## Screens", "## Pieces", "## Structure", "## Where your backend plugs in", "## Your own backend"]) expect(template).toContain(heading)
+	})
+
+	it("shows the backend example's files on its template, and points the other templates there", () => {
+		const dashboard = files.get("/blocks/saas-dashboard.md") ?? ""
+		for (const name of ["api", "server", "main", "client", "queries"]) expect(dashboard).toContain(`title="src/backend/${name}.ts" source="examples/backend/${name}.ts"`)
+		// the end of services/Dashboard.ts, cut from its file
+		expect(dashboard).toContain("export const DashboardLive = DashboardHttp.pipe(")
+		expect(dashboard).not.toContain("../../src/")
+		expect(files.get("/blocks/scheduling.md")).toContain("(https://uicontext.com/blocks/saas-dashboard.md)")
 	})
 
 	it("links only to pages and twins that exist", () => {

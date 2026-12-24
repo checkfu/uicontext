@@ -6,6 +6,7 @@ import { BlockSource, templateFiles } from "./BlockSource.ts"
 import { Fixture, PreviewData, StarterSlug, blockHref, blocksHref } from "./BlockCatalog.ts"
 import { BlockBack, BlockMode, BlockTabs, FullBlockPreview, HeaderInstall, PreviewBack } from "./BlockTabs.ts"
 import { installCommand } from "./components.ts"
+import { CodeBlock } from "./CodeBlock.ts"
 import { CommandBlock } from "./Docs.ts"
 import { Icon } from "./icons.ts"
 import { PageActions } from "./PageActions.ts"
@@ -15,7 +16,7 @@ import { insetFree, prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 import { catalog, detail, heading, source as code, standalone, template as t } from "./blockStyles.ts"
 import { type Style, sx } from "../../src/Sx.ts"
 import { withClass } from "./prose.ts"
-import { ownBackend } from "./ownBackend.ts"
+import { ownBackend, workedExample } from "./ownBackend.ts"
 import { waitAttrs } from "./stage.ts"
 import { templateThemes } from "../../tokens/source.ts"
 import { appName } from "./landing/apps.ts"
@@ -185,6 +186,7 @@ export const StarterDetail = Html.component({
 					h.pre.attrs(sx(code.code, t.snippet)).children(h.code.attrs(sx(t.code)).children(`export const ${backend.service}Live = ${backend.service}.sample\n// becomes your Layer, such as\nexport const ${backend.service}Live = Layer.effect(${backend.service}, makeHttp${backend.service})`)),
 					h.p.attrs(sx(t.text)).children("Every page shares one instance. To turn on sign-in, add ", h.code.attrs(sx(t.code)).children("auth: true"), " in ", fileLink("main.ts"), " once your backend serves the session routes."),
 					h.p.attrs(sx(t.text)).children("The template's clock starts at the sample data's time. With real data, provide ", h.code.attrs(sx(t.code)).children("Layer.succeed(ClockOffset, 0)"), " from ", h.code.attrs(sx(t.code)).children("shared/clock.ts"), " beside your Layer, and pages, services and relative times run on real time."),
+					slug !== workedExample && h.p.attrs(sx(t.text)).children("For a worked example, a server and a typed client, see ", h.a.attrs({ href: `${blockHref(workedExample)}#template-own-backend` }).children(`Your own backend in ${starterOf(workedExample).title}`), "."),
 				),
 				h.section.attrs({ ...sx(t.section), "aria-labelledby": "template-remove" }).children(
 					h.h2.attrs({ id: "template-remove", ...sx(t.title) }).children("What to delete"),
@@ -195,14 +197,18 @@ export const StarterDetail = Html.component({
 			own !== undefined && h.section.attrs({ ...sx(t.section), "aria-labelledby": "template-own-backend" }).children(
 				h.h2.attrs({ id: "template-own-backend", ...sx(t.title) }).children("Your own backend"),
 				Text(h, own.intro),
-				h.ul.attrs({ role: "list", ...sx(t.screens) }).children(own.depends.map((part) => h.li.key(part.name).attrs(sx(t.screen)).children(
+				own.depends.length > 0 && h.ul.attrs({ role: "list", ...sx(t.screens) }).children(own.depends.map((part) => h.li.key(part.name).attrs(sx(t.screen)).children(
 					h.h3.attrs(sx(t.screenTitle)).children(part.name),
 					h.code.attrs(sx(t.screenPath)).children(part.file),
 					Text(h, part.says, t.screenText),
 				))),
-				Text(h, own.example.says),
-				h.pre.attrs(sx(code.code, t.snippet)).children(h.code.attrs(sx(t.code)).children(own.example.code)),
-				Text(h, own.example.after),
+				own.steps?.map((step) => h.div.key(step.title).attrs(sx(t.step)).children(
+					h.h3.attrs(sx(t.screenTitle)).children(step.title),
+					Text(h, step.says),
+					h.code.attrs(sx(t.screenPath)).children(step.file),
+					CodeBlock(h, { key: step.file, props: { source: step.code, label: step.file, framed: true, fold: 0 } }),
+				)),
+				own.after.map((words) => Text(h, words)),
 			),
 		)
 	},

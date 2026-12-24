@@ -315,6 +315,7 @@ export const template = stylex.create({
 		fontSize: "0.75rem",
 		overflowWrap: "anywhere",
 	},
+	step: { display: "grid", gap: "0.5rem", minWidth: 0, paddingTop: "0.75rem" },
 	screenText: { color: color.muted, fontSize: "0.875rem", lineHeight: leading.body },
 	columns: { display: "grid", gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", [STACK]: "minmax(0, 1fr)" }, gap: "2.5rem" },
 	snippet: {
