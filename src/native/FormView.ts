@@ -1,6 +1,6 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
-import type { IsoDate } from "../dates/DateMath.ts"
+import { deviceToday, type IsoDate } from "../dates/DateMath.ts"
 import type { Value } from "../domain/Record.ts"
 import { fileName, ratingMax } from "../domain/RecordQuery.ts"
 import {
@@ -76,8 +76,6 @@ const styles = themed((t) => ({
 
 const noGlyph = { _tag: "Text", text: "" } as const
 
-/** today, for the date picker's calendar; the form has no clock of its own */
-const todayOf = () => new Date().toISOString().slice(0, 10) as IsoDate
 
 const keyboardOf = (asked: Asked) => {
 	switch (asked.field.kind) {
@@ -211,7 +209,8 @@ export const FormView = Native.component(FormViewLogic).make({
 							required: asked.required,
 							clearable: !asked.required,
 							value,
-							today: value ?? todayOf(),
+							// the form has no clock of its own
+							today: value ?? deviceToday(),
 							...(asked.help === undefined ? {} : { description: asked.help }),
 							...(error === undefined ? {} : { error }),
 						},
