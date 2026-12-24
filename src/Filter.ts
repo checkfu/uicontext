@@ -32,7 +32,7 @@ import { Popover, PopoverTrigger } from "./Popover.ts"
 import { anchorName, withAttr } from "./Anchor.ts"
 import { ViewMarkGlyph, ViewMarkPicker } from "./ViewMark.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
-import { sx, liveRegion } from "./Sx.ts"
+import { liveRegion, ringRoom, sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, leading, motion, space, stroke, tracking, weight, state } from "./tokens.stylex.ts"
 import { viewPill } from "./ViewPill.ts"
 import {
@@ -1557,9 +1557,6 @@ const bar = stylex.create({
 		animationTimingFunction: "linear",
 		animationFillMode: "both",
 		animationTimeline: "scroll(self inline)",
-		// room for the focus ring inside the scroller
-		padding: space.xxs,
-		margin: `calc(-1 * ${space.xxs})`,
 	},
 	// a saved view's pill keeps its width in the scrolling row; renaming, its input reads at 16px on touch
 	tab: { flexShrink: 0, boxSizing: "border-box", gap: space.sm },
@@ -2423,7 +2420,7 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 		return h.div.attrs({ role: "group", "aria-label": t(h, "filter.labelView", { label: props.label }), ...sx(bar.root) }).children(
 			top && h.div.attrs(sx(bar.top, deleting !== undefined && bar.topWrap)).children(
 				tabbed.length > 0
-					? h.nav.attrs({ "aria-label": t(h, "filter.labelViews", { label: props.label }), ...sx(bar.tabs) }).children(
+					? h.nav.attrs({ "aria-label": t(h, "filter.labelViews", { label: props.label }), ...sx(ringRoom, bar.tabs) }).children(
 							...tabbed.map((v) =>
 								model.renaming === v.id
 									? h.input
@@ -2479,7 +2476,7 @@ export const ViewToolbar = /* @__PURE__ */ Html.component({
 									onEmit: menuEvents({ RequestedPick: (value) => ViewToolbarMessage.ClickedView({ view: value }) }),
 								}),
 						)
-					: h.span.attrs(sx(bar.tabs)),
+					: h.span.attrs(sx(ringRoom, bar.tabs)),
 				deleting !== undefined
 					? h.div.key("confirm-delete").attrs({ role: "alert", ...sx(bar.actions, bar.confirm) }).children(
 							h.span.attrs(sx(bar.confirmText)).children(

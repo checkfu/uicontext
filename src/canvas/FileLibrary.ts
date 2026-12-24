@@ -10,7 +10,7 @@ import { labels, localeOf } from "../Locale.ts"
 import { fileLibraryLabels } from "../locale/en/fileLibrary.ts"
 import { Menu } from "../Menu.ts"
 import { EmptyState } from "../EmptyState.ts"
-import { sx } from "../Sx.ts"
+import { ringRoom, sx } from "../Sx.ts"
 import { Toggle } from "../Toggle.ts"
 import { color, corner, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { coverIds, sceneToSvg, svgDataUrl } from "./Export.ts"
@@ -35,7 +35,7 @@ const styles = stylex.create({
 	top: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 	search: { flexGrow: 1, flexBasis: 220, maxInlineSize: 360, minInlineSize: 0 },
 	// the row scrolls sideways, so its places never widen the library: it takes the width it is given
-	places: { contain: "inline-size", display: "flex", alignItems: "center", gap: space.xs, overflowX: "auto", scrollbarWidth: "none", marginInline: `calc(-1 * ${space.xs})`, paddingInline: space.xs, paddingBlock: space.xxs },
+	places: { contain: "inline-size", display: "flex", alignItems: "center", gap: space.xs, overflowX: "auto", scrollbarWidth: "none" },
 	// a folder named past a phone's width ends in "…" rather than pushing the others away
 	place: { flexShrink: 0, maxInlineSize: "min(16rem, 70vw)" },
 	nameField: { inlineSize: 180, flexShrink: 0 },
@@ -144,7 +144,7 @@ export const FileLibrary = /* @__PURE__ */ Html.component(FileLibraryLogic).make
 				.attrs({ "data-place": id ?? "" })
 				.on("click", FileLibraryMessage.PickedPlace({ place: id }))
 				.children(name)
-		const places = h.div.attrs({ role: "toolbar", "aria-label": t(h, "fileLibrary.folders"), ...sx(styles.places) }).children(
+		const places = h.div.attrs({ role: "toolbar", "aria-label": t(h, "fileLibrary.folders"), ...sx(ringRoom, styles.places) }).children(
 			place(null, props.allLabel ?? t(h, "fileLibrary.allFiles")),
 			...props.folders.map((f) => (renaming === f.id ? nameField(t(h, "fileLibrary.folderName"), `rename-${f.id}`) : place(f.id, f.name))),
 			place(TRASH, t(h, "fileLibrary.trash")),

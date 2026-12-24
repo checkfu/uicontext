@@ -15,7 +15,7 @@ import {
 } from "./ActivityInbox.core.ts"
 import { relativeTime } from "./domain/Time.ts"
 import { Avatar } from "./Glyph.ts"
-import { sx, liveRegion } from "./Sx.ts"
+import { liveRegion, ringRoom, sx } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
 import { color, corner, font, leading, motion, space, stroke, density, weight } from "./tokens.stylex.ts"
 import { formatNumber } from "./domain/Format.ts"
@@ -175,7 +175,7 @@ export const ActivityInbox = /* @__PURE__ */ Html.component(ActivityInboxLogic).
 		const unread = shown.filter((i) => i.unread).length
 		return h.section.attrs({ "aria-label": t(h, "activityInbox.activity"), ...sx(styles.root) }).children(
 			h.div.attrs(sx(styles.bar)).children(
-				h.div.attrs({ role: "group", "aria-label": t(h, "activityInbox.show"), ...sx(styles.filters) }).children(
+				h.div.attrs({ role: "group", "aria-label": t(h, "activityInbox.show"), ...sx(ringRoom, styles.filters) }).children(
 					...ActivityFilter.literals.map((f) => {
 						const n = props.items.filter((i) => i.unread && kindsOf[f].includes(i.kind)).length
 						return h.button.key(f).attrs({ type: "button", "aria-pressed": `${f === props.filter}`, ...sx(styles.filter, f === props.filter && styles.filterOn) })

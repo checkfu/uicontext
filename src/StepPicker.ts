@@ -3,7 +3,7 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { sx, visuallyHidden } from "./Sx.ts"
+import { ringRoom, sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 import { AgentAvatar } from "./AgentEditor.ts"
 import { StepPickerApp, StepPickerEvent, StepPickerEventKind } from "./domain/StepCatalog.ts"
@@ -294,9 +294,6 @@ const styles = stylex.create({
 		gap: space.xs,
 		overflowX: "auto",
 		scrollbarWidth: "none",
-		paddingBottom: space.xxs,
-		marginInline: `calc(-1 * ${space.xxs})`,
-		paddingInline: space.xxs,
 	},
 	chip: {
 		flexShrink: 0,
@@ -577,7 +574,7 @@ export const StepPicker = /* @__PURE__ */ Html.component({
 						),
 					)
 				: model.query.trim() === "" &&
-						h.div.key("chips").attrs({ role: "group", "aria-label": t(h, "stepPicker.categories"), ...sx(styles.chips) }).children(
+						h.div.key("chips").attrs({ role: "group", "aria-label": t(h, "stepPicker.categories"), ...sx(ringRoom, styles.chips) }).children(
 							h.button
 								.key("all")
 								.attrs({ type: "button", "aria-pressed": model.category === null ? "true" : "false", ...sx(styles.chip, model.category === null && styles.chipOn) })

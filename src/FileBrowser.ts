@@ -239,7 +239,10 @@ const styles = stylex.create({
 		// over its own column, which starts where the names do
 		justifySelf: "start",
 		minBlockSize: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": 44 },
-		padding: 0,
+		// its ring sits inside the head, which cuts what passes it, a little clear of the words
+		paddingBlock: 0,
+		paddingInline: space.xs,
+		marginInline: `calc(-1 * ${space.xs})`,
 		borderWidth: 0,
 		backgroundColor: "transparent",
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
@@ -248,6 +251,7 @@ const styles = stylex.create({
 		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
+		outlineOffset: `calc(-1 * ${stroke.focusGap})`,
 	},
 	sortEnd: { justifySelf: "end" },
 	hideNarrow: { display: { default: null, "@container (max-width: 520px)": "none" } },

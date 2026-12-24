@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex"
 import type { StyleXStyles, Theme, VarGroup } from "@stylexjs/stylex"
+import { stroke } from "./tokens.stylex.ts"
 
 /**
  * What `sx` takes: styles, themes and dynamic styles, `false`, `null` or `undefined`, and lists of
@@ -38,6 +39,16 @@ export const sx = (...styles: ReadonlyArray<Style>): SxAttrs => {
 export const visuallyHidden = stylex.create({
 	text: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 }).text
+
+/**
+ * Room for a focus ring inside a box that scrolls or cuts what overflows it, which would cut the
+ * ring too: as wide as the ring and its gap, and given back outside, so nothing moves. Put it first.
+ *
+ *   h.div.attrs(sx(ringRoom, styles.scroller)).children(tabs)
+ */
+export const ringRoom = stylex.create({
+	all: { padding: `calc(${stroke.focus} + ${stroke.focusGap})`, margin: `calc(-1 * (${stroke.focus} + ${stroke.focusGap}))` },
+}).all
 
 /**
  * A status region stays in the page while it has nothing to say, so a screen reader hears its first

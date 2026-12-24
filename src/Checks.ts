@@ -4,7 +4,7 @@ import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { buttonStyle, ButtonLabel } from "./Button.ts"
 import { formatNumber } from "./domain/Format.ts"
-import { sx } from "./Sx.ts"
+import { ringRoom, sx } from "./Sx.ts"
 import { Switch } from "./Switch.ts"
 import { color, corner, density, font, space, stroke, weight } from "./tokens.stylex.ts"
 import type { CheckRun } from "./domain/Checks.ts"
@@ -151,7 +151,7 @@ export const Checks = /* @__PURE__ */ Html.component(ChecksLogic).make({
 				h.li.key(check.name).attrs(sx(styles.row)).children(
 					h.span.attrs(sx(styles.icon)).children(CheckMark(h, check.status)),
 					h.div.attrs(sx(styles.text)).children(
-						h.span.attrs(sx(styles.name)).children(
+						h.span.attrs(sx(ringRoom, styles.name)).children(
 							check.href === undefined ? check.name : h.a.attrs({ href: check.href, ...sx(styles.nameLink) }).children(check.name),
 							check.required && h.span.attrs(sx(styles.required)).children(t(h, "checks.required")),
 						),

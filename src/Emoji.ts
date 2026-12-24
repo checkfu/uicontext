@@ -2,7 +2,7 @@ import { Component, Mount, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
-import { sx, liveRegion } from "./Sx.ts"
+import { liveRegion, ringRoom, sx } from "./Sx.ts"
 import { color, corner, density, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { type CustomEmoji, EMOJI_CATEGORIES, EmojiCategory, customEmojiShown, emojiShown, splitCustomEmoji } from "./Emoji.core.ts"
 import type { ButtonBuilder } from "./Reactions.ts"
@@ -238,7 +238,7 @@ export const EmojiPanel = <M>(h: Html.H<M>, options: EmojiPanelOptions<M>) => {
 			spellcheck: "false",
 			...sx(styles.search),
 		}).value(options.query).onMount(FocusSearch({})), shown[0]?.emoji),
-		!searching && h.div.attrs({ role: "group", "aria-label": t(h, "emoji.categories"), ...sx(styles.tabs) }).children(
+		!searching && h.div.attrs({ role: "group", "aria-label": t(h, "emoji.categories"), ...sx(ringRoom, styles.tabs) }).children(
 			...EMOJI_CATEGORIES.map((c) => options.tab(h.button.key(c.id).attrs({
 				type: "button",
 				"aria-label": c.label,
@@ -249,7 +249,7 @@ export const EmojiPanel = <M>(h: Html.H<M>, options: EmojiPanelOptions<M>) => {
 		),
 		h.p.attrs({ "aria-hidden": "true", ...sx(styles.heading) }).children(heading),
 		h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.empty) }).children(shown.length === 0 ? t(h, "emoji.noEmojiMatchQuery", { query: options.query.trim() }) : null),
-		!(shown.length === 0) && h.div.attrs({ role: "group", "aria-label": heading, "data-emoji-grid": "", ...sx(styles.grid) }).children(
+		!(shown.length === 0) && h.div.attrs({ role: "group", "aria-label": heading, "data-emoji-grid": "", ...sx(ringRoom, styles.grid) }).children(
 				...shown.map((e) => options.choice(h.button.key(e.emoji).attrs({
 					type: "button",
 					tabindex: "-1",

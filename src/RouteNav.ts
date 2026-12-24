@@ -2,7 +2,7 @@ import { Component, Mount } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
-import { type Style, sx } from "./Sx.ts"
+import { ringRoom, type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, weight, stroke } from "./tokens.stylex.ts"
 
 export interface RouteNavItem {
@@ -41,9 +41,6 @@ const styles = stylex.create({
 		overflowX: "auto",
 		scrollbarWidth: "none",
 		"::-webkit-scrollbar": { display: "none" },
-		// room for the focus ring, which the scrolling box would clip
-		padding: 3,
-		margin: -3,
 	},
 	link: {
 		display: "inline-flex", alignItems: "center", gap: space.xs, flexShrink: 0, minHeight: density.control, paddingInline: space.md, whiteSpace: "nowrap",
@@ -81,7 +78,7 @@ export const RouteNav = <M>(
 	{ label, items, current, style, linkStyle, currentStyle, glyphStyle }: RouteNavOptions,
 ) => {
 	const selected = items.findIndex(({ id }) => id === current)
-	return h.nav.attrs({ "aria-label": label, ...sx(styles.row, style) }).onMount(RevealCurrent({ current: current ?? null })).children(items.map((item, index) => {
+	return h.nav.attrs({ "aria-label": label, ...sx(ringRoom, styles.row, style) }).onMount(RevealCurrent({ current: current ?? null })).children(items.map((item, index) => {
 		const isCurrent = index === selected
 		return h.a
 			.key(item.id)
