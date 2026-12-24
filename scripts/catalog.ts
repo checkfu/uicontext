@@ -109,6 +109,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 	},
 	"Primitives": {
 		button: ["Button", "A button, and a link that looks like one, in every tone and three sizes.", "src/Button.ts"],
+		"button-group": ["Button Group", "Buttons joined in one row, and a split button: a main action with a menu of alternatives beside it.", "src/ButtonGroup.ts"],
 		toggle: ["Toggle", "A button that stays pressed, such as Bold or Pin.", "src/Toggle.ts"],
 		"favorite-button": ["Favorite Button", "The star that pins a page to someone's favorites.", "src/FavoriteButton.ts", "src/domain/Favorites.ts"],
 		thumbs: ["Thumbs", "Helpful or not, on one thing the AI made: a thumb up and down, the given one lit.", "src/Thumbs.ts", "src/domain/Thumb.ts"],
@@ -512,6 +513,7 @@ export const whenInstead: Readonly<Record<string, readonly [instead: string, whe
 	"theme-spec": ["themes", "you want the tokens themselves, not a sheet that shows them"],
 	"app-frame": ["app-shell", "you lay out the regions yourself, without the sidebar's links and header row"],
 	button: ["toggle", "the button stays pressed until pressed again"],
+	"button-group": ["toggle-group", "the buttons stay pressed and share one value"],
 	toggle: ["toggle-group", "several pressed buttons share one value"],
 	"favorite-button": ["toggle", "what's pressed isn't a favorite: a mode, a filter or a setting"],
 	thumbs: ["rating", "people score something out of five"],

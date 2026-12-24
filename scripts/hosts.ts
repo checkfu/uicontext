@@ -295,6 +295,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 				align: "the menu opens as a sheet from the bottom, not beside its button",
 				side: "the menu opens as a sheet from the bottom, not beside its button",
 				tabbable: "a phone has no Tab order",
+				split: "a phone has no split button; its alternatives are rows in a sheet",
 			},
 		},
 	},
