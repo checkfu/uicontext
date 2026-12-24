@@ -320,7 +320,8 @@ const styles = stylex.create({
 	stack: { display: "grid", gap: space.sm, justifyItems: "start", minInlineSize: 0, margin: 0, padding: 0, borderWidth: 0 },
 	number: { inlineSize: "4.5rem" },
 	select: { inlineSize: "auto" },
-	time: { inlineSize: "8rem" },
+	// a phone sets the time at 16px, beside the browser's own clock button
+	time: { inlineSize: { default: "8rem", "@media (pointer: coarse)": "9.5rem" } },
 	date: { inlineSize: "10.5rem" },
 	days: { display: "flex", flexWrap: "wrap", gap: space.xs },
 	day: {
