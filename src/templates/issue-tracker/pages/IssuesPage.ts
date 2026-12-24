@@ -1,7 +1,7 @@
 import { Command, Component, Mount, Router, UiSchema } from "effect/ui"
-import { Html } from "effect/ui/html"
+import { Html, HtmlMount } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Queue, Schema, Stream } from "effect"
+import { Effect, Layer, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../agent/Agent.ts"
 import { Button } from "../../../Button.ts"
@@ -156,18 +156,7 @@ const FocusIssues = Mount.makeStream("IssuesPage/FocusIssues", { args: { asked: 
 	))
 
 const ObserveLayout = Mount.makeStream("IssuesPage/ObserveLayout", {}, (node: HTMLElement) =>
-	Stream.callback<IssuesPageMessage>((queue) => Effect.acquireRelease(Effect.sync(() => {
-		let compact = false
-		const observer = new ResizeObserver(([entry]) => {
-			const next = (entry?.contentRect.width ?? node.clientWidth) < 600
-			if (next === compact) return
-			compact = next
-			Queue.offerUnsafe(queue, IssuesPageMessage.Resized({ compact }))
-		})
-		observer.observe(node)
-		return observer
-	}), (observer) => Effect.sync(() => observer.disconnect()))),
-)
+	HtmlMount.size(node).pipe(Stream.map(({ width }) => width < 600), Stream.changes, Stream.map((compact) => IssuesPageMessage.Resized({ compact }))))
 
 const styles = stylex.create({
 	bar: { paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg }, paddingTop: space.md, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },

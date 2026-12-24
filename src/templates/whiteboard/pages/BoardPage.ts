@@ -1,5 +1,5 @@
 import { Command, Component, Mount, Subscription, UiSchema } from "effect/ui"
-import { Html, HtmlCommand } from "effect/ui/html"
+import { Html, HtmlCommand, HtmlMount } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Queue, Schema, Stream } from "effect"
 import * as Agent from "../../../agent/Agent.ts"
@@ -334,15 +334,7 @@ const TrackKeys = Mount.makeStream("BoardPage.TrackKeys", {}, (node: HTMLElement
 		)))
 
 const MeasureStage = Mount.makeStream("BoardPage.MeasureStage", {}, (node: HTMLElement) =>
-	Stream.callback<BoardPageMessage>((queue) =>
-		Effect.acquireRelease(
-			Effect.sync(() => {
-				const observer = new ResizeObserver(() => Queue.offerUnsafe(queue, BoardPageMessage.MeasuredStage({ w: node.clientWidth, h: node.clientHeight })))
-				observer.observe(node)
-				return observer
-			}),
-			(observer) => Effect.sync(() => observer.disconnect()),
-		)))
+	HtmlMount.size(node).pipe(Stream.map(({ width, height }) => BoardPageMessage.MeasuredStage({ w: Math.round(width), h: Math.round(height) }))))
 
 /** A new comment's box takes focus as it opens, so people type at once. */
 const FocusComposer = Mount.makeStream("BoardPage.FocusComposer", { args: { open: Schema.String } }, (node: HTMLElement, _args, changes) =>

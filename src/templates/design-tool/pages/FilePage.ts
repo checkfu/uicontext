@@ -1,7 +1,7 @@
 import { Command, Component, Mount, Router, Subscription, UiSchema, type View } from "effect/ui"
-import { Html } from "effect/ui/html"
+import { Html, HtmlMount } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Queue, Schema, Stream } from "effect"
+import { Effect, Layer, Schema, Stream } from "effect"
 import * as Agent from "../../../agent/Agent.ts"
 import { Button } from "../../../Button.ts"
 import { only } from "../../../Emit.ts"
@@ -568,16 +568,7 @@ const FocusComposer = Mount.makeStream("FilePage.FocusComposer", { args: { open:
 	))
 
 const MeasureWidth = Mount.makeStream("FilePage.MeasureWidth", {}, (node: HTMLElement) =>
-	Stream.callback<FilePageMessage>((queue) =>
-		Effect.acquireRelease(
-			Effect.sync(() => {
-				const observer = new ResizeObserver(() => Queue.offerUnsafe(queue, FilePageMessage.MeasuredWidth({ width: node.clientWidth })))
-				observer.observe(node)
-				return observer
-			}),
-			(observer) => Effect.sync(() => observer.disconnect()),
-		),
-	).pipe(Stream.changes))
+	HtmlMount.size(node).pipe(Stream.map(({ width }) => Math.round(width)), Stream.changes, Stream.map((width) => FilePageMessage.MeasuredWidth({ width }))))
 
 const layoutOf = (width: number): Layout => (width < 700 ? "phone" : width < 1100 ? "tablet" : "desktop")
 
