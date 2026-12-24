@@ -35830,6 +35830,11 @@
           "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
+          "path": "src/PlayerClock.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PlayerClock.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -35933,6 +35938,11 @@
           "path": "src/Loop.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Loop.ts"
+        },
+        {
+          "path": "src/PlayerClock.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PlayerClock.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -52148,6 +52158,11 @@
           "path": "src/PlanReview.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/PlanReview.ts"
+        },
+        {
+          "path": "src/PlayerClock.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PlayerClock.ts"
         },
         {
           "path": "src/PluginMenu.core.ts",
