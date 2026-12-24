@@ -1,13 +1,14 @@
-import { Command, Component, Route, Router, UiSchema } from "effect/ui"
+import { Command, Component, Query, Route, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Locator, TestHost } from "effect/ui/testing"
-import { Context, Effect, Layer, Redacted, Schema, type Scope } from "effect"
+import { Context, Effect, Layer, Option, Redacted, Schema, type Scope } from "effect"
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
-import { describe, expect, expectTypeOf, it } from "vitest"
+import { describe, expect, expectTypeOf, it, vi } from "vitest"
 import { createAppTheme } from "../src/AppTheme.ts"
 import { arrivalFromRoute, createApp } from "../src/app/createApp.ts"
 import { IdSchema, Ids, IdsLive, idFrom, isId } from "../src/app/Ids.ts"
 import { sameOrigin } from "../src/app/Connection.ts"
+import { authPathsLayer, Me } from "../src/Session.ts"
 import { showToast, ToastProvider } from "../src/Toast.ts"
 import { run } from "./kit-harness.ts"
 
@@ -89,6 +90,30 @@ describe("createApp", () => {
 				expect(root.text()).toContain("Hello, Ana")
 				expect(root.get(Locator.attr("aria-label", "Workspace"))).toBeDefined()
 				expect(root.all(Locator.tag("form"))).toHaveLength(0)
+			}),
+		))
+
+	it("reloads the page for a second person, who never sees the first one's data, but not when the same one is back", () =>
+		run(
+			Effect.gen(function* () {
+				const reload = vi.fn()
+				vi.stubGlobal("location", { reload })
+				yield* Effect.addFinalizer(() => Effect.sync(() => vi.unstubAllGlobals()))
+				const answers = { "GET /api/auth/me": { status: 200, body: signedIn as unknown } }
+				const ask = Me.invalidate().pipe(Effect.andThen(Me.get({})), Effect.timeoutOption("50 millis"))
+				yield* Effect.gen(function* () {
+					yield* ask
+					answers["GET /api/auth/me"].body = signedOut
+					yield* ask
+					answers["GET /api/auth/me"].body = signedIn
+					expect(Option.isSome(yield* ask)).toBe(true)
+					expect(reload).not.toHaveBeenCalled()
+					answers["GET /api/auth/me"].body = signedOut
+					yield* ask
+					answers["GET /api/auth/me"].body = { claimed: true, member: { ...signedIn.member, id: "u2", name: "Bob" } }
+					expect(Option.isNone(yield* ask)).toBe(true)
+					expect(reload).toHaveBeenCalledOnce()
+				}).pipe(Effect.provide(Me.layer.pipe(Layer.provideMerge(authPathsLayer({})), Layer.provide(server(answers).layer), Layer.provideMerge(Query.layer()))))
 			}),
 		))
 

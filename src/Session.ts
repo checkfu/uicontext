@@ -138,7 +138,11 @@ export type SignedInMember = typeof SignedInMember.Type
 export const MeResult = /* @__PURE__ */ Schema.Struct({ claimed: Schema.Boolean, member: Schema.NullOr(SignedInMember) })
 export type MeResult = typeof MeResult.Type
 
-/** Who is signed in (from the session cookie), and whether the deployment has an owner yet. */
+/**
+ * Who is signed in (from the session cookie), and whether the deployment has an owner yet. When it is
+ * someone other than the last person on this page, the page reloads before the app hears: the query
+ * cache and everything else in memory still hold the last person's data.
+ */
 export class Me extends Query.Service<Me>()("session/Me", {
 	success: MeResult,
 	tags: [SessionTag],
@@ -146,6 +150,15 @@ export class Me extends Query.Service<Me>()("session/Me", {
 }) {
 	static readonly layer = this.toLayer(
 		Effect.gen(function* () {
+			let last: string | null = null
+			const reloadFor = (id: string | null) => Effect.suspend(() => {
+				if (id !== null && last !== null && id !== last) {
+					location.reload()
+					return Effect.never
+				}
+				last = id ?? last
+				return Effect.void
+			})
 			const http = yield* HttpClient.HttpClient
 			const paths = yield* AuthPaths
 			const watch = yield* SessionWatch
@@ -153,7 +166,7 @@ export class Me extends Query.Service<Me>()("session/Me", {
 				http.get(paths.me).pipe(
 					// a 401 is an answer too; any other failure says nothing about who is signed in
 					Effect.flatMap((response) => (response.status === 401 ? Effect.succeed({ claimed: true, member: null }) : HttpClientResponse.schemaBodyJson(MeResult)(response))),
-					Effect.tap(({ member }) => watch.answered(member === null ? null : member.id)),
+					Effect.tap(({ member }) => Effect.andThen(watch.answered(member?.id ?? null), reloadFor(member?.id ?? null))),
 					Effect.orElseSucceed(() => ({ claimed: true, member: null })),
 				)
 		}),
