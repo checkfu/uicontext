@@ -2,6 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../Sx.ts"
 import { mirrorInRtl } from "../../Direction.ts"
+import { eyeMark, eyeOffMark } from "../../icons/eye.ts"
 import { icon } from "../../tokens.stylex.ts"
 
 // The line icons the app screens share, drawn on a 24-unit grid with a 1.75 stroke so they stay
@@ -43,8 +44,8 @@ export const refreshIcon: IconPaths = ["M20 11a8 8 0 0 0-14.5-4.5L4 8", "M4 4v4h
 export const globeIcon: IconPaths = ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18", "M3 12h18M12 3c2.5 2.7 3.5 5.7 3.5 9s-1 6.3-3.5 9c-2.5-2.7-3.5-5.7-3.5-9s1-6.3 3.5-9"]
 export const laptopIcon: IconPaths = ["M5 5h14v10H5z", "M3 19h18"]
 export const phoneIcon: IconPaths = ["M8 3h8v18H8z", "M11.5 18h1"]
-export const eyeIcon: IconPaths = ["M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6"]
-export const eyeOffIcon: IconPaths = ["M3 3l18 18", "M10.5 6.2A9 9 0 0 1 12 6c6 0 9.5 6 9.5 6a16 16 0 0 1-2.6 3.3M6.6 7.6C4 9.3 2.5 12 2.5 12s3.5 6 9.5 6c1.6 0 3-.4 4.3-1", "M9.9 9.9a3 3 0 0 0 4.2 4.2"]
+export const eyeIcon: IconPaths = [eyeMark]
+export const eyeOffIcon: IconPaths = [eyeOffMark]
 export const chatIcon: IconPaths = ["M4 5h16v11H9l-5 4z"]
 export const atIcon: IconPaths = ["M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z", "M16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1"]
 export const tagIcon: IconPaths = ["M3 12V3h9l9 9-9 9z", "M7.5 7.5h.01"]

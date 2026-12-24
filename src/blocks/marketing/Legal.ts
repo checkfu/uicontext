@@ -1,6 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../Sx.ts"
+import { TableOfContents } from "../../TableOfContents.ts"
 import { color, corner, font, leading, space, stroke, tracking, weight } from "../../tokens.stylex.ts"
 import { longDate } from "./Content.ts"
 import { rhythm, type as marketingType } from "./marketing.stylex.ts"
@@ -80,16 +81,6 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.line,
 		borderRadius: corner.card,
-		fontSize: font.sm,
-	},
-	tocTitle: { margin: 0, marginBlockEnd: space.md, fontSize: font.sm, fontWeight: weight.semibold },
-	tocList: { display: "grid", gap: space.xxs, margin: 0, paddingInlineStart: "1.6em", color: color.muted, fontVariantNumeric: "tabular-nums" },
-	tocLink: {
-		display: "block",
-		paddingBlock: { default: space.xs, "@media (pointer: coarse)": space.md },
-		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
-		lineHeight: leading.body,
-		textDecoration: "none",
 	},
 	body: { display: "grid", gap: 40, gridColumn: { default: "auto", "@container (min-width: 1024px)": "2" }, minInlineSize: 0, counterReset: "clause" },
 	section: { display: "grid", gap: space.lg, scrollMarginBlockStart: 96 },
@@ -133,12 +124,7 @@ export const Legal = <M>(h: Html.H<M>, options: LegalOptions) =>
 					options.changeNote === undefined ? "." : `. ${options.changeNote}`,
 				),
 			),
-			h.nav.attrs({ "aria-labelledby": "legal-toc", ...sx(styles.toc) }).children(
-				h.h2.attrs({ id: "legal-toc", ...sx(styles.tocTitle) }).children("Sections"),
-				h.ol.attrs(sx(styles.tocList)).children(
-					options.sections.map((section) => h.li.key(section.id).children(h.a.attrs({ href: `#${section.id}`, ...sx(styles.tocLink, sectionStyles.focus) }).children(section.title))),
-				),
-			),
+			TableOfContents(h, { title: "Sections", items: options.sections.map(({ id, title }, index) => ({ id, text: `${index + 1}. ${title}` })), style: styles.toc }),
 			h.div.attrs(sx(styles.body)).children(
 				options.sections.map((section, index) =>
 					h.section.key(section.id).attrs({ id: section.id, "aria-labelledby": `${section.id}-title`, ...sx(styles.section) }).children(

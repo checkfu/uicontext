@@ -1,7 +1,7 @@
 import { Html } from "effect/ui/html"
 import { Menu as KitMenu, type MenuItem as KitMenuItem } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
-import { buttonStyle } from "./Button.ts"
+import { buttonStyle, joinedStyle } from "./Button.ts"
 import { mirrorInRtl } from "./Direction.ts"
 import { formatKeys } from "./Kbd.ts"
 import { type Glyph, GlyphView } from "./Glyph.ts"
@@ -390,12 +390,15 @@ export const Menu = /* @__PURE__ */ Html.component(MenuLogic).make({
 							...sx(
 								...buttonStyle({
 									size: props.size === "xs" ? "sm" : (props.size ?? "md"),
-									emphasis: props.emphasis ?? "outline",
+									tone: props.split?.tone,
+									emphasis: props.split?.emphasis ?? props.emphasis ?? "outline",
 									iconOnly: props.iconOnly === true,
+									style: props.split !== undefined && joinedStyle(1, 2, { emphasis: props.split.emphasis, iconOnly: props.iconOnly }),
 								}),
 								props.size === "xs" && styles.xs,
 								props.iconOnly !== true && props.size !== "xs" && styles.touchTarget,
-								model.open && styles.triggerOpen,
+								// a filled split button keeps its fill: the mark on it wouldn't show on the open one's
+								model.open && props.split?.emphasis !== "solid" && props.split?.emphasis !== "soft" && styles.triggerOpen,
 							),
 						})
 						.children(

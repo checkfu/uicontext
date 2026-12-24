@@ -184,6 +184,7 @@ import { pageTitleLabels } from "./en/pageTitle.ts"
 import { pageTreeLabels } from "./en/pageTree.ts"
 import { paginationLabels } from "./en/pagination.ts"
 import { partsLabels } from "./en/parts.ts"
+import { passwordInputLabels } from "./en/passwordInput.ts"
 import { peekLabels } from "./en/peek.ts"
 import { permissionSheetLabels } from "./en/permissionSheet.ts"
 import { phoneInputLabels } from "./en/phoneInput.ts"
@@ -252,6 +253,7 @@ import { suggestedEditsLabels } from "./en/suggestedEdits.ts"
 import { summaryLabels } from "./en/summary.ts"
 import { swipeListLabels } from "./en/swipeList.ts"
 import { tabStripLabels } from "./en/tabStrip.ts"
+import { tableOfContentsLabels } from "./en/tableOfContents.ts"
 import { tableLabels } from "./en/table.ts"
 import { tagInputLabels } from "./en/tagInput.ts"
 import { taskTreeLabels } from "./en/taskTree.ts"
@@ -481,6 +483,7 @@ export const en = {
 	...pageTreeLabels,
 	...paginationLabels,
 	...partsLabels,
+	...passwordInputLabels,
 	...peekLabels,
 	...permissionSheetLabels,
 	...phoneInputLabels,
@@ -550,6 +553,7 @@ export const en = {
 	...swipeListLabels,
 	...tabStripLabels,
 	...tableLabels,
+	...tableOfContentsLabels,
 	...tagInputLabels,
 	...taskTreeLabels,
 	...textAnnotatorLabels,

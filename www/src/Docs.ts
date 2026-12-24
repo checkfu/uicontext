@@ -11,7 +11,6 @@ import { preloadExamples, usageSource } from "./ExampleSource.ts"
 import { documented } from "./generated/documented.ts"
 import { highlight } from "./Highlight.ts"
 import { Icon } from "./icons.ts"
-import { Scrollspy } from "./Motion.ts"
 import { whenInstead } from "../../scripts/catalog.ts"
 import { multiHost } from "../../scripts/hosts.ts"
 import { PageActions } from "./PageActions.ts"
@@ -20,6 +19,7 @@ import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 import { kitPages } from "./pieces/Piece.ts"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "../../src/Sx.ts"
+import { TableOfContents } from "../../src/TableOfContents.ts"
 import { color, family, leading, motion } from "../../src/tokens.stylex.ts"
 import { Paragraph, prose } from "./prose.ts"
 import { waitAttrs } from "./stage.ts"
@@ -220,57 +220,13 @@ const install = stylex.create({
 })
 
 const toc = stylex.create({
-	root: { position: "sticky", top: "calc(var(--header-offset) + 2.25rem)", alignSelf: "start", display: { default: "grid", [MEDIUM]: "none" }, gap: "0.625rem" },
-	heading: { fontSize: "0.75rem", fontWeight: 500, color: color.muted },
-	list: {
-		position: "relative",
-		display: "grid",
-		paddingInlineStart: "0.875rem",
-		borderInlineStartWidth: 1,
-		borderInlineStartStyle: "solid",
-		borderInlineStartColor: color.line,
-		// set here: a pseudo-element's style can't hold conditions
-		"--rail-shown": { default: "0", ":is([data-rail])": "1" },
-		// a one-pixel line stretched to the section's height (Scrollspy sets --rail-y and --rail-scale):
-		// it moves and grows on the GPU
-		"::before": {
-			content: '""',
-			position: "absolute",
-			insetInlineStart: -1,
-			top: 0,
-			width: 1,
-			height: 1,
-			transformOrigin: "top",
-			translate: "0 var(--rail-y, 0)",
-			scale: "1 var(--rail-scale, 0)",
-			backgroundColor: color.fg,
-			opacity: "var(--rail-shown)",
-			transitionProperty: "translate, scale, opacity",
-			transitionDuration: `${motion.move}, ${motion.move}, 200ms`,
-			transitionTimingFunction: `${motion.easeInOut}, ${motion.easeInOut}, ${motion.ease}`,
-		},
-	},
-	link: {
-		display: "block",
-		paddingBlock: "0.3125rem",
-		color: { default: color.muted, ":is([data-active])": color.fg, [HOVER]: { default: color.muted, ":is([data-active])": color.fg, ":hover": color.fg } },
-		fontSize: "0.8125rem",
-		lineHeight: leading.label,
-		textDecoration: "none",
-		transitionProperty: "color",
-		transitionDuration: motion.fast,
-		transitionTimingFunction: motion.ease,
-	},
-	sub: { paddingInlineStart: "0.75rem", fontSize: "0.78125rem" },
+	root: { position: "sticky", top: "calc(var(--header-offset) + 2.25rem)", alignSelf: "start", display: { default: "grid", [MEDIUM]: "none" } },
 })
 
 /** The page's sections, with the one being read marked by a rail. */
 export const OnThisPage = <M>(h: Html.H<M>, links: ReadonlyArray<TocLink>): View.Content<M> =>
 	h.aside.attrs(sx(toc.root)).children(
-		h.h2.attrs(sx(toc.heading)).children("On this page"),
-		h.nav.attrs({ "aria-label": "On this page", ...sx(toc.list) }).onMount(Scrollspy({})).children(
-			links.map(([id, label, depth]) => h.a.key(id).attrs({ href: `#${id}`, ...sx(toc.link, depth === 1 && toc.sub) }).children(label)),
-		),
+		TableOfContents(h, { title: "On this page", items: links.map(([id, text, depth = 0]) => ({ id, text, level: 2 + depth })) }),
 	)
 
 /** A page's title row: its trail, the title with its copy action, its lede, and what follows it. */

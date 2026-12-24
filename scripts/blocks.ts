@@ -63,7 +63,7 @@ export const blocks = {
 		category: "auth",
 		source: "src/blocks/saas/SignIn.ts",
 		files: [...auth, "src/blocks/saas/Password.ts"],
-		uses: ["input", "checkbox", "button"],
+		uses: ["input", "password-input", "checkbox", "button"],
 	},
 	"sign-in-split": {
 		title: "Sign in, split",
@@ -71,7 +71,7 @@ export const blocks = {
 		category: "auth",
 		source: "src/blocks/saas/SignIn.ts",
 		files: auth,
-		uses: ["input", "checkbox", "button"],
+		uses: ["input", "password-input", "checkbox", "button"],
 	},
 	"sign-up": {
 		title: "Sign up",
@@ -79,7 +79,7 @@ export const blocks = {
 		category: "auth",
 		source: "src/blocks/saas/SignUp.ts",
 		files: [...auth, "src/blocks/saas/Password.ts"],
-		uses: ["input", "checkbox", "button"],
+		uses: ["input", "password-input", "checkbox", "button"],
 	},
 	"forgot-password": {
 		title: "Forgot password",
@@ -95,7 +95,7 @@ export const blocks = {
 		category: "auth",
 		source: "src/blocks/saas/PasswordReset.ts",
 		files: [...auth, "src/blocks/saas/Password.ts"],
-		uses: ["input", "button"],
+		uses: ["input", "password-input", "button"],
 	},
 	"two-factor-setup": {
 		title: "Two-step setup",
@@ -391,7 +391,7 @@ export const blocks = {
 		category: "marketing",
 		source: "src/blocks/marketing/Article.ts",
 		files: ["src/blocks/marketing/Content.ts", "src/blocks/marketing/Section.ts"],
-		uses: ["avatar"],
+		uses: ["avatar", "table-of-contents"],
 	},
 	"team-grid": {
 		title: "Team",
@@ -471,6 +471,6 @@ export const blocks = {
 		category: "marketing",
 		source: "src/blocks/marketing/Legal.ts",
 		files: ["src/blocks/marketing/Content.ts", "src/blocks/marketing/Section.ts"],
-		uses: ["button"],
+		uses: ["button", "table-of-contents"],
 	},
 } as const

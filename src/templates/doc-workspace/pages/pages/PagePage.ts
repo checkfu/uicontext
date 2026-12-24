@@ -10,7 +10,7 @@ import { FormField, Input } from "../../../../FormControls.ts"
 import { PreviewLink } from "../../queries/Settings.ts"
 import { LINK } from "../../domain/Previews.ts"
 import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
-import { Block, blockPrint, Embed, insertBlocks, insertDatabase, insertEmbed, mergeBlocks, othersIn, plainText, Range, storedFile, storedImage, followQuote } from "../../../../Blocks.ts"
+import { Block, blockPrint, Embed, insertBlocks, insertDatabase, insertEmbed, mergeBlocks, othersIn, plainText, Range, storedFile, storedImage, followQuote, headingsOf } from "../../../../Blocks.ts"
 import { writesBelow, writingActionsFor, writingKeepOptions } from "../../../../domain/Writing.ts"
 import { answeredWriter, askWriter, keptWriting, openWriter, revealWords, stopWriter, Writer, WRITER, writerText } from "../../domain/Writer.ts"
 import { SidebarButton } from "../../../../AppShell.ts"
@@ -26,6 +26,8 @@ import { PublicLink } from "../../../../PublicLink.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { Menu } from "../../../../Menu.ts"
+import { TableOfContents } from "../../../../TableOfContents.ts"
+import { headingAnchor } from "../../../../EditorBlocks.ts"
 import { sx } from "../../../../Sx.ts"
 import { tint } from "../../../../tints.stylex.ts"
 import { color, corner, density, elevation, family, font, leading, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
@@ -458,18 +460,9 @@ const styles = stylex.create({
 	wideRow: { gridTemplateColumns: "minmax(0, 1fr)" },
 	wideColumn: { gridColumn: "1" },
 	toc: {
-		display: { default: "none", [wide]: "block" }, gridColumn: "3", position: "sticky", top: space.xxl, alignSelf: "start",
+		display: { default: "none", [wide]: "grid" }, gridColumn: "3", position: "sticky", top: space.xxl, alignSelf: "start",
 		maxWidth: 220, paddingTop: space.xxl, paddingInlineEnd: space.xl,
 	},
-	tocTitle: { margin: 0, marginBottom: space.sm, color: color.faint, fontSize: font.xs, fontWeight: weight.medium },
-	tocList: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
-	tocLink: {
-		display: "block", paddingBlock: space.xxs, borderRadius: corner.control, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontSize: font.sm, lineHeight: leading.label,
-		textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
-	},
-	toc2: { paddingInlineStart: space.md },
-	toc3: { paddingInlineStart: space.xl },
 	panel: {
 		display: "flex", flexDirection: "column", gap: space.md, flexShrink: 0, boxSizing: "border-box", width: 340, minWidth: 0, overflowY: "auto", overscrollBehavior: "contain",
 		padding: space.lg, borderInlineStartWidth: stroke.hairline, borderInlineStartStyle: "solid", borderInlineStartColor: color.line, backgroundColor: color.panel,
@@ -1017,7 +1010,7 @@ export const PagePageNoDeps = Html.component({
 		const shown = model.active === null ? threads : threads.filter((t) => t.id === model.active)
 		const databases = page.blocks.filter((b) => b.type === "database" && b.embed !== undefined)
 		const commentsKey = model.draft !== null ? "draft" : (model.active ?? "all")
-		const headings = page.blocks.filter((b) => (b.type === "heading1" || b.type === "heading2" || b.type === "heading3") && plainText(b.content).trim() !== "")
+		const headings = headingsOf(page.blocks)
 		const teamspace = workspace?.teamspaces.find((t) => t.page === page.id)
 		const inTeamspace = workspace === null ? undefined : teamspaceOf({ tree: workspace.pages, teamspaces: workspace.teamspaces }, page.id)
 		const rowTemplates = page.row === undefined ? [] : collections[page.row]?.templates ?? []
@@ -1195,13 +1188,10 @@ export const PagePageNoDeps = Html.component({
 							}),
 							LinkedFrom(h, page.id, loaded.linkedFrom),
 						),
-						headings.length >= 3 && !pageStyle.wide && h.nav.attrs({ "aria-label": "On this page", ...sx(styles.toc) }).children(
-							h.h2.attrs(sx(styles.tocTitle)).children("On this page"),
-							h.ul.attrs(sx(styles.tocList)).children(headings.map((b) => h.li.key(b.id).children(
-								h.a.attrs({ href: pageHref(page.id, b.id), ...sx(styles.tocLink, b.type === "heading2" && styles.toc2, b.type === "heading3" && styles.toc3) })
-									.children(plainText(b.content)),
-							))),
-						),
+						headings.length >= 3 && !pageStyle.wide && TableOfContents(h, {
+							items: headings.map(({ id, level, text }) => ({ id: headingAnchor(id), level, text, href: pageHref(page.id, id) })),
+							style: styles.toc,
+						}),
 					),
 				),
 				)),

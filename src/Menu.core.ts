@@ -3,6 +3,7 @@ import { Schema } from "effect"
 import { localeSource } from "./locale/key.ts"
 import { themeSource } from "./theme/key.ts"
 import { Glyph } from "./domain/Glyph.ts"
+import { Emphasis, Tone } from "./variants.ts"
 
 // The menu button with no view: its entries, what it asks of the caller, and whether it's open. The
 // browser's Menu draws it as a dropdown, native's as a sheet of rows.
@@ -80,6 +81,8 @@ export const MenuProps = /* @__PURE__ */ Schema.Struct({
 	emphasis: Schema.optional(Schema.Literals(["outline", "ghost"])),
 	/** "xs": a 24px icon button, for a row's or a block's actions */
 	size: Schema.optional(Schema.Literals(["xs", "sm", "md"])),
+	/** the button is the end half of a split button, in the look of the half before it: `SplitButton` sets it */
+	split: Schema.optional(Schema.Struct({ tone: Schema.Union([Tone, Schema.Literal("primary")]), emphasis: Emphasis })),
 	/** which edge of the button the menu lines up with */
 	align: Schema.optional(Schema.Literals(["start", "end"])),
 	/** where the menu opens: below the button (the default), or beside it toward the start, its top level with the button's and slid up to stay on screen */
