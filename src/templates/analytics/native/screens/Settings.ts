@@ -4,6 +4,7 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Redacted, Result, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
+import { expiryOptions } from "../../../../blocks/saas/ApiKeys.core.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { ApiAccess } from "../../../../domain/Saas.ts"
 import { only } from "../../../../Emit.ts"
@@ -43,12 +44,6 @@ const accessOptions = [
 	{ value: "read", label: "Read" },
 	{ value: "write", label: "Write" },
 	{ value: "admin", label: "Admin" },
-] as const
-const expiryOptions = [
-	{ value: "30", label: "30 days" },
-	{ value: "90", label: "90 days" },
-	{ value: "365", label: "1 year" },
-	{ value: "never", label: "Never" },
 ] as const
 const roles = [
 	{ value: "owner", label: "Owner", description: "Everything, including billing." },
