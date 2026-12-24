@@ -52,8 +52,11 @@ export const deliverableDetail = (content: DeliverableContent, locale?: string, 
 // Type on a page is sized in `cqw`, hundredths of the page's own width, so a page draws the same at
 // 1,200 pixels and as a 140-pixel thumbnail.
 const paper = stylex.create({
+	// the box a page measures itself by. A container's own `cqw` is its parent's, so the page inside
+	// takes the padding and type: on the container, a thumbnail's were the whole viewer's
+	box: { containerType: "inline-size", inlineSize: "100%" },
 	slide: {
-		containerType: "inline-size", position: "relative", boxSizing: "border-box", aspectRatio: "16 / 9", overflow: "hidden",
+		position: "relative", boxSizing: "border-box", aspectRatio: "16 / 9", overflow: "hidden",
 		display: "flex", flexDirection: "column", gap: "2.2cqw", paddingBlock: "4.6cqw", paddingInline: "5.4cqw",
 		backgroundColor: color.panel, color: color.fg, fontSize: "1.7cqw", lineHeight: leading.label, textAlign: "start",
 	},
@@ -91,7 +94,7 @@ const paper = stylex.create({
 	foot: { display: "flex", justifyContent: "space-between", gap: "2cqw", color: color.faint, fontSize: "1.1cqw" },
 	// a document page: US letter
 	doc: {
-		containerType: "inline-size", boxSizing: "border-box", aspectRatio: "8.5 / 11", overflow: "hidden",
+		boxSizing: "border-box", aspectRatio: "8.5 / 11", overflow: "hidden",
 		display: "flex", flexDirection: "column", gap: "2.4cqw", paddingBlock: "9cqw", paddingInline: "9.5cqw",
 		backgroundColor: color.panel, color: color.fg, fontSize: "1.95cqw", lineHeight: leading.body, textAlign: "start",
 	},
@@ -115,16 +118,16 @@ const tableOf = <M>(h: Html.H<M>, table: typeof DeliverableTable.Type, style?: S
 /** One slide, drawn at whatever width its box gives it. */
 export const SlidePaper = <M>(h: Html.H<M>, slide: DeliverableSlide, options: { readonly number?: number; readonly style?: Style } = {}) => {
 	if (slide.cover === true) {
-		return h.div.attrs(sx(paper.slide, paper.cover, options.style)).children(
+		return h.div.attrs(sx(paper.box, options.style)).children(h.div.attrs(sx(paper.slide, paper.cover)).children(
 			h.span.attrs({ "aria-hidden": "true", ...sx(paper.coverMark) }),
 			slide.eyebrow !== undefined && h.p.attrs(sx(paper.eyebrow, paper.eyebrowCover)).children(slide.eyebrow),
 			h.p.attrs({ role: "heading", "aria-level": "2", ...sx(paper.title, paper.coverTitle) }).children(slide.title),
 			slide.subtitle !== undefined && h.p.attrs(sx(paper.subtitle, paper.coverSubtitle)).children(slide.subtitle),
-		)
+		))
 	}
 	const max = Math.max(1, ...(slide.chart?.bars ?? []).map((b) => b.value))
 	const side = (slide.notes ?? []).length > 0
-	return h.div.attrs(sx(paper.slide, options.style)).children(
+	return h.div.attrs(sx(paper.box, options.style)).children(h.div.attrs(sx(paper.slide)).children(
 		slide.eyebrow !== undefined && h.p.attrs(sx(paper.eyebrow)).children(slide.eyebrow, h.span.attrs({ "aria-hidden": "true", ...sx(paper.rule) })),
 		h.p.attrs({ role: "heading", "aria-level": "2", ...sx(paper.title) }).children(slide.title),
 		slide.subtitle !== undefined && h.p.attrs(sx(paper.subtitle)).children(slide.subtitle),
@@ -153,12 +156,12 @@ export const SlidePaper = <M>(h: Html.H<M>, slide: DeliverableSlide, options: { 
 			h.span.children(slide.source ?? ""),
 			options.number !== undefined && h.span.attrs({ "aria-hidden": "true" }).children(String(options.number)),
 		),
-	)
+	))
 }
 
 /** One page of a document. */
 export const DocPaper = <M>(h: Html.H<M>, blocks: ReadonlyArray<DocBlock>, options: { readonly style?: Style } = {}) =>
-	h.div.attrs(sx(paper.doc, options.style)).children(blocks.map((block, i) => {
+	h.div.attrs(sx(paper.box, options.style)).children(h.div.attrs(sx(paper.doc)).children(blocks.map((block, i) => {
 		const key = `b${i}`
 		switch (block._tag) {
 			case "Heading": return h.p.key(key).attrs({ role: "heading", "aria-level": String(block.level + 1), ...sx(block.level === 1 ? paper.h1 : paper.h2) }).children(block.text)
@@ -167,7 +170,7 @@ export const DocPaper = <M>(h: Html.H<M>, blocks: ReadonlyArray<DocBlock>, optio
 			case "Table": return h.div.key(key).children(tableOf(h, block.table))
 			case "Callout": return h.p.key(key).attrs(sx(paper.callout)).children(block.text)
 		}
-	}))
+	})))
 
 const grid = stylex.create({
 	scroll: { flexGrow: 1, minHeight: 0, overflow: "auto", overscrollBehavior: "contain", backgroundColor: color.panel },

@@ -1,6 +1,7 @@
 import { afterEach, expect, it } from "vitest"
 import { DesignCritHeader } from "../../www/src/examples/channel-header/demo.ts"
 import { EmailSettings } from "../../www/src/examples/checkbox-group/demo.ts"
+import { UpdatedDeck } from "../../www/src/examples/deliverable-viewer/demo.ts"
 import { TeamDrive } from "../../www/src/examples/file-browser/demo.ts"
 import { RequestForm } from "../../www/src/examples/form-builder/demo.ts"
 import { StudioInvoice } from "../../www/src/examples/line-items/demo.ts"
@@ -68,4 +69,12 @@ it("a schedule's title stands clear of the line under it", async () => {
 	const root = await show(DeliveryHours, 640, "legend")
 	const legend = root.querySelector("legend")!
 	expect(words(legend.nextElementSibling!).top - words(legend).bottom).toBeGreaterThan(2)
+})
+
+it("a slide's thumbnail is the slide, smaller", async () => {
+	const root = await show(UpdatedDeck, 900, "ol button")
+	const paddings = [...root.querySelectorAll<HTMLElement>("ol button [role=heading], [role=region] [role=heading]")]
+		.map((e) => e.parentElement!).map((page) => parseFloat(getComputedStyle(page).paddingLeft) / page.getBoundingClientRect().width)
+	expect(paddings.length).toBeGreaterThan(2)
+	expect(Math.max(...paddings) - Math.min(...paddings)).toBeLessThan(0.002)
 })
