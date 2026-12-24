@@ -9,8 +9,8 @@ import { PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { timeZone } from "../../domain/Bot.ts"
 import { WatchBots, WatchReports } from "../../queries/WatchBots.ts"
-import { ReloadBots } from "../../queries/ReloadBots.ts"
 import { MarkReportRead } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // A report on a phone: what the bot found, its numbers, then each section. Opening it marks it read.
 // The chart stays in the browser for now; its points read as a list.
@@ -49,7 +49,7 @@ export const ReportScreen = Native.component({
 	},
 }).make({
 	init: ($) => $.set({}).run(MarkReportRead.make({ report: $.props.report })),
-	update: { PressedRetry: ($) => $.run(ReloadBots.make()) },
+	update: { PressedRetry: ($) => $.run(Reload.make()) },
 	view: (h) => {
 		const s = styles(themeOf(h))
 		if (!AsyncResult.isSuccess(h.queries.reports)) return h.view.style(s.screen).children(QueryView(h, h.queries.reports, { label: "Loading reports", fill: true, retry: ReportScreenMessage.PressedRetry(), ready: () => null }))

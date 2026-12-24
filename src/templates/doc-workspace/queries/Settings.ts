@@ -7,6 +7,7 @@ import { Unreachable } from "../../shared/sample.ts"
 import { Embed } from "../../../Blocks.ts"
 import { LinkRefused } from "../domain/Previews.ts"
 import { AgentChange } from "../domain/Agents.ts"
+import { Reads } from "../../shared/Reload.ts"
 
 /** Who's here and who's invited, how the workspace looks, and what its AI may do. */
 export class GetSettings extends Query.Service<GetSettings>()("doc-workspace/GetSettings", {
@@ -14,7 +15,7 @@ export class GetSettings extends Query.Service<GetSettings>()("doc-workspace/Get
 	error: Unreachable,
 	// a schedule that comes due shows within the minute
 	staleTime: "1 minute",
-	tags: [SettingsTag],
+	tags: [Reads, SettingsTag],
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => () => docs.settings))
 }
@@ -99,7 +100,7 @@ export class GetAskApps extends Query.Service<GetAskApps>()("doc-workspace/GetAs
 	success: Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String })),
 	error: Unreachable,
 	staleTime: "1 minute",
-	tags: [SettingsTag],
+	tags: [Reads, SettingsTag],
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => () => docs.askApps))
 }

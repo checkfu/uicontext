@@ -43,7 +43,6 @@ import { ListConnections } from "../../queries/ListConnections.ts"
 import { ListWorkflows } from "../../queries/ListWorkflows.ts"
 import { ListMailboxes } from "../../queries/Mailboxes.ts"
 import { ListVersions } from "../../queries/ListVersions.ts"
-import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { runRoute, SIDEBAR, WorkflowRoute } from "../../routes.ts"
 import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
 import { Callout } from "../../../../Callout.ts"
@@ -53,6 +52,7 @@ import { AnswerAssistant, AskAssistant, ConnectApp, MakeWorkflow, NewTriggerAddr
 import { SaveTemplate } from "./SaveTemplate.ts"
 import { TriggerAddress } from "../../../../TriggerAddress.ts"
 import { Menu } from "../../../../Menu.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/workflows/:id`: the editor. The flow diagram holds the trigger and its steps, with paths and loops;
 // "+" adds a step there and opens the catalog to choose what it does. The selected step's setup
@@ -531,7 +531,7 @@ export const WorkflowPageNoDeps = Html.component({
 				return m.versions.restoring === null ? m
 					: $.evolve({ versions: { open: false, restoring: null }, draft: null, saving: (n) => n + 1, selected: null })
 						.run(RestoreVersion.make({ id, version: m.versions.restoring }).pipe(Command.map(() => WorkflowPageMessage.SucceededRestore()), Command.afterRefetch("3 seconds")))
-			case "ClickedRetry": return $.run(ReloadWorkflows.make())
+			case "ClickedRetry": return $.run(Reload.make())
 			case "ClickedCancelRestore":
 				return $.evolve({ versions: (v) => ({ ...v, restoring: null }) })
 			case "SucceededRestore":

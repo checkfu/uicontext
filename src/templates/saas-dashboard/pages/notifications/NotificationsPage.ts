@@ -18,11 +18,11 @@ import { timeZone } from "../../../shared/clock.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { company, type Notice } from "../../domain/Dashboard.ts"
 import { ListNotices } from "../../queries/ListNotices.ts"
-import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { DashboardRoute, settingsHref } from "../../routes.ts"
 import { DashboardLive } from "../../services/Dashboard.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 import { MarkRead } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/notifications`: what happened that the team should know, grouped by day. Opening one marks it
 // read and follows its link; its dot marks it read or unread without opening it.
@@ -92,7 +92,7 @@ export const NotificationsPageNoDeps = Html.component({
 			const unread = AsyncResult.getOrElse($.queries.notices, () => [] as ReadonlyArray<Notice>).filter((n) => !n.read).map((n) => n.id)
 			return unread.length === 0 ? $.model : $.run(MarkRead.make({ ids: unread, read: true }))
 		},
-		ClickedRetry: ($) => $.run(ReloadDashboard.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const { now } = h.props

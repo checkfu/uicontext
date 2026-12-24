@@ -4,13 +4,14 @@ import { StandingApproval, StandingRequest } from "../../../domain/StandingAppro
 import { ApprovalsTag, ConnectionsTag, WorkflowNotFound, WorkflowsTag } from "../domain/Workflow.ts"
 import { Workflows } from "../services/Workflows.ts"
 import { Unreachable } from "../../shared/sample.ts"
+import { Reads } from "../../shared/Reload.ts"
 
 /** The yeses you gave workflows to change things through your accounts, each in force or taken back. */
 export class ListStandings extends Query.Service<ListStandings>()("automation-builder/ListStandings", {
 	success: Schema.Array(StandingApproval),
 	error: Unreachable,
 	staleTime: "30 seconds",
-	tags: [ConnectionsTag, WorkflowsTag],
+	tags: [Reads, ConnectionsTag, WorkflowsTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => () => workflows.standings))
 }
@@ -20,7 +21,7 @@ export class ListYesRequests extends Query.Service<ListYesRequests>()("automatio
 	success: Schema.Array(StandingRequest),
 	error: Unreachable,
 	staleTime: "30 seconds",
-	tags: [ApprovalsTag, ConnectionsTag],
+	tags: [Reads, ApprovalsTag, ConnectionsTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => () => workflows.yesRequests))
 }
@@ -31,7 +32,7 @@ export class GetWaitingYes extends Query.Service<GetWaitingYes>()("automation-bu
 	success: Schema.Array(Schema.Struct({ step: Schema.String, text: Schema.String })),
 	error: Schema.Union([WorkflowNotFound, Unreachable]),
 	staleTime: "30 seconds",
-	tags: [WorkflowsTag, ConnectionsTag, ApprovalsTag],
+	tags: [Reads, WorkflowsTag, ConnectionsTag, ApprovalsTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id }) => workflows.waitingYes(id)))
 }

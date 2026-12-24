@@ -35,12 +35,12 @@ import { copiedToast, rowAction, rowMenu, withColumn } from "../components/rowMe
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListIssues } from "../queries/ListIssues.ts"
 import { ListViews } from "../queries/ListViews.ts"
-import { ReloadIssues } from "../queries/ReloadIssues.ts"
 import { IssueScope, IssueTrackerRoute, MINE, SIDEBAR, viewRoute } from "../routes.ts"
 import { Issues, IssuesLive } from "../services/Issues.ts"
 import { pageKeys } from "../../../PageKeys.ts"
 import { only } from "../../../Emit.ts"
 import { localeOf, localeSource } from "../../../Locale.ts"
+import { Reload } from "../../shared/Reload.ts"
 
 // `/`, `/views/:view`, `/teams/:team` and `/my-issues`: one saved view of the issues, as a list, a
 // board or a timeline. Keyboard triage (j/k to move, x to select, Space to peek, s/a/l/p/e to change
@@ -357,7 +357,7 @@ export const IssuesPageNoDeps = Html.component({
 			return $.emit(PageEvents.RequestedCreate({ values: { ...team, ...grouped, ...values } }))
 		},
 		PressedMoveKey: ($) => $.evolve({ focusAsked: (n) => n + 1 }),
-		ClickedRetry: ($) => $.run(ReloadIssues.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		RequestedTimelineRange: ($, { from, to }) => $.evolve({ range: { from, to } }),
 		RequestedTimelineScale: ($, { scale }) => $.evolve({ scale }),
 		RequestedRowAction: ($, { action, items }) => {

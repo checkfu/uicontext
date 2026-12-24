@@ -31,7 +31,6 @@ import type { Availability } from "../../../schedule/Availability.ts"
 import { ListAvailability } from "../queries/ListAvailability.ts"
 import { ListEvents } from "../queries/ListEvents.ts"
 import { ListPeople } from "../queries/ListPeople.ts"
-import { ReloadScheduling } from "../queries/ReloadScheduling.ts"
 import { SchedulingRoute, SIDEBAR } from "../routes.ts"
 import { Scheduling, SchedulingLive } from "../services/Scheduling.ts"
 import { iconStroke } from "../../../IconStroke.ts"
@@ -41,6 +40,7 @@ import { SidebarButton } from "../../../AppShell.ts"
 import { only } from "../../../Emit.ts"
 import { localeOf, localeSource } from "../../../Locale.ts"
 import { MoveEvent } from "../writes.ts"
+import { Reload } from "../../shared/Reload.ts"
 
 // `/`: the team calendar. A week of hours by default, or a day, a month or an agenda; whose
 // calendars show is picked in People, with a second time zone beside the hours when the team is
@@ -392,7 +392,7 @@ export const CalendarPageNoDeps = Html.component({
 				return last === undefined ? $.model : $.evolve({ undo: (u) => u.slice(0, -1) }).run(UndoChange.make({ key: last }).pipe(Command.afterRefetch("3 seconds")))
 			},
 			CompletedUndo: () => $.model,
-			ClickedRetry: () => $.run(ReloadScheduling.make()),
+			ClickedRetry: () => $.run(Reload.make()),
 		})
 	},
 	view: (h, model) => {

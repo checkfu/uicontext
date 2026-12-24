@@ -18,10 +18,10 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { ArtifactKind, type ChatNode, ChatsTag, type Conversation, pathOf, ROOT, SettingsTag, siblingOf } from "../../domain/Chat.ts"
 import { GetConversation } from "../../queries/GetConversation.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
-import { ReloadChats } from "../../queries/ReloadChats.ts"
 import { Chats } from "../../services/Chats.ts"
 import { suggestions } from "../../services/seed.ts"
 import { rateAnswer } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // A chat on a phone: the native ConversationView, the reader's messages as bubbles on the end side,
 // with the composer pinned above the keyboard. An answer streams in as it's written, thinking first
@@ -291,7 +291,7 @@ export const ChatScreen = Native.component({
 			const w = $.model.working
 			return w === null || w.id !== id || w.status !== "running" ? $.model : $.evolve({ working: () => ({ ...w, status: "done" as const }) })
 		},
-		PressedRetry: ($) => $.run(ReloadChats.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		// a stored chat answers with the new model from here on; a new one starts with it
 		PickedModel: ($, { model }) => {
 			const stored = AsyncResult.getOrElse($.queries.conversation, () => undefined)

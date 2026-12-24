@@ -34,12 +34,12 @@ import { SearchPage } from "./pages/search/SearchPage.ts"
 import { SettingsPage } from "./pages/settings/SettingsPage.ts"
 import { ListCustomers } from "./queries/ListCustomers.ts"
 import { ListNotices } from "./queries/ListNotices.ts"
-import { ReloadDashboard } from "./queries/ReloadDashboard.ts"
 import { DashboardRoute, routeOfTab, settingsHref, tabOf } from "./routes.ts"
 import { Dashboard, DashboardFixture, DashboardLive } from "./services/Dashboard.ts"
 import { pageKeys } from "../../PageKeys.ts"
 import { only } from "../../Emit.ts"
 import { localeOf, localeSource } from "../../Locale.ts"
+import { Reload } from "../shared/Reload.ts"
 
 // The dashboard's root, and the frame's every region at work: the rail of places with the account,
 // the sidebar of accounts with its switcher, a tab per open screen or account, the page, the picked
@@ -227,7 +227,7 @@ export const DashboardNoDeps = Html.component({
 		ClickedSync: ($) => $.run(SyncNow.make()),
 		CompletedSync: ($, { at }) => $.evolve({ syncedAt: at, now: at }),
 		RequestedOpenScreen: ($, { screen }) => $.run(push(screens[screen])),
-		ClickedRetry: ($) => $.run(ReloadDashboard.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const locale = localeOf(h, undefined) ?? "en-US"

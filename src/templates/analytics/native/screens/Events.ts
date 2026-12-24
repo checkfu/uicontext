@@ -16,10 +16,10 @@ import { compact, dateTime, number, signedPercent } from "../../components/forma
 import { Dimension, dimensionLabel } from "../../domain/Analytics.ts"
 import { GetEvent } from "../../queries/GetEvent.ts"
 import { ListEvents } from "../../queries/ListEvents.ts"
-import { ReloadReports } from "../../queries/ReloadReports.ts"
 import { AnalyticsRoute } from "../../routes.ts"
 import { Card, changeColor, chartWidth, Row, styles } from "../parts.ts"
 import { ReportKey, ReportMessage, reportSource } from "../report.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Events on a phone: every event the product sends, its count, change and trend, narrowed by a
 // search of names and descriptions; an event opens
@@ -43,7 +43,7 @@ export const EventsScreen = Native.component({
 	init: () => ({ query: "" }),
 	update: {
 		PressedEvent: ($, { name }) => $.run(Router.push(AnalyticsRoute, AnalyticsRoute.Event({ params: { name } })).pipe(Command.asNoop)),
-		PressedRetry: ($) => $.run(ReloadReports.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		TypedSearch: ($, { query }) => $.evolve({ query }),
 	},
 	view: (h, model) => {
@@ -105,7 +105,7 @@ export const EventScreen = Native.component({
 		PickedDimension: ($, { dimension }) => $.evolve({ dimension: Schema.is(Dimension)(dimension) ? dimension : "country" }),
 		// the smallest values folded together aren't one value to narrow to
 		PressedSlice: ($, { value }) => value === "other" ? $.model : $.send(ReportKey, ReportMessage.DrilledToValue({ dimension: $.model.dimension, value })),
-		PressedRetry: ($) => $.run(ReloadReports.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const theme = themeOf(h)

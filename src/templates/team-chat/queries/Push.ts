@@ -3,6 +3,7 @@ import { Effect, Schema, Stream } from "effect"
 import { ChatRefused } from "../domain/Chat.ts"
 import { DevicePush, OtherDevice, OtherDevices, PushPermission, PushWhat } from "../domain/Notifications.ts"
 import { Pushes } from "../services/Push.ts"
+import { Reads } from "../../shared/Reload.ts"
 
 export const PushTag = Query.Tag("team-chat/push")
 
@@ -10,7 +11,7 @@ export const PushTag = Query.Tag("team-chat/push")
 export class GetDevicePush extends Query.Service<GetDevicePush>()("team-chat/GetDevicePush", {
 	success: DevicePush,
 	staleTime: "5 minutes",
-	tags: [PushTag],
+	tags: [Reads, PushTag],
 }) {
 	static readonly layer = this.toLayer(Pushes.useSync((p) => () => p.device))
 }
@@ -51,7 +52,7 @@ export const devicePushes = Stream.unwrap(Effect.map(Effect.service(Pushes), (p)
 export class GetOtherDevices extends Query.Service<GetOtherDevices>()("team-chat/GetOtherDevices", {
 	success: OtherDevices,
 	staleTime: "1 minute",
-	tags: [PushTag],
+	tags: [Reads, PushTag],
 }) {
 	static readonly layer = this.toLayer(Pushes.useSync((p) => () => p.others))
 }

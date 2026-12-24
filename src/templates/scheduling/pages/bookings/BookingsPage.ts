@@ -15,11 +15,11 @@ import { QueryView } from "../../../../QueryView.ts"
 import { type Booking, me, timeZone } from "../../domain/Scheduling.ts"
 import { ListBookings } from "../../queries/ListBookings.ts"
 import { ListEventTypes } from "../../queries/ListEventTypes.ts"
-import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { cancelHref, rescheduleHref, SchedulingRoute, SIDEBAR } from "../../routes.ts"
 import { SchedulingLive } from "../../services/Scheduling.ts"
 import { formatTime, formatTimeRange } from "../../../../domain/Time.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/bookings`: what people booked on your pages, soonest first, then past and cancelled ones. Each
 // says who, which page, when in your zone and theirs, and links to move or cancel it.
@@ -57,7 +57,7 @@ export const BookingsPageNoDeps = Html.component({
 	queries: { bookings: { query: ListBookings, args: () => ({}) }, types: { query: ListEventTypes, args: () => ({}) } },
 }).make({
 	init: () => ({}),
-	update: { ClickedRetry: ($) => $.run(ReloadScheduling.make()) },
+	update: { ClickedRetry: ($) => $.run(Reload.make()) },
 	view: (h) => {
 		const loaded = AsyncResult.all({ bookings: h.queries.bookings, types: h.queries.types })
 		const all = AsyncResult.getOrElse(h.queries.bookings, () => []).filter((b) => b.host === me)

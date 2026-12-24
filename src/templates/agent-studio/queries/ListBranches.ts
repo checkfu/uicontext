@@ -2,6 +2,7 @@ import { Query } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { Workspaces } from "../services/Workspaces.ts"
 import { Unreachable } from "../../shared/sample.ts"
+import { Reads } from "../../shared/Reload.ts"
 
 export const BranchRow = Schema.Struct({
 	name: Schema.String,
@@ -16,6 +17,7 @@ export class ListBranches extends Query.Service<ListBranches>()("agent-studio/Li
 	success: Schema.Struct({ branches: Schema.Array(BranchRow), truncated: Schema.Boolean }),
 	error: Unreachable,
 	staleTime: "30 seconds",
+	tags: [Reads],
 }) {
 	static readonly layer = this.toLayer(Workspaces.useSync((ws) => (input) => ws.searchBranches === undefined
 		? Effect.succeed({ branches: [], truncated: false })

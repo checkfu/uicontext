@@ -12,9 +12,9 @@ import { sx } from "../../../../Sx.ts"
 import { space } from "../../../../tokens.stylex.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 import { ListAudit } from "../../queries/Workspace.ts"
-import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { homeHref, SIDEBAR } from "../../routes.ts"
 import { WorkflowsLive } from "../../services/Workflows.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/audit`: who changed what in the workspace, newest first: publishing, turning workflows on and
 // off, pausing everything, connecting accounts, deleting runs. Filter by person or kind, search, and
@@ -68,7 +68,7 @@ export const AuditPageNoDeps = Html.component({
 				const all = $.queries.audit.value
 				return $.run(DownloadAudit.make({ text: auditToCsv(filterAudit(all, filtersOf(all), $.model.selected, $.model.query)) }))
 			}
-			case "ClickedRetry": return $.run(ReloadWorkflows.make())
+			case "ClickedRetry": return $.run(Reload.make())
 		}
 	},
 	view: (h, model) => h.div.attrs(sx(frame.page)).children(

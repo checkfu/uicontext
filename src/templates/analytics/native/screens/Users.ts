@@ -21,10 +21,10 @@ import { dateTime, localDate, money, number } from "../../components/format.ts"
 import { type User, UsersArgs } from "../../domain/Analytics.ts"
 import { GetUser } from "../../queries/GetUser.ts"
 import { ListUsers } from "../../queries/ListUsers.ts"
-import { ReloadReports } from "../../queries/ReloadReports.ts"
 import { AnalyticsRoute } from "../../routes.ts"
 import { Card, chartWidth, Row, styles } from "../parts.ts"
 import { reportSource } from "../report.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // People on a phone: everyone in the segment, most recently seen first, searched by name or email,
 // with more at the end of the list; a person opens over it with their numbers, sessions a day over
@@ -76,7 +76,7 @@ export const UsersScreen = Native.component({
 		PickedSort: ($, { sort }) => $.evolve({ sort, shown: pageSize }),
 		PressedMore: ($) => $.evolve({ shown: (n) => Math.min(100, n + pageSize) }),
 		PressedUser: ($, { id }) => $.run(Router.push(AnalyticsRoute, AnalyticsRoute.User({ params: { id } })).pipe(Command.asNoop)),
-		PressedRetry: ($) => $.run(ReloadReports.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const theme = themeOf(h)
@@ -156,7 +156,7 @@ export const UserScreen = Native.component({
 	update: {
 		ReadDay: ($, { x }) => $.evolve({ day: String(x) }),
 		PressedEvent: ($, { name }) => $.run(Router.push(AnalyticsRoute, AnalyticsRoute.Event({ params: { name } })).pipe(Command.asNoop)),
-		PressedRetry: ($) => $.run(ReloadReports.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const theme = themeOf(h)

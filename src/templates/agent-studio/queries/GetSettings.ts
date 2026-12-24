@@ -3,6 +3,7 @@ import { Effect } from "effect"
 import { StudioSettings } from "../domain/Settings.ts"
 import { Workspaces } from "../services/Workspaces.ts"
 import { Unreachable } from "../../shared/sample.ts"
+import { Reads } from "../../shared/Reload.ts"
 
 export const SettingsTag = Query.Tag("agent-studio/settings")
 
@@ -11,7 +12,7 @@ export class GetSettings extends Query.Service<GetSettings>()("agent-studio/GetS
 	success: StudioSettings,
 	error: Unreachable,
 	staleTime: "1 minute",
-	tags: [SettingsTag],
+	tags: [Reads, SettingsTag],
 }) {
 	static readonly layer = this.toLayer(Workspaces.useSync((ws) => () => ws.settings ?? Effect.succeed({ repos: [], prompts: [], connections: [] })))
 }

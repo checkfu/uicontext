@@ -17,9 +17,9 @@ import { timeZone } from "../../../shared/clock.ts"
 import { clientCallProps, decisionOf } from "../../approvalCard.ts"
 import { CLIENT_URL } from "../../domain/Clients.ts"
 import { AnswerCall, ListClients, MakeGrant, RevokeGrant } from "../../queries/Clients.ts"
-import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { clientActivityHref, homeHref, SIDEBAR } from "../../routes.ts"
 import { WorkflowsLive } from "../../services/Workflows.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/ai-clients`: outside AI clients that act for you. Calls they made that can't be put back wait at
 // the top for your yes; below, make a grant (its token shows once) and revoke the ones that stand.
@@ -76,7 +76,7 @@ export const ClientsPageNoDeps = Html.component({
 			case "Settled":
 				return $.evolve({ outcomes: [...$.model.outcomes.filter((o) => o.request !== message.request), ...(message.refusal === null ? [] : [refused(message.request, message.refusal)])] })
 			case "ClickedRetry":
-				return $.run(ReloadWorkflows.make())
+				return $.run(Reload.make())
 		}
 	},
 	view: (h, model) =>

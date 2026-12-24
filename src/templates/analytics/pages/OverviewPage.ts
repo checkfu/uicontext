@@ -21,10 +21,10 @@ import { toCsv } from "../components/csv.ts"
 import { compact, money, number, percent, signedPercent } from "../components/format.ts"
 import { Dimension, type Overview, project, Segment, type Totals } from "../domain/Analytics.ts"
 import { GetOverview } from "../queries/GetOverview.ts"
-import { ReloadReports } from "../queries/ReloadReports.ts"
 import { settingsHref } from "../routes.ts"
 import { AnalyticsLive } from "../services/Analytics.ts"
 import { localeOf, localeSource } from "../../../Locale.ts"
+import { Reload } from "../../shared/Reload.ts"
 
 // `/`: how the product is doing and why. Five numbers with their change against the period before
 // and their trend; revenue and active users by day, with the period before as a dashed line; and the
@@ -114,7 +114,7 @@ export const OverviewPageNoDeps = Html.component({
 			return $.emit(OverviewPageEvents.RequestedDrillToDay({ date }))
 		},
 		ClickedSource: ($, { source }) => $.emit(OverviewPageEvents.RequestedDrillToValue({ dimension: "source", value: source })),
-		ClickedRetry: ($) => $.run(ReloadReports.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		ClickedExport: ($) => {
 			if (!AsyncResult.isSuccess($.queries.overview)) return $.model
 			const { days } = $.queries.overview.value

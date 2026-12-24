@@ -24,7 +24,6 @@ import { me, type Person, timeZone } from "../../domain/Scheduling.ts"
 import { ListAvailability } from "../../queries/ListAvailability.ts"
 import { ListEvents } from "../../queries/ListEvents.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
-import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { SchedulingRoute, SIDEBAR } from "../../routes.ts"
 import { SchedulingLive } from "../../services/Scheduling.ts"
 import { formatCount } from "../../../../domain/Format.ts"
@@ -32,6 +31,7 @@ import { formatTime, formatTimeRange } from "../../../../domain/Time.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 import { ScheduleMeeting } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/find-a-time`: when can these people meet? Pick who, for how long and which week; each day shows
 // everyone's hours and busy time side by side, with the stretches they're all free marked, and lists
@@ -168,7 +168,7 @@ export const FindTimePageNoDeps = Html.component({
 			ClosedEditor: () => $.evolve({ editing: null }),
 			SucceededScheduleMeeting: ({ title }) => $.evolve({ editing: null }).send(ToastProvider, showToast({ id: `scheduled|${title}`, title: `Scheduled “${title}”`, variant: "success" })),
 			FailedScheduleMeeting: ({ reason }) => $.evolve({ editing: model.editing === null ? null : { ...model.editing, error: reason } }),
-			ClickedRetry: () => $.run(ReloadScheduling.make()),
+			ClickedRetry: () => $.run(Reload.make()),
 		})
 	},
 	view: (h, model) => {

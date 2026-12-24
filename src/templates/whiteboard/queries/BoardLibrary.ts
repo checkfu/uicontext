@@ -4,6 +4,7 @@ import { LibraryChange } from "../../../canvas/FileLibrary.core.ts"
 import { BoardLibrary, BoardNotFound, BoardsTag } from "../domain/Board.ts"
 import { Boards } from "../services/Boards.ts"
 import { Unreachable } from "../../shared/sample.ts"
+import { Reads } from "../../shared/Reload.ts"
 
 /** The team's boards and folders, for the home. Asked again on the way back, so each card shows the board as last drawn. */
 export class GetBoardLibrary extends Query.Service<GetBoardLibrary>()("whiteboard/GetBoardLibrary", {
@@ -11,7 +12,7 @@ export class GetBoardLibrary extends Query.Service<GetBoardLibrary>()("whiteboar
 	success: BoardLibrary,
 	error: Unreachable,
 	staleTime: 0,
-	tags: [BoardsTag],
+	tags: [Reads, BoardsTag],
 }) {
 	static readonly layer = this.toLayer(Boards.useSync((boards) => () => boards.library))
 }

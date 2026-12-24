@@ -24,8 +24,8 @@ import { type Customer, CustomersTag, NoticesTag, retentionTrend } from "../../d
 import { GetOverview } from "../../queries/GetOverview.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
 import { DashboardRoute } from "../../routes.ts"
-import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { RetryPayments } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // The overview on a phone, for the period picked at the top: four numbers against the period before,
 // each with its trend; revenue by day, where pressing a day reads it; new and lost revenue; payments
@@ -108,7 +108,7 @@ export const Overview = Native.component({
 		ReadMrr: ($, { x }) => $.evolve({ mrr: x }),
 		ReadFlow: ($, { x }) => $.evolve({ flow: x }),
 		PressedCustomer: ($, { id }) => $.run(Router.push(DashboardRoute, DashboardRoute.Customer({ params: { id } })).pipe(Command.asNoop)),
-		PressedReload: ($) => $.run(ReloadDashboard.make()),
+		PressedReload: ($) => $.run(Reload.make()),
 		Pulled: ($) => ($.model.refreshing ? $.model : $.evolve({ refreshing: true }).run(SyncOverview.make().pipe(Command.afterRefetch("3 seconds")))),
 		Refreshed: ($) => $.evolve({ refreshing: false }),
 		PressedRetry: ($) => {

@@ -14,10 +14,10 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { sectionOf, sections, timeZone } from "../../domain/Bot.ts"
 import { WatchBots, WatchGroups, WatchRoutines } from "../../queries/WatchBots.ts"
 import { BotsRoute } from "../../routes.ts"
-import { ReloadBots } from "../../queries/ReloadBots.ts"
 import { ListTeamBots } from "../../queries/ListTeamBots.ts"
 import { AddTeamBot } from "../../writes.ts"
 import { Heading, Row } from "../Row.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Every bot on a phone, grouped by how often it works on its own, with its latest line. A search
 // narrows them by name, role or status; a row opens the bot's conversation. Below, the bots coworkers
@@ -62,7 +62,7 @@ export const Directory = Native.component({
 }).make({
 	init: () => ({ search: "", outcome: null }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadBots.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		TypedSearch: ($, { text }) => $.evolve({ search: text }),
 		PressedBot: ($, { bot }) => $.run(Router.push(BotsRoute, BotsRoute.Bot({ params: { bot } })).pipe(Command.asNoop)),
 		PressedGroup: ($, { group }) => $.run(Router.push(BotsRoute, BotsRoute.Group({ params: { group } })).pipe(Command.asNoop)),

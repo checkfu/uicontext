@@ -98617,11 +98617,6 @@
           "target": "~/src/ui/uicontext/components/templates/saas-dashboard/queries/ListNotices.ts"
         },
         {
-          "path": "src/templates/saas-dashboard/queries/ReloadDashboard.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/queries/ReloadDashboard.ts"
-        },
-        {
           "path": "src/templates/saas-dashboard/routes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/saas-dashboard/routes.ts"
@@ -98640,6 +98635,11 @@
           "path": "src/templates/saas-dashboard/writes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/saas-dashboard/writes.ts"
+        },
+        {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",
@@ -98872,11 +98872,6 @@
           "target": "~/src/ui/uicontext/components/templates/ai-chat/queries/ListChats.ts"
         },
         {
-          "path": "src/templates/ai-chat/queries/ReloadChats.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/ai-chat/queries/ReloadChats.ts"
-        },
-        {
           "path": "src/templates/ai-chat/routes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/ai-chat/routes.ts"
@@ -98915,6 +98910,11 @@
           "path": "src/templates/ai-chat/writes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/ai-chat/writes.ts"
+        },
+        {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
         },
         {
           "path": "src/templates/shared/account.ts",
@@ -99872,11 +99872,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ProjectDrafts.ts"
         },
         {
-          "path": "src/templates/issue-tracker/queries/ReloadIssues.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ReloadIssues.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/queries/SearchIssues.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/SearchIssues.ts"
@@ -99920,6 +99915,11 @@
           "path": "src/templates/issue-tracker/writes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/writes.ts"
+        },
+        {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
         },
         {
           "path": "src/templates/shared/account.ts",
@@ -100861,11 +100861,6 @@
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/PreviewAnswer.ts"
         },
         {
-          "path": "src/templates/doc-workspace/queries/ReloadDocs.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/ReloadDocs.ts"
-        },
-        {
           "path": "src/templates/doc-workspace/queries/SearchPages.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/SearchPages.ts"
@@ -100919,6 +100914,11 @@
           "path": "src/templates/doc-workspace/writes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/writes.ts"
+        },
+        {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
         },
         {
           "path": "src/templates/shared/RowMenu.ts",
@@ -101688,11 +101688,6 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/Memory.ts"
         },
         {
-          "path": "src/templates/automation-builder/queries/Reload.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/Reload.ts"
-        },
-        {
           "path": "src/templates/automation-builder/queries/Standings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/Standings.ts"
@@ -101756,6 +101751,11 @@
           "path": "src/templates/automation-builder/writes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/writes.ts"
+        },
+        {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",
@@ -101986,6 +101986,11 @@
           "target": "~/src/ui/uicontext/components/locale/key.ts"
         },
         {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
+        },
+        {
           "path": "src/templates/shared/account.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/account.ts"
@@ -102059,11 +102064,6 @@
           "path": "src/templates/tables/queries/ListViews.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/tables/queries/ListViews.ts"
-        },
-        {
-          "path": "src/templates/tables/queries/ReloadTables.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/tables/queries/ReloadTables.ts"
         },
         {
           "path": "src/templates/tables/routes.ts",
@@ -102374,11 +102374,6 @@
           "target": "~/src/ui/uicontext/components/templates/analytics/queries/ListUsers.ts"
         },
         {
-          "path": "src/templates/analytics/queries/ReloadReports.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/analytics/queries/ReloadReports.ts"
-        },
-        {
           "path": "src/templates/analytics/routes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/analytics/routes.ts"
@@ -102397,6 +102392,11 @@
           "path": "src/templates/analytics/writes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/analytics/writes.ts"
+        },
+        {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
         },
         {
           "path": "src/templates/shared/account.ts",
@@ -102859,11 +102859,6 @@
           "target": "~/src/ui/uicontext/components/templates/email/queries/ListThreads.ts"
         },
         {
-          "path": "src/templates/email/queries/ReloadMail.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/email/queries/ReloadMail.ts"
-        },
-        {
           "path": "src/templates/email/routes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/email/routes.ts"
@@ -102882,6 +102877,11 @@
           "path": "src/templates/email/writes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/email/writes.ts"
+        },
+        {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
         },
         {
           "path": "src/templates/shared/account.ts",
@@ -103140,11 +103140,6 @@
           "target": "~/src/ui/uicontext/components/templates/scheduling/queries/ListPeople.ts"
         },
         {
-          "path": "src/templates/scheduling/queries/ReloadScheduling.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/scheduling/queries/ReloadScheduling.ts"
-        },
-        {
           "path": "src/templates/scheduling/routes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/scheduling/routes.ts"
@@ -103163,6 +103158,11 @@
           "path": "src/templates/scheduling/writes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/scheduling/writes.ts"
+        },
+        {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
         },
         {
           "path": "src/templates/shared/account.ts",
@@ -103791,11 +103791,6 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/PullRequestStatuses.ts"
         },
         {
-          "path": "src/templates/agent-studio/queries/Reload.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/Reload.ts"
-        },
-        {
           "path": "src/templates/agent-studio/queries/SaveDefaultAgent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/SaveDefaultAgent.ts"
@@ -103839,6 +103834,11 @@
           "path": "src/templates/agent-studio/services/worst.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/services/worst.ts"
+        },
+        {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
         },
         {
           "path": "src/templates/shared/account.ts",
@@ -104006,6 +104006,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
+        },
+        {
           "path": "src/templates/shared/account.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/account.ts"
@@ -104084,11 +104089,6 @@
           "path": "src/templates/work/pages/tasks/TaskPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/work/pages/tasks/TaskPage.ts"
-        },
-        {
-          "path": "src/templates/work/queries/ReloadWork.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/work/queries/ReloadWork.ts"
         },
         {
           "path": "src/templates/work/queries/WatchOverview.ts",
@@ -104492,6 +104492,11 @@
           "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
+        },
+        {
           "path": "src/templates/shared/RowMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/RowMenu.ts"
@@ -104825,11 +104830,6 @@
           "path": "src/templates/team-chat/queries/Push.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Push.ts"
-        },
-        {
-          "path": "src/templates/team-chat/queries/ReloadChat.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/ReloadChat.ts"
         },
         {
           "path": "src/templates/team-chat/queries/SaveDraft.ts",
@@ -105558,11 +105558,6 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/Policy.ts"
         },
         {
-          "path": "src/templates/bot-console/queries/ReloadBots.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ReloadBots.ts"
-        },
-        {
           "path": "src/templates/bot-console/queries/SearchWork.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/SearchWork.ts"
@@ -105646,6 +105641,11 @@
           "path": "src/templates/bot-console/writes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/writes.ts"
+        },
+        {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",
@@ -106121,11 +106121,6 @@
           "target": "~/src/ui/uicontext/components/templates/design-tool/queries/Imagery.ts"
         },
         {
-          "path": "src/templates/design-tool/queries/ReloadFile.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/design-tool/queries/ReloadFile.ts"
-        },
-        {
           "path": "src/templates/design-tool/queries/Settings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/queries/Settings.ts"
@@ -106169,6 +106164,11 @@
           "path": "src/templates/design-tool/services/worst.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/services/worst.ts"
+        },
+        {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",
@@ -106397,6 +106397,11 @@
           "target": "~/src/ui/uicontext/components/locale/key.ts"
         },
         {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
+        },
+        {
           "path": "src/templates/shared/clock.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
@@ -106510,11 +106515,6 @@
           "path": "src/templates/whiteboard/queries/ListBoards.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/whiteboard/queries/ListBoards.ts"
-        },
-        {
-          "path": "src/templates/whiteboard/queries/ReloadBoards.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/whiteboard/queries/ReloadBoards.ts"
         },
         {
           "path": "src/templates/whiteboard/routes.ts",
@@ -107175,11 +107175,6 @@
           "target": "~/src/ui/uicontext/components/templates/saas-dashboard/queries/ListNotices.ts"
         },
         {
-          "path": "src/templates/saas-dashboard/queries/ReloadDashboard.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/queries/ReloadDashboard.ts"
-        },
-        {
           "path": "src/templates/saas-dashboard/routes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/saas-dashboard/routes.ts"
@@ -107198,6 +107193,11 @@
           "path": "src/templates/saas-dashboard/writes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/saas-dashboard/writes.ts"
+        },
+        {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",
@@ -107723,11 +107723,6 @@
           "target": "~/src/ui/uicontext/components/templates/ai-chat/queries/GetConversation.ts"
         },
         {
-          "path": "src/templates/ai-chat/queries/GetProject.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/ai-chat/queries/GetProject.ts"
-        },
-        {
           "path": "src/templates/ai-chat/queries/GetSettings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/ai-chat/queries/GetSettings.ts"
@@ -107736,11 +107731,6 @@
           "path": "src/templates/ai-chat/queries/ListChats.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/ai-chat/queries/ListChats.ts"
-        },
-        {
-          "path": "src/templates/ai-chat/queries/ReloadChats.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/ai-chat/queries/ReloadChats.ts"
         },
         {
           "path": "src/templates/ai-chat/routes.ts",
@@ -107781,6 +107771,11 @@
           "path": "src/templates/ai-chat/writes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/ai-chat/writes.ts"
+        },
+        {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",
@@ -109357,11 +109352,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ProjectDrafts.ts"
         },
         {
-          "path": "src/templates/issue-tracker/queries/ReloadIssues.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ReloadIssues.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/queries/SearchIssues.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/SearchIssues.ts"
@@ -109405,6 +109395,11 @@
           "path": "src/templates/issue-tracker/writes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/writes.ts"
+        },
+        {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",
@@ -110991,11 +110986,6 @@
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/native/screens/TrashScreen.ts"
         },
         {
-          "path": "src/templates/doc-workspace/queries/GetAnalytics.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/GetAnalytics.ts"
-        },
-        {
           "path": "src/templates/doc-workspace/queries/GetChat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/GetChat.ts"
@@ -111036,11 +111026,6 @@
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/GetPublicPage.ts"
         },
         {
-          "path": "src/templates/doc-workspace/queries/GetVersions.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/GetVersions.ts"
-        },
-        {
           "path": "src/templates/doc-workspace/queries/GetWorkspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/GetWorkspace.ts"
@@ -111049,11 +111034,6 @@
           "path": "src/templates/doc-workspace/queries/ListTrash.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/ListTrash.ts"
-        },
-        {
-          "path": "src/templates/doc-workspace/queries/ReloadDocs.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/ReloadDocs.ts"
         },
         {
           "path": "src/templates/doc-workspace/queries/SearchPages.ts",
@@ -111109,6 +111089,11 @@
           "path": "src/templates/doc-workspace/writes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/writes.ts"
+        },
+        {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",
@@ -112370,16 +112355,6 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/GetRun.ts"
         },
         {
-          "path": "src/templates/automation-builder/queries/GetSettings.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/GetSettings.ts"
-        },
-        {
-          "path": "src/templates/automation-builder/queries/GetUsage.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/GetUsage.ts"
-        },
-        {
           "path": "src/templates/automation-builder/queries/GetWorkflow.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/GetWorkflow.ts"
@@ -112455,11 +112430,6 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/Memory.ts"
         },
         {
-          "path": "src/templates/automation-builder/queries/Reload.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/Reload.ts"
-        },
-        {
           "path": "src/templates/automation-builder/queries/Standings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/Standings.ts"
@@ -112523,6 +112493,11 @@
           "path": "src/templates/automation-builder/writes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/writes.ts"
+        },
+        {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",
@@ -113293,6 +113268,11 @@
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
         },
         {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
+        },
+        {
           "path": "src/templates/shared/clock.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
@@ -113351,11 +113331,6 @@
           "path": "src/templates/tables/queries/ListViews.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/tables/queries/ListViews.ts"
-        },
-        {
-          "path": "src/templates/tables/queries/ReloadTables.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/tables/queries/ReloadTables.ts"
         },
         {
           "path": "src/templates/tables/routes.ts",
@@ -114006,11 +113981,6 @@
           "target": "~/src/ui/uicontext/components/templates/analytics/queries/ListUsers.ts"
         },
         {
-          "path": "src/templates/analytics/queries/ReloadReports.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/analytics/queries/ReloadReports.ts"
-        },
-        {
           "path": "src/templates/analytics/routes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/analytics/routes.ts"
@@ -114029,6 +113999,11 @@
           "path": "src/templates/analytics/writes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/analytics/writes.ts"
+        },
+        {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",
@@ -114554,16 +114529,6 @@
           "target": "~/src/ui/uicontext/components/templates/email/queries/GetThread.ts"
         },
         {
-          "path": "src/templates/email/queries/ListContacts.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/email/queries/ListContacts.ts"
-        },
-        {
-          "path": "src/templates/email/queries/ListDrafts.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/email/queries/ListDrafts.ts"
-        },
-        {
           "path": "src/templates/email/queries/ListLabels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/email/queries/ListLabels.ts"
@@ -114577,11 +114542,6 @@
           "path": "src/templates/email/queries/ListThreads.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/email/queries/ListThreads.ts"
-        },
-        {
-          "path": "src/templates/email/queries/ReloadMail.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/email/queries/ReloadMail.ts"
         },
         {
           "path": "src/templates/email/routes.ts",
@@ -114602,6 +114562,11 @@
           "path": "src/templates/email/writes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/email/writes.ts"
+        },
+        {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",
@@ -115202,11 +115167,6 @@
           "target": "~/src/ui/uicontext/components/templates/scheduling/queries/ListPeople.ts"
         },
         {
-          "path": "src/templates/scheduling/queries/ReloadScheduling.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/scheduling/queries/ReloadScheduling.ts"
-        },
-        {
           "path": "src/templates/scheduling/routes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/scheduling/routes.ts"
@@ -115225,6 +115185,11 @@
           "path": "src/templates/scheduling/writes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/scheduling/writes.ts"
+        },
+        {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",
@@ -116521,11 +116486,6 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/PullRequestStatuses.ts"
         },
         {
-          "path": "src/templates/agent-studio/queries/Reload.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/Reload.ts"
-        },
-        {
           "path": "src/templates/agent-studio/queries/SaveDefaultAgent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/SaveDefaultAgent.ts"
@@ -116569,6 +116529,11 @@
           "path": "src/templates/agent-studio/services/worst.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/services/worst.ts"
+        },
+        {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",
@@ -117174,6 +117139,11 @@
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
         },
         {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
+        },
+        {
           "path": "src/templates/shared/clock.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
@@ -117212,11 +117182,6 @@
           "path": "src/templates/work/native/screens/Task.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/work/native/screens/Task.ts"
-        },
-        {
-          "path": "src/templates/work/queries/ReloadWork.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/work/queries/ReloadWork.ts"
         },
         {
           "path": "src/templates/work/queries/WatchOverview.ts",
@@ -118325,6 +118290,11 @@
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
         },
         {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
+        },
+        {
           "path": "src/templates/shared/clock.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
@@ -118638,11 +118608,6 @@
           "path": "src/templates/team-chat/queries/Push.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/queries/Push.ts"
-        },
-        {
-          "path": "src/templates/team-chat/queries/ReloadChat.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/team-chat/queries/ReloadChat.ts"
         },
         {
           "path": "src/templates/team-chat/queries/SaveDraft.ts",
@@ -119874,11 +119839,6 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/Policy.ts"
         },
         {
-          "path": "src/templates/bot-console/queries/ReloadBots.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ReloadBots.ts"
-        },
-        {
           "path": "src/templates/bot-console/queries/SearchWork.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/SearchWork.ts"
@@ -119962,6 +119922,11 @@
           "path": "src/templates/bot-console/writes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/writes.ts"
+        },
+        {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",
@@ -121109,11 +121074,6 @@
           "target": "~/src/ui/uicontext/components/templates/design-tool/queries/Imagery.ts"
         },
         {
-          "path": "src/templates/design-tool/queries/ReloadFile.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/design-tool/queries/ReloadFile.ts"
-        },
-        {
           "path": "src/templates/design-tool/queries/Settings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/queries/Settings.ts"
@@ -121157,6 +121117,11 @@
           "path": "src/templates/design-tool/services/worst.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/services/worst.ts"
+        },
+        {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",
@@ -121842,6 +121807,11 @@
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
         },
         {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
+        },
+        {
           "path": "src/templates/shared/clock.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
@@ -121905,11 +121875,6 @@
           "path": "src/templates/whiteboard/queries/ListBoards.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/whiteboard/queries/ListBoards.ts"
-        },
-        {
-          "path": "src/templates/whiteboard/queries/ReloadBoards.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/whiteboard/queries/ReloadBoards.ts"
         },
         {
           "path": "src/templates/whiteboard/routes.ts",

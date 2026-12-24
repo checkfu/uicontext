@@ -3,13 +3,14 @@ import { Schema } from "effect"
 import { MessagesTag, ThreadSummary, WorkspaceTag } from "../domain/Chat.ts"
 import { Chat } from "../services/Chat.ts"
 import { Unreachable } from "../../shared/sample.ts"
+import { Reads } from "../../shared/Reload.ts"
 
 /** The threads the reader follows, newest reply first, with how many replies they haven't read. */
 export class GetThreads extends Query.Service<GetThreads>()("team-chat/GetThreads", {
 	success: Schema.Array(ThreadSummary),
 	error: Unreachable,
 	staleTime: "30 seconds",
-	tags: [MessagesTag, WorkspaceTag],
+	tags: [Reads, MessagesTag, WorkspaceTag],
 }) {
 	static readonly layer = this.toLayer(Chat.useSync((chat) => () => chat.threads))
 }

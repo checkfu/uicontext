@@ -11,7 +11,6 @@ import { sx } from "../../../../Sx.ts"
 import { color, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { ListTrash } from "../../queries/ListTrash.ts"
-import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { DocWorkspaceRoute, homeHref, SIDEBAR } from "../../routes.ts"
 import { DocsLive } from "../../services/Docs.ts"
 import { formatCount } from "../../../../domain/Format.ts"
@@ -19,6 +18,7 @@ import { formatTime } from "../../../../domain/Time.ts"
 import { RowMenu } from "../../../shared/RowMenu.ts"
 import { localeSource } from "../../../../Locale.ts"
 import { DeletePageForever, RestorePage } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/trash`: pages moved to the trash, with the subpages they took along. Restore one to put it
 // back where it was (or at the top of the workspace when its parent is gone too), or delete it
@@ -69,7 +69,7 @@ export const TrashPageNoDeps = Html.component({
 		RequestedRestore: ($, { page }) => $.run(RestorePage.make({ page }).pipe(Command.map((restored) => TrashPageMessage.SucceededRestorePage({ page: restored })), Command.afterRefetch("3 seconds"))),
 		SucceededRestorePage: ($, { page }) => $.run(Router.push(DocWorkspaceRoute, DocWorkspaceRoute.Page({ params: { id: page } })).pipe(Command.asNoop)),
 		RequestedDeleteForever: ($, { page }) => $.run(DeletePageForever.make({ page })),
-		ClickedRetry: ($) => $.run(ReloadDocs.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h) => h.div.attrs(sx(frame.page)).children(
 		PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Fieldnotes", href: homeHref() }, { label: "Trash" }] }),

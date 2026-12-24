@@ -19,11 +19,11 @@ import { compact, dateTime, number, signedPercent } from "../../components/forma
 import { Dimension, dimensionLabel, Segment } from "../../domain/Analytics.ts"
 import { GetEvent } from "../../queries/GetEvent.ts"
 import { ListEvents } from "../../queries/ListEvents.ts"
-import { ReloadReports } from "../../queries/ReloadReports.ts"
 import { eventHref, userHref } from "../../routes.ts"
 import { AnalyticsLive } from "../../services/Analytics.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/events` and `/events/:name`: every event the product sends, with its count and trend in the
 // period; pick one to see it by day against the period before, who sends it, and its latest
@@ -119,7 +119,7 @@ export const EventsPageNoDeps = Html.component({
 		SearchedEvents: ($, { query }) => $.evolve({ query }),
 		SelectedDay: ($, { x }) => $.emit(EventsPageEvents.RequestedDrillToDay({ date: typeof x === "number" ? new Date(x).toISOString().slice(0, 10) : x.slice(0, 10) })),
 		ClickedBreakdown: ($, { dimension, value }) => $.emit(EventsPageEvents.RequestedDrillToValue({ dimension, value })),
-		ClickedRetry: ($) => $.run(ReloadReports.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const locale = localeOf(h, undefined) ?? "en-US"

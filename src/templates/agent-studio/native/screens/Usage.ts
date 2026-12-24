@@ -19,8 +19,8 @@ import { GetSettings } from "../../queries/GetSettings.ts"
 import { GetBudget } from "../../queries/GetBudget.ts"
 import { ListRepos } from "../../queries/ListRepos.ts"
 import { ListWorkspaces } from "../../queries/ListWorkspaces.ts"
-import { ReloadStudio } from "../../queries/Reload.ts"
 import { cost, tokens } from "../words.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // What the agents cost, on a phone: spend against the budget and each repository's monthly limit,
 // the budget's alerts, then tokens and spend by model, by repository, by person (when teammates spent
@@ -66,7 +66,7 @@ export const Usage = Native.component({
 }).make({
 	init: () => ({ by: "cost" as const, refused: null }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadStudio.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PickedSort: ($, { by }) => $.evolve({ by }),
 		ToggledAlert: ($, { alerts }) => $.evolve({ refused: null }).run(SetBudgetAlerts.make({ alerts }).pipe(Command.match({
 			onSuccess: () => UsageMessage.AnsweredAlerts({ refused: null }),

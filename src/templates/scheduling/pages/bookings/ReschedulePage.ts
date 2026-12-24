@@ -13,12 +13,12 @@ import { ListBookings } from "../../queries/ListBookings.ts"
 import { ListEvents } from "../../queries/ListEvents.ts"
 import { ListEventTypes } from "../../queries/ListEventTypes.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
-import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { bookHref, cancelHref, rescheduleHref } from "../../routes.ts"
 import { SchedulingLive } from "../../services/Scheduling.ts"
 import { busyOf, publicStyles } from "../book/BookPage.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 import { RescheduleBooking } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/bookings/:id/reschedule`: the link in a confirmation. The same booking page, with the old time
 // crossed out beside the new one and a reason in place of the form.
@@ -57,7 +57,7 @@ export const ReschedulePageNoDeps = Html.component({
 			)),
 		SucceededReschedule: ($, { request }) => $.evolve({ outcome: accepted(request) }),
 		FailedReschedule: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
-		ClickedRetry: ($) => $.run(ReloadScheduling.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const q = h.queries

@@ -29,11 +29,11 @@ import { ChangeCycle } from "../../writes.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
-import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/cycles/:id`: one cycle's issues by status, beside its progress: capacity, scope, started and
 // completed, and the burn-up. When work is left at the end, "Move unfinished issues" carries every
@@ -167,7 +167,7 @@ export const CyclePageNoDeps = Html.component({
 			$.evolve({ moving: false }).send(ToastProvider, showToast({ id: `rollover:${$.props.id}`, title: count === 1 ? `Moved 1 issue to ${to}` : `Moved ${count} issues to ${to}`, variant: "success" })),
 		FailedRolloverCycle: ($, { reason }) =>
 			$.evolve({ moving: false }).send(ToastProvider, showToast({ id: `rollover-failed:${$.props.id}`, title: "Nothing moved", description: reason, variant: "danger" })),
-		ClickedRetry: ($) => $.run(ReloadIssues.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		ClickedEdit: ($) => {
 			const cycle = AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace).cycles.find((c) => c.id === $.props.id)
 			return cycle === undefined ? $.model : $.evolve({ editing: { name: cycle.name ?? "", start: cycle.start, end: cycle.end, capacity: String(cycle.capacity), problem: null, saving: false } })

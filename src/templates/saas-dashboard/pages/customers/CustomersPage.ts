@@ -16,11 +16,11 @@ import { frame } from "../../../../AppFrame.ts"
 import { count } from "../../components/format.ts"
 import { atRisk, type Customer, statusLabel } from "../../domain/Dashboard.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
-import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { customerHref } from "../../routes.ts"
 import { DashboardLive } from "../../services/Dashboard.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/customers`, the Customers tab: every account in a data grid, sorted by any column, searched,
 // and narrowed to the ones at risk or on a trial. Enter or a row's open button shows the account in
@@ -106,7 +106,7 @@ export const CustomersPageNoDeps = Html.component({
 		PickedShow: ($, { show }) => $.evolve({ show: Schema.is(Show)(show) ? show : "all" }),
 		RequestedViewTable: ($, { view }) => $.evolve({ view }),
 		RequestedOpenTable: ($, { item }) => $.emit(CustomersPageEvents.RequestedSelect({ id: item })),
-		ClickedRetry: ($) => $.run(ReloadDashboard.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const locale = localeOf(h, undefined) ?? "en-US"

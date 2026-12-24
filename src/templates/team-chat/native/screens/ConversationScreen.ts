@@ -42,13 +42,13 @@ import { GetMe } from "../../queries/GetMe.ts"
 import { FollowThread } from "../../queries/FollowThread.ts"
 import { GetThread } from "../../queries/GetThread.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
-import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { TeamChatRoute } from "../../routes.ts"
 import { sharedFiles } from "../../domain/Files.ts"
 import { presenceLine } from "../../domain/Presence.ts"
 import { Chat } from "../../services/Chat.ts"
 import { Loaded } from "../Loaded.ts"
 import { ChannelTools } from "./ChannelTools.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // A conversation on a phone, or a thread in one: the native Channel, newest at the bottom, with the
 // composer pinned above the keyboard. A message's replies open its thread as a screen of its own; a
@@ -482,7 +482,7 @@ export const ConversationScreen = Native.component({
 		ReachedLater: ($) =>
 			AsyncResult.isSuccess($.queries.detail) && $.queries.detail.value.later === true ? $.evolve({ after: (n) => n + PAGE }) : $.model,
 		PressedThread: ($, { id }) => $.run(Router.push(TeamChatRoute, TeamChatRoute.Thread({ params: { id: $.props.id, thread: id } })).pipe(Command.asNoop)),
-		PressedRetry: ($) => $.run(ReloadChat.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PickedTab: ($, { tab }) => (Schema.is(Tab)(tab) ? $.evolve({ tab }) : $.model),
 		RequestedSchedule: ($, { preset, text }) => {
 			if (text.trim() === "") return $.model

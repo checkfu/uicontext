@@ -14,7 +14,6 @@ import { frame } from "../../AppFrame.ts"
 import { followLinks, inMemory } from "../shared/links.ts"
 import { FilePage } from "./pages/FilePage.ts"
 import { GetFile } from "./queries/GetFile.ts"
-import { ReloadFile } from "./queries/ReloadFile.ts"
 import { DesignRoute, filesHref, pageHref } from "./routes.ts"
 import { FilesPage } from "./pages/FilesPage.ts"
 import { SettingsPage } from "./pages/SettingsPage.ts"
@@ -24,6 +23,7 @@ import { MakeImages } from "./queries/Imagery.ts"
 import { ImageryLive } from "./services/Imagery.ts"
 import { DesignLive } from "./services/Design.ts"
 import { localeSource } from "../../Locale.ts"
+import { Reload } from "../shared/Reload.ts"
 
 // The design tool's root: it holds the route and the clock, shows the team's files at the top, and
 // loads a file to show the editor on the routed page. It owns the `Design` service's lifetime. `DesignToolApp` reads the route from the
@@ -87,7 +87,7 @@ export const DesignToolNoDeps = Html.component({
 		FollowedLink: ($, { href }) => Option.match(DesignRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.run(push(route)) }),
 		Ticked: ($, { now }) => $.evolve({ now }),
 		RequestedOpenPage: ($, { page }) => $.run(push(DesignRoute.Page({ params: { file: fileOf($.model.route) ?? "habit-app", page } }))),
-		ClickedRetry: ($) => $.run(ReloadFile.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, { route, now }) => {
 		if (route._tag === "Files") return h.div.attrs(sx(frame.root, frame.column)).onMount(FollowLinks()).children(FilesPage(h, { key: "files", props: { folder: route.search.folder ?? null, now } }))

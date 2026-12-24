@@ -22,11 +22,11 @@ import { pasteRefusal } from "../../../../domain/PastedRecords.ts"
 import { GetWorkflow } from "../../queries/GetWorkflow.ts"
 import { ListSends } from "../../queries/ListSends.ts"
 import { ListWorkflows } from "../../queries/ListWorkflows.ts"
-import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { homeHref, runsHref, SIDEBAR, WorkflowRoute } from "../../routes.ts"
 import { sendable, sendChoices, sendLabel, type SendPreview, sendPreview } from "../../sendRecords.ts"
 import { WorkflowsLive } from "../../services/Workflows.ts"
 import { SendRecords } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/send`: run a workflow once for each record you already have, as if its trigger had just seen
 // it. Paste CSV with a header row, or a JSON list; the preview says which of the trigger's fields
@@ -102,7 +102,7 @@ export const SendPageNoDeps = Html.component({
 			}
 			case "Sent": return $.evolve({ busy: false, text: "", sent: message.send })
 			case "Refused": return $.evolve({ busy: false, error: message.reason })
-			case "ClickedRetry": return $.run(ReloadWorkflows.make())
+			case "ClickedRetry": return $.run(Reload.make())
 		}
 	},
 	view: (h, model) => {

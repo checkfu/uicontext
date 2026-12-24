@@ -15,9 +15,9 @@ import { frame } from "../../../../AppFrame.ts"
 import { count, day, localDate, percent, signedPercent } from "../../components/format.ts"
 import { type Funnels, Segment } from "../../domain/Analytics.ts"
 import { GetFunnels } from "../../queries/GetFunnels.ts"
-import { ReloadReports } from "../../queries/ReloadReports.ts"
 import { AnalyticsLive } from "../../services/Analytics.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/funnels`: where people drop off between visiting and paying, against the period before, and
 // how many of each week's signups are still around in the weeks after. Pick a step to see its
@@ -51,7 +51,7 @@ export const FunnelsPageNoDeps = Html.component({
 	init: () => ({ step: null }),
 	update: {
 		PickedStep: ($, { id }) => $.evolve({ step: $.model.step === id ? null : id }),
-		ClickedRetry: ($) => $.run(ReloadReports.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const locale = localeOf(h, undefined) ?? "en-US"

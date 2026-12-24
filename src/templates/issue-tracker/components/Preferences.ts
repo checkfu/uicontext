@@ -11,10 +11,10 @@ import { SettingsDialog } from "../../../SettingsDialog.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { me } from "../domain/Issue.ts"
 import { notifyChannels, notifyGroups, preferencePages, SettingsChange } from "../domain/Settings.ts"
-import { ReloadIssues } from "../queries/ReloadIssues.ts"
 import { GetSettings } from "../queries/Settings.ts"
 import { IssuesLive } from "../services/Issues.ts"
 import { ChangeSettings } from "../writes.ts"
+import { Reload } from "../../shared/Reload.ts"
 
 // Your own preferences, in a window over whatever you were doing: how the app looks and what you
 // hear about. The workspace's settings stay on their page; these follow you.
@@ -52,7 +52,7 @@ export const PreferencesNoDeps = Html.component({
 		Requested: ($, { request, change }) => $.evolve({ outcome: pending(request) }).run(changed(request, change)),
 		Settled: ($, { request }) => $.evolve({ outcome: accepted(request) }),
 		Refused: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
-		ClickedRetry: ($) => $.run(ReloadIssues.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		Closed: ($) => $.evolve({ query: "", outcome: null }).emit(PreferencesEvents.RequestedClose()),
 	},
 	view: (h, model) => {

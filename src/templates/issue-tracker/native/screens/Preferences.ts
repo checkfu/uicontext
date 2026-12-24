@@ -9,10 +9,10 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { SettingsDialog } from "../../../../native/SettingsDialog.ts"
 import { me } from "../../domain/Issue.ts"
 import { notifyChannels, notifyGroups, preferencePages, SettingsChange } from "../../domain/Settings.ts"
-import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { GetSettings } from "../../queries/Settings.ts"
 import { IssuesLive } from "../../services/Issues.ts"
 import { ChangeSettings } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Your own preferences on a phone, in a sheet over the app: how it looks and what you hear about.
 // The browser's window has the same pages (components/Preferences.ts).
@@ -50,7 +50,7 @@ export const PreferencesNoDeps = Native.component({
 		Requested: ($, { request, change }) => $.evolve({ outcome: pending(request) }).run(changed(request, change)),
 		Settled: ($, { request }) => $.evolve({ outcome: accepted(request) }),
 		Refused: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
-		PressedRetry: ($) => $.run(ReloadIssues.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		Closed: ($) => $.evolve({ query: "", outcome: null }).emit(PreferencesEvents.RequestedClose()),
 	},
 	view: (h, model) => {

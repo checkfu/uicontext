@@ -22,10 +22,10 @@ import { projectDraftCard } from "../../projectForm.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssueDrafts } from "../../queries/IssueDrafts.ts"
 import { ListProjectDrafts } from "../../queries/ProjectDrafts.ts"
-import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
 import { DiscardIssueDrafts, DiscardProjectDrafts } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/drafts`: the new issues and projects put aside before they were created, newest first, as cards.
 // An issue's card reopens it in the new-issue dialog, a project's in the project form; a card's trash
@@ -88,7 +88,7 @@ export const IssueDraftsPageNoDeps = Html.component({
 			.send(ToastProvider, showToast({ id: `project:${id}`, title: `Created ${name}`, variant: "success" }))
 			.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Project({ params: { id } })).pipe(Command.asNoop)),
 		Discarded: ($) => $.model,
-		ClickedRetry: ($) => $.run(ReloadIssues.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const drafts = AsyncResult.getOrElse(h.queries.drafts, () => [])

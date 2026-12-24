@@ -1,6 +1,7 @@
 import { Query } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { Workspaces } from "../services/Workspaces.ts"
+import { Reads } from "../../shared/Reload.ts"
 
 /** Which of the optional things the runner does. Each control shows only when its runner does it. */
 export const Capabilities = Schema.Struct({
@@ -60,6 +61,7 @@ export const noCapabilities: Capabilities = { chats: false, closeChats: false, r
 export class GetCapabilities extends Query.Service<GetCapabilities>()("agent-studio/GetCapabilities", {
 	success: Capabilities,
 	staleTime: "1 hour",
+	tags: [Reads],
 }) {
 	static readonly layer = this.toLayer(Workspaces.useSync((ws) => () => Effect.succeed({
 		chats: ws.openChat !== undefined,

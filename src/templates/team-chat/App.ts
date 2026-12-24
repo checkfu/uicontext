@@ -42,7 +42,6 @@ import { GetWorkspace } from "./queries/GetWorkspace.ts"
 import { GetMe } from "./queries/GetMe.ts"
 import { unreadBadge } from "./domain/Notifications.ts"
 import { titleWithCount } from "../../domain/Attention.ts"
-import { ReloadChat } from "./queries/ReloadChat.ts"
 import { activityHref, channelsHref, newMessageHref, conversationHref, dmsHref, homeHref, savedHref, scheduledHref, workflowsHref, searchHref, settingsHref, signOutHref, TeamChatRoute, threadsHref, unreadsHref, youHref } from "./routes.ts"
 import { Chat, ChatLive } from "./services/Chat.ts"
 import { iconStroke } from "../../IconStroke.ts"
@@ -59,6 +58,7 @@ import { GetSettings } from "./queries/Settings.ts"
 import { EmailSignIn, emailSignInLayer, sampleAuth } from "../../EmailSignIn.ts"
 import { appearanceAttrs } from "../../Appearance.ts"
 import { defaultAppearance, defaultPersonal, resolveAppearance } from "../../domain/Appearance.ts"
+import { Reload } from "../shared/Reload.ts"
 
 // The assistant panel loads when the reader first asks, not with the chat
 const AskPanel = Component.lazy("AskPanel", () => import("./components/AskPanel.ts").then((module) => module.AskPanel))
@@ -345,7 +345,7 @@ export const TeamChatNoDeps = Html.component({
 	],
 	update: {
 		ChangedRoute: ($, { route }) => $.evolve({ route, last: conversationOf(route) ?? $.model.last }),
-		ClickedRetry: ($) => $.run(ReloadChat.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		HeardChange: ($) => $.run(Refetch.make()),
 		// the clock also sends what was scheduled for now
 		Ticked: ($, { now }) => {

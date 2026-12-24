@@ -70,7 +70,6 @@ import { GetNotify } from "../../queries/GetNotify.ts"
 import { ownLevel, watchChoices, WatchLevel } from "../../domain/Notify.ts"
 import { GetPage } from "../../queries/GetPage.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
-import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { DuplicatePage, ExportPage } from "../../components/PagesSidebar.ts"
 import { databaseHref, DocWorkspaceRoute, homeHref, pageHref, pageRoute, SIDEBAR, teamspaceHref } from "../../routes.ts"
 import { Docs, DocsLive } from "../../services/Docs.ts"
@@ -81,6 +80,7 @@ import { only } from "../../../../Emit.ts"
 import { TitleDrafts, TitleDraftsMessage } from "../../components/TitleDrafts.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 import { AddRecord, ApplyRowTemplate, buttonRowOf, ChangeSharing, DeleteComment, pressButton, EditCollection, EditComment, EditPage, EditRecord, FillAi, GenerateRow, ImportRows, SetRowDefault, MoveBlocks, SetProperty, PostComment, PublishPage, RequestAccess, ResolveThread, SetNotify, SubmitForm, TrashPage, VerifyPage, ViewPage, WriteWithAi, DecideChange, SettleSuggestion, SetPageStyle } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/pages/:id` (and `/`, the company wiki): one page. A cover, an icon, a big title and, for a page
 // that is a record, its properties; a wiki page's owner and verification; then blocks you move with
@@ -653,7 +653,7 @@ export const PagePageNoDeps = Html.component({
 			Stream.fromEffect(Effect.as(Effect.sleep("500 millis"), PagePageMessage.RequestedSave()))),
 	],
 	update: {
-		ClickedRetry: ($) => $.run(ReloadDocs.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		// the sidebar shows the title as it's typed; the save after a pause takes over from there
 		EditedTitle: ($, { title }) => $.evolve({ title, unsaved: true, edits: (n) => n + 1 }).send(TitleDrafts, TitleDraftsMessage.TypedTitle({ page: $.props.id, title })),
 		RequestedSave: ($) => {

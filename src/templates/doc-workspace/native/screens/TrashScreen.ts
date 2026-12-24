@@ -16,8 +16,8 @@ import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
 
 import { listStyles, PageRow } from "../rows.ts"
 import { formatCount } from "../../../../domain/Format.ts"
-import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { DeletePageForever, RestorePage } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // The trash: pages moved there, newest first, each with Restore. Restoring says so in a toast. A
 // long press offers Open, Restore and Delete forever, which asks first.
@@ -54,7 +54,7 @@ export const TrashScreen = Native.component({
 }).make({
 	init: () => ({ menu: contextMenuClosed, deleting: null }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadDocs.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PressedPage: ($, { page }) => $.run(open(page)),
 		PressedRestore: ($, { page }) => $.run(restore(page, AsyncResult.getOrElse($.queries.trash, () => []))),
 		Restored: ($, { page, title }) => $.send(ToastProvider, showToast({ id: `restored:${page}`, title: `Restored ${title}`, variant: "success" })),

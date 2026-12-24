@@ -17,8 +17,8 @@ import { isoDay } from "../../../../domain/Time.ts"
 import { since, timeZone } from "../../../shared/clock.ts"
 import { WatchOverview } from "../../queries/WatchOverview.ts"
 import { WorkRoute } from "../../routes.ts"
-import { ReloadWork } from "../../queries/ReloadWork.ts"
 import { CreateSchedule, DeleteSchedule, PauseSchedule, RunSchedule } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Scheduled tasks on a phone: what Work runs on its own, each with its schedule said as a sentence,
 // when it runs next, a switch to pause it, Run now (which opens the task it starts) and Delete,
@@ -75,7 +75,7 @@ export const ScheduledScreen = Native.component({
 }).make({
 	init: () => ({ deleting: null, error: null, creating: false, saving: false, createError: null }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadWork.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		ToggledOn: ($, { id, on }) => $.run(PauseSchedule.make({ id, paused: !on })),
 		PressedRun: ($, { id }) =>
 			$.evolve({ error: null }).run(RunSchedule.make({ id }).pipe(Command.match({

@@ -29,13 +29,13 @@ import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { appOf } from "../../domain/Apps.ts"
 import { GetMap, GetWorkspace, ListAudit, ListTriggers } from "../../queries/Workspace.ts"
 import { mapKinds, mapRoute } from "../../workspaceMap.ts"
-import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { WorkflowRoute } from "../../routes.ts"
 import { AdminChange, inviteRoles, isAdmin, roles } from "../../domain/Members.ts"
 import { builder } from "../../domain/Workflow.ts"
 import { ChangeMembers, GetMembers } from "../../queries/Members.ts"
 import { PauseAll, ResumeAll } from "../../writes.ts"
 import { Row, styles as shared } from "../parts.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // The workspace on a phone: the browser's Triggers, Map, Knowledge files, Memory, Members and Audit log pages
 // (../../pages/workspace/*.ts) as lists. Triggers carries the switch that pauses every workflow.
@@ -71,7 +71,7 @@ export const TriggerList = Native.component({
 }).make({
 	init: () => ({ reason: "", busy: false }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		TypedReason: ($, { reason }) => $.evolve({ reason }),
 		PressedPause: ($) => ($.model.busy ? $.model : $.evolve({ busy: true }).run(PauseAll.make({ reason: $.model.reason, at: $.props.now }).pipe(Command.map(() => TriggerListMessage.Settled({ paused: true }))))),
 		PressedResume: ($) => ($.model.busy ? $.model : $.evolve({ busy: true }).run(ResumeAll.make({ at: $.props.now }).pipe(Command.map(() => TriggerListMessage.Settled({ paused: false }))))),
@@ -129,7 +129,7 @@ export const AuditList = Native.component({
 	queries: { audit: { query: ListAudit, args: () => ({}) } },
 }).make({
 	init: () => ({}),
-	update: { PressedRetry: ($) => $.run(ReloadWorkflows.make()) },
+	update: { PressedRetry: ($) => $.run(Reload.make()) },
 	view: (h) => {
 		const theme = themeOf(h)
 		const s = { ...shared(theme), ...styles(theme) }
@@ -156,7 +156,7 @@ export const MapList = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
-		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PressedItem: ($, { id }) => {
 			const route = mapRoute(id)
 			return $.run(Router.push(WorkflowRoute, route).pipe(Command.asNoop))
@@ -205,7 +205,7 @@ export const MembersList = Native.component({
 }).make({
 	init: () => ({ outcome: null, domain: null }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		Requested: ($, { request, change }) => $.evolve({ outcome: pending(request) }).run(changedMembers(request, change)),
 		Settled: ($, { request }) => $.evolve({ outcome: accepted(request), ...(request === "domain" ? { domain: null } : {}) }),
 		Refused: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
@@ -309,7 +309,7 @@ export const MemoryList = Native.component({
 }).make({
 	init: () => ({ pending: null, refusal: null }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		RequestedForget: ($, { workflow, note }) =>
 			$.evolve({ pending: { workflow, action: note === undefined ? "reset" : "forget", ...(note === undefined ? {} : { entry: note }) }, refusal: null })
 				.run(ForgetNotes.make({ workflow, ...(note === undefined ? {} : { note }) }).pipe(Command.match({
@@ -382,7 +382,7 @@ export const KnowledgeList = Native.component({
 }).make({
 	init: () => ({ busy: false, said: null }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PickedFiles: ($, { files }) => $.evolve({ busy: true, said: null })
 			.run(AddKnowledge.make({ files: files.map((f) => ({ name: f.name, size: f.size })) }).pipe(settleKnowledge(files.length === 1 ? `Added ${files[0]!.name}.` : `Added ${files.length} files.`))),
 		PressedRemove: ($, { id }) => {

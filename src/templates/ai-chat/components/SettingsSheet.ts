@@ -15,10 +15,10 @@ import { sx } from "../../../Sx.ts"
 import { color, font, leading, space, weight } from "../../../tokens.stylex.ts"
 import { type ChatSettings, SettingsTag, Theme } from "../domain/Chat.ts"
 import { GetSettings } from "../queries/GetSettings.ts"
-import { ReloadChats } from "../queries/ReloadChats.ts"
 import { Chats, ChatsLive } from "../services/Chats.ts"
 import { only } from "../../../Emit.ts"
 import { localeSource } from "../../../Locale.ts"
+import { Reload } from "../../shared/Reload.ts"
 
 // The settings sheet: how the app looks, the model new chats start with, what the assistant is told
 // about the person, and whether it remembers across chats. A switch or a pick saves at once; the
@@ -121,7 +121,7 @@ export const SettingsSheetNoDeps = Html.component({
 			return $.evolve({ saving: true, notice: null }).run(SaveSettings.make({ ...next, fromInstructions: true }))
 		},
 		ClickedClose: ($) => $.emit(SettingsSheetEvents.RequestedClose()),
-		ClickedRetry: ($) => $.run(ReloadChats.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		SucceededSaveSettings: ($, { instructions }) =>
 			instructions ? $.evolve({ saving: false, draft: null, notice: { tone: "saved", text: "Saved. New messages use them." } }) : $.evolve({ pending: null }),
 		FailedSaveSettings: ($, { reason }) => $.evolve({ saving: false, pending: null, notice: { tone: "error", text: reason } }),

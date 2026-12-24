@@ -8,10 +8,10 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { WorkflowEditor } from "../../../../native/WorkflowEditor.ts"
 import { workflowApps } from "../../domain/WorkflowDesign.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
-import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { DesignWorkflow, GetWorkflows, SaveWorkflow } from "../../queries/Workflows.ts"
 import { Loaded } from "../Loaded.ts"
 import { conversationTitle } from "./ConversationScreen.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Building a workflow on a phone: the same builder as the browser's /workflows/:id, on a screen of its
 // own so its pickers can open sheets. Saving goes back to the list.
@@ -64,7 +64,7 @@ export const WorkflowScreen = Native.component({
 		Designed: ($, { draft }) => $.evolve({ designing: false, design: { version: ($.model.design?.version ?? 0) + 1, draft, description: $.model.asked } }),
 		Refused: ($, { reason }) => $.evolve({ busy: false, designing: false, problem: reason }),
 		RequestedCancel: ($) => $.run(back),
-		PressedRetry: ($) => $.run(ReloadChat.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))

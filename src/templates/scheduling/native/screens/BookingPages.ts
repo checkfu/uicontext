@@ -16,11 +16,11 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { drawsLargeTitle, LargeTitle, PageProp, pageScroll } from "../../../../native/LargeTitle.ts"
 import { EventColor, eventColors } from "../../../../schedule/Events.ts"
-import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { EventTypeRecord, me } from "../../domain/Scheduling.ts"
 import { ListEventTypes } from "../../queries/ListEventTypes.ts"
 import { SchedulingRoute } from "../../routes.ts"
 import { SaveEventType } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Your booking pages: each event type with its length and where it happens, and a switch for
 // whether it takes bookings. A row opens the page a visitor sees; Edit opens its settings in a
@@ -103,7 +103,7 @@ export const BookingPages = Native.component({
 		const editing = $.model.editing
 		const edit = (patch: Partial<EventTypeRecord>) => (editing === null ? $.model : $.evolve({ editing: { ...editing, draft: { ...editing.draft, ...patch } } }))
 		return BookingPagesMessage.match(message, {
-			PressedRetry: () => $.run(ReloadScheduling.make()),
+			PressedRetry: () => $.run(Reload.make()),
 			PressedType: ({ host, slug }) => $.run(Router.push(SchedulingRoute, SchedulingRoute.Book({ params: { host, type: slug } })).pipe(Command.asNoop)),
 			ToggledActive: ({ type, checked }) => {
 				const found = types.find((t) => t.id === type)

@@ -12,7 +12,6 @@ import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { accountCard, accountName, appCards, byOwner, connectedNotice, plural, sharedNotice, sharingNote, viewerOf } from "../../connectionCards.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"
 import { GetMembers } from "../../queries/Members.ts"
-import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { GetWorkspace } from "../../queries/Workspace.ts"
 import { ConnectApp, DisconnectAccount, LimitStanding, SetStanding, ShareConnection } from "../../writes.ts"
 import { Button } from "../../../../native/Button.ts"
@@ -24,6 +23,7 @@ import { givenNotice, limitOf, MAX_DAYS, MAX_RUNS, standingItems, standingNotice
 import { SettingList } from "../../../../native/SettingList.ts"
 import { Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { styles as shared } from "../parts.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Connections on a phone: the browser's page (../../pages/connections/ConnectionsPage.ts) as two
 // lists, the accounts workflows sign in with (yours, then what others shared) and the apps to
@@ -74,7 +74,7 @@ export const ConnectionList = Native.component({
 }).make({
 	init: () => ({ busy: null, outcomes: [], limit: noLimit }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		Asked: ($, { app, account }) => ($.model.busy !== null ? $.model : $.evolve({ busy: account ?? app }).run(ConnectApp.make({ app, account }).pipe(
 			Command.map((made) => ConnectionListMessage.Connected({ app, label: made.label })),
 		))),

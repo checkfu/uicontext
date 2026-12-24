@@ -18,10 +18,10 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { since } from "../../../shared/clock.ts"
 import { ParserTemplateSchema, parsedOf, readEmail } from "../../domain/Mailboxes.ts"
 import { CreateMailbox, DeleteMailbox, ListMailboxes, PasteEmail, SaveTemplates } from "../../queries/Mailboxes.ts"
-import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { addTemplate, changeTemplate, emailOf, isDirty, markField, marksIn, openOf } from "../../parserEdits.ts"
 import { WorkflowRoute } from "../../routes.ts"
 import { Row, styles as shared } from "../parts.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // The email parser on a phone: the browser's /parser as one scrolling screen. Pick a mailbox, then
 // an email it kept; tap a labelled value in it (or a line, to mark part of it) to add a field to the
@@ -93,7 +93,7 @@ export const ParserScreen = Native.component({
 		const edited = (e: ReturnType<typeof markField>) => ("problem" in e ? $.evolve({ said: { danger: true, text: e.problem } }) : $.evolve({ draft: e.templates, tpl: e.open, said: null, saved: false }))
 		const go = (mailbox: string | undefined) => Router.replace(WorkflowRoute, WorkflowRoute.Parser({ search: mailbox === undefined ? {} : { mailbox } })).pipe(Command.asNoop)
 		return ParserScreenMessage.match(m, {
-			PressedRetry: () => $.run(ReloadWorkflows.make()),
+			PressedRetry: () => $.run(Reload.make()),
 			TypedNewName: ({ value }) => $.evolve({ newName: value }),
 			PressedMake: () => $.model.busy ? $.model : $.evolve({ busy: true, said: null })
 				.run(CreateMailbox.make({ name: $.model.newName }).pipe(Command.match({ onSuccess: (id) => ParserScreenMessage.Made({ id }), onFailure: refused }))),

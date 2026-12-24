@@ -26,10 +26,10 @@ import { ChangeReceipt, changeSentence, displayName, Draft, Outgoing, ThreadChan
 import { ListLabels } from "../../queries/ListLabels.ts"
 import { ListThreads } from "../../queries/ListThreads.ts"
 import { MailRoute, threadRoute } from "../../routes.ts"
-import { ReloadMail } from "../../queries/ReloadMail.ts"
 import { CancelScheduled, ChangeThreads } from "../../writes.ts"
 import { ListOutbox } from "../../queries/ListOutbox.ts"
 import { Compose } from "./Compose.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // A mailbox on a phone: the inbox split into Important and Other, any other box or label, or search
 // results, under a heading per day. A row opens its conversation over the list; the frame's drawer
@@ -152,8 +152,8 @@ export const MailList = Native.component({
 }).make({
 	init: ($) => ({ split: "important", search: $.props.query ?? "", composing: null, seq: 0, acting: null, selected: [], refreshing: false }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadMail.make()),
-		Pulled: ($) => ($.model.refreshing ? $.model : $.evolve({ refreshing: true }).run(ReloadMail.make().pipe(Command.map(() => MailListMessage.Refreshed())))),
+		PressedRetry: ($) => $.run(Reload.make()),
+		Pulled: ($) => ($.model.refreshing ? $.model : $.evolve({ refreshing: true }).run(Reload.make().pipe(Command.map(() => MailListMessage.Refreshed())))),
 		Refreshed: ($) => $.evolve({ refreshing: false }),
 		PickedSplit: ($, { split }) => $.evolve({ split }),
 		PressedRow: ($, { id }) => {

@@ -17,10 +17,10 @@ import { emptyWorkspace, type Workspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
-import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { SearchIssues } from "../../queries/SearchIssues.ts"
 import { IssueTrackerRoute, searchRoute, SIDEBAR } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/search?q=`: issues whose title, description or comments match, from the same search as the
 // command menu, with the words around each match. is:, team: and assignee: narrow it, and alone list
@@ -56,7 +56,7 @@ export const SearchPageNoDeps = Html.component({
 		Searched: ($, { query }) => $.evolve({ recent: (all) => (query.trim() === "" ? all : [query.trim(), ...all.filter((q) => q !== query.trim())].slice(0, 5)) })
 			.run(Router.replace(IssueTrackerRoute, searchRoute(query)).pipe(Command.asNoop)),
 		PressedResult: ($, { id }) => $.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id } })).pipe(Command.asNoop)),
-		ClickedRetry: ($) => $.run(ReloadIssues.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		RequestedCommand: ($, { id }) => {
 			const command = commandOf(id)
 			switch (command?._tag) {

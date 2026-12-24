@@ -24,8 +24,8 @@ import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { me } from "../../domain/Analytics.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { AnalyticsRoute } from "../../routes.ts"
-import { ReloadReports } from "../../queries/ReloadReports.ts"
 import { ChangeWorkspace, WorkspaceChange } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Workspace settings on a phone: the team, API keys and billing, one tab at a time as in the
 // browser. A new key shows once, in its sheet, with the system's share sheet to send it where it's
@@ -106,7 +106,7 @@ export const SettingsScreen = Native.component({
 }).make({
 	init: () => ({ outcome: null, newKey: null, created: null }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadReports.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PickedTab: ($, { tab }) =>
 			$.evolve({ outcome: null }).run(Router.replace(AnalyticsRoute, tab === "team" ? AnalyticsRoute.Settings() : AnalyticsRoute.SettingsTab({ params: { tab } })).pipe(Command.asNoop)),
 		Requested: ($, { request, change }) => $.evolve({ outcome: pending(request) }).run(changed(request, change)),

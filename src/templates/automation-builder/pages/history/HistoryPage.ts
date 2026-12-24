@@ -37,7 +37,6 @@ import { GetUsage } from "../../queries/GetUsage.ts"
 import { GetWorkflow } from "../../queries/GetWorkflow.ts"
 import { ListHistory } from "../../queries/ListHistory.ts"
 import { ListWorkflows } from "../../queries/ListWorkflows.ts"
-import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { HistoryRange, HistoryStatus, SIDEBAR, stepRoute, workflowHref, WorkflowRoute } from "../../routes.ts"
 import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
 import { Callout } from "../../../../Callout.ts"
@@ -45,6 +44,7 @@ import { formatNumber } from "../../../../domain/Format.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/history`: every workflow's runs, newest first, filtered by outcome, workflow and how far back,
 // with the filters in the URL so a link shows the same runs. The open run sits beside the list with
@@ -357,7 +357,7 @@ export const HistoryPageNoDeps = Html.component({
 				const text = message.file === "days" ? daysCsv(usageDays(entries, now)) : usage === null ? null : workflowsCsv(usage)
 				return text === null ? $.model : $.run(DownloadCsv.make({ name: usageFiles[message.file], text }))
 			}
-			case "ClickedRetry": return $.run(ReloadWorkflows.make())
+			case "ClickedRetry": return $.run(Reload.make())
 			case "PickedNotify":
 				return message.notify === "each" || message.notify === "daily" || message.notify === "off"
 					? $.run(UpdateSettings.make({ change: { notify: message.notify } }).pipe(Command.afterRefetch("3 seconds"))) : $.model

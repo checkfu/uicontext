@@ -11,11 +11,11 @@ import { PersonaAvatar } from "../../../../native/Persona.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { type Bot, mentionedIn, newestFrom } from "../../domain/Bot.ts"
-import { ReloadBots } from "../../queries/ReloadBots.ts"
 import { WatchBots, WatchGroups } from "../../queries/WatchBots.ts"
 import { WatchGroupSession } from "../../queries/WatchSession.ts"
 import { MarkGroupSeen, MessageGroup } from "../commands.ts"
 import { ConversationEntry } from "./Entries.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // A group on a phone: several bots and you in one conversation. Each reply sits under its bot's face and
 // name; while bots work, their faces say so above the composer. Type @ to ask one; a bot that isn't here
@@ -83,7 +83,7 @@ export const GroupScreen = Native.component({
 	},
 	update: {
 		SawUnread: ($) => $.run(MarkGroupSeen.make({ group: $.props.group })),
-		PressedRetry: ($) => $.run(ReloadBots.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		Sent: ($, { text }) => {
 			const bots = AsyncResult.getOrElse($.queries.bots, (): ReadonlyArray<Bot> => [])
 			return $.evolve({ error: null }).run(MessageGroup.make({ group: $.props.group, text, mentions: mentionedIn(text, bots) }).pipe(Command.match({

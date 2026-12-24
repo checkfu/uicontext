@@ -5,6 +5,7 @@ import { Unreachable } from "../../shared/sample.ts"
 import { BotRefused } from "../domain/Bot.ts"
 import { Invitation } from "../members.ts"
 import { Bots } from "../services/Bots.ts"
+import { Reads } from "../../shared/Reload.ts"
 
 export const MembersTag = Query.Tag("bot-console/members")
 
@@ -13,7 +14,7 @@ export class GetMembers extends Query.Service<GetMembers>()("bot-console/GetMemb
 	success: WorkspaceAdmin,
 	error: Unreachable,
 	staleTime: "5 minutes",
-	tags: [MembersTag],
+	tags: [Reads, MembersTag],
 }) {
 	static readonly layer = this.toLayer(Bots.useSync((bots) => () => bots.members))
 }
@@ -33,7 +34,7 @@ export class GetInvitation extends Query.Service<GetInvitation>()("bot-console/G
 	success: Invitation,
 	error: Unreachable,
 	staleTime: "1 minute",
-	tags: [MembersTag],
+	tags: [Reads, MembersTag],
 }) {
 	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ code }) => bots.invitation(code)))
 }

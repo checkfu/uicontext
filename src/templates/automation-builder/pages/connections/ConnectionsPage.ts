@@ -24,12 +24,12 @@ import { Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"
 import { GetMembers } from "../../queries/Members.ts"
 import { GetWorkspace } from "../../queries/Workspace.ts"
-import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { homeHref, SIDEBAR } from "../../routes.ts"
 import { WorkflowsLive } from "../../services/Workflows.ts"
 import { Callout } from "../../../../Callout.ts"
 import { only } from "../../../../Emit.ts"
 import { localeSource } from "../../../../Locale.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/connections`: the accounts workflows sign in with, yours and the ones others shared, each with
 // where it stands and how many workflows use it, and every app that signs in. Your own reconnect,
@@ -170,7 +170,7 @@ export const ConnectionsPageNoDeps = Html.component({
 			case "SettledLimit":
 				return message.refusal !== null ? $.evolve({ refusal: message.refusal, limit: { ...$.model.limit, busy: false } })
 					: $.evolve({ limit: { ...noLimit, key: $.model.limit.key, done: givenNotice(message.uses, message.days) } })
-			case "ClickedRetry": return $.run(ReloadWorkflows.make())
+			case "ClickedRetry": return $.run(Reload.make())
 		}
 	},
 	view: (h, model) => {

@@ -27,8 +27,8 @@ import { fixChange, fixProps } from "../../fixCard.ts"
 import { Suggest } from "../../../../native/Suggest.ts"
 import type { SuggestEvents } from "../../../../Suggest.core.ts"
 import { ReplayInput } from "../../../../native/ReplayInput.ts"
-import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { RunBadge, runMeta, runTone, runWords, styles as shared } from "../parts.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // One run on a phone: how it went, then each step in order with what it was given and returned,
 // and why a step failed. A failed run replays from the step that failed, and shows the assistant's
@@ -76,7 +76,7 @@ export const RunScreen = Native.component({
 }).make({
 	init: () => ({ busy: false }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PressedReplay: ($) =>
 			$.evolve({ busy: true }).run(ReplayRun.make({ id: $.props.id, run: $.props.run, at: $.props.now }).pipe(Command.match({
 				onSuccess: (runs) => runs[0] === undefined ? RunMessage.FailedReplay() : RunMessage.Replayed({ run: runs[0].id }),

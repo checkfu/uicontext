@@ -23,11 +23,11 @@ import { count, Filter, FilterAction, filterActions, inBox, matches, parseSearch
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListLabels } from "../../queries/ListLabels.ts"
 import { ListThreads } from "../../queries/ListThreads.ts"
-import { ReloadMail } from "../../queries/ReloadMail.ts"
 import { href, MailRoute, SIDEBAR } from "../../routes.ts"
 import { Mail, MailLive } from "../../services/Mail.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 import { SaveSettings } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/settings/:tab`: signatures, filters and the vacation reply. Each tab is a form saved together:
 // edits wait in the page until Save, the bar counts them, and leaving with unsaved edits asks first.
@@ -170,7 +170,7 @@ export const SettingsPageNoDeps = SettingsPageDef.make({
 		ToggledContactsOnly: ($, { on }) => $.combine(editing((s) => ({ ...s, vacation: { ...s.vacation, contactsOnly: on } }))),
 		ClickedSave: ($) => ($.model.edit === null || $.model.saving ? $.model : $.evolve({ saving: true, error: null }).run(SaveSettings.make({ settings: $.model.edit }).pipe(Command.match({ onSuccess: () => SettingsPageMessage.SucceededSave(), onFailure: (e) => SettingsPageMessage.FailedSave({ reason: e.reason }) }), Command.afterRefetch("3 seconds")))),
 		ClickedDiscard: ($) => $.evolve({ edit: null, error: null, saved: false }),
-		ClickedRetry: ($) => $.run(ReloadMail.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		SucceededSave: ($) => $.evolve({ edit: null, saving: false, saved: true, seq: (n) => n + 1 }).send(ToastProvider, showToast({ id: `settings-saved:${$.model.seq}`, title: "Settings saved", variant: "success" })),
 		FailedSave: ($, { reason }) => $.evolve({ saving: false, error: reason }),
 	},

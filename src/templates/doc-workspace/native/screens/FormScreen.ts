@@ -10,8 +10,8 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { company } from "../../domain/Doc.ts"
 import { GetPublicForm } from "../../queries/GetPublicForm.ts"
-import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { SubmitForm } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/forms/:collection` on a phone: a database's form as anyone with its link fills it. Each response
 // lands as a record; the records never show here.
@@ -38,7 +38,7 @@ export const FormScreen = Native.component({
 }).make({
 	init: () => ({ outcome: null }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadDocs.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		Submitted: ($, { request, values }) => {
 			const view = AsyncResult.isSuccess($.queries.form) ? $.queries.form.value.view : ($.props.view ?? "")
 			return $.evolve({ outcome: pending(request) }).run(SubmitForm.make({ collection: $.props.collection, view, values }).pipe(Command.match({

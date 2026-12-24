@@ -17,10 +17,10 @@ import { favoriteHref, favoriteIcon, favoriteKindName } from "../../domain/Favor
 import { favoritesChange } from "../../favorites.ts"
 import { ListFavorites } from "../../queries/Favorites.ts"
 import { ListViews } from "../../queries/ListViews.ts"
-import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
 import { ChangeFavorites } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Favorites on a phone: what the person starred, in the drawer's order. A tap opens one; its menu
 // moves it up or down, or takes the star off.
@@ -76,7 +76,7 @@ const FavoritesScreenNoDeps = Native.component({
 		},
 		Saved: ($) => $.model,
 		Refused: ($, { reason }) => $.evolve({ problem: reason }),
-		PressedRetry: ($) => $.run(ReloadIssues.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const theme = themeOf(h)

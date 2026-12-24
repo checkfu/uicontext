@@ -4,6 +4,7 @@ import { Unreachable } from "../../shared/sample.ts"
 import { BotRefused } from "../domain/Bot.ts"
 import { AutoReview, RuleBook, RuleEffect } from "../review.ts"
 import { Bots } from "../services/Bots.ts"
+import { Reads } from "../../shared/Reload.ts"
 
 // Auto Review, on the web and a phone: the person's switch, the team's requirement, and the custom
 // rules. The settings are live, so a rule kept from a card ("Always allow next time") shows at once.
@@ -11,6 +12,7 @@ import { Bots } from "../services/Bots.ts"
 export class WatchAutoReview extends Query.StreamService<WatchAutoReview>()("bot-console/WatchAutoReview", {
 	success: AutoReview,
 	error: Unreachable,
+	tags: [Reads],
 }) {
 	static readonly layer = this.toLayer(Bots.useSync((bots) => () => bots.autoReview))
 }

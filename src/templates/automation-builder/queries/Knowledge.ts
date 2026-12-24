@@ -3,13 +3,14 @@ import { Effect, Schema } from "effect"
 import { KnowledgeFile, KnowledgeRefused, KnowledgeTag } from "../domain/Knowledge.ts"
 import { Workflows } from "../services/Workflows.ts"
 import { Unreachable } from "../../shared/sample.ts"
+import { Reads } from "../../shared/Reload.ts"
 
 /** The builder's knowledge files, newest first. */
 export class ListKnowledge extends Query.Service<ListKnowledge>()("automation-builder/ListKnowledge", {
 	success: Schema.Array(KnowledgeFile),
 	error: Unreachable,
 	staleTime: "5 minutes",
-	tags: [KnowledgeTag],
+	tags: [Reads, KnowledgeTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => () => workflows.knowledge))
 }

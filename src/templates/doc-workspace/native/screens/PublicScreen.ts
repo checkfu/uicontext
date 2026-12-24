@@ -7,9 +7,9 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { themed, themeOf, themeSource, pressFeedback, lineOf } from "../../../../native/Theme.ts"
 import { company } from "../../domain/Doc.ts"
 import { GetPublicPage } from "../../queries/GetPublicPage.ts"
-import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { DocWorkspaceRoute, publicRoute } from "../../routes.ts"
 import { Blocks } from "../blocks.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/public/:link` on a phone: a published page as anyone with its link reads it. The trail from the
 // published page, the title, the blocks (toggles open; nothing else changes) and the pages under it,
@@ -49,7 +49,7 @@ export const PublicScreen = Native.component({
 }).make({
 	init: () => ({ open: [] }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadDocs.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PressedPage: ($, { page }) => $.run(Router.push(DocWorkspaceRoute, publicRoute($.props.link, page)).pipe(Command.asNoop)),
 		PressedToggle: ($, { block }) => $.evolve({ open: (open) => (open.includes(block) ? open.filter((b) => b !== block) : [...open, block]) }),
 		PressedReadOnly: ($) => $.model,

@@ -8,7 +8,6 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { themed, themeOf, themeSource, pressFeedback } from "../../../../native/Theme.ts"
 import { MessagesTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { GetUnreads } from "../../queries/GetUnreads.ts"
-import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { TeamChatRoute } from "../../routes.ts"
 import { Chat } from "../../services/Chat.ts"
 import { Icon } from "../../../../native/Icon.ts"
@@ -16,6 +15,7 @@ import { Loaded } from "../Loaded.ts"
 import { RecapSheet } from "../RecapSheet.ts"
 import { MessageRow } from "../MessageRow.ts"
 import { conversationTitle } from "./ConversationScreen.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Unreads on a phone: everything new, one conversation at a time, in the sidebar's order. A
 // conversation's name opens it; Mark read clears it, and Mark all read clears the lot.
@@ -71,7 +71,7 @@ export const UnreadsScreen = Native.component({
 		PressedConversation: ($, { id }) => $.run(Router.push(TeamChatRoute, TeamChatRoute.Conversation({ params: { id } })).pipe(Command.asNoop)),
 		PressedMarkRead: ($, { conversation, message }) => $.evolve({ read: (all) => [...all, conversation] }).run(MarkConversationRead.make({ conversation, message })),
 		PressedMarkAllRead: ($) => $.evolve({ all: () => true }).run(MarkAllRead.make()),
-		PressedRetry: ($) => $.run(ReloadChat.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PressedCatchUp: ($) => $.evolve({ recap: (r) => ({ asked: r.asked + 1, open: true }) }),
 		ClosedRecap: ($) => $.evolve({ recap: (r) => ({ ...r, open: false }) }),
 		OpenedSource: ($, { href }) =>

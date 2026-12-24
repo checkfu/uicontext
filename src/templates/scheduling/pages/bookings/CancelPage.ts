@@ -11,12 +11,12 @@ import { sx } from "../../../../Sx.ts"
 import { ListBookings } from "../../queries/ListBookings.ts"
 import { ListEventTypes } from "../../queries/ListEventTypes.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
-import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { bookHref } from "../../routes.ts"
 import { SchedulingLive } from "../../services/Scheduling.ts"
 import { publicStyles } from "../book/BookPage.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 import { CancelBooking } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/bookings/:id/cancel`: the cancel link in a confirmation. The booking, a reason the host sees,
 // and the button; a booking already cancelled or already over says so instead.
@@ -52,7 +52,7 @@ export const CancelPageNoDeps = Html.component({
 		)),
 		SucceededCancel: ($, { request }) => $.evolve({ outcome: accepted(request) }),
 		FailedCancel: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
-		ClickedRetry: ($) => $.run(ReloadScheduling.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const loaded = AsyncResult.all({ bookings: h.queries.bookings, types: h.queries.types, people: h.queries.people })

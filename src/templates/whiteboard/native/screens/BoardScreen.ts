@@ -28,8 +28,8 @@ import { layoutOf, layoutSource } from "../../../../native/Layout.ts"
 import { applyPick, backgroundColors, boardStyle, type StylePick, stickyColors, strokeColors } from "../../components/style.ts"
 import { type Board, BoardThread } from "../../domain/Board.ts"
 import { GetBoard } from "../../queries/GetBoard.ts"
-import { ReloadBoards } from "../../queries/ReloadBoards.ts"
 import { SaveShapes, SaveThreads } from "../commands.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // A board on a phone or a tablet: the browser's canvas with a finger. Draw with the pen, add notes,
 // shapes, arrows and text, tap a shape to select it, drag it to move it, pull a corner to resize it;
@@ -133,7 +133,7 @@ export const BoardScreen = Native.component({
 }).make({
 	init: () => ({ canvas: null, tool: "select", asks: 0, sheet: null, threads: null, outcomes: [], menu: contextMenuClosed }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadBoards.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		ChangedMenu: ($, { menu }) => $.evolve({ menu }),
 		PressedExport: ($) => {
 			const board = boardOf($)

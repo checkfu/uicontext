@@ -20,9 +20,9 @@ import { localeOf, localeSource } from "../../../../Locale.ts"
 import { since } from "../../../shared/clock.ts"
 import { MessagesTag, type ThreadSummary, WorkspaceTag } from "../../domain/Chat.ts"
 import { GetThreads, ReadAllThreads, ReadThread } from "../../queries/Threads.ts"
-import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { conversationHref, threadHref } from "../../routes.ts"
 import { Chat, ChatLive } from "../../services/Chat.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/threads`: the threads the reader follows, newest reply first. Each card shows what started the
 // thread and its newest reply, marks replies the reader hasn't read, and takes a reply right there:
@@ -142,7 +142,7 @@ export const ThreadsPageNoDeps = Html.component({
 				: $.evolve({ pending: (all) => all.map((p) => (p.message.id === id ? { ...p, failed: null } : p)) })
 					.run(ReplyInThread.make({ conversation: failed.conversation, parent: failed.parent, id, body: failed.message.body, at: failed.message.at }))
 		},
-		ClickedRetry: ($) => $.run(ReloadChat.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const { now, people, me } = h.props

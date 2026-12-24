@@ -11,10 +11,10 @@ import { sx } from "../../../../Sx.ts"
 import { space } from "../../../../tokens.stylex.ts"
 import { WorkspaceMap } from "../../../../WorkspaceMap.ts"
 import { GetMap } from "../../queries/Workspace.ts"
-import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { homeHref, SIDEBAR, WorkflowRoute, workflowHref } from "../../routes.ts"
 import { WorkflowsLive } from "../../services/Workflows.ts"
 import { mapKinds, mapRoute, mapTarget, type WorkspaceMapData } from "../../workspaceMap.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/map`: how the workspace connects. Forms that start workflows on the left, workflows in the
 // middle, the sheets and apps they read and write on the right. Every line is read from a
@@ -42,7 +42,7 @@ export const MapPageNoDeps = Html.component({
 	queries: { map: { query: GetMap, args: () => ({}) } },
 }).make({
 	init: () => ({}),
-	update: ($, message: MapPageMessage) => MapPageMessage.match(message, { ClickedRetry: () => $.run(ReloadWorkflows.make()) }),
+	update: ($, message: MapPageMessage) => MapPageMessage.match(message, { ClickedRetry: () => $.run(Reload.make()) }),
 	view: (h) => h.div.attrs(sx(frame.page)).children(
 		PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "Workflows", href: homeHref() }, { label: "Map" }] }),
 		h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(

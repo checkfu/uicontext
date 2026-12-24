@@ -12,9 +12,9 @@ import { sx } from "../../../Sx.ts"
 import { color, corner, font, leading, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { kitCitation, type Recap } from "../domain/Chat.ts"
 import { GetRecap } from "../queries/GetRecap.ts"
-import { ReloadChat } from "../queries/ReloadChat.ts"
 import { ChatLive } from "../services/Chat.ts"
 import { localeSource } from "../../../Locale.ts"
+import { Reload } from "../../shared/Reload.ts"
 
 // The side panel where an agent summarizes: a channel ("Summarize"), a thread, or everything unread
 // ("Catch up"). Each point names who said it and cites the message, so the reader can check it, and
@@ -61,7 +61,7 @@ export const RecapPanelNoDeps = Html.component({
 	queries: { recap: { query: GetRecap, args: ({ props }) => ({ conversation: props.conversation, parent: props.parent, asked: props.asked }) } },
 }).make({
 	init: () => null,
-	update: { ClickedRetry: ($) => $.run(ReloadChat.make()) },
+	update: { ClickedRetry: ($) => $.run(Reload.make()) },
 	view: (h) => {
 		const result = h.queries.recap
 		if (AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "ConversationNotFound")) {

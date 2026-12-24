@@ -7,10 +7,10 @@ import { ActivityInbox } from "../../../../native/ActivityInbox.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { ActivityTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { GetActivity } from "../../queries/GetActivity.ts"
-import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { TeamChatRoute } from "../../routes.ts"
 import { Chat } from "../../services/Chat.ts"
 import { Loaded } from "../Loaded.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Activity on a phone: mentions, replies in the reader's threads, and reactions to what they wrote.
 // A tap opens the message and marks it read; "Mark all read" clears the filter that's showing.
@@ -50,7 +50,7 @@ export const ActivityScreen = Native.component({
 					onSome: (route) => [Router.push(TeamChatRoute, route).pipe(Command.asNoop)],
 				}),
 			),
-		PressedRetry: ($) => $.run(ReloadChat.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))

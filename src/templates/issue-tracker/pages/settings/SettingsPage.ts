@@ -29,11 +29,11 @@ import { LabelSettings } from "../../components/LabelSettings.ts"
 import { IssueTemplates } from "../../components/TeamRules.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
-import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { GetSettings } from "../../queries/Settings.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
 import { ChangeLabels, ChangeSettings, ChangeTemplates, ChangeWorkflow, ImportIssues } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/settings/:tab`: the workspace's settings. Who's in it and who's invited, its teams, cycles, workflow, labels and
 // templates, the API keys, and bringing issues in from a spreadsheet. Each tab is a kit piece; this page wires their
@@ -100,7 +100,7 @@ export const SettingsPageNoDeps = Html.component({
 			return $.evolve({ imported: null }).run(ImportIssues.make({ issues }).pipe(Command.map((count) => SettingsPageMessage.Imported({ count, sent: issues.length }))))
 		},
 		Imported: ($, { count, sent }) => $.evolve({ imported: { count, sent } }),
-		ClickedRetry: ($) => $.run(ReloadIssues.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const tab: Tab = Schema.is(Tab)(h.props.tab) ? h.props.tab : "members"

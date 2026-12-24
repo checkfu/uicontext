@@ -19,10 +19,10 @@ import { color, corner, density, family, font, motion, space, stroke, weight } f
 import { since } from "../../../shared/clock.ts"
 import { type Mailbox, type MailboxEmail, ParserTemplateSchema, parsedOf, readEmail } from "../../domain/Mailboxes.ts"
 import { CreateMailbox, DeleteMailbox, ListMailboxes, PasteEmail, SaveTemplates } from "../../queries/Mailboxes.ts"
-import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { addTemplate, changeTemplate, emailOf, isDirty, markField, marksIn, openOf } from "../../parserEdits.ts"
 import { homeHref, SIDEBAR, WorkflowRoute } from "../../routes.ts"
 import { WorkflowsLive } from "../../services/Workflows.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/parser`: the email parser. A mailbox has an address of its own and keeps what's sent to it. Its
 // templates each read the emails whose sender and subject fit, and pull fields out of them: pick an
@@ -120,7 +120,7 @@ export const ParserPageNoDeps = Html.component({
 				.run(PasteEmail.make({ id: box.id, ...$.model.paste }).pipe(Command.match({ onSuccess: () => ParserPageMessage.Pasted(), onFailure: refused }))),
 			Pasted: () => $.evolve({ busy: false, email: null, paste: { from: "", subject: "", body: "" }, said: { tone: "success", text: "Sample added." } }),
 			Refused: ({ reason }) => $.evolve({ busy: false, said: { tone: "danger", text: reason } }),
-			ClickedRetry: () => $.run(ReloadWorkflows.make()),
+			ClickedRetry: () => $.run(Reload.make()),
 		})
 	},
 	view: (h, model) =>

@@ -18,8 +18,8 @@ import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { ListFolders } from "../../queries/ListFolders.ts"
 import { ListWorkflows } from "../../queries/ListWorkflows.ts"
 import { WorkflowRoute } from "../../routes.ts"
-import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { Row, styles } from "../parts.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // The workflows on a phone, all of them or one folder's (the drawer picks the folder): each row says
 // whether it's on, when it last ran, and how many failed runs wait for someone. A row opens it. A
@@ -50,7 +50,7 @@ export const WorkflowList = Native.component({
 }).make({
 	init: () => ({ sharing: false }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		ToggledShare: ($, { open }) => $.evolve({ sharing: open }),
 		RequestedShareChange: ($, { change }) => ($.props.folder === null ? $.model : $.run(ShareFolder.make({ id: $.props.folder, change }).pipe(Command.match({
 			onSuccess: () => Component.noop,

@@ -12,7 +12,6 @@ import { sx } from "../../../Sx.ts"
 import { space } from "../../../tokens.stylex.ts"
 import { me, outsidePages, PageMove, pageLink, PagesTag, TreeTag } from "../domain/Doc.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
-import { ReloadDocs } from "../queries/ReloadDocs.ts"
 import { DocWorkspaceRoute } from "../routes.ts"
 import { Docs, DocsLive } from "../services/Docs.ts"
 import { only } from "../../../Emit.ts"
@@ -21,6 +20,7 @@ import { CreatePage, FavoritePage, MovePage, TrashPage } from "../writes.ts"
 
 export { MovePage }
 import { TitleDrafts, TitleDraftsMessage, withTitleDrafts } from "./TitleDrafts.ts"
+import { Reload } from "../../shared/Reload.ts"
 
 // The sidebar's page tree: favorites, the teamspaces (each a top-level page) and private pages. Every row is a link to its
 // page; the tree's own menus create, rename, move, star, duplicate and trash pages through the
@@ -124,7 +124,7 @@ export const PagesSidebarNoDeps = Html.component({
 	init: () => ({}),
 	subscriptions: ($) => [SidebarAgent($)],
 	update: {
-		ClickedRetry: ($) => $.run(ReloadDocs.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		RequestedOpenPage: ($, { page }) => $.run(push(DocWorkspaceRoute.Page({ params: { id: page } }))),
 		RequestedCreatePage: ($, place) => $.run(CreatePage.make(place).pipe(Command.map((id) => PagesSidebarMessage.SucceededCreatePage({ id })), Command.afterRefetch("3 seconds"))),
 		SucceededCreatePage: ($, { id }) => $.run(push(DocWorkspaceRoute.Page({ params: { id } }))),

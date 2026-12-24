@@ -13,10 +13,10 @@ import { frame, PageBar } from "../../../../AppFrame.ts"
 import { browsable, me, membersLine } from "../../domain/Doc.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
-import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { pageHref, SIDEBAR, teamspaceHref } from "../../routes.ts"
 import { DocsLive } from "../../services/Docs.ts"
 import { AskToJoin, EditTeamspace } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/teamspaces`: every teamspace the person may find. The ones they're in open; an open one joins
 // at once and its pages join the sidebar; a closed one asks its owners. A private one they aren't
@@ -54,7 +54,7 @@ const TeamspacesPageNoDeps = Html.component({
 }).make({
 	init: () => ({}),
 	update: {
-		ClickedRetry: ($) => $.run(ReloadDocs.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		ClickedJoin: ($, { teamspace }) => $.run(EditTeamspace.make({ teamspace, add: me.id })),
 		ClickedAsk: ($, { teamspace }) => $.run(AskToJoin.make({ teamspace })),
 	},

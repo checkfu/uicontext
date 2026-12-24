@@ -22,8 +22,8 @@ import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListLabels } from "../../queries/ListLabels.ts"
 import { ListThreads } from "../../queries/ListThreads.ts"
 import { MailRoute } from "../../routes.ts"
-import { ReloadMail } from "../../queries/ReloadMail.ts"
 import { SaveSettings } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Mail settings on a phone: the vacation reply, signatures and filters, one tab at a time as in the
 // browser. Changes collect in a draft and save together from the bar at the bottom. A filter opens
@@ -102,7 +102,7 @@ export const SettingsScreen = Native.component({
 }).make({
 	init: () => ({ edit: null, saving: false, error: null, filter: null, seq: 0 }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadMail.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PickedTab: ($, { tab }) => $.run(Router.replace(MailRoute, MailRoute.SettingsTab({ params: { tab } })).pipe(Command.asNoop)),
 		Switched: ($, { id, on }) => $.evolve(editing($.model.edit, $.queries.settings, (s) => ({ ...s, vacation: id === "vacation-on" ? { ...s.vacation, on } : { ...s.vacation, contactsOnly: on } }))),
 		PickedChoice: ($, { value }) => $.evolve(editing($.model.edit, $.queries.settings, (s) => ({ ...s, defaultSignature: value === "none" ? null : value }))),

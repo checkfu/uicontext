@@ -15,10 +15,10 @@ import { archivedEntries, deletedIssueEntries, deletedProjectEntries } from "../
 import { emptyWorkspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListPutAway } from "../../queries/ListPutAway.ts"
-import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
 import { SetIssueValues, TrashProject } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // The Archive on a phone: Archived (each with Unarchive) and Recently deleted (issues and projects,
 // each with Restore and its days left). A tap on an issue opens it.
@@ -63,7 +63,7 @@ const ArchiveScreenNoDeps = Native.component({
 			onFailure: ({ reason }) => ArchiveMessage.Restored({ title: reason }),
 		}))),
 		Restored: ($, { title }) => $.send(ToastProvider, showToast({ id: "archive-restored", title, variant: "success" })),
-		PressedRetry: ($) => $.run(ReloadIssues.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h) => {
 		const s = styles(themeOf(h))

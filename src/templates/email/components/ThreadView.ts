@@ -30,7 +30,6 @@ import {
 	ThreadChange,
 } from "../domain/Mail.ts"
 import { GetThread } from "../queries/GetThread.ts"
-import { ReloadMail } from "../queries/ReloadMail.ts"
 import { MailLive } from "../services/Mail.ts"
 import { ReplyMode, ReplySource } from "./drafts.ts"
 import { bytes, eventSpan, fullTime, listTime } from "./format.ts"
@@ -41,6 +40,7 @@ import { formatTime } from "../../../domain/Time.ts"
 import { only } from "../../../Emit.ts"
 import { localeOf, localeSource } from "../../../Locale.ts"
 import { MarkRead, RespondInvite, Unsubscribe } from "../writes.ts"
+import { Reload } from "../../shared/Reload.ts"
 
 // One conversation, as it's read: the subject with its labels and star, then the messages oldest
 // first. The newest message and any unread ones are open; earlier ones fold to a line, and a long
@@ -235,7 +235,7 @@ export const ThreadViewNoDeps = Html.component({
 		LoadedThread: ($, { open }) => ($.model.opened !== null || open === null ? $.model : $.evolve({ opened: open })),
 		ClickedMessage: ($, { message }) => $.evolve({ toggled: (t) => (t.includes(message) ? t.filter((x) => x !== message) : [...t, message]) }),
 		ClickedEarlier: ($) => $.evolve({ earlier: true }),
-		ClickedRetry: ($) => $.run(ReloadMail.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		ClickedQuote: ($, { message }) => $.evolve({ quotes: (q) => (q.includes(message) ? q.filter((x) => x !== message) : [...q, message]) }),
 		ClickedRecipients: ($, { message }) => $.evolve({ recipients: (r) => (r.includes(message) ? r.filter((x) => x !== message) : [...r, message]) }),
 		ClickedAttachment: ($, { attachment }) => $.evolve({ preview: attachment }),

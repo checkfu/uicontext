@@ -14,9 +14,9 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { nextRunOf, routineLine, timeZone } from "../../domain/Bot.ts"
 import { WatchBots, WatchRoutines } from "../../queries/WatchBots.ts"
-import { ReloadBots } from "../../queries/ReloadBots.ts"
 import { ChangeRoutine } from "../../writes.ts"
 import { BotsRoute } from "../../routes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Every routine on a phone, under the bot that runs it: when it runs, when it runs next, a switch
 // to turn it off, and Run now. A refusal says why in a toast. A bot you can't change says why under
@@ -59,7 +59,7 @@ export const ScheduleScreen = Native.component({
 }).make({
 	init: () => ({ busy: [] }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadBots.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PressedRoutine: ($, { bot, routine }) => $.run(Router.push(BotsRoute, BotsRoute.Routine({ params: { bot, routine } })).pipe(Command.asNoop)),
 		ToggledRoutine: ($, { routine, active }) => $.evolve({ busy: (b) => [...b, routine] }).run(
 			ChangeRoutine.make({ routine, change: { _tag: "Active", active } }).pipe(Command.match({

@@ -48,7 +48,6 @@ import { type Capabilities, GetCapabilities, noCapabilities } from "../../querie
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { modeIn, modesUnder } from "../../domain/Settings.ts"
 import { ListModels } from "../../queries/ListModels.ts"
-import { ReloadStudio } from "../../queries/Reload.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListCommands } from "../../queries/ListCommands.ts"
 import { ListFiles, ReadFile } from "../../queries/ListFiles.ts"
@@ -69,6 +68,7 @@ import { Arrange, GetArrangement } from "../../queries/GetArrangement.ts"
 import { organizeChange, organizeEntries } from "../../components/Organize.ts"
 import { Workspaces, WorkspacesLive } from "../../services/Workspaces.ts"
 import { localeOf, localeSource, timeZoneOf } from "../../../../Locale.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/w/:id`: one workspace. The conversation with its agent on the start side, and a pane beside it:
 // the changes to review and comment on, the CI checks, the terminal, the dev server's page and the
@@ -989,7 +989,7 @@ export const WorkspacePageNoDeps = Html.component({
 			})))
 		},
 		FailedArrange: ($, { reason }) => $.evolve({ error: reason }),
-		ClickedRetry: ($) => $.run(ReloadStudio.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const props = h.props

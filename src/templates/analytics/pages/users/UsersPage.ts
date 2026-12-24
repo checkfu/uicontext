@@ -23,11 +23,11 @@ import { dateTime, money, number } from "../../components/format.ts"
 import { Segment, type User, type UserDetail } from "../../domain/Analytics.ts"
 import { GetUser } from "../../queries/GetUser.ts"
 import { ListUsers } from "../../queries/ListUsers.ts"
-import { ReloadReports } from "../../queries/ReloadReports.ts"
 import { AnalyticsRoute, eventHref, userHref } from "../../routes.ts"
 import { AnalyticsLive } from "../../services/Analytics.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/users` and `/users/:id`: everyone in the segment, searched and sorted, a page at a time; a
 // person opens in a drawer over the list, with what they did lately, and the list stays where it
@@ -132,7 +132,7 @@ export const UsersPageNoDeps = Html.component({
 		RequestedPageSize: ($, { pageSize, page }) => $.evolve({ pageSize, page }),
 		RequestedOpenUser: ($, { id }) => $.run(push(AnalyticsRoute.User({ params: { id } }))),
 		RequestedCloseUser: ($) => $.run(push(AnalyticsRoute.Users())),
-		ClickedRetry: ($) => $.run(ReloadReports.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const locale = localeOf(h, undefined) ?? "en-US"

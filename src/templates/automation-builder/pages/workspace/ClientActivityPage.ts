@@ -12,9 +12,9 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { space } from "../../../../tokens.stylex.ts"
 import { ListClientActivity } from "../../queries/Clients.ts"
-import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { clientsHref, SIDEBAR } from "../../routes.ts"
 import { WorkflowsLive } from "../../services/Workflows.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/ai-activity`: what AI clients did for you, call by call: the client, what it did and to which
 // workflow, how it ended and why, and how long it took. Filter by client, kind or outcome; download
@@ -66,7 +66,7 @@ export const ClientActivityPageNoDeps = Html.component({
 			const all = $.queries.activity.value
 			return $.run(DownloadActivity.make({ text: auditToCsv(filterAudit(all, clientActivityFilters(all), $.model.selected, $.model.query)) }))
 		},
-		ClickedRetry: ($) => $.run(ReloadWorkflows.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => h.div.attrs(sx(frame.page)).children(
 		PageBar(h, { heading: false, sidebarId: SIDEBAR, trail: [{ label: "AI clients", href: clientsHref() }, { label: "Activity" }] }),

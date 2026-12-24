@@ -15,11 +15,11 @@ import { ListAvailability } from "../../queries/ListAvailability.ts"
 import { ListEvents } from "../../queries/ListEvents.ts"
 import { ListEventTypes } from "../../queries/ListEventTypes.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
-import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { cancelHref, rescheduleHref } from "../../routes.ts"
 import { SchedulingLive } from "../../services/Scheduling.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 import { BookTime } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/book/:host/:type`: the public page a visitor opens from a link. It reads the host's hours and
 // calendar, offers the open times, and books one; a time someone took in the meantime is refused
@@ -78,7 +78,7 @@ export const BookPageNoDeps = Html.component({
 			)),
 		SucceededBook: ($, { request, id }) => $.evolve({ outcome: accepted(request), booked: id }),
 		FailedBook: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
-		ClickedRetry: ($) => $.run(ReloadScheduling.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const types = AsyncResult.getOrElse(h.queries.types, () => [])

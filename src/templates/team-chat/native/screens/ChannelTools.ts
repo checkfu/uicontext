@@ -26,11 +26,11 @@ import { ToolsTag } from "../../domain/Chat.ts"
 import { GetMe } from "../../queries/GetMe.ts"
 import { GetTools } from "../../queries/GetTools.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
-import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { Chat } from "../../services/Chat.ts"
 import { Loaded } from "../Loaded.ts"
 import { CanvasAi } from "../CanvasAi.ts"
 import { ListFill } from "../ListFill.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // A channel's Canvas and List tabs on a phone. The canvas is the block editor, saved once the writer
 // pauses, with Ask AI over it. The list groups its items by status, with Fill with AI over it; a tap
@@ -186,7 +186,7 @@ export const ChannelTools = Native.component({
 			return $.evolve({ editing: null, list: itemsOf($.model.list, $.queries.tools).filter((i) => i.id !== item.id) })
 				.run(EditList.make({ conversation: $.props.id, at: $.props.now, edit: { _tag: "Remove", id: item.id } }))
 		},
-		PressedRetry: ($) => $.run(ReloadChat.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PressedAskAi: ($) => ($.model.drafting ? $.model : $.evolve({ asking: true })),
 		ClosedAsk: ($) => $.evolve({ asking: false }),
 		ChangedDrafting: ($, { on }) => $.evolve({ drafting: on }),

@@ -17,8 +17,8 @@ import { since } from "../../../shared/clock.ts"
 import { count, dateOf, money, perMonth, signedMoney } from "../../components/format.ts"
 import { activityIcon, statusLabel, statusTone } from "../../domain/Dashboard.ts"
 import { GetCustomer } from "../../queries/GetCustomer.ts"
-import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { AddNote } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // One account on a phone: who they are, what they pay and how healthy they are, their plan and
 // invoices, what happened to them, and the team's notes, with a field to add one.
@@ -57,7 +57,7 @@ export const CustomerScreen = Native.component({
 }).make({
 	init: () => ({ note: "", saving: false, error: null }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadDashboard.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		ChangedNote: ($, { value }) => $.evolve({ note: value, error: null }),
 		PressedSaveNote: ($) => {
 			const body = $.model.note.trim()

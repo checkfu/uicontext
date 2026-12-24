@@ -14,10 +14,10 @@ import { Teams } from "../../../../Teams.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, space } from "../../../../tokens.stylex.ts"
 import { AdminChange, inviteRoles, isAdmin, isSettingsTab, roles, type SettingsTab, settingsTabs } from "../../domain/Settings.ts"
-import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { ChangeSettings, GetSettings } from "../../queries/Settings.ts"
 import { TeamChatRoute } from "../../routes.ts"
 import { ChatLive } from "../../services/Chat.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/settings/:tab`: who's in the workspace and who's invited, the teams people mention to reach a
 // group at once, and how the workspace looks. Each tab is a kit piece;
@@ -61,7 +61,7 @@ export const SettingsPageNoDeps = Html.component({
 		Requested: ($, { request, change }) => $.evolve({ outcome: pending(request) }).run(changed(request, change)),
 		Settled: ($, { request }) => $.evolve({ outcome: accepted(request) }),
 		Refused: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
-		ClickedRetry: ($) => $.run(ReloadChat.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const tab: SettingsTab = isSettingsTab(h.props.tab) ? h.props.tab : "members"

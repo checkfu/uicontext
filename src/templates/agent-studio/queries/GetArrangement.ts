@@ -5,11 +5,13 @@ import { WorkspaceRefused } from "../domain/Workspace.ts"
 import { BulkAction, BulkResult } from "../components/Organize.ts"
 import { Workspaces } from "../services/Workspaces.ts"
 import { Unreachable } from "../../shared/sample.ts"
+import { Reads } from "../../shared/Reload.ts"
 
 /** How this person arranged their sidebar, live; empty when the runner keeps none. */
 export class GetArrangement extends Query.StreamService<GetArrangement>()("agent-studio/GetArrangement", {
 	success: Arrangement,
 	error: Unreachable,
+	tags: [Reads],
 }) {
 	static readonly layer = this.toLayer(Workspaces.useSync((ws) => () => ws.arrangement ?? Stream.make(emptyArrangement)))
 }

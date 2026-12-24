@@ -34,7 +34,6 @@ import {
 import { GetConversation } from "../../queries/GetConversation.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListChats } from "../../queries/ListChats.ts"
-import { ReloadChats } from "../../queries/ReloadChats.ts"
 import { AiChatRoute, homeHref, projectHref } from "../../routes.ts"
 import { rateAnswer } from "../../writes.ts"
 import { Chats, ChatsLive } from "../../services/Chats.ts"
@@ -44,6 +43,7 @@ import { formatNumber } from "../../../../domain/Format.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 import { only } from "../../../../Emit.ts"
 import { localeSource } from "../../../../Locale.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/`, `/p/:id` and `/c/:id`: one chat. An empty chat greets the person and offers prompts that each
 // run a real answer; in a project, it opens on the project's home, with its chats and knowledge.
@@ -581,7 +581,7 @@ export const ChatPageNoDeps = Html.component({
 	}),
 	subscriptions: ($) => [ChatPageAgent($)],
 	update: {
-		ClickedRetry: ($) => $.run(ReloadChats.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		SentComposer: ($, { text, files }) => {
 			// sent while an answer streams: it waits its turn, as the composer said ("to queue")
 			if ($.model.working?.status === "running") {

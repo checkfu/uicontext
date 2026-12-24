@@ -20,11 +20,11 @@ import { color, font, space } from "../../../../tokens.stylex.ts"
 import { AdminChange, agentModes, AgentMode, type AiSettings, appConnector, AppChange, inviteRoles, isAdmin, isSettingsTab, models, roles, type SettingsTab, settingsTabs, tokenCopy, tokenKey, toolAddress, visibleApps } from "../../domain/Settings.ts"
 import { ConnectorCatalog } from "../../../../Connect.ts"
 import { me, nameOf } from "../../domain/Doc.ts"
-import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { ChangeApp, ChangeSettings, CreateToken, GetSettings, RevokeToken, SetAi } from "../../queries/Settings.ts"
 import { ApiKeys } from "../../../../blocks/saas/ApiKeys.ts"
 import { DocWorkspaceRoute, settingsRoute, SIDEBAR } from "../../routes.ts"
 import { DocsLive } from "../../services/Docs.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/settings/:tab`: what the workspace's AI runs on and may do, who's here and who's invited, how it
 // looks, and what reaches the person. Members, Appearance and Notifications are kit pieces; this page
@@ -110,7 +110,7 @@ export const SettingsPageNoDeps = Html.component({
 		RequestedApp: ($, { change }) => $.evolve({ outcome: pending(change.id) }).run(changedApp(change)),
 		Settled: ($, { request }) => $.evolve({ outcome: accepted(request), ...(request === "instructions" ? { personal: null, workspace: null } : {}) }),
 		Refused: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
-		ClickedRetry: ($) => $.run(ReloadDocs.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		PickedModel: ($, { model }) => {
 			const ai = AsyncResult.getOrElse($.queries.settings, () => null)?.ai
 			return ai == null ? $.model : $.evolve({ outcome: pending("model") }).run(savedAi("model", { ...ai, model }))

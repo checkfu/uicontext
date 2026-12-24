@@ -21,8 +21,8 @@ import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { AgentChange, agentEditorProps, type CustomAgent, levelChoices, live, runApproval, runSummary, nextLabel, whenOf } from "../../domain/Agents.ts"
-import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { ChangeAgent, GetSettings } from "../../queries/Settings.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Custom agents on a phone, the browser's Settings > Agents (../../pages/settings/AgentsPage.ts): the
 // list, then one agent's settings with Run now and Pause, the writes its runs wait on, and its runs.
@@ -85,7 +85,7 @@ export const AgentsScreen = Native.component({
 }).make({
 	init: () => ({ open: null, creating: false, name: "", instructions: "", sharing: false, sharePage: "", shareLevel: "view", outcome: null }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadDocs.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		Opened: ($, { agent }) => $.evolve({ open: agent, outcome: null }),
 		PressedNew: ($) => $.evolve({ creating: true, name: "", instructions: "", outcome: null }),
 		ClosedNew: ($) => $.evolve({ creating: false }),

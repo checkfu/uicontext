@@ -30,8 +30,8 @@ import { Chip } from "../../../../native/Chip.ts"
 import { ListEvents } from "../../queries/ListEvents.ts"
 import { reasonOf } from "../commands.ts"
 import { dateOf, dayOf, spanOf } from "../time.ts"
-import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { MoveEvent, RemoveOccurrence, SaveOccurrence, ScheduleMeeting } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Your calendar on a phone: the month with a dot for each event and the picked day's events under
 // it, or a day or a week of hours, with a second time zone beside them if you pick one. Tap an
@@ -177,7 +177,7 @@ export const Agenda = Native.component({
 }).make({
 	init: () => ({ month: null, view: "month", date: null, secondZone: null, outcomes: [], opened: null, editing: null, asking: null, seq: 0, people: [me] }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadScheduling.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PickedMonth: ($, { month }) => $.evolve({ month }),
 		// the hours open on the month's picked day, and the month on the hours' day
 		PickedView: ($, { view }) =>

@@ -22,7 +22,6 @@ import { RowSeparator } from "../../../../native/Separator.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { me } from "../../domain/Issue.ts"
 import { inviteRoles, roles, SettingsChange } from "../../domain/Settings.ts"
-import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { GetSettings } from "../../queries/Settings.ts"
 import { IssuesLive } from "../../services/Issues.ts"
 import { ChangeLabels, ChangeSettings, ChangeTemplates, ChangeWorkflow } from "../../writes.ts"
@@ -32,6 +31,7 @@ import { IssueTemplates } from "./TeamRules.ts"
 import { WorkflowStates } from "./Workflow.ts"
 import { CycleSettings } from "./CycleSettings.ts"
 import { LabelSettings } from "./Labels.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // The workspace's settings on a phone: members and invitations, the team's workflow, cycles, labels and templates, and API keys,
 // one tab at a time as in the browser. A new key shows once in its sheet, with the system's share sheet to send it where it's
@@ -115,7 +115,7 @@ export const SettingsScreenNoDeps = Native.component({
 }).make({
 	init: () => ({ tab: null, outcome: null, newKey: null, created: null }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadIssues.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PickedTab: ($, { tab }) => $.evolve({ tab, outcome: null }),
 		Requested: ($, { request, change }) => $.evolve({ outcome: pending(request) }).run(changed(request, change)),
 		Settled: ($, { request, secret }) =>

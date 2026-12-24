@@ -13,9 +13,9 @@ import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { company } from "../../domain/Doc.ts"
 import { GetPublicForm } from "../../queries/GetPublicForm.ts"
-import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { DocsLive } from "../../services/Docs.ts"
 import { SubmitForm } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/forms/:collection`: a database's form as anyone with its link fills it, with no sign-in and no
 // app around it. Each response lands as a record in the database; the records themselves never
@@ -49,7 +49,7 @@ export const FormPageNoDeps = Html.component({
 }).make({
 	init: () => ({ outcome: null }),
 	update: {
-		ClickedRetry: ($) => $.run(ReloadDocs.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		Submitted: ($, { request, values }) => $.evolve({ outcome: pending(request) }).run(SubmitForm.make({ collection: $.props.collection, view: AsyncResult.isSuccess($.queries.form) ? $.queries.form.value.view : ($.props.view ?? ""), values }).pipe(Command.match({
 			onSuccess: () => FormPageMessage.Settled({ request, refusal: null }),
 			onFailure: () => FormPageMessage.Settled({ request, refusal: "This form isn’t taking responses right now." }),

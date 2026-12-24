@@ -10,10 +10,10 @@ import { RadioGroup } from "../../../../native/RadioGroup.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { type Bot, checkIns, modelOf, SettingChange } from "../../domain/Bot.ts"
-import { ReloadBots } from "../../queries/ReloadBots.ts"
 import { WatchBots } from "../../queries/WatchBots.ts"
 import { alertsHint, alertsState, checkInHint, fallbackChoices, modelChoices, modelNote } from "../../settings.ts"
 import { ChangeSettings } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // A bot's own settings on a phone: pin it to the top of the list, its alerts, how often it checks in,
 // and the model it runs on with the one it falls back on. Whether the phone lets the app alert at all is the app's push module's to say; this
@@ -47,7 +47,7 @@ export const SettingsScreen = Native.component({
 }).make({
 	init: () => ({ outcome: null }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadBots.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		RequestedChange: ($, { change }) => {
 			const request = change._tag
 			return $.evolve({ outcome: pending(request) }).run(ChangeSettings.make({ bot: $.props.bot, change }).pipe(Command.match({

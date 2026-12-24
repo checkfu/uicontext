@@ -16,9 +16,9 @@ import { since } from "../../../shared/clock.ts"
 import type { Notice } from "../../domain/Dashboard.ts"
 import { ListNotices } from "../../queries/ListNotices.ts"
 import { DashboardRoute } from "../../routes.ts"
-import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { MarkRead } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // What happened, newest first, on a phone: all, unread or mentions. Opening one marks it read and
 // follows its link; a long press marks it unread (or read) again; Mark all read clears the count.
@@ -64,7 +64,7 @@ export const Notifications = Native.component({
 }).make({
 	init: () => ({ filter: "all" }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadDashboard.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PickedFilter: ($, { filter }) => $.evolve({ filter: Schema.is(Filter)(filter) ? filter : "all" }),
 		PressedNotice: ($, { id, href }) => {
 			const read = $.run(MarkRead.make({ ids: [id], read: true }).pipe(Command.asNoop))

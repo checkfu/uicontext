@@ -10,8 +10,8 @@ import { localeSource } from "../../../../locale/key.ts"
 import { queueItemsOf } from "../../domain/Reviews.ts"
 import { me } from "../../domain/Workspace.ts"
 import { ListWorkspaces } from "../../queries/ListWorkspaces.ts"
-import { ReloadStudio } from "../../queries/Reload.ts"
 import { StudioRoute, workspaceRoute } from "../../routes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // The pull requests that concern you, on a phone: the kit's Review Queue over the same workspaces as
 // the browser's /reviews. A tap opens the workspace on its changes.
@@ -44,7 +44,7 @@ export const ReviewsScreen = Native.component({
 	// merged and closed ones fold until asked for
 	init: () => ({ view: "review" as const, folded: ["merged" as const, "closed" as const] }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadStudio.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PickedView: ($, { view }) => $.evolve({ view }),
 		FoldedStage: ($, { stage }) => $.evolve({ folded: (folded) => (folded.includes(stage) ? folded.filter((s) => s !== stage) : [...folded, stage]) }),
 		PressedReview: ($, { id }) => $.run(Router.push(StudioRoute, workspaceRoute(id, "changes")).pipe(Command.asNoop)),

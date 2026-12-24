@@ -13,12 +13,12 @@ import { color, corner, density, font, motion, space, stroke, weight } from "../
 import { type ChatWorkflow, isRunLive, stageLabel, stageTone, stepLine, triggerLine, type WorkflowRun } from "../../../../domain/ChatWorkflow.ts"
 import { Conversation, conversationLabel } from "../../domain/Chat.ts"
 import { CancelWorkflowRun, GetWorkflowRuns, GetWorkflows, SetWorkflowStage } from "../../queries/Workflows.ts"
-import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { conversationHref, workflowHref } from "../../routes.ts"
 import { ChatLive } from "../../services/Chat.ts"
 import { whenLabel, whenPhrase } from "../../domain/Schedule.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 import { formatCount } from "../../../../domain/Format.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/workflows`: what runs on its own here. Each workflow says what starts it (a shortcut in the
 // composer, someone joining, a reaction, a schedule, a connected app), its steps in order, and how
@@ -72,7 +72,7 @@ export const WorkflowsPageNoDeps = Html.component({
 			onFailure: ({ reason }) => WorkflowsPageMessage.Settled({ problem: reason }),
 		}))),
 		Settled: ($, { problem }) => $.evolve({ error: problem }),
-		ClickedRetry: ($) => $.run(ReloadChat.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const result = h.queries.flows

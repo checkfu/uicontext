@@ -21,8 +21,8 @@ import { ListAvailability } from "../../queries/ListAvailability.ts"
 import { ListEvents } from "../../queries/ListEvents.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
 import { dayOf, spanOf, timeIn } from "../time.ts"
-import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { ScheduleMeeting } from "../../writes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Finding a time on a phone: pick who and for how long, and the month marks each day with times
 // that work for everyone. A day lists them, with the hour it is for anyone in another zone; tapping
@@ -118,7 +118,7 @@ export const FindTime = Native.component({
 }).make({
 	init: () => ({ people: [me], duration: 30, month: null, slot: null, title: "", busy: false, error: null, seq: 0 }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadScheduling.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		ToggledPerson: ($, { person }) =>
 			person === me ? $.model : $.evolve({ people: (list) => (list.includes(person) ? list.filter((p) => p !== person) : [...list, person]) }),
 		PickedDuration: ($, { minutes }) => $.evolve({ duration: Math.max(15, Math.min(240, Number(minutes) || 30)) }),

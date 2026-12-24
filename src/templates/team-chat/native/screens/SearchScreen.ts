@@ -10,9 +10,9 @@ import { Search } from "../../../../native/Search.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { kitCitation } from "../../domain/Chat.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
-import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { SearchChat } from "../../queries/SearchChat.ts"
 import { TeamChatRoute } from "../../routes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Search on a phone: every message, file, channel and person that matches, grouped. From, In and
 // Has narrow it. A question gets an answer at the top that cites the messages it came from. A
@@ -51,7 +51,7 @@ export const SearchScreen = Native.component({
 			const route = result?.href === undefined ? Option.none() : TeamChatRoute.parse(result.href)
 			return Option.match(route, { onNone: () => $.model, onSome: (r) => $.run(Router.push(TeamChatRoute, r).pipe(Command.asNoop)) })
 		},
-		PressedRetry: ($) => $.run(ReloadChat.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))

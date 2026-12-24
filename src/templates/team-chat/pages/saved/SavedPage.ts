@@ -17,11 +17,11 @@ import { since } from "../../../shared/clock.ts"
 import { MessagesTag, SavedTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { reminderChoices, whenPhrase } from "../../domain/Schedule.ts"
 import { GetSaved } from "../../queries/GetSaved.ts"
-import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { messageHref } from "../../routes.ts"
 import { Chat, ChatLive } from "../../services/Chat.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/saved`: messages the reader saved for later. Each can get a reminder (in 20 minutes, tomorrow
 // morning…), be marked done, or be unsaved. A reminder whose time has come is marked Due and sorts to
@@ -94,7 +94,7 @@ export const SavedPageNoDeps = Html.component({
 		},
 		ClickedDone: ($, { message, done }) => $.evolve({ done: (all) => [...all.filter((d) => d.message !== message), { message, done }] }).run(CompleteSaved.make({ message, done })),
 		ClickedUnsave: ($, { message }) => $.evolve({ unsaved: (all) => [...all, message] }).run(Unsave.make({ message })),
-		ClickedRetry: ($) => $.run(ReloadChat.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const result = h.queries.saved

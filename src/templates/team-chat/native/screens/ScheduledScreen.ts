@@ -12,12 +12,12 @@ import { MessagesTag, type ScheduledMessage, ScheduledTag, WorkspaceTag } from "
 import { whenLabel } from "../../domain/Schedule.ts"
 import { GetScheduled } from "../../queries/GetScheduled.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
-import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { conversationHref, TeamChatRoute, threadHref } from "../../routes.ts"
 import { Chat } from "../../services/Chat.ts"
 import { plain } from "../../../shared/plain.ts"
 import { Loaded } from "../Loaded.ts"
 import { conversationTitle } from "./ConversationScreen.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Scheduled on a phone: the reader's messages waiting to send, soonest first. A tap opens where it
 // goes; a long press picks some, to send now or cancel. A send that fails says why.
@@ -76,7 +76,7 @@ export const ScheduledScreen = Native.component({
 			),
 		Settled: ($) => $.model,
 		Failed: ($, { id, reason }) => $.evolve({ gone: (all) => all.filter((g) => g !== id), failed: () => reason }),
-		PressedRetry: ($) => $.run(ReloadChat.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))

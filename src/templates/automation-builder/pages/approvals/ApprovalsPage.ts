@@ -16,7 +16,6 @@ import { localeSource } from "../../../../Locale.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { approvalProps, decisionOf, yesRequestProps } from "../../approvalCard.ts"
 import { ListApprovals } from "../../queries/ListApprovals.ts"
-import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { homeHref, runRoute, SIDEBAR, workflowHref, WorkflowRoute } from "../../routes.ts"
 import { WorkflowsLive } from "../../services/Workflows.ts"
 import { AnswerYes, DecideApproval } from "../../writes.ts"
@@ -25,6 +24,7 @@ import { yesAnswerOf } from "../../standingApprovals.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"
 import { ListWorkflows } from "../../queries/ListWorkflows.ts"
 import { GetMembers } from "../../queries/Members.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/approvals`: the runs waiting on someone to approve a step, newest first, each with what it wants
 // to do and the data it ran with. Approving continues the run from that step; declining stops it.
@@ -82,7 +82,7 @@ export const ApprovalsPageNoDeps = Html.component({
 				}))),
 		CompletedDecision: ($, { id, refusal }) =>
 			$.evolve({ outcomes: [...$.model.outcomes.filter((o) => o.request !== id), ...(refusal === null ? [] : [refused(id, refusal)])] }),
-		ClickedRetry: ($) => $.run(ReloadWorkflows.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const result = h.queries.approvals

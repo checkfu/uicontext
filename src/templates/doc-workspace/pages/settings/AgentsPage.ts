@@ -20,9 +20,9 @@ import { liveRegion, sx } from "../../../../Sx.ts"
 import { color, font, space } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { AgentChange, agentEditorProps, type CustomAgent, levelChoices, live, runApproval, runSummary, nextLabel, whenOf } from "../../domain/Agents.ts"
-import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { ChangeAgent, GetSettings } from "../../queries/Settings.ts"
 import { DocsLive } from "../../services/Docs.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // The settings' Agents tab (`/settings/agents`): agents that do a job in the workspace on their own,
 // when run, on a schedule, or when a page is added under one they watch. The list opens one agent's
@@ -84,7 +84,7 @@ export const AgentsPageNoDeps = Html.component({
 }).make({
 	init: () => ({ open: null, creating: false, name: "", instructions: "", sharing: false, sharePage: "", shareLevel: "view", outcome: null }),
 	update: {
-		ClickedRetry: ($) => $.run(ReloadDocs.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		Opened: ($, { agent }) => $.evolve({ open: agent, outcome: null }),
 		ClickedNew: ($) => $.evolve({ creating: true, name: "", instructions: "", outcome: null }),
 		ClosedNew: ($) => $.evolve({ creating: false }),

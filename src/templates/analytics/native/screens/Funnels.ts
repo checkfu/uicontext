@@ -11,9 +11,9 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { count, day, localDate, percent, signedPercent } from "../../components/format.ts"
 import type { Funnels } from "../../domain/Analytics.ts"
 import { GetFunnels } from "../../queries/GetFunnels.ts"
-import { ReloadReports } from "../../queries/ReloadReports.ts"
 import { Card, changeColor, chartWidth, Row, styles } from "../parts.ts"
 import { reportSource } from "../report.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Funnels on a phone: signup to paid as sideways bars, each step's share of the first and of the
 // one before, and weekly retention as a row per week's signups. Press a step to read it.
@@ -34,7 +34,7 @@ export const FunnelsScreen = Native.component({
 	init: () => ({ step: null }),
 	update: {
 		ReadStep: ($, { x }) => $.evolve({ step: String(x) }),
-		PressedRetry: ($) => $.run(ReloadReports.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const theme = themeOf(h)

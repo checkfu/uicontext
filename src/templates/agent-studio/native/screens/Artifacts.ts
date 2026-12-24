@@ -17,9 +17,9 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { commentProblem, latestOf, linkUrl, pageText, publishProblem, shareWords, STATUS_WORDS, statusOf, titleOf } from "../../domain/Artifact.ts"
 import type { Workspace } from "../../domain/Workspace.ts"
 import { ListWorkspaces } from "../../queries/ListWorkspaces.ts"
-import { ReloadStudio } from "../../queries/Reload.ts"
 import { StudioRoute } from "../../routes.ts"
 import { ActOnWorkspace } from "../commands.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Pages the agents made, on a phone: the list, newest first, and one page to read (its words; the
 // page itself opens at its link on a computer), with its link, versions and comments. The same
@@ -66,7 +66,7 @@ export const ArtifactsScreen = Native.component({
 }).make({
 	init: () => ({ shown: null, comment: "", pending: null, notice: null }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadStudio.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PressedPage: ($, { artifact }) => $.run(push(StudioRoute.Artifacts({ search: { artifact } }))),
 		PickedVersion: ($, { version }) => $.evolve({ shown: version }),
 		EditedComment: ($, { text }) => $.evolve({ comment: text, notice: null }),

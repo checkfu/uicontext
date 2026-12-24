@@ -16,9 +16,9 @@ import { color, font } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { memoryEntries } from "../../domain/Memory.ts"
 import { ForgetNotes, GetMemory } from "../../queries/Memory.ts"
-import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { homeHref, SIDEBAR, workflowHref } from "../../routes.ts"
 import { WorkflowsLive } from "../../services/Workflows.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/memory`: what agent steps remember. An agent step with "Remember across runs" on keeps short
 // notes for its workflow and reads them at the start of each run. Here anyone sees every workflow's
@@ -52,7 +52,7 @@ export const MemoryPageNoDeps = Html.component({
 				}))),
 		Settled: ($) => $.evolve({ pending: null }),
 		Refused: ($, { reason }) => $.evolve({ pending: null, refusal: $.model.pending === null ? null : { workflow: $.model.pending.workflow, reason } }),
-		ClickedRetry: ($) => $.run(ReloadWorkflows.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) =>
 		h.div.attrs(sx(frame.page)).children(

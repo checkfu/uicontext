@@ -3,12 +3,13 @@ import { Duration, Effect, Schema } from "effect"
 import { WorkspaceTag } from "../domain/Chat.ts"
 import { Chat } from "../services/Chat.ts"
 import { Unreachable } from "../../shared/sample.ts"
+import { Reads } from "../../shared/Reload.ts"
 
 const DraftTag = Query.Tag("team-chat/draft")
 
 /** What the reader left unsent in a conversation, read fresh each time a conversation opens. */
 export class GetDraft extends Query.Service<GetDraft>()("team-chat/GetDraft", {
-	args: { conversation: Schema.String }, success: Schema.String, error: Unreachable, staleTime: 0, tags: [DraftTag],
+	args: { conversation: Schema.String }, success: Schema.String, error: Unreachable, staleTime: 0, tags: [Reads, DraftTag],
 }) {
 	static readonly layer = this.toLayer(Chat.useSync((chat) => ({ conversation }) => chat.draft(conversation)))
 }

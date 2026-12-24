@@ -12,9 +12,9 @@ import { searchResults, searchScopes, searchWords } from "../../domain/Search.ts
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { emptyWorkspace } from "../../domain/Workspace.ts"
-import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { SearchIssues } from "../../queries/SearchIssues.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // Search on a phone: the browser's search page over the same service and rules. Words find issues by
 // title, description and comments; Status, Team and Assignee narrow them. A result opens on top, so
@@ -50,7 +50,7 @@ export const SearchScreen = Native.component({
 			return $.evolve({ query: () => query, recent: (all) => (q === "" ? all : [q, ...all.filter((r) => r !== q)].slice(0, 5)) })
 		},
 		PressedResult: ($, { id }) => $.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id } })).pipe(Command.asNoop)),
-		PressedRetry: ($) => $.run(ReloadIssues.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))

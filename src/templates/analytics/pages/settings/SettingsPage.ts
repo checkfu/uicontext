@@ -15,12 +15,12 @@ import { space } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { me, project } from "../../domain/Analytics.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
-import { ReloadReports } from "../../queries/ReloadReports.ts"
 import { AnalyticsRoute, SIDEBAR } from "../../routes.ts"
 import { AnalyticsLive } from "../../services/Analytics.ts"
 import { ChangeWorkspace, type WorkspaceChange } from "../../writes.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/settings` and `/settings/:tab`: who's in the workspace, the API keys that send and read data,
 // and the plan with its invoices. Each tab is an app block; this page only wires their requests to
@@ -109,7 +109,7 @@ export const SettingsPageNoDeps = Html.component({
 				created: (c) => (secret === null ? c : { name: $.model.draftKey ?? "New key", value: secret }),
 			}),
 		FailedChange: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
-		ClickedRetry: ($) => $.run(ReloadReports.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h, model) => {
 		const tab: Tab = Schema.is(Tab)(h.props.tab) ? h.props.tab : "team"

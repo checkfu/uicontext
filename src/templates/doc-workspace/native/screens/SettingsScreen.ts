@@ -17,9 +17,9 @@ import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { me, nameOf } from "../../domain/Doc.ts"
 import { AdminChange, AgentMode, agentModes, type AiSettings, appConnector, AppChange, inviteRoles, isAdmin, models, roles, settingsTabs, tokenCopy, tokenKey, toolAddress, visibleApps } from "../../domain/Settings.ts"
-import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { ChangeApp, ChangeSettings, CreateToken, GetSettings, RevokeToken, SetAi } from "../../queries/Settings.ts"
 import { ApiKeys } from "../../../../native/ApiKeys.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // The workspace's settings on a phone: its AI, members and invitations, and the look, one tab at a
 // time as in the browser. Notifications has a screen of its own in the drawer. The pieces are the
@@ -90,7 +90,7 @@ export const SettingsScreen = Native.component({
 }).make({
 	init: () => ({ tab: null, outcome: null, personal: null, workspace: null, created: null }),
 	update: {
-		PressedRetry: ($) => $.run(ReloadDocs.make()),
+		PressedRetry: ($) => $.run(Reload.make()),
 		PickedTab: ($, { tab }) => $.evolve({ tab, outcome: null }),
 		Requested: ($, { request, change }) => $.evolve({ outcome: pending(request) }).run(changed(request, change)),
 		RequestedApp: ($, { change }) => $.evolve({ outcome: pending(change.id) }).run(changedApp(change)),

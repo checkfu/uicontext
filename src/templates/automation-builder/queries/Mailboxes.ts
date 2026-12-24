@@ -3,13 +3,14 @@ import { Schema } from "effect"
 import { Mailbox, MailboxRefused, MailboxTag, ParserTemplateSchema } from "../domain/Mailboxes.ts"
 import { Workflows } from "../services/Workflows.ts"
 import { Unreachable } from "../../shared/sample.ts"
+import { Reads } from "../../shared/Reload.ts"
 
 /** The email parser's mailboxes, with their templates and emails. */
 export class ListMailboxes extends Query.Service<ListMailboxes>()("automation-builder/ListMailboxes", {
 	success: Schema.Array(Mailbox),
 	error: Unreachable,
 	staleTime: "5 minutes",
-	tags: [MailboxTag],
+	tags: [Reads, MailboxTag],
 }) {
 	static readonly layer = this.toLayer(Workflows.useSync((workflows) => () => workflows.mailboxes))
 }

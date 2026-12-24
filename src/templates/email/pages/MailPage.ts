@@ -49,7 +49,6 @@ import { ListDrafts } from "../queries/ListDrafts.ts"
 import { ListLabels } from "../queries/ListLabels.ts"
 import { ListOutbox } from "../queries/ListOutbox.ts"
 import { ListThreads } from "../queries/ListThreads.ts"
-import { ReloadMail } from "../queries/ReloadMail.ts"
 import { href, listRoute, MailRoute, SIDEBAR, threadRoute } from "../routes.ts"
 import { MailLive } from "../services/Mail.ts"
 import { Tabs } from "../../../Tabs.ts"
@@ -59,6 +58,7 @@ import { SidebarButton } from "../../../AppShell.ts"
 import { localeOf, localeSource } from "../../../Locale.ts"
 import { BlockSender, CancelScheduled, ChangeThreads, CreateLabel, UndoLast } from "../writes.ts"
 import { ColorDot } from "../../../ColorDot.ts"
+import { Reload } from "../../shared/Reload.ts"
 
 // `/`, `/mail/:box`, `/label/:label`, `/search` and a conversation in any of them: the mailbox and
 // the reader side by side, or one then the other on a phone. The inbox splits into Important
@@ -436,7 +436,7 @@ export const MailPageNoDeps = MailPageDef.make({
 			if (action === "spam") return $.combine(changeThreads(ids, { _tag: "Spam" }))
 			return Schema.is(RowAction)(action) ? $.combine(rowAction(ids, action)) : $.model
 		},
-		ClickedRetry: ($) => $.run(ReloadMail.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 		ClickedSelectAll: ($) => $.evolve({ selected: listing($).flat.map((t) => t.id) }),
 		ClickedClearSelection: ($) => $.evolve({ selected: [] }),
 		RequestedChange: ($, { ids, change }) => $.combine(changeThreads(ids, change)),

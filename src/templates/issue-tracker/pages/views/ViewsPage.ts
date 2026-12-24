@@ -12,9 +12,9 @@ import { Tabs } from "../../../../Tabs.ts"
 import { space } from "../../../../tokens.stylex.ts"
 import { ViewList } from "../../../../ViewMark.ts"
 import { ListProjectViews, ListViews } from "../../queries/ListViews.ts"
-import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, MINE, projectsRoute, SIDEBAR, viewHref } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // `/views`: every saved view, the issues' and the projects', each with its mark and who sees it. A
 // view opens where it lives; a new one is saved from a list.
@@ -41,7 +41,7 @@ export const ViewsPageNoDeps = Html.component({
 	init: () => ({}),
 	update: {
 		SelectedTab: ($, { tab }) => $.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Views(tab === "projects" ? { search: { tab: "projects" } } : {})).pipe(Command.asNoop)),
-		ClickedRetry: ($) => $.run(ReloadIssues.make()),
+		ClickedRetry: ($) => $.run(Reload.make()),
 	},
 	view: (h) => {
 		const { tab } = h.props

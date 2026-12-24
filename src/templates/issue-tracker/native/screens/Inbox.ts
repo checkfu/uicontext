@@ -8,7 +8,7 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { snoozeChoices } from "../../domain/Inbox.ts"
 import { emptyWorkspace } from "../../domain/Workspace.ts"
 import { notificationItems, NotificationsLogic, NotificationsMessage } from "../../notifications.ts"
-import { ReloadIssues } from "../../queries/ReloadIssues.ts"
+import { Reload } from "../../../shared/Reload.ts"
 
 // The Inbox tab: a tap opens the issue over the inbox and marks it read; Read, Done and Snooze sit
 // on each row. What they do is the browser's, from notifications.ts.
@@ -21,7 +21,7 @@ const styles = themed((t) => ({
 const PhoneMessage = UiSchema.TaggedEnum({ PressedRetry: {} })
 
 export const InboxScreen = Native.component(NotificationsLogic, { message: PhoneMessage }).make({
-	update: { PressedRetry: ($) => $.run(ReloadIssues.make()) },
+	update: { PressedRetry: ($) => $.run(Reload.make()) },
 	view: (h, model) => {
 		const s = styles(themeOf(h))
 		const { now } = h.props
