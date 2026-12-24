@@ -13,7 +13,7 @@ import { QueryView } from "../../../QueryView.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { EmptyState } from "../../../States.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, font, leading, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, leading, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { Reload } from "../../shared/Reload.ts"
 import { ProductArt } from "../components/ProductArt.ts"
 import { page, TotalsList } from "../components/shopStyles.ts"
@@ -120,7 +120,7 @@ const styles = stylex.create({
 	},
 	art: { gridRowStart: "1", gridRowEnd: "span 2" },
 	what: { display: "grid", gap: space.xxs, minInlineSize: 0 },
-	name: { fontSize: font.base, fontWeight: weight.medium, lineHeight: leading.label, color: color.fg, textDecoration: "none", overflowWrap: "anywhere", borderRadius: corner.tag, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap },
+	name: { paddingBlock: { default: 0, "@media (pointer: coarse)": `calc((${density.control} - 1lh) / 2)` }, fontSize: font.base, fontWeight: weight.medium, lineHeight: leading.label, color: color.fg, textDecoration: "none", overflowWrap: "anywhere", borderRadius: corner.tag, outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` }, outlineOffset: stroke.focusGap },
 	options: { overflowWrap: "anywhere" },
 	sum: { margin: 0, gridColumn: { default: "3", [small]: "2" }, gridRow: { default: "1", [small]: "2" }, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums", overflowWrap: "anywhere" },
 	controls: { display: "flex", flexWrap: "wrap", alignItems: "end", gap: space.md, gridColumn: { default: "2 / -1", [small]: "2" } },

@@ -6,7 +6,7 @@ import { Button } from "../Button.ts"
 import { Dialog } from "../Dialog.ts"
 import { type Style, sx } from "../Sx.ts"
 import { tint } from "../tints.stylex.ts"
-import { color, corner, elevation, font, leading, motion, space, stroke, tracking, weight } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, leading, motion, space, stroke, tracking, weight } from "../tokens.stylex.ts"
 import { fieldId, type FormError } from "./Form.ts"
 import { safeArea } from "../safeArea.stylex.ts"
 import { countLabel, labels, localeSource } from "../Locale.ts"
@@ -97,7 +97,7 @@ const styles = stylex.create({
 		outlineOffset: stroke.focusGap,
 		// a finger needs room
 		display: { default: "inline", "@media (pointer: coarse)": "inline-block" },
-		paddingBlock: { default: 0, "@media (pointer: coarse)": space.sm },
+		paddingBlock: { default: 0, "@media (pointer: coarse)": `calc((${density.control} - 1lh) / 2)` },
 	},
 	summaryLabel: { fontWeight: weight.semibold },
 

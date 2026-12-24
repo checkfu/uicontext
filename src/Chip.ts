@@ -3,6 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { iconStroke } from "./IconStroke.ts"
 import { type Style, sx } from "./Sx.ts"
+import { labelText } from "./Truncated.ts"
 import { color, corner, density, font, leading, motion, space, stroke } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { chipLabels } from "./locale/en/chip.ts"
@@ -61,7 +62,6 @@ const styles = stylex.create({
 		color: color.panel,
 	},
 	removable: { paddingInlineEnd: space.xxs, gap: space.xxs },
-	label: { overflow: "hidden", textOverflow: "ellipsis" },
 	icon: { display: "inline-flex", flexShrink: 0, color: "inherit", opacity: 0.8 },
 	check: { flexShrink: 0, marginInlineStart: `calc(-1 * ${space.xxs})` },
 	remove: {
@@ -116,7 +116,7 @@ export const Chip = <M>(h: Html.H<M>, options: ChipOptions<M>): View.Content<M> 
 	const inner = [
 		options.onPress !== undefined && options.selected === true ? Check(h) : null,
 		options.icon === undefined ? null : h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(options.icon),
-		h.span.attrs({ dir: "auto", ...sx(styles.label) }).children(options.label),
+		h.span.attrs({ dir: "auto", ...sx(labelText) }).children(options.label),
 	]
 	if (options.onRemove !== undefined) {
 		return h.span.attrs(sx(styles.chip, styles.removable, options.style)).children(

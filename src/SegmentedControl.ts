@@ -5,6 +5,7 @@ import { formatNumber } from "./domain/Format.ts"
 import { touchArea } from "./touch.stylex.ts"
 import type { FieldControlAttrs } from "./FormControls.ts"
 import { type Style, sx } from "./Sx.ts"
+import { labelText } from "./Truncated.ts"
 import { color, corner, density, elevation, font, leading, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 
 // Segmented Control: a compact row of two to eight mutually exclusive choices, such as List and
@@ -99,7 +100,6 @@ const styles = stylex.create({
 		"::after": { content: touchArea.content, position: "absolute", insetInline: 0, insetBlock: -3 },
 	},
 	segmentSm: { paddingInline: space.md, fontSize: font.xs },
-	text: { overflow: "hidden", textOverflow: "ellipsis" },
 	icon: { flexShrink: 0, fontSize: font.sm, lineHeight: leading.solid },
 	count: { flexShrink: 0, color: color.muted, fontVariantNumeric: "tabular-nums" },
 })
@@ -202,7 +202,7 @@ export const SegmentedControl = <M>(h: Html.H<M>, options: SegmentedControlOptio
 							.children(
 								segment.icon !== undefined &&
 									h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(segment.icon),
-								h.span.attrs(sx(styles.text)).children(segment.label),
+								h.span.attrs(sx(labelText)).children(segment.label),
 								segment.count !== undefined && segment.count > 0 && h.span.attrs(sx(styles.count)).children(formatNumber(segment.count)),
 							),
 					),
