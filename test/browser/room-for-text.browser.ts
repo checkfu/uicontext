@@ -1,9 +1,12 @@
+import { Html } from "effect/ui/html"
+import { Schema } from "effect"
 import { afterEach, expect, it } from "vitest"
 import { DesignCritHeader } from "../../www/src/examples/channel-header/demo.ts"
 import { EmailSettings } from "../../www/src/examples/checkbox-group/demo.ts"
 import { UpdatedDeck } from "../../www/src/examples/deliverable-viewer/demo.ts"
 import { TeamDrive } from "../../www/src/examples/file-browser/demo.ts"
 import { RequestForm } from "../../www/src/examples/form-builder/demo.ts"
+import { ResponseTimes } from "../../www/src/examples/histogram/demo.ts"
 import { StudioInvoice } from "../../www/src/examples/line-items/demo.ts"
 import { MyWeek } from "../../www/src/examples/timesheet/demo.ts"
 import { DeliveryHours } from "../../www/src/examples/weekly-hours/demo.ts"
@@ -77,4 +80,12 @@ it("a slide's thumbnail is the slide, smaller", async () => {
 		.map((e) => e.parentElement!).map((page) => parseFloat(getComputedStyle(page).paddingLeft) / page.getBoundingClientRect().width)
 	expect(paddings.length).toBeGreaterThan(2)
 	expect(Math.max(...paddings) - Math.min(...paddings)).toBeLessThan(0.002)
+})
+
+const Times = Html.component({ name: "Times", model: Schema.Null, message: Schema.Never }).make({ init: () => null, update: {}, view: (h) => ResponseTimes(h) })
+it("a phone's histogram keeps its markers' labels apart", async () => {
+	const root = await show(Times, 340, "[data-bin]")
+	const a = words(leaf(root, "Median 120 ms"))
+	const b = words(leaf(root, "p95 250 ms"))
+	expect(a.right <= b.left || a.bottom <= b.top + 1).toBe(true)
 })
