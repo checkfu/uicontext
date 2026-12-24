@@ -3,7 +3,7 @@ import { SafeArea } from "@effect/ui-native/kit/SafeArea"
 import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
 import { Effect, Schema } from "effect"
-import { BAR_FACES, CallEvents, CallProps, callLength, nounOf, speakers, speakingLine } from "../Call.core.ts"
+import { BAR_FACES, CallEvents, callIcons as icons, CallProps, callLength, nounOf, speakers, speakingLine } from "../Call.core.ts"
 import { localeSource } from "../locale/key.ts"
 import { countLabel, labels } from "../locale/labels.ts"
 import { callLabels } from "../locale/en/call.ts"
@@ -45,20 +45,6 @@ const CallMessage = UiSchema.TaggedEnum({
 
 const AskCamera = /* @__PURE__ */ Command.make("Call.AskCamera", { args: {} }, () =>
 	askCamera.pipe(Effect.map((answer) => CallMessage.AnsweredCamera({ allowed: answer === "granted" || answer === "missing" }))))
-
-const icons = {
-	mic: "M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm6-3a6 6 0 0 1-12 0m6 6v3",
-	micOff: "M4 4l16 16M9 9v3a3 3 0 0 0 5.1 2.1M15 10V6a3 3 0 0 0-5.7-1.3M18 12a6 6 0 0 1-.7 2.8M6 12a6 6 0 0 0 9.5 4.9M12 18v3",
-	video: "M15 10l5-3v10l-5-3M4 7h11v10H4z",
-	videoOff: "M4 4l16 16M15 10l5-3v10l-3-1.8M9 7h6v6M4 7v10h11",
-	share: "M4 5h16v11H4zm4 15h8m-4-4v4m0-12v6m-3-3 3-3 3 3",
-	leave: "M4 15.5c4.5-4 11.5-4 16 0l-2.5 2-3-1v-2.5a9 9 0 0 0-5 0V16l-3 1z",
-	expand: "M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7",
-	collapse: "M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7",
-	invite: "M15 19a6 6 0 0 0-12 0M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm10-3v6m3-3h-6",
-	chat: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z",
-	close: "M6 6l12 12M18 6 6 18",
-}
 
 const styles = themed((t) => ({
 	bar: { gap: t.space.sm, padding: t.space.md, borderRadius: t.corner.card, borderCurve: "continuous", borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
