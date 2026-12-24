@@ -114,6 +114,13 @@ export const AuthPaths: Context.Reference<AuthPathsShape> = Context.Reference<Au
 export const authPathsLayer = (paths: string | AuthPathOverrides): Layer.Layer<never> =>
 	Layer.succeed(AuthPaths, resolveAuthPaths(paths)) as Layer.Layer<never>
 
+/** Hears who is signed in before the app does, and a sign-out as it starts. `savedData` clears a person's data with it. */
+export const SessionWatch = /* @__PURE__ */ Context.Reference<{
+	/** each answer from the server: the member's id, or null when nobody is signed in */
+	readonly answered: (id: string | null) => Effect.Effect<void>
+	readonly signingOut: Effect.Effect<void>
+}>("uicontext/session/SessionWatch", { defaultValue: () => ({ answered: () => Effect.void, signingOut: Effect.void }) })
+
 /** Refreshed whenever the session changes: sign-in, sign-up, sign-out. */
 export const SessionTag = Query.Tag("session")
 
@@ -131,7 +138,11 @@ export type SignedInMember = typeof SignedInMember.Type
 export const MeResult = /* @__PURE__ */ Schema.Struct({ claimed: Schema.Boolean, member: Schema.NullOr(SignedInMember) })
 export type MeResult = typeof MeResult.Type
 
-/** Who is signed in (from the session cookie), and whether the deployment has an owner yet. */
+/**
+ * Who is signed in (from the session cookie), and whether the deployment has an owner yet. When it is
+ * someone other than the last person on this page, the page reloads before the app hears: the query
+ * cache and everything else in memory still hold the last person's data.
+ */
 export class Me extends Query.Service<Me>()("session/Me", {
 	success: MeResult,
 	tags: [SessionTag],
@@ -139,11 +150,23 @@ export class Me extends Query.Service<Me>()("session/Me", {
 }) {
 	static readonly layer = this.toLayer(
 		Effect.gen(function* () {
+			let last: string | null = null
+			const reloadFor = (id: string | null) => Effect.suspend(() => {
+				if (id !== null && last !== null && id !== last) {
+					location.reload()
+					return Effect.never
+				}
+				last = id ?? last
+				return Effect.void
+			})
 			const http = yield* HttpClient.HttpClient
 			const paths = yield* AuthPaths
+			const watch = yield* SessionWatch
 			return () =>
 				http.get(paths.me).pipe(
-					Effect.flatMap(HttpClientResponse.schemaBodyJson(MeResult)),
+					// a 401 is an answer too; any other failure says nothing about who is signed in
+					Effect.flatMap((response) => (response.status === 401 ? Effect.succeed({ claimed: true, member: null }) : HttpClientResponse.schemaBodyJson(MeResult)(response))),
+					Effect.tap(({ member }) => Effect.andThen(watch.answered(member?.id ?? null), reloadFor(member?.id ?? null))),
 					Effect.orElseSucceed(() => ({ claimed: true, member: null })),
 				)
 		}),
@@ -158,7 +181,8 @@ export class SignOut extends Command.Service<SignOut>()("session/SignOut", {
 		Effect.gen(function* () {
 			const http = yield* HttpClient.HttpClient
 			const paths = yield* AuthPaths
-			return () => http.execute(HttpClientRequest.post(paths.signOut)).pipe(Effect.ignore, Effect.as(Component.noop))
+			const watch = yield* SessionWatch
+			return () => watch.signingOut.pipe(Effect.andThen(http.execute(HttpClientRequest.post(paths.signOut))), Effect.ignore, Effect.as(Component.noop))
 		}),
 	)
 }

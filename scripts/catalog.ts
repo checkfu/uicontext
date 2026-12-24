@@ -96,7 +96,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 			"registry/app-setup/uicontext-tests.ts",
 			"registry/app-setup/README.md",
 		],
-		"app-bootstrap": ["App Bootstrap", "Starts an app from its routes, with sign-in in front and the shell and pages behind it.", "src/app/createApp.ts", "src/app/AuthGate.ts", "src/app/Ids.ts", "src/app/Connection.ts"],
+		"app-bootstrap": ["App Bootstrap", "Starts an app from its routes, with sign-in in front and the shell and pages behind it.", "src/app/createApp.ts", "src/app/AuthGate.ts", "src/app/SavedData.ts", "src/app/Ids.ts", "src/app/Connection.ts"],
 		themes: ["Themes", "Color, type and spacing tokens, with light, dark and app themes you can nest.", "src/themes.stylex.ts", "src/themeValues.ts", "src/AppTheme.ts"],
 		locale: ["Locale", "One language for the app: its labels, number, date and currency formats, and reading direction.", "src/Locale.ts"],
 		"german-labels": ["German Labels", "Every piece's screen-reader labels and tooltips in German.", "src/locale/de.ts"],

@@ -10,6 +10,8 @@ export class ListThreads extends Query.Service<ListThreads>()("email/ListThreads
 	success: Schema.Array(ThreadSummary),
 	error: Unreachable,
 	staleTime: "30 seconds",
+	// kept between visits once main.ts has `savedData`
+	persist: true,
 	tags: [Reads, MailTag],
 }) {
 	static readonly layer = this.toLayer(Mail.useSync((mail) => () => mail.threads))

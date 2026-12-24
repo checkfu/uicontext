@@ -180,6 +180,11 @@
           "target": "~/src/ui/uicontext/components/app/Ids.ts"
         },
         {
+          "path": "src/app/SavedData.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/app/SavedData.ts"
+        },
+        {
           "path": "src/app/createApp.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/app/createApp.ts"
@@ -53103,6 +53108,11 @@
           "path": "src/app/Ids.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/app/Ids.ts"
+        },
+        {
+          "path": "src/app/SavedData.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/app/SavedData.ts"
         },
         {
           "path": "src/app/createApp.ts",

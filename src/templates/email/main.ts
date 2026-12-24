@@ -10,7 +10,9 @@ import { MailRoute } from "./routes.ts"
 // `#app { height: 100dvh }`.
 //
 // Sign-in is off. Once your backend serves the session routes (`/api/auth/*`), add `auth: true`:
-// people sign in first, and the sidebar shows who they are.
+// people sign in first, and the sidebar shows who they are. Then `layer: savedData({ prefix: "inkwell",
+// maxAge: "7 days" })`, from `app/SavedData.ts`, opens the inbox with its last conversations while it
+// refreshes, and clears them on sign-out.
 
 export const app = createApp({
 	name: "Inkwell",
