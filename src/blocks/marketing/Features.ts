@@ -55,7 +55,7 @@ interface Header {
 const styles = stylex.create({
 	grid: {
 		display: "grid",
-		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 560px)": "repeat(2, minmax(0, 1fr))", "@container (min-width: 1024px)": "repeat(3, minmax(0, 1fr))" },
+		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 560px) and (max-width: 1023.98px)": "repeat(2, minmax(0, 1fr))", "@container (min-width: 1024px)": "repeat(3, minmax(0, 1fr))" },
 		columnGap: { default: space.xxl, "@container (min-width: 1024px)": 40 },
 		rowGap: { default: space.xxl, "@container (min-width: 768px)": 40 },
 	},
@@ -94,7 +94,7 @@ const styles = stylex.create({
 	bento: {
 		display: "grid",
 		gap: space.xl,
-		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 768px)": "repeat(2, minmax(0, 1fr))", "@container (min-width: 1024px)": "repeat(6, minmax(0, 1fr))" },
+		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 768px) and (max-width: 1023.98px)": "repeat(2, minmax(0, 1fr))", "@container (min-width: 1024px)": "repeat(6, minmax(0, 1fr))" },
 	},
 	cell: {
 		display: "grid",
@@ -117,7 +117,7 @@ const styles = stylex.create({
 		marginInlineEnd: { default: `calc(-1 * ${space.xxl})`, "@container (min-width: 1024px)": -28 },
 		marginBlockEnd: { default: `calc(-1 * ${space.xxl})`, "@container (min-width: 1024px)": -28 },
 	},
-	span0: { gridColumn: { default: "auto", "@container (min-width: 768px)": "span 2", "@container (min-width: 1024px)": "span 4" }, gridRow: { default: "auto", "@container (min-width: 1024px)": "span 2" } },
+	span0: { gridColumn: { default: "auto", "@container (min-width: 768px) and (max-width: 1023.98px)": "span 2", "@container (min-width: 1024px)": "span 4" }, gridRow: { default: "auto", "@container (min-width: 1024px)": "span 2" } },
 	span12: { gridColumn: { default: "auto", "@container (min-width: 1024px)": "span 2" } },
 	span34: { gridColumn: { default: "auto", "@container (min-width: 1024px)": "span 3" } },
 	tabsRoot: { display: "grid", gap: { default: space.xxl, "@container (min-width: 768px)": 40 } },

@@ -108,7 +108,7 @@ const styles = stylex.create({
 	posts: {
 		display: "grid",
 		gap: { default: space.xl, "@container (min-width: 768px)": space.xxl },
-		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 768px)": "repeat(2, minmax(0, 1fr))", "@container (min-width: 1024px)": "repeat(3, minmax(0, 1fr))" },
+		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 768px) and (max-width: 1023.98px)": "repeat(2, minmax(0, 1fr))", "@container (min-width: 1024px)": "repeat(3, minmax(0, 1fr))" },
 	},
 	post: {
 		position: "relative",

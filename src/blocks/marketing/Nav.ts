@@ -147,7 +147,7 @@ const styles = stylex.create({
 	actions: { alignItems: "center", gap: space.md, flexShrink: 0 },
 	signIn: { textDecoration: "none" },
 	// the main action stays on the bar from 560px, beside the Menu button
-	primaryNarrow: { textDecoration: "none", display: { default: "none", "@container (min-width: 560px)": "inline-flex", "@container (min-width: 768px)": "none" } },
+	primaryNarrow: { textDecoration: "none", display: { default: "none", "@container (min-width: 560px) and (max-width: 767.98px)": "inline-flex", "@container (min-width: 768px)": "none" } },
 	primaryCompact: { textDecoration: "none", display: { default: "none", "@container (min-width: 560px)": "inline-flex" } },
 	menuButton: { flexShrink: 0 },
 	positioner: { zIndex: 20, outline: "none" },
