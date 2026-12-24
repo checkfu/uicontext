@@ -1,0 +1,30 @@
+import { afterEach, expect, it } from "vitest"
+import { MyWeek } from "../../www/src/examples/timesheet/demo.ts"
+import { find, mount } from "./harness.ts"
+
+// Short words and numbers have room to show whole, and what belongs together lines up, at the
+// widths the site and a phone give these pieces.
+
+let dispose = async () => {}
+afterEach(() => dispose())
+
+const show = async (component: unknown, width: number, selector: string) => {
+	const mounted = mount(component, {}, { width })
+	dispose = mounted.dispose
+	await find(mounted.root, selector)
+	return mounted.root
+}
+const words = (e: Element) => {
+	const range = document.createRange()
+	range.selectNodeContents(e)
+	return range.getBoundingClientRect()
+}
+const leaf = (root: HTMLElement, text: string) => [...root.querySelectorAll<HTMLElement>("*")].find((e) => e.childElementCount === 0 && e.textContent === text)!
+const cut = (e: Element) => e.scrollWidth > e.clientWidth
+
+it.each([640, 340])("a timesheet %ipx wide shows its hours whole", async (width) => {
+	const root = await show(MyWeek, width, "input")
+	const cells = [...root.querySelectorAll<HTMLInputElement>("input")]
+	for (const cell of cells) cell.value = "12:45"
+	expect(cells.filter(cut)).toEqual([])
+})

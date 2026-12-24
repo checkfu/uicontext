@@ -177,7 +177,9 @@ const styles = stylex.create({
 	},
 	cell: {
 		inlineSize: "100%",
-		minInlineSize: "3.5rem",
+		// room for "12:00" at a phone's 16px too
+		minInlineSize: "3.75rem",
+		paddingInline: space.xs,
 		textAlign: "center",
 		fontVariantNumeric: "tabular-nums",
 	},
