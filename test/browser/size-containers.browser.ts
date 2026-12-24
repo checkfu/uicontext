@@ -48,7 +48,7 @@ const Pieces = Html.component({ name: "Pieces", model: Schema.Null, message: Sch
 			TeamPace(h, { pace: paceOf([{ id: "a", state: "started", size: 2, startedAt: "2026-12-08T09:00:00Z" }], "2026-12-10T17:00:00Z"), sizeLabel: "Hours", countLabel: "Repairs" }),
 			GoalTree(h, { label: "Goals", goals: [{ id: goal.id, name: goal.name, depth: 0, rollUp: goalHealth(goal, () => undefined, [goal]), progress: goalProgress(goal, () => ({ done: 1, total: 2 }), [goal]) }] }),
 			DescriptionList(h, { items: [{ term: "Plan", value: "Team" }], boxed: true }),
-			Masonry(h, { label: "Photos", items: [{ key: "a", ratio: 1 }], item: (item) => item.key }),
+			Masonry(h, { label: "Photos", items: [{ key: "a", ratio: 1 }], item: (item) => h.span.children(item.key) }),
 		].map((piece, i) => h.div.key(String(i)).attrs({ "data-row": String(i), style: "display: grid; justify-items: center" }).children(piece)),
 	),
 })
