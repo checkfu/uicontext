@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { labelCell } from "./Truncated.ts"
+import { labelCell, labelText } from "./Truncated.ts"
 import { buttonPrimary, buttonTone } from "./button.stylex.ts"
 import { color, corner, density, elevation, font, leading, motion, space, stroke, tracking, weight, state } from "./tokens.stylex.ts"
 import type { Emphasis, Size, Tone } from "./variants.ts"
@@ -178,7 +178,7 @@ export const ButtonLink = <M>(h: Html.H<M>, href: string, options: Omit<ButtonOp
 const labelStyles = stylex.create({
 	// both labels share one cell, so the button is as wide as the wider of the two
 	stack: { display: "inline-grid", gridTemplateColumns: "minmax(0, max-content)", minInlineSize: 0 },
-	label: { gridRow: "1", gridColumn: "1", textAlign: "center", overflow: "hidden", textOverflow: "ellipsis" },
+	label: { gridRow: "1", gridColumn: "1", textAlign: "center" },
 	hidden: { visibility: "hidden" },
 })
 
@@ -191,6 +191,6 @@ const labelStyles = stylex.create({
  */
 export const ButtonLabel = <M>(h: Pick<Html.H<M>, "span">, busy: boolean, label: string, busyLabel: string) =>
 	h.span.attrs(sx(labelStyles.stack)).children(
-		h.span.attrs({ "aria-hidden": busy ? "true" : undefined, ...sx(labelStyles.label, busy && labelStyles.hidden) }).children(label),
-		h.span.attrs({ "aria-hidden": busy ? undefined : "true", ...sx(labelStyles.label, !busy && labelStyles.hidden) }).children(busyLabel),
+		h.span.attrs({ "aria-hidden": busy ? "true" : undefined, ...sx(labelText, labelStyles.label, busy && labelStyles.hidden) }).children(label),
+		h.span.attrs({ "aria-hidden": busy ? undefined : "true", ...sx(labelText, labelStyles.label, !busy && labelStyles.hidden) }).children(busyLabel),
 	)

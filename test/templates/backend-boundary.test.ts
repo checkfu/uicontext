@@ -25,6 +25,7 @@ const reProvided: Readonly<Record<string, ReadonlyArray<string>>> = {
 	"issue-tracker": ["services/Issues.ts"],
 	"saas-dashboard": ["services/Dashboard.ts"],
 	"scheduling": ["services/Scheduling.ts"],
+	"shop": ["services/Shop.ts"],
 	"tables": ["services/Base.ts"],
 	"team-chat": ["services/Chat.ts", "services/ChannelAi.ts", "services/Push.ts"],
 	"whiteboard": ["services/Boards.ts"],

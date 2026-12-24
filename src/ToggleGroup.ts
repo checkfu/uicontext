@@ -4,6 +4,7 @@ import { ToggleGroup as KitToggleGroup } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { formatKeys } from "./Kbd.ts"
 import { type Style, sx } from "./Sx.ts"
+import { labelText } from "./Truncated.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, font, leading, motion, space, stroke, weight, state } from "./tokens.stylex.ts"
 
@@ -83,7 +84,6 @@ const styles = stylex.create({
 	},
 	iconOnly: { paddingInline: 0 },
 	icon: { display: "inline-flex", flexShrink: 0, inlineSize: 16, blockSize: 16 },
-	label: { overflow: "hidden", textOverflow: "ellipsis" },
 })
 
 export interface ToggleGroupOptions<M> {
@@ -136,7 +136,7 @@ export const ToggleGroup = <M>(h: Html.H<M>, options: ToggleGroupOptions<M>) =>
 						})
 						.children(
 							item.icon === undefined ? null : h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(item.icon),
-							iconOnly ? null : h.span.attrs(sx(styles.label)).children(item.label),
+							iconOnly ? null : h.span.attrs(sx(labelText)).children(item.label),
 						)
 				}),
 			),

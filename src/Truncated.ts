@@ -1,7 +1,7 @@
 import type { View } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { sx } from "./Sx.ts"
+import { type Style, sx } from "./Sx.ts"
 
 // Text cut short with "…" shows whole on hover. One listener on the document gives such text a title
 // while the pointer is over it, and only while it is cut short, so text that fits never gets a
@@ -62,9 +62,14 @@ if (typeof document !== "undefined" && !(key in document)) {
 }
 
 const cell = stylex.create({
-	// the label gives way, down to nothing; icons and keys beside it keep their size
-	text: { minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	// the label gives way, down to nothing; icons and keys beside it keep their size. In a line as tall
+	// as its letters, the overflow that makes the "…" also cuts the tails off g and y: the padding
+	// gives them room, and the margin takes it back, so nothing moves
+	text: { minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingBlock: "0.2em", marginBlock: "-0.2em" },
 })
+
+/** The style of a one-line label that ends in "…" when it has less room than its text, for one that isn't a `labelCell`'s. */
+export const labelText: Style = cell.text
 
 // A builder of this class puts each text child in a cell that can shrink. Effect UI copies a builder
 // with its class, so every `.attrs`, `.on` and `.children` after `labelCell` keeps it.
