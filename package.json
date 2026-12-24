@@ -30,6 +30,7 @@
     "test:safari": "bun scripts/safari/verify.ts",
     "terminal": "bun examples/terminal/main.ts",
     "terminal:frames": "bun examples/terminal/frames.ts",
+    "backend": "bun examples/backend/main.ts",
     "tokens": "bun tokens/generate.ts",
     "typecheck": "bun run api:generate && bun scripts/typecheck.ts",
     "typecheck:near": "bun scripts/typecheck-near.ts",
