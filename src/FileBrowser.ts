@@ -172,7 +172,7 @@ const HearDrags = /* @__PURE__ */ Mount.makeStream("FileBrowser.HearDrags", {}, 
 	))
 
 const styles = stylex.create({
-	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.sm, minInlineSize: 0, containerType: "inline-size" },
+	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.sm, minInlineSize: 0, containerType: "inline-size", inlineSize: "100%" },
 	bar: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm, minBlockSize: density.control },
 	crumbs: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xxs, margin: 0, padding: 0, listStyle: "none", minInlineSize: 0, fontSize: font.sm },
 	crumbItem: { display: "inline-flex", alignItems: "center", gap: space.xxs, minInlineSize: 0 },

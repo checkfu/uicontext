@@ -133,7 +133,8 @@ const matches = (people: ReadonlyArray<OrgPerson>, query: string) => {
 }
 
 const styles = stylex.create({
-	root: { display: "grid", gap: space.md, minInlineSize: 0, containerType: "inline-size" },
+	// a size container takes no width from its content, so it fills the space it's given
+	root: { display: "grid", gap: space.md, inlineSize: "100%", minInlineSize: 0, containerType: "inline-size" },
 	bar: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 	search: { inlineSize: "min(100%, 18rem)" },
 	found: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },

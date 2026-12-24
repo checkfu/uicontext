@@ -33,7 +33,8 @@ export interface TeamPaceOptions {
 
 const narrow = "@container (max-width: 760px)"
 const styles = stylex.create({
-	root: { containerType: "inline-size", display: "grid", gap: space.md, minWidth: 0 },
+	// a size container takes no width from its content, so it fills the space it's given
+	root: { containerType: "inline-size", inlineSize: "100%", display: "grid", gap: space.md, minWidth: 0 },
 	stats: { display: "grid", gridTemplateColumns: { default: "repeat(3, minmax(0, 1fr))", [narrow]: "minmax(0, 1fr)" }, gap: space.md },
 	grid: { display: "grid", gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", [narrow]: "minmax(0, 1fr)" }, gap: space.md },
 	card: { display: "grid", gap: space.md, alignContent: "start", minWidth: 0, padding: space.lg, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },

@@ -69,7 +69,7 @@ export const AvailabilityEditorEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 })
 
 const styles = stylex.create({
-	root: { display: "grid", gap: space.xxl, containerType: "inline-size", minWidth: 0 },
+	root: { display: "grid", gap: space.xxl, containerType: "inline-size", inlineSize: "100%", minWidth: 0 },
 	section: { display: "grid", gap: space.md, minWidth: 0 },
 	heading: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 	hint: { margin: 0, fontSize: font.sm, color: color.muted, maxInlineSize: "65ch" },

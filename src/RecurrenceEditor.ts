@@ -295,7 +295,7 @@ const RecurrenceEditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 })
 
 const styles = stylex.create({
-	root: { display: "grid", gap: space.md, minInlineSize: 0, containerType: "inline-size" },
+	root: { display: "grid", gap: space.md, minInlineSize: 0, containerType: "inline-size", inlineSize: "100%" },
 	title: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	summary: {
 		margin: 0,

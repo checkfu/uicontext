@@ -280,7 +280,7 @@ const ed = stylex.create({
 	titleInput: { fontSize: font.lg, fontWeight: weight.semibold, blockSize: `calc(${density.control} + 8px)` },
 	when: { display: "grid", gap: space.md },
 	pair: { display: "grid", gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (max-width: 420px)": "minmax(0, 1fr)" }, gap: space.md },
-	frame: { containerType: "inline-size" },
+	frame: { containerType: "inline-size", inlineSize: "100%" },
 	custom: { display: "grid", gap: space.md, padding: space.md, borderRadius: corner.control, backgroundColor: color.raised },
 	inline: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, fontSize: font.sm },
 	small: { inlineSize: 72 },

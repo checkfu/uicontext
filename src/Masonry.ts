@@ -58,7 +58,7 @@ export const masonryLayout = (items: ReadonlyArray<MasonryItem>, columns: number
 const columnWidth = (n: number) => `((100cqi - ${(n - 1) * GAP}px) / ${n})`
 
 const styles = stylex.create({
-	root: { containerType: "inline-size", minInlineSize: 0 },
+	root: { containerType: "inline-size", inlineSize: "100%", minInlineSize: 0 },
 	wall: { position: "relative", margin: 0, padding: 0, listStyle: "none" },
 	item: { position: "absolute", boxSizing: "border-box", display: "grid", overflow: "hidden" },
 })

@@ -261,7 +261,7 @@ const HANDLED = new Set(["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Hom
 
 const styles = stylex.create({
 	// measures itself, so optional columns fold away when it's narrow
-	frame: { containerType: "inline-size", minInlineSize: 0 },
+	frame: { containerType: "inline-size", inlineSize: "100%", minInlineSize: 0 },
 	viewport: { maxBlockSize: "70svh", overflow: "auto", overscrollBehavior: "contain", minInlineSize: 0 },
 	table: { inlineSize: "100%", borderCollapse: "separate", borderSpacing: 0, tableLayout: "fixed", fontSize: font.sm, color: color.fg },
 	th: {

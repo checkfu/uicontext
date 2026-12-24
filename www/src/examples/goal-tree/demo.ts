@@ -28,7 +28,7 @@ const targets: Readonly<Record<string, string>> = { reach: "Dec 2027", van: "Apr
 const Message = UiSchema.TaggedEnum({ PickedVan: { health: Schema.String } })
 
 const styles = stylex.create({
-	stack: { display: "grid", gap: space.lg },
+	stack: { display: "grid", gap: space.lg, inlineSize: "100%" },
 	pick: { display: "flex", alignItems: "center", gap: space.sm, color: color.muted, fontSize: font.sm },
 	select: { minBlockSize: density.control },
 })

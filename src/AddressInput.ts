@@ -161,7 +161,7 @@ const AddressInputMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 })
 
 const styles = stylex.create({
-	root: { display: "grid", gap: space.md, minInlineSize: 0, margin: 0, padding: 0, borderWidth: 0, containerType: "inline-size" },
+	root: { display: "grid", gap: space.md, minInlineSize: 0, margin: 0, padding: 0, borderWidth: 0, containerType: "inline-size", inlineSize: "100%" },
 	legend: { padding: 0, marginBlockEnd: space.sm, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	grid: {
 		display: "grid",

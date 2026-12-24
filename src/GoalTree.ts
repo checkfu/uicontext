@@ -50,7 +50,8 @@ const narrow = "@container (max-width: 720px)"
 const columns = "minmax(0, 2.2fr) minmax(150px, 1fr) 140px 110px minmax(110px, 1fr)"
 
 const styles = stylex.create({
-	root: { containerType: "inline-size", minWidth: 0 },
+	// a size container takes no width from its content, so it fills the space it's given
+	root: { containerType: "inline-size", inlineSize: "100%", minWidth: 0 },
 	head: { display: { default: "grid", [narrow]: "none" }, gridTemplateColumns: columns, gap: space.lg, paddingInline: space.md, paddingBlock: space.sm, color: color.faint, fontSize: font.xs, fontWeight: weight.medium },
 	list: { display: "grid", margin: 0, padding: 0, listStyle: "none", borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	row: {

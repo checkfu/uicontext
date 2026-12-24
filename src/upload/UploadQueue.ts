@@ -63,7 +63,7 @@ export const UploadQueueProps = /* @__PURE__ */ Schema.Struct({
 export type UploadQueueProps = typeof UploadQueueProps.Type
 
 const styles = stylex.create({
-	root: { display: "grid", gap: space.md, minWidth: 0, containerType: "inline-size", containerName: "upload-queue" },
+	root: { display: "grid", gap: space.md, minWidth: 0, containerType: "inline-size", inlineSize: "100%", containerName: "upload-queue" },
 	head: { display: "grid", gap: space.sm, minWidth: 0 },
 	headRow: { display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: space.lg, rowGap: space.xs, minWidth: 0 },
 	summary: {

@@ -52,7 +52,7 @@ const styles = stylex.create({
 	empty: { textAlign: "center", color: color.muted, paddingBlock: space.xxl },
 	compact: { paddingBlock: space.sm },
 	// a table that holds optional columns measures itself, so they fold away when it's narrow
-	frame: { containerType: "inline-size" },
+	frame: { containerType: "inline-size", inlineSize: "100%" },
 	optional: { display: { default: null, "@container (max-width: 639px)": "none" } },
 	hover: {
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },

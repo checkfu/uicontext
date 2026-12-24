@@ -136,7 +136,7 @@ const NameRef = /* @__PURE__ */ Html.ref("SchemaEditor.name", "input")
 const silent = () => Component.noop
 
 const styles = stylex.create({
-	root: { display: "grid", gap: space.md, minInlineSize: 0, containerType: "inline-size" },
+	root: { display: "grid", gap: space.md, minInlineSize: 0, containerType: "inline-size", inlineSize: "100%" },
 	head: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
 	title: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	list: { display: "grid", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },

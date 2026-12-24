@@ -33,7 +33,7 @@ const styles = stylex.create({
 	description: { margin: 0, marginBlockEnd: space.xs, fontSize: font.sm, color: color.muted },
 	list: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
 	columns: { gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 480px)": "repeat(2, minmax(0, 1fr))" }, columnGap: space.xl },
-	container: { containerType: "inline-size" },
+	container: { containerType: "inline-size", inlineSize: "100%" },
 	allRow: { paddingBlockEnd: space.xs, marginBlockEnd: space.xs, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
 	row: {
 		display: "grid",

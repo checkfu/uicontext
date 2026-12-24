@@ -68,7 +68,7 @@ const styles = stylex.create({
 	column: { flexShrink: 0, inlineSize: "4.25rem", textAlign: "end", fontVariantNumeric: "tabular-nums", unicodeBidi: "plaintext" },
 	// too narrow for every number: the extra columns give way and the value stays
 	extra: { display: { default: null, "@container (max-width: 26rem)": "none" } },
-	frame: { containerType: "inline-size", minInlineSize: 0 },
+	frame: { containerType: "inline-size", inlineSize: "100%", minInlineSize: 0 },
 	button: {
 		inlineSize: "100%",
 		borderWidth: 0,

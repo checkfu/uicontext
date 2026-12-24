@@ -49,7 +49,7 @@ const styles = stylex.create({
 	description: { color: color.muted, fontSize: font.sm, lineHeight: leading.label },
 	off: { color: color.faint, fontSize: font.sm },
 	control: { flexShrink: 0, width: { default: "17.5rem", "@container (max-width: 460px)": "100%" } },
-	wrap: { containerType: "inline-size" },
+	wrap: { containerType: "inline-size", inlineSize: "100%" },
 	// request
 	request: {
 		display: "flex", flexDirection: "column", gap: space.lg, boxSizing: "border-box", width: "min(100%, 32rem)", padding: space.xl,

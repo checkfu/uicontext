@@ -158,7 +158,7 @@ const ReadText = /* @__PURE__ */ Command.make("CsvImport.ReadText", { args: { fi
 	))
 
 const styles = stylex.create({
-	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.lg, minInlineSize: 0, containerType: "inline-size" },
+	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.lg, minInlineSize: 0, containerType: "inline-size", inlineSize: "100%" },
 	head: { display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: space.sm },
 	file: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minInlineSize: 0 },
 	meta: { fontWeight: weight.regular, color: color.muted, fontVariantNumeric: "tabular-nums" },

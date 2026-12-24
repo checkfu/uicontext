@@ -177,7 +177,7 @@ const draftsOf = (rows: ReadonlyArray<Row>): ReadonlyArray<Draft> => rows.flatMa
 const rowIn = stylex.keyframes({ from: { opacity: 0, transform: "translateY(-4px)" } })
 
 const styles = stylex.create({
-	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.md, minInlineSize: 0, containerType: "inline-size" },
+	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.md, minInlineSize: 0, containerType: "inline-size", inlineSize: "100%" },
 	title: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	grid: { display: "grid", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
 	head: { fontSize: font.xs, fontWeight: weight.medium, color: color.muted, display: { default: "grid", "@container (max-width: 560px)": "none" } },

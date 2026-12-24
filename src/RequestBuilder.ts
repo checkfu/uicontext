@@ -167,7 +167,7 @@ const RequestBuilderMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 })
 
 const styles = stylex.create({
-	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.md, minInlineSize: 0, containerType: "inline-size" },
+	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.md, minInlineSize: 0, containerType: "inline-size", inlineSize: "100%" },
 	title: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	line: { display: "grid", gridTemplateColumns: { default: "7.5rem minmax(0, 1fr) auto", "@container (max-width: 480px)": "6.5rem minmax(0, 1fr)" }, gap: space.sm, alignItems: "center" },
 	method: { fontFamily: family.mono, fontWeight: weight.semibold },

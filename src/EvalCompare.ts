@@ -132,7 +132,7 @@ const cardIn = stylex.keyframes({ from: { opacity: 0, transform: "translateY(4px
 const values = stylex.create({ fill: (share: string) => ({ inlineSize: share }) })
 
 const styles = stylex.create({
-	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.lg, minInlineSize: 0, containerType: "inline-size" },
+	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.lg, minInlineSize: 0, containerType: "inline-size", inlineSize: "100%" },
 	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, color: color.fg },
 	summary: {
 		display: "grid",

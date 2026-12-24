@@ -35,7 +35,7 @@ const { t } = labels(repeatingFieldsLabels)
 // `labelStyle: rowLabel` so its label hides only while the headings show.
 
 const styles = stylex.create({
-	root: { containerType: "inline-size", containerName: "rows", display: "grid", gap: space.md, minInlineSize: 0, margin: 0, padding: 0, borderWidth: 0 },
+	root: { containerType: "inline-size", inlineSize: "100%", containerName: "rows", display: "grid", gap: space.md, minInlineSize: 0, margin: 0, padding: 0, borderWidth: 0 },
 	legend: { padding: 0, marginBlockEnd: space.xs, fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
 	description: { margin: 0, fontSize: font.sm, color: color.muted },
 	head: {

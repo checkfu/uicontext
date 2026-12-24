@@ -31,7 +31,7 @@ const { t } = labels(formLayoutLabels)
 const rise = stylex.keyframes({ from: { opacity: 0, transform: `translateY(calc(${motion.shift} * 3))` }, to: { opacity: 1, transform: "none" } })
 
 const styles = stylex.create({
-	form: { display: "grid", gap: space.xxl, minInlineSize: 0, containerType: "inline-size" },
+	form: { display: "grid", gap: space.xxl, minInlineSize: 0, containerType: "inline-size", inlineSize: "100%" },
 	// a section's heading sits beside its fields in a wide form and above them in a narrow one
 	section: {
 		display: "grid",
