@@ -60,6 +60,17 @@ const checks: ReadonlyArray<Check> = [
 		},
 	},
 	{
+		name: "code-input, then a mistake typed into it",
+		path: "/docs/components/code-input",
+		still: true,
+		act: async (page) => {
+			const field = page.locator("#deploy-config").first()
+			await field.click()
+			await field.press("x")
+			await page.getByText(/^Line \d+: /u).first().waitFor()
+		},
+	},
+	{
 		name: "table, then the theme toggle",
 		path: "/docs/components/data-grid",
 		still: true,

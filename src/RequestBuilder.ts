@@ -3,11 +3,11 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { ButtonLabel } from "./Button.ts"
+import { CodeInput } from "./CodeInput.ts"
 import { CopyButton } from "./CopyButton.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
-import { ShowText } from "./ShowText.ts"
 import { sx } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, leading, motion, space, stroke, weight, family, state } from "./tokens.stylex.ts"
@@ -238,25 +238,6 @@ const styles = stylex.create({
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
-	},
-	body: {
-		boxSizing: "border-box",
-		inlineSize: "100%",
-		minBlockSize: `calc(${density.row} * 4.5)`,
-		resize: "vertical",
-		padding: space.sm,
-		borderWidth: stroke.control,
-		borderStyle: "solid",
-		borderColor: { default: color.controlLine, ":focus-visible": color.fg },
-		borderRadius: corner.control,
-		backgroundColor: color.panel,
-		color: color.fg,
-		fontFamily: family.mono,
-		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
-		lineHeight: leading.body,
-		outline: { default: "none", ":focus-visible": "2px solid transparent" },
-		direction: "ltr",
-		tabSize: 2,
 	},
 	bodyFoot: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm, fontSize: font.xs },
 	problem: { margin: 0, color: color.danger },
@@ -489,11 +470,16 @@ export const RequestBuilder = /* @__PURE__ */ Html.component({
 					: model.tab === "headers"
 					? rowsFor("headers")
 					: h.div.attrs(sx(styles.panel)).children(
-						h.textarea
-							.attrs({ "aria-label": t(h, "requestBuilder.body"), rows: "8", spellcheck: "false", placeholder: "{ }", "aria-invalid": problem === null ? undefined : "true", "aria-describedby": `${base}-body-note`, ...sx(styles.body) })
-							.value(req.body)
-							.onMount(ShowText({ value: req.body }))
-							.on("input", ({ value }) => RequestBuilderMessage.ChangedBody({ body: value })),
+						CodeInput(h, {
+							field: { id: `${base}-body`, "aria-describedby": `${base}-body-note`, "aria-invalid": problem === null ? undefined : "true" },
+							label: t(h, "requestBuilder.body"),
+							language: "json",
+							value: req.body,
+							placeholder: "{ }",
+							minRows: 8,
+							wrap: true,
+							onInput: (body) => RequestBuilderMessage.ChangedBody({ body }),
+						}),
 						h.div.attrs(sx(styles.bodyFoot)).children(
 							h.p.attrs({ id: `${base}-body-note`, ...sx(problem === null ? styles.ok : styles.problem) }).children(problem === null ? (req.body.trim() === "" ? t(h, "requestBuilder.noBody") : t(h, "requestBuilder.validJson")) : problem),
 							h.button.attrs({ type: "button", ...sx(styles.small) }).disabled(problem !== null || req.body.trim() === "").on("click", RequestBuilderMessage.ClickedFormat()).children(t(h, "requestBuilder.format")),

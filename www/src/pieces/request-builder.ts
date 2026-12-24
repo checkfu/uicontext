@@ -5,6 +5,8 @@ export const piece: Piece = {
 		{ keys: ["arrowleft", "arrowright"], does: "Move between tabs" },
 		{ keys: ["home", "end"], does: "Go to the first or the last tab" },
 		{ keys: ["mod+enter"], does: "Send the request" },
+		{ keys: ["tab", "shift+tab"], does: "In the body, indent or take an indent off" },
+		{ keys: ["escape"], does: "In the body, make the next Tab leave it" },
 	],
 	accessibility: [
 		"A section named by `label`. The URL field is described by the resolved address or the `{{variables}}` with no value; Params, Headers and Body are tabs, with one Tab stop among them.",
