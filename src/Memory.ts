@@ -136,6 +136,7 @@ const styles = stylex.create({
 		transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focusRing}` },
 		outlineOffset: stroke.focusGap,
+		"--thumb-to": { default: "14px", ":dir(rtl)": "-14px" },
 		"::before": {
 			content: '""',
 			position: "absolute",
@@ -150,7 +151,7 @@ const styles = stylex.create({
 			transitionDuration: motion.move,
 			transitionTimingFunction: motion.easeInOut,
 		},
-		":checked::before": { translate: "14px 0" },
+		":checked::before": { translate: "var(--thumb-to) 0" },
 	},
 	group: { display: "flex", flexDirection: "column", gap: 0, margin: 0 },
 	groupHead: {
