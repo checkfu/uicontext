@@ -18,6 +18,7 @@ const paths = {
 	chart: "M4 4v16h16M7 15l4-4 3 3 5-6",
 	mail: "M4 6h16v12H4zm0 0 8 7 8-7",
 	calendar: "M5 5h14v15H5zm0 5h14M9 3v4m6-4v4",
+	bag: "M5 8h14l-1 12H6L5 8Zm4 0V7a3 3 0 0 1 6 0v1",
 	grid: "M4 4h16v16H4zm0 6h16M4 15h16M10 4v16",
 } as const
 

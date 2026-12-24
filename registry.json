@@ -104150,6 +104150,222 @@
       ]
     },
     {
+      "name": "shop",
+      "type": "registry:item",
+      "title": "Shop",
+      "description": "A small store, from search to order. Filters live in the URL, results load a page at a time, and the basket updates as you press.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.2"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/agent-tools",
+        "checkfu/uicontext/app-bootstrap",
+        "checkfu/uicontext/app-frame",
+        "checkfu/uicontext/badge",
+        "checkfu/uicontext/breadcrumbs",
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/chip",
+        "checkfu/uicontext/count-badge",
+        "checkfu/uicontext/description-list",
+        "checkfu/uicontext/empty-state",
+        "checkfu/uicontext/form",
+        "checkfu/uicontext/form-layout",
+        "checkfu/uicontext/inline-notice",
+        "checkfu/uicontext/input",
+        "checkfu/uicontext/input-group",
+        "checkfu/uicontext/locale",
+        "checkfu/uicontext/number-input",
+        "checkfu/uicontext/page-keys",
+        "checkfu/uicontext/query-view",
+        "checkfu/uicontext/radio-group",
+        "checkfu/uicontext/skeleton",
+        "checkfu/uicontext/swatch-picker"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "registry/app-setup/uicontext-lock.ts",
+          "type": "registry:file",
+          "target": "~/scripts/uicontext-lock.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/templates/shared/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/Reload.ts"
+        },
+        {
+          "path": "src/templates/shared/clock.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
+        },
+        {
+          "path": "src/templates/shared/links.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/links.ts"
+        },
+        {
+          "path": "src/templates/shared/sample.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/sample.ts"
+        },
+        {
+          "path": "src/templates/shop/App.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shop/App.ts"
+        },
+        {
+          "path": "src/templates/shop/agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shop/agent.ts"
+        },
+        {
+          "path": "src/templates/shop/components/ProductArt.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shop/components/ProductArt.ts"
+        },
+        {
+          "path": "src/templates/shop/components/keepPlace.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shop/components/keepPlace.ts"
+        },
+        {
+          "path": "src/templates/shop/components/shopStyles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shop/components/shopStyles.ts"
+        },
+        {
+          "path": "src/templates/shop/domain/Basket.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shop/domain/Basket.ts"
+        },
+        {
+          "path": "src/templates/shop/domain/Catalog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shop/domain/Catalog.ts"
+        },
+        {
+          "path": "src/templates/shop/domain/Money.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shop/domain/Money.ts"
+        },
+        {
+          "path": "src/templates/shop/domain/Order.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shop/domain/Order.ts"
+        },
+        {
+          "path": "src/templates/shop/domain/Product.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shop/domain/Product.ts"
+        },
+        {
+          "path": "src/templates/shop/main.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shop/main.ts"
+        },
+        {
+          "path": "src/templates/shop/pages/BasketPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shop/pages/BasketPage.ts"
+        },
+        {
+          "path": "src/templates/shop/pages/CatalogPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shop/pages/CatalogPage.ts"
+        },
+        {
+          "path": "src/templates/shop/pages/CheckoutPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shop/pages/CheckoutPage.ts"
+        },
+        {
+          "path": "src/templates/shop/pages/OrderPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shop/pages/OrderPage.ts"
+        },
+        {
+          "path": "src/templates/shop/pages/ProductPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shop/pages/ProductPage.ts"
+        },
+        {
+          "path": "src/templates/shop/queries/GetBasket.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shop/queries/GetBasket.ts"
+        },
+        {
+          "path": "src/templates/shop/queries/GetOrder.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shop/queries/GetOrder.ts"
+        },
+        {
+          "path": "src/templates/shop/queries/GetProduct.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shop/queries/GetProduct.ts"
+        },
+        {
+          "path": "src/templates/shop/queries/ListProducts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shop/queries/ListProducts.ts"
+        },
+        {
+          "path": "src/templates/shop/routes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shop/routes.ts"
+        },
+        {
+          "path": "src/templates/shop/services/Shop.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shop/services/Shop.ts"
+        },
+        {
+          "path": "src/templates/shop/services/seed.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shop/services/seed.ts"
+        },
+        {
+          "path": "src/templates/shop/writes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shop/writes.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "agent-studio",
       "type": "registry:item",
       "title": "Agent studio",

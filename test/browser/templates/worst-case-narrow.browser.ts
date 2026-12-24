@@ -7,6 +7,9 @@ import { DocWorkspaceRoute } from "../../../src/templates/doc-workspace/routes.t
 import { DashboardTemplate } from "../../../src/templates/saas-dashboard/App.ts"
 import { DashboardRoute } from "../../../src/templates/saas-dashboard/routes.ts"
 import { SampleLatency } from "../../../src/templates/shared/sample.ts"
+import { ShopTemplate } from "../../../src/templates/shop/App.ts"
+import { ShopRoute } from "../../../src/templates/shop/routes.ts"
+import { worstProducts } from "../../../src/templates/shop/services/seed.ts"
 import { mount, until } from "../harness.ts"
 
 // Templates on their worst-case data at 320px, the data a preview's Worst case switch loads: no row
@@ -73,6 +76,20 @@ describe("worst case at 320px", () => {
 	] as const) {
 		it(`saas dashboard ${name} holds`, async () => {
 			const mounted = mount(DashboardTemplate, { route, fixture: "worst" }, { width: WIDTH, height: 800, layer: Layer.succeed(SampleLatency, 0) })
+			dispose = mounted.dispose
+			await settle(mounted.root, ready)
+			expect(overflows(mounted.root)).toEqual([])
+		})
+	}
+
+	for (const [name, route, ready] of [
+		["catalog", ShopRoute.Catalog({ search: {} }), "Showing 12 of 64"],
+		["product", ShopRoute.Product({ params: { id: worstProducts[0]?.id ?? "" }, search: {} }), "No more to add"],
+		["basket", ShopRoute.Basket(), "26 items"],
+		["checkout", ShopRoute.Checkout(), "Place order"],
+	] as const) {
+		it(`shop ${name} holds`, async () => {
+			const mounted = mount(ShopTemplate, { route, fixture: "worst" }, { width: WIDTH, height: 800, layer: Layer.succeed(SampleLatency, 0) })
 			dispose = mounted.dispose
 			await settle(mounted.root, ready)
 			expect(overflows(mounted.root)).toEqual([])
