@@ -5,7 +5,7 @@ import { Effect, Stream } from "effect"
 import { labels } from "./Locale.ts"
 import { tableOfContentsLabels } from "./locale/en/tableOfContents.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, leading, motion, space, stroke, weight } from "./tokens.stylex.ts"
 
 const { t } = labels(tableOfContentsLabels)
 
@@ -47,8 +47,10 @@ const styles = stylex.create({
 		},
 	},
 	link: {
-		display: "block",
-		paddingBlock: { default: space.xs, "@media (pointer: coarse)": space.md },
+		display: "grid",
+		alignContent: "center",
+		minHeight: { default: null, "@media (pointer: coarse)": density.control },
+		paddingBlock: space.xs,
 		paddingInlineStart: space.lg,
 		borderRadius: corner.tag,
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg }, ":is([aria-current])": color.fg },

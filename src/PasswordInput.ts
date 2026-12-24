@@ -25,8 +25,9 @@ const styles = stylex.create({
 	input: { paddingInlineEnd: 44 },
 	show: {
 		position: "absolute",
-		insetInlineEnd: space.xxs,
-		insetBlock: space.xxs,
+		// a finger gets the input's whole height
+		insetInlineEnd: { default: space.xxs, "@media (pointer: coarse)": 0 },
+		insetBlock: { default: space.xxs, "@media (pointer: coarse)": 0 },
 		display: "grid",
 		placeItems: "center",
 		aspectRatio: "1",
