@@ -1,5 +1,5 @@
 // Syntax: colored tokens for code, with no host. TypeScript, JavaScript and JSON share a grammar;
-// shell has its own. CodeBlock and Diff paint them on the web, DiffReview on a phone.
+// shell and SQL have their own. CodeBlock and Diff paint them on the web, DiffReview on a phone.
 //
 //   tokenize("const a = 1", "ts")    // [[{ kind: "keyword", text: "const" }, ...]]
 //   languageOfPath("src/app.ts")      // "ts"
@@ -16,12 +16,21 @@ const keywords = new Set([
 	"for", "from", "function", "if", "import", "in", "instanceof", "interface", "let", "new", "null", "of", "readonly", "return",
 	"satisfies", "static", "switch", "this", "throw", "true", "try", "type", "typeof", "undefined", "var", "while", "yield",
 ])
+const sqlWords = new Set([
+	"add", "all", "alter", "and", "as", "asc", "begin", "between", "by", "case", "commit", "constraint", "create", "cross", "default", "delete", "desc",
+	"distinct", "drop", "else", "end", "except", "exists", "false", "foreign", "from", "full", "group", "having", "if", "ilike", "in", "index", "inner",
+	"insert", "intersect", "interval", "into", "is", "join", "key", "left", "like", "limit", "not", "null", "offset", "on", "or", "order", "outer", "over",
+	"partition", "primary", "references", "returning", "right", "rollback", "select", "set", "table", "then", "true", "union", "unique", "update", "using",
+	"values", "view", "when", "where", "with",
+])
 const shellWords = new Set(["cd", "export", "if", "then", "fi", "for", "do", "done", "sudo"])
 
 const code = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|(\b\d[\d_]*(?:\.\d+)?\b)|([A-Za-z_$][\w$]*)|(\s+)|([\s\S])/gu
-const shell = /(#[^\n]*)|("(?:\\.|[^"\\\n])*"|'[^'\n]*')|(\s--?[\w-]+)|([^\s"'#]+)|(\s+)/gu
+// the same groups as `code`, so one loop reads both; a quote in a string is written twice
+const sql = /(--[^\n]*|\/\*[\s\S]*?\*\/)|('(?:''|[^'\n])*'|"(?:""|[^"\n])*")|(\b\d[\d_]*(?:\.\d+)?\b)|([A-Za-z_$][\w$]*)|(\s+)|([\s\S])/gu
+const shell = /(#[^\n]*)|("(?:\\.|[^"\\\n])*"|'[^'\n]*')|(\s--?[\w-]+)|([^\s"'#]+)|(\s+)|["'#]/gu
 
-/** Splits source into lines of colored tokens: TypeScript, JavaScript and JSON share a grammar; `sh` has its own. */
+/** Splits source into lines of colored tokens: TypeScript, JavaScript and JSON share a grammar; `sh` and `sql` have their own. */
 export const tokenize = (source: string, language: string): ReadonlyArray<ReadonlyArray<CodeToken>> => {
 	const tokens: Array<CodeToken> = []
 	if (language === "sh" || language === "bash" || language === "shell") {
@@ -36,8 +45,9 @@ export const tokenize = (source: string, language: string): ReadonlyArray<Readon
 		tokens.push({ kind: "plain", text: source })
 	} else {
 		const json = language === "json"
+		const isSql = language === "sql"
 		let previous = ""
-		for (const match of source.matchAll(code)) {
+		for (const match of source.matchAll(isSql ? sql : code)) {
 			const [text, comment, string, number, word] = match
 			let kind: CodeTokenKind = "plain"
 			if (comment !== undefined) kind = "comment"
@@ -46,7 +56,7 @@ export const tokenize = (source: string, language: string): ReadonlyArray<Readon
 			else if (number !== undefined) kind = "number"
 			else if (word !== undefined) {
 				const next = source.slice((match.index ?? 0) + text.length).match(/^\s*(.)/u)?.[1]
-				kind = keywords.has(word) ? "keyword" : previous === "." ? "property" : next === "(" ? "function" : /^[A-Z]/u.test(word) ? "type" : "plain"
+				kind = (isSql ? sqlWords.has(word.toLowerCase()) : keywords.has(word)) ? "keyword" : previous === "." ? "property" : next === "(" ? "function" : !isSql && /^[A-Z]/u.test(word) ? "type" : "plain"
 			}
 			if (!/^\s+$/u.test(text)) previous = text
 			tokens.push({ kind, text })
@@ -64,12 +74,63 @@ export const tokenize = (source: string, language: string): ReadonlyArray<Readon
 	return lines
 }
 
+// what may run over a line break, and what may hold its opening without starting one
+const spans = /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\/\/[^\n]*|(\/\*[\s\S]*?\*\/|`(?:\\.|[^`\\])*`)/gu
+const sqlSpans = /'(?:''|[^'\n])*'|"(?:""|[^"\n])*"|--[^\n]*|(\/\*[\s\S]*?\*\/)/gu
+
+/** What each line break is inside of: a block comment (`/*`), a template string (a backtick), or nothing. */
+const breaks = (source: string, language: string): ReadonlyMap<number, "/*" | "`"> => {
+	const inside = new Map<number, "/*" | "`">()
+	if (["sh", "bash", "shell", "text", ""].includes(language)) return inside
+	for (const { 1: span, index } of source.matchAll(language === "sql" ? sqlSpans : spans)) {
+		if (span === undefined) continue
+		for (let at = span.indexOf("\n"); at !== -1; at = span.indexOf("\n", at + 1)) inside.set(index + at, span.startsWith("/") ? "/*" : "`")
+	}
+	return inside
+}
+
+/** A line of a longer text, with what it starts and ends inside of: enough to color it alone. */
+export interface SourceLine {
+	readonly text: string
+	readonly before: "" | "/*" | "`"
+	readonly after: "" | "/*" | "`"
+}
+
+/** A text's lines, each ready for `lineTokens`, so an edit only colors the lines it changed. A line break at the end starts an empty line. */
+export const sourceLines = (source: string, language: string): ReadonlyArray<SourceLine> => {
+	const inside = breaks(source, language)
+	let at = -1
+	return source.split("\n").map((text) => {
+		const before = inside.get(at) ?? ""
+		at += text.length + 1
+		return { text, before, after: inside.get(at) ?? "" }
+	})
+}
+
+/** One line's tokens, neighbors of one color joined. */
+export const lineTokens = ({ text, before, after }: SourceLine, language: string): ReadonlyArray<CodeToken> => {
+	const joined: Array<CodeToken> = []
+	let skip = before.length
+	let left = text.length
+	for (const token of tokenize(before + text + (after === "/*" ? "*/" : after), language)[0] ?? []) {
+		const part = token.text.slice(skip, skip + left)
+		skip = Math.max(0, skip - token.text.length)
+		left -= part.length
+		const last = joined.at(-1)
+		if (part === "") continue
+		if (last?.kind === token.kind) joined[joined.length - 1] = { kind: last.kind, text: last.text + part }
+		else joined.push({ kind: token.kind, text: part })
+	}
+	return joined
+}
+
 /** The grammar a file's path is colored with, or null when there is none. */
-export const languageOfPath = (path: string): "ts" | "json" | "sh" | null => {
+export const languageOfPath = (path: string): "ts" | "json" | "sh" | "sql" | null => {
 	const ext = path.split("/").at(-1)?.split(".").at(-1)?.toLowerCase() ?? ""
 	if (["ts", "tsx", "js", "jsx", "mjs", "cjs", "mts", "cts"].includes(ext)) return "ts"
 	if (ext === "json" || ext === "jsonc") return "json"
 	if (["sh", "bash", "zsh"].includes(ext)) return "sh"
+	if (ext === "sql") return "sql"
 	return null
 }
 

@@ -767,6 +767,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/codeBlock.ts"
         },
         {
+          "path": "src/locale/en/codeInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/codeInput.ts"
+        },
+        {
           "path": "src/locale/en/cohortTable.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/cohortTable.ts"
@@ -2305,6 +2310,11 @@
           "path": "src/locale/en/codeBlock.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/codeBlock.ts"
+        },
+        {
+          "path": "src/locale/en/codeInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/codeInput.ts"
         },
         {
           "path": "src/locale/en/cohortTable.ts",
@@ -3852,6 +3862,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/codeBlock.ts"
         },
         {
+          "path": "src/locale/en/codeInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/codeInput.ts"
+        },
+        {
           "path": "src/locale/en/cohortTable.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/cohortTable.ts"
@@ -5395,6 +5410,11 @@
           "path": "src/locale/en/codeBlock.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/codeBlock.ts"
+        },
+        {
+          "path": "src/locale/en/codeInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/codeInput.ts"
         },
         {
           "path": "src/locale/en/cohortTable.ts",
@@ -6945,6 +6965,11 @@
           "path": "src/locale/en/codeBlock.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/codeBlock.ts"
+        },
+        {
+          "path": "src/locale/en/codeInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/codeInput.ts"
         },
         {
           "path": "src/locale/en/cohortTable.ts",
@@ -12127,6 +12152,116 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "code-input",
+      "type": "registry:item",
+      "title": "Code Input",
+      "description": "A field for short code, such as a JSON config, a query or a script: colored, numbered, and marked on the lines that are wrong.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.2"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/input"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "registry/app-setup/uicontext-lock.ts",
+          "type": "registry:file",
+          "target": "~/scripts/uicontext-lock.ts"
+        },
+        {
+          "path": "src/CodeInput.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CodeInput.core.ts"
+        },
+        {
+          "path": "src/CodeInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CodeInput.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/ShowText.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ShowText.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Syntax.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Syntax.ts"
+        },
+        {
+          "path": "src/locale/en/codeInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/codeInput.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/tints.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -46921,6 +47056,7 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/button",
+        "checkfu/uicontext/code-input",
         "checkfu/uicontext/copy-button",
         "checkfu/uicontext/input"
       ],
@@ -46954,11 +47090,6 @@
           "path": "src/RequestBuilder.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RequestBuilder.ts"
-        },
-        {
-          "path": "src/ShowText.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/ShowText.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -51490,6 +51621,16 @@
           "target": "~/src/ui/uicontext/components/CodeBlock.ts"
         },
         {
+          "path": "src/CodeInput.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CodeInput.core.ts"
+        },
+        {
+          "path": "src/CodeInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CodeInput.ts"
+        },
+        {
           "path": "src/CohortTable.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/CohortTable.ts"
@@ -54898,6 +55039,11 @@
           "path": "src/locale/en/codeBlock.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/codeBlock.ts"
+        },
+        {
+          "path": "src/locale/en/codeInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/codeInput.ts"
         },
         {
           "path": "src/locale/en/cohortTable.ts",
